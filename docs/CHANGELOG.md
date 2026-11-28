@@ -1,7 +1,57 @@
 # Implementation changelog
 
-Entries describe the state at each change; later entries can supersede earlier limitations.
+## 2026-11-28 — approve, compare and publish one package price observation
 
+**Changes:** `docs/ROADMAP.md` carries *"Package-level observations, approved histories,
+pricing admin and manually authorized imports; verify currency/units and timestamps."* as the
+phase-3 deliverable, `docs/PRICE_DATA_MODEL.md` states *"New package candidates require
+reviewer approval."*, *"A previous amount and percentage are calculated only against a prior
+comparable approved observation for the same package/category/unit/currency and consistent
+effective ordering."*, *"Store original decimal amount and declared currency separately from a
+canonical exact integer or fixed-precision **Iranian rial** amount."* and *"Retain source
+effective date (nullable if not stated), source publication date, collection time, verification
+time and DarooBank publication time separately."*, `docs/PRODUCT_REQUIREMENTS.md` requires
+*"Public prices show product/package, category, amount and currency, effective date if known,
+verification time, source and freshness. Distinguish unavailable/stale/conflicting from a
+verified price. Preserve history."*, `docs/DATABASE_SCHEMA.md` proposes
+*"`price_observation(package_id, source_id, source_record_id, source_amount, source_currency,
+canonical_rial, category, unit, effective_at, published_at, collected_at, verified_at,
+verification_status, source_revision)`"*, `docs/GAP_ANALYSIS.md` recorded
+*"`templates/prices.html` transparently unavailable"*, and the monitoring cell of
+`docs/PHASE1_RELEASE_EVIDENCE.md` still says *"No component records that a read happened"* —
+which publishing does not change, as ADR 0221 and ADR 0227 already measured.
+
+The data-model row of `docs/PHASE1_RELEASE_EVIDENCE.md` therefore carries this slice in its
+measured cell, sentence after sentence, including that consequence: publication happens and the
+read still goes unrecorded. `pricing.models` gains `PriceObservation` — evidence-identified
+package, copied source name, URL, record ID and payload revision, original decimal amount and
+declared currency kept beside the canonical exact integer Rial amount, five separate timestamp
+columns, author, status, the comparable-previous triple and the verification check — and
+`PriceObservationDecision`, an append-only submit/approve/reject/publish history. Every
+previous amount, percentage change and predecessor link is NULL together until a prior approved
+observation of the same package, category, unit and currency with a strictly earlier effective
+date exists; without one the page renders «مشاهده قبلی قابل مقایسه وجود ندارد» and never zero.
+The author can never approve, reject or publish their own observation, rejection returns the
+row to draft, only the approving reviewer publishes, a flagged anomaly needs a recorded reason,
+and the threshold is the disabled-by-default `PRICE_ANOMALY_THRESHOLD` setting — no number was
+invented before a baseline exists.
+`pricing/migrations/0003_priceobservation_priceobservationdecision_and_more.py` applies,
+reverses and reapplies on PostgreSQL; `pricing.approvals` is the only path out of draft;
+`catalog.views.prices` now reads approved-and-published rows with their five timestamps; the
+public page keeps its empty state while nothing is published; and no staff route and no command
+were added, so the workflow exists in Python and in the tests only.
+`daroobank/test_price_observation_publication.py` (42 tests) pins the model shape, the
+workflow, the comparison triple, the timestamps, the threshold, the page, the migration's
+reverse and this record, changelog, index and neighbour text; `pricing/tests.py` carries four
+end-to-end tests from staged candidate to published page. Global pins were recounted from
+failing assertions on this branch after it merged the monitoring record: 274 documents, 238
+records with both indexes in number order, 1,270 document links, 31 external and 29 anchor
+references, 28 suite references to `Suite:` lines, 35 tables, 309 columns, 120 indexes, 154
+constraints, 56 foreign keys, 33 applied migrations, 26 project models, 21 attributed with five
+unattributed, 12 commands, 751 tracked files, 262 corpus tokens, 245 test modules, 121 project
+modules, and the 55 routes unchanged at 43 staff and 12 public. # Implementation changelog
+
+Entries describe the state at each change; later entries can supersede earlier limitations.
 ## 2026-11-28 — measure what the deployment would notice, and price the monitoring and response options
 
 **Changes:** `docs/SECURITY.md` requires *"Define incident severity, containment, notification and recovery owners before launch."*, asks the system to *"monitor unauthorized access"*, forbids PHI *"in metrics, search URLs, errors or analytics"* and asks for logging and redaction to be configured before production; `docs/OPERATIONS_RUNBOOK.md` concedes that *"No production services, dashboards, alerts or on-call rotation currently exist."* and that *"Create concrete commands, owners and escalation contacts before production."*, then escalates to *"data steward/source owner"*, to *"clinical lead and affected users"*, through *"the clinical incident protocol"* and to an *"on-call chain"* it asks a reader to define; `docs/DEPLOYMENT.md` assigns *"monitoring and incident ownership"* outward and says the readiness report *"is not monitoring, serves no request and does not replace these probes"*; `docs/PHASE1_RELEASE_EVIDENCE.md` carries *"monitoring, alert routing, on-call ownership and incident response"* as an open gate; ADR 0217 limits its own instrument — *"there is no history, no alerting and no dashboard"* — and ADR 0221 pinned the absence of a read record inside the process while leaving the outside open, because *"A reverse-proxy access log, PostgreSQL's `log_statement`, a host audit daemon or an APM agent would all be invisible to it."* No document had measured that outside.

@@ -14,7 +14,7 @@ What is measured here, and what the plan says because of it:
   35-character constant `'development-only-not-for-production'`, which `require_nondebug_secret`
   already rejects, and outside debug the value must be 50-512 printable ASCII characters with at
   least 5 distinct ones and no `django-insecure-` prefix — a shape a dictionary phrase satisfies;
-* every keyed digest inherits it. Of the 127 non-test project modules, 9 call `salted_hmac` and none
+* every keyed digest inherits it. Of the 128 non-test project modules, 9 call `salted_hmac` and none
   of the 9 passes an explicit `secret=`, so all of them take `settings.SECRET_KEY`; they use 9 salts,
   8 named constants and one inline literal, and 5 of the 9 compose a per-purpose suffix onto theirs.
   Six modules also sign values through `django.core.signing`, whose default key is the same secret;
@@ -144,8 +144,8 @@ SHAPE_FRAGMENTS = ['50 <= len(value) <= 512', 'len(set(value)) < 5',
                    'this cannot determine randomness or secrecy']
 # A shape-valid secret with no entropy at all: the shape check accepts it and says so.
 DICTIONARY_PHRASE = 'the-quick-brown-fox-jumps-over-the-lazy-dog-in-tehran'
-PROJECT_MODULE_COUNT = 127
-TEST_MODULE_COUNT = 243
+PROJECT_MODULE_COUNT = 128
+TEST_MODULE_COUNT = 244
 COMMAND_COUNT = 12
 READINESS_CHECKS = ['debug_disabled', 'staff_portal_disabled', 'secret_key_shape',
                     'allowed_hosts_explicit', 'cookies_secure', 'session_flags',

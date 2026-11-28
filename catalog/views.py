@@ -4,10 +4,12 @@ from pathlib import Path
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_safe
+from pricing.models import PriceObservation
 from .services import (MAX_QUERY_LENGTH, MAX_RESULTS, MAX_SEARCH_CANDIDATES, InvalidSearchCursor, InvalidSearchQuery,
                        get_public_presentation, search_product_page, serialize_presentation)
 
 SITE_URL = 'https://daroobank.com'
+MAX_PUBLISHED_PRICES = 100
 
 def render_page(request, template, *, title, description, canonical=None, noindex=False, **context):
     response = render(request, template, {'page_title': title, 'description': description, 'canonical': canonical, 'noindex': noindex, **context})
@@ -43,7 +45,12 @@ def search(request):
 
 @require_safe
 def prices(request):
-    return render_page(request, 'prices.html', title='قیمت دارو | داروبانک', description='وضعیت توسعه و انتشار قیمت دارو در داروبانک.', noindex=True)
+    # Only approved-and-published observations are listed; staged candidates
+    # and drafts are never rendered here.
+    published = PriceObservation.objects.filter(status=PriceObservation.STATUS_PUBLISHED)
+    total = published.count()
+    observations = published.select_related('package').order_by('-published_at', '-pk')[:MAX_PUBLISHED_PRICES]
+    return render_page(request, 'prices.html', title='قیمت دارو | داروبانک', description='وضعیت توسعه و انتشار قیمت دارو در داروبانک.', noindex=True, observations=observations, observation_total=total, observation_limit=MAX_PUBLISHED_PRICES)
 
 @require_safe
 def about(request):

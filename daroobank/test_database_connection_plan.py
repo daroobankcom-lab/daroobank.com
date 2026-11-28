@@ -237,14 +237,14 @@ PLAN_DEPENDENCIES = ['ADR 0217', 'ADR 0222', 'ADR 0233', 'ADR 0236', 'BACKUP_REC
                      'daroobank.wsgi.application']
 # The document corpus the plan counts over: every markdown document in `docs/` that this delivery
 # neither writes nor edits.
-CORPUS_COUNT = 261
+CORPUS_COUNT = 262
 DOC_TOKEN_COUNTS = {'statement_timeout': 6, 'replica': 11, 'superuser': 19, 'VACUUM': 3,
                     'standby': 3, 'connect_timeout': 3, 'least privilege': 2, 'CONN_MAX_AGE': 2,
                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 3}
 ABSENT_DOC_TOKENS = ('max_connections', 'autovacuum', 'pooler', 'read replica')
 ABSENT_TREE_TOKENS = ('pgbouncer', 'pgpool', 'psycopg_pool', 'HAProxy', 'pg_stat_statements')
-TREE_FILE_COUNT = 747
-PROJECT_MODULE_COUNT = 120
+TREE_FILE_COUNT = 751
+PROJECT_MODULE_COUNT = 121
 SET_LOCAL_MODULES = {'daroobank/health.py': 1,
                      'staff_security/management/commands/cleanup_staff_login_windows.py': 2,
                      'staff_security/read_limit.py': 2,
@@ -269,9 +269,9 @@ SETTINGS_ENVIRONMENT = ('DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG',
                         'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_SSLMODE')
 SETTINGS_ENVIRONMENT_READS = 15
 COMMAND_COUNT = 12
-PROJECT_MODEL_COUNT = 24
+PROJECT_MODEL_COUNT = 26
 DATABASE_ALIASES = ('default',)
-FOREIGN_KEYS = 50
+FOREIGN_KEYS = 56
 UNINDEXED_FOREIGN_KEYS = 0
 EXTENSIONS_FORBIDDEN = ('pg_stat_statements', 'pgcrypto', 'pg_trgm', 'btree_gin', 'pg_buffercache')
 

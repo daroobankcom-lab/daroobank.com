@@ -95,3 +95,150 @@ class PriceCandidateReview(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError('Review records cannot be deleted through this model.')
+
+
+class PriceObservation(models.Model):
+    """An approved package-level price observation, never a staged assertion.
+
+    Price belongs to the evidence-identified package the foreign key names, not
+    to a name, an ingredient or a brand. Original decimal amount and declared
+    currency stay separate from the canonical exact integer Rial amount, and the
+    five source/collection/verification/publication timestamps stay separate
+    columns. Approval and publication are append-only decisions recorded by
+    ``PriceObservationDecision``; this row only carries the current status.
+    """
+
+    STATUS_DRAFT = 'draft'
+    STATUS_SUBMITTED = 'submitted'
+    STATUS_APPROVED = 'approved'
+    STATUS_PUBLISHED = 'published'
+    STATUS_CHOICES = [
+        (STATUS_DRAFT, 'Draft'),
+        (STATUS_SUBMITTED, 'Submitted for review'),
+        (STATUS_APPROVED, 'Approved, not published'),
+        (STATUS_PUBLISHED, 'Published'),
+    ]
+
+    package = models.ForeignKey(
+        'catalog.ProductPresentation', on_delete=models.PROTECT,
+        related_name='price_observations',
+    )
+    candidate = models.ForeignKey(
+        PriceCandidate, on_delete=models.PROTECT, related_name='observations',
+    )
+    # Source ownership and revision, copied from the staged candidate so the
+    # observation stays traceable if the candidate view changes.
+    source_name = models.CharField(max_length=200)
+    source_url = models.URLField(max_length=200)
+    source_record_id = models.CharField(max_length=160)
+    source_revision = models.CharField(max_length=64)
+    original_amount = models.DecimalField(max_digits=19, decimal_places=1)
+    declared_currency = models.CharField(max_length=5)
+    amount_rial = models.PositiveBigIntegerField()
+    price_category = models.CharField(max_length=24)
+    unit = models.CharField(max_length=16)
+    # Five timestamps, never collapsed: source effective (nullable when the
+    # source does not state it), source publication, collection, verification
+    # and DarooBank publication.
+    source_effective_date = models.DateField(null=True, blank=True)
+    source_published_date = models.DateField()
+    collected_at = models.DateTimeField(auto_now_add=True)
+    verified_at = models.DateTimeField(null=True, blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default=STATUS_DRAFT)
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name='authored_price_observations',
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    # The comparable predecessor is only ever filled by approval against an
+    # approved observation for the same package, category, unit and currency
+    # with a strictly earlier effective date; all three columns move together
+    # so a percentage can never exist without the observation it came from.
+    previous_observation = models.ForeignKey(
+        'self', on_delete=models.PROTECT, null=True, blank=True,
+        related_name='successors',
+    )
+    previous_amount = models.PositiveBigIntegerField(null=True, blank=True)
+    change_percent = models.DecimalField(max_digits=25, decimal_places=2, null=True, blank=True)
+    anomaly_flagged = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount_rial__gt=0), name='observation_positive_rial',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(original_amount__gt=0), name='observation_positive_amount',
+            ),
+            models.CheckConstraint(
+                condition=(models.Q(previous_observation__isnull=True,
+                                    previous_amount__isnull=True,
+                                    change_percent__isnull=True)
+                           | models.Q(previous_observation__isnull=False,
+                                      previous_amount__isnull=False,
+                                      change_percent__isnull=False)),
+                name='observation_comparison_is_complete',
+            ),
+            models.CheckConstraint(
+                condition=(models.Q(status__in=['draft', 'submitted'])
+                           | models.Q(verified_at__isnull=False)),
+                name='observation_approval_requires_verification',
+            ),
+            models.CheckConstraint(
+                condition=(~models.Q(status='published')
+                           | models.Q(published_at__isnull=False)),
+                name='observation_publication_requires_timestamp',
+            ),
+            models.CheckConstraint(
+                condition=(models.Q(published_at__isnull=True)
+                           | (models.Q(verified_at__isnull=False)
+                              & models.Q(published_at__gte=models.F('verified_at')))),
+                name='observation_publication_after_verification',
+            ),
+        ]
+        indexes = [
+            models.Index(
+                fields=['package', 'price_category', 'unit', 'declared_currency',
+                        'source_effective_date'],
+                name='observation_comparable_order',
+            ),
+        ]
+
+
+class PriceObservationDecision(models.Model):
+    """An append-only submit, approve, reject or publish decision."""
+
+    SUBMIT = 'submit'
+    APPROVE = 'approve'
+    REJECT = 'reject'
+    PUBLISH = 'publish'
+    ACTIONS = [
+        (SUBMIT, 'Submit for review'),
+        (APPROVE, 'Approve observation'),
+        (REJECT, 'Reject and return to draft'),
+        (PUBLISH, 'Publish observation'),
+    ]
+
+    observation = models.ForeignKey(
+        PriceObservation, on_delete=models.PROTECT, related_name='decisions',
+    )
+    actor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT,
+        related_name='price_observation_decisions',
+    )
+    action = models.CharField(max_length=16, choices=ACTIONS)
+    reason = models.TextField(max_length=1000, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-pk']
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError('Observation decisions cannot be edited; add a new decision instead.')
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError('Observation decisions cannot be deleted through this model.')

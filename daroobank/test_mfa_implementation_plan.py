@@ -103,8 +103,8 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
                 'daroobank/management/commands/check_deployment_readiness.py',
                 'daroobank/session_guard.py',
                 'daroobank/settings.py']
-PROJECT_MODULE_COUNT = 127
-TEST_MODULE_COUNT = 243
+PROJECT_MODULE_COUNT = 128
+TEST_MODULE_COUNT = 244
 LOGIN_ROUTE_TESTS = 46
 ROUTE_COUNT = 55
 STAFF_ROWS = 43
@@ -112,9 +112,9 @@ PUBLIC_ROWS = 12
 USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'first_name',
                 'last_name', 'email', 'is_staff', 'is_active', 'date_joined']
 # The schema and migration counts the plan prices a factor table against, measured on this tree.
-CURRENT_SCHEMA = {'tables': 33, 'columns': 279, 'indexes': 111, 'constraints': 138,
-                  'foreign keys': 50, 'applied migrations': 32}
-MIGRATION_COUNTS = {'catalog': 8, 'clinical': 2, 'ingestion': 2, 'pricing': 2, 'sources': 1,
+CURRENT_SCHEMA = {'tables': 35, 'columns': 309, 'indexes': 120, 'constraints': 154,
+                  'foreign keys': 56, 'applied migrations': 33}
+MIGRATION_COUNTS = {'catalog': 8, 'clinical': 2, 'ingestion': 2, 'pricing': 3, 'sources': 1,
                     'staff_security': 2}
 DIRECT_REQUIREMENTS = ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
@@ -324,12 +324,12 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         project_models = [model for model in apps.get_models()
                           if model._meta.app_label not in
                           ('auth', 'contenttypes', 'sessions', 'admin', 'staticfiles')]
-        self.assertEqual(len(project_models), 24, 'the project model count the plan quotes moved')
+        self.assertEqual(len(project_models), 26, 'the project model count the plan quotes moved')
         attributed = [model for model in project_models
                       if any(getattr(field, 'remote_field', None)
                              and field.remote_field.model._meta.label == settings.AUTH_USER_MODEL
                              for field in model._meta.get_fields())]
-        self.assertEqual(len(attributed), 19, 'the attributed-model count the plan quotes moved')
+        self.assertEqual(len(attributed), 21, 'the attributed-model count the plan quotes moved')
 
     def test_nothing_interposes_between_the_password_and_the_session(self):
         project = project_modules()
@@ -465,7 +465,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         counts = {app: len(list((ROOT / app / 'migrations').glob('0*.py')))
                   for app in MIGRATION_COUNTS}
         self.assertEqual(counts, MIGRATION_COUNTS, 'the migration inventory changed')
-        self.assertEqual(sum(counts.values()), 17, 'the project migration count moved')
+        self.assertEqual(sum(counts.values()), 18, 'the project migration count moved')
         self.assertIn("the project's 17 migrations", plan)
         self.assertIn(MEASURED_SCHEMA_SENTENCE, plan,
                       'the plan quotes a schema sentence that is not the measured one')

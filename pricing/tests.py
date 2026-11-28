@@ -5,6 +5,7 @@ import io
 import json
 import tempfile
 from datetime import datetime, timezone
+from decimal import Decimal
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -16,6 +17,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from catalog.models import ProductPresentation
+from ingestion.receipts import stage_price_with_receipt
 from .importer import FIELDS, ImportValidationError, amount_to_rial, stage_csv
 from .models import PriceCandidate
 
@@ -269,3 +271,93 @@ class PriceImportTests(TestCase):
         migration.backfill_irc(apps, SimpleNamespace(connection=connection))
         self.product.refresh_from_db()
         self.assertEqual(self.product.irc_normalized, '001234')
+
+
+class PriceObservationEndToEndTests(TestCase):
+    """The vertical slice: staged candidate, approved observation, published page."""
+
+    @classmethod
+    def setUpTestData(cls):
+        from django.contrib.auth import get_user_model
+        from django.contrib.auth.models import Permission
+
+        User = get_user_model()
+        cls.stager = User.objects.create_user(
+            'e2e-stager', password='synthetic-only-password', is_staff=True)
+        cls.stager.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label='pricing',
+            codename__in=['view_pricecandidate', 'add_pricecandidate']))
+        cls.author = User.objects.create_user(
+            'e2e-author', password='synthetic-only-password', is_staff=True)
+        cls.reviewer = User.objects.create_user(
+            'e2e-reviewer', password='synthetic-only-password', is_staff=True)
+        cls.reviewer.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label='pricing',
+            codename__in=['view_pricecandidate', 'review_pricecandidate']))
+        cls.product = ProductPresentation.objects.create(
+            name_fa='فرآورده ساختگی', manufacturer='شرکت فرضی', strength='۵ میلی گرم',
+            dosage_form='قرص', package_description='۱۰ عدد', irc='0000777',
+            source_name='نمونه', source_url='https://example.org/product')
+
+    def stage(self, record_id, amount, effective, published):
+        row = dict(source_record_id=record_id, irc='۰۰۰۰۷۷۷', manufacturer='شركت فرضی',
+                   strength='5 میلی گرم', dosage_form='قرص', package_description='10 عدد',
+                   amount=amount, currency='TOMAN', category='retail', unit='package',
+                   effective_date=effective, source_published_date=published)
+        buffer = io.StringIO(newline='')
+        writer = csv.DictWriter(buffer, fieldnames=FIELDS)
+        writer.writeheader()
+        writer.writerow(row)
+        stage_price_with_receipt(io.BytesIO(buffer.getvalue().encode('utf-8')),
+                                      'منبع ساختگی', 'https://example.org/feed',
+                                      actor=self.stager, rights_attested=True)
+        return PriceCandidate.objects.get(source_record_id=record_id)
+
+    def test_a_staged_candidate_becomes_one_approved_published_observation(self):
+        from .approvals import approve, create_draft, publish, submit_for_review
+
+        candidate = self.stage('e2e-1', '۱۲۳٫۵', '2026-01-02', '2026-01-01')
+        observation = create_draft(candidate=candidate, author=self.author)
+        self.assertEqual(observation.status, 'draft')
+        self.assertEqual(observation.original_amount, Decimal('123.5'))
+        self.assertEqual(observation.amount_rial, 1235)
+        self.assertEqual(observation.declared_currency, 'TOMAN')
+        submit_for_review(observation, actor=self.author)
+        approve(observation, reviewer=self.reviewer)
+        publish(observation, actor=self.reviewer)
+        page = self.client.get(reverse('prices')).content.decode()
+        self.assertIn('123.5', page)
+        self.assertIn('مشاهده قبلی قابل مقایسه وجود ندارد', page)
+
+    def test_the_original_persian_figure_is_preserved_exactly_next_to_the_rial_amount(self):
+        from .approvals import approve, create_draft, submit_for_review
+
+        candidate = self.stage('e2e-2', '۱۲۳٫۵', '2026-01-02', '2026-01-01')
+        observation = create_draft(candidate=candidate, author=self.author)
+        self.assertEqual(str(observation.original_amount), '123.5')
+        self.assertEqual(candidate.original_amount, '۱۲۳٫۵')
+        submit_for_review(observation, actor=self.author)
+        approve(observation, reviewer=self.reviewer)
+        observation.refresh_from_db()
+        self.assertEqual(str(observation.original_amount), '123.5')
+        self.assertEqual(observation.amount_rial, 1235)
+
+    def test_an_unapproved_candidate_never_reaches_the_public_page(self):
+        from .approvals import create_draft
+
+        candidate = self.stage('e2e-3', '۹۹۹', '2026-01-02', '2026-01-01')
+        create_draft(candidate=candidate, author=self.author)
+        response = self.client.get(reverse('prices'))
+        self.assertNotContains(response, '999')
+        self.assertContains(response, 'هنوز قیمتی برای نمایش نداریم')
+
+    def test_the_author_cannot_approve_their_own_submission_through_the_full_flow(self):
+        from django.core.exceptions import PermissionDenied
+        from .approvals import approve, create_draft, submit_for_review
+
+        candidate = self.stage('e2e-4', '۱۲۳٫۵', '2026-01-02', '2026-01-01')
+        observation = create_draft(candidate=candidate, author=self.author)
+        submit_for_review(observation, actor=self.author)
+        with self.assertRaises(PermissionDenied):
+            approve(observation, reviewer=self.author)
+        self.assertEqual(observation.status, 'submitted')

@@ -269,7 +269,7 @@ MEASURED = [
 # Tokens whose absence is counted over documents, with the document count each was measured at.
 # The corpus excludes the nine documents this delivery writes or edits, so these are the documents
 # that reported the absence before it, not the ones repeating it after.
-CORPUS_COUNT = 264
+CORPUS_COUNT = 265
 DOC_TOKEN_COUNTS = {'alert': 17, 'alerting': 4, 'incident': 26, 'on-call': 2, 'dashboard': 7,
                     'severity': 1, 'telemetry': 1, 'incident response': 1, 'data steward': 1}
 ABSENT_TOKENS = ['oncall', 'severity level', 'priority level', 'duty roster', 'alarm',
@@ -296,10 +296,10 @@ PUBLIC_ROUTE_COUNT = 7
 URLS_LINES = 66
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
-PROJECT_MODULE_COUNT = 120
+PROJECT_MODULE_COUNT = 121
 MIDDLEWARE_COUNT = 13
 PROJECT_MIDDLEWARE_COUNT = 8
-PROJECT_MODEL_COUNT = 24
+PROJECT_MODEL_COUNT = 26
 RECORD_LIKE_TOKENS = ['audit', 'access', 'request', 'event', 'metric', 'session', 'record', 'track',
                       'visit']
 COUNTER_MODELS = ['PublicReadWindow', 'StaffLoginWindow']
@@ -344,7 +344,7 @@ WORKFLOW_LINES = 217
 WORKFLOW_CURLS = 2
 DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')
-SWEEP_TABLES = 33
+SWEEP_TABLES = 35
 ANONYMOUS_STATUSES = {200: 9, 302: 41, 404: 4, 405: 1}
 AUTHENTICATED_STATUSES = {200: 27, 404: 22, 405: 6}
 ANONYMOUS_RECORDS = 5
@@ -666,7 +666,11 @@ class RecordShapeTests(SimpleTestCase):
         self.assertEqual([date for date, _ in entries],
                          sorted((date for date, _ in entries), reverse=True),
                          'the changelog is not newest-first')
-        first_body = text.split(f'## {entries[0][0]} — {entries[0][1]}', 1)[1].split('\n## ', 1)[0]
+        ours = [entry for entry in entries
+                if entry[1] == 'measure what the deployment would notice, and price the '
+                               'monitoring and response options']
+        self.assertEqual(len(ours), 1, 'this delivery\'s entry is missing or duplicated')
+        first_body = text.split(f'## {ours[0][0]} — {ours[0][1]}', 1)[1].split('\n## ', 1)[0]
         self.assertIn('MONITORING_RESPONSE_PLAN.md', first_body,
                       'the newest entry does not name the plan it records')
         self.assertIn('0237-monitoring-response-plan.md', first_body,

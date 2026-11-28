@@ -1,5 +1,7 @@
 """The approved price observation slice: approval, comparison, timestamps, publication."""
+import hashlib
 import io
+import json
 import re
 from datetime import date, datetime, timezone
 from decimal import Decimal
@@ -322,7 +324,16 @@ class WorkflowTests(ObservationFixtureMixin, TestCase):
         with self.assertRaises(ObservationConflict):
             create_draft(candidate=cli_staged, author=self.author)
         undated = self.stage_candidate('flow-6c')
-        PriceCandidate.objects.filter(pk=undated.pk).update(source_published_date=None)
+        # Blank the publication date everywhere the source record carries it
+        # (column, source_fields and the payload digest): otherwise the
+        # integrity comparison refuses first and masks the create_draft guard.
+        fields = dict(undated.source_fields)
+        fields['source_published_date'] = ''
+        payload = json.dumps({'source_name': undated.source_name, 'fields': fields},
+                             sort_keys=True, ensure_ascii=False, separators=(',', ':'))
+        digest = hashlib.sha256(payload.encode('utf-8')).hexdigest()
+        PriceCandidate.objects.filter(pk=undated.pk).update(
+            source_published_date=None, source_fields=fields, payload_sha256=digest)
         undated.refresh_from_db()
         with self.assertRaises(ObservationConflict):
             create_draft(candidate=undated, author=self.author)

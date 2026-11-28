@@ -125,8 +125,68 @@ that a read happened, and that consequence is accepted here rather than hidden.
 
 ## Red checks
 
-Filled below after the code, the suite and the documents existed: mutations applied one at a time
-to a byte-identical backup of the tree (`sha256sum` manifest recorded before the first,
-`sha256sum -c` re-verified after every restore, final check rc=0), each followed by a run of
-`daroobank/test_price_observation_publication.py`, each run required to fail, the suite green
-afterwards on two seeds.
+After the record, the plan and the neighbouring patches existed, twenty-four mutations were
+applied one at a time to the tree, each followed by a run of
+`daroobank/test_price_observation_publication.py` and each required to fail. The tree was held
+byte-identical throughout: a `sha256sum` manifest of all 754 tracked files was written before the
+first mutation, `sha256sum -c` returned rc=0 after every restore, and the suite was green at both
+ends, before the first mutation and after the last restore. Every mutation went red.
+
+Two mutations went green on the first sweep, and each was a defect in the suite rather than a bad
+mutation, so the suite was strengthened and the sweep re-run. The author-as-reviewer mutation
+passed because the author account lacked the reviewer permission, so a missing permission refused
+before the author rule could; the author now holds view and review so the rule itself must be what
+refuses. The missing source publication date mutation passed because the undated candidate also
+failed the source integrity comparison, whose `ReviewConflict` is a `ValueError` wrapped as an
+`ObservationConflict` before the date guard is reached; the test now blanks the date in the
+column, in `source_fields` and in the payload digest, so the guard is the only refusal. The
+second sweep: all twenty-four red.
+
+1. `pricing/approvals.py`: the comparable query ordered equal effective dates too —
+   `test_equal_or_unknown_effective_dates_are_never_ordered`.
+2. `pricing/approvals.py`: approve let the author pass the author check —
+   `test_the_author_never_reviews_or_rejects_or_publishes_their_own_observation`.
+3. `pricing/approvals.py`: reject left the row submitted —
+   `test_rejection_returns_to_draft_and_the_author_can_resubmit`.
+4. `pricing/approvals.py`: the percent rounded half-down — seven tests errored, led by
+   `test_a_prior_comparable_observation_gives_an_exact_previous_amount_and_percent`.
+5. `pricing/approvals.py`: publish dropped the approving-reviewer check —
+   `test_only_the_approving_reviewer_publishes`.
+6. `pricing/approvals.py`: a flagged anomaly published without a reason —
+   `test_a_configured_threshold_flags_the_change_and_gates_publication_on_a_reason`.
+7. `pricing/approvals.py`: `create_draft` stopped requiring a source publication date —
+   `test_a_candidate_without_a_package_or_rights_or_account_never_becomes_a_draft`.
+8. `pricing/models.py`: the source effective column was removed — the system check refuses the
+   model outright (models.E012: the comparable index refers to the nonexistent field).
+9. `pricing/models.py`: `previous_amount` gained a silent zero default — twenty-four tests
+   errored, led by `test_without_a_comparable_predecessor_the_answer_is_null_not_zero`.
+10. `pricing/models.py`: the comparison constraint was renamed —
+    `test_the_constraints_and_the_comparable_index_exist`.
+11. `pricing/models.py`: the comparable order index was renamed —
+    `test_the_constraints_and_the_comparable_index_exist`.
+12. `pricing/models.py`: decision rows became deletable —
+    `test_decision_rows_cannot_be_edited_or_deleted`.
+13. `pricing/models.py`: decision rows became editable —
+    `test_decision_rows_cannot_be_edited_or_deleted`.
+14. `daroobank/settings.py`: the anomaly threshold setting was removed —
+    `test_the_anomaly_threshold_is_a_disabled_setting_not_a_hardcoded_number`.
+15. `catalog/views.py`: the page rendered unapproved observations too —
+    `test_only_approved_and_published_observations_are_rendered`.
+16. `templates/prices.html`: the no-comparable phrase became a zero —
+    `test_no_comparable_renders_the_phrase_and_never_a_zero_percentage`.
+17. `templates/prices.html`: the exact percent line was dropped —
+    `test_a_comparable_published_change_renders_its_exact_percent`.
+18. `pricing/migrations/0003`: the migration created a renamed table — the suite dies loading
+    the model (ValueError: Related model 'pricing.priceobservation' cannot be resolved).
+19. `docs/ARCHITECTURE_DECISIONS/0238-price-observation-publication.md`: a source quotation
+    lost a word — `test_the_record_quotes_each_source_in_both_documents`.
+20. `docs/CHANGELOG.md`: the entry title was renamed —
+    `test_the_changelog_entry_is_on_top_with_exactly_one_changes_paragraph`.
+21. `docs/ARCHITECTURE_DECISIONS/README.md`: the index bullet was renamed —
+    `test_the_record_is_listed_in_the_index_in_number_order`.
+22. `docs/PHASE1_RELEASE_EVIDENCE.md`: the record link was dropped —
+    `test_the_data_model_evidence_row_carries_this_slice_and_stays_open`.
+23. `docs/PRICE_DATA_MODEL.md`: the model name was replaced —
+    `test_the_neighbour_documents_name_the_slice`.
+24. `docs/TESTING_STRATEGY.md`: the suite path was renamed —
+    `test_the_neighbour_documents_name_the_slice`.

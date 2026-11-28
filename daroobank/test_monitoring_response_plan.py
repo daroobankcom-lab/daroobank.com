@@ -269,8 +269,8 @@ MEASURED = [
 # Tokens whose absence is counted over documents, with the document count each was measured at.
 # The corpus excludes the nine documents this delivery writes or edits, so these are the documents
 # that reported the absence before it, not the ones repeating it after.
-CORPUS_COUNT = 266
-DOC_TOKEN_COUNTS = {'alert': 19, 'alerting': 4, 'incident': 26, 'on-call': 2, 'dashboard': 7,
+CORPUS_COUNT = 268
+DOC_TOKEN_COUNTS = {'alert': 19, 'alerting': 4, 'incident': 28, 'on-call': 2, 'dashboard': 7,
                     'severity': 1, 'telemetry': 1, 'incident response': 1, 'data steward': 1}
 ABSENT_TOKENS = ['oncall', 'severity level', 'priority level', 'duty roster', 'alarm',
                  'escalation policy', 'postmortem', 'post-incident', 'observability', 'pager',

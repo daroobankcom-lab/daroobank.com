@@ -110,7 +110,7 @@ class WorkflowInventoryTests(SimpleTestCase):
         self.assertEqual(re.search(r'^name: (.*)$', text, re.M).group(1), WORKFLOW_NAME)
         self.assertEqual(triggers(text), TRIGGERS)
         self.assertEqual(tuple(re.findall(r'^  ([a-z][\w-]*):\n    runs-on:', text, re.M)), JOBS)
-        self.assertEqual(re.findall(r'^    timeout-minutes: (\d+)$', text, re.M), ['15', '15'])
+        self.assertEqual(re.findall(r'^    timeout-minutes: (\d+)$', text, re.M), ['30', '30'])
         self.assertEqual(len(STEP.findall(text)), STEP_COUNT)
         self.assertEqual(len(re.findall(r'^        run: ', text, re.M)), RUN_STEP_COUNT)
         self.assertEqual(len(ANY_USES.findall(text)), USES_COUNT)

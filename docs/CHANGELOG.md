@@ -21,6 +21,24 @@ with a release gate, to declaring immutable artifacts out of Phase 1 scope — p
 [ADR 0243](ARCHITECTURE_DECISIONS/0243-ci-supply-chain-plan.md) records it,
 `daroobank/test_ci_supply_chain_plan.py` (22 tests, no database) pins it, and **nothing is
 implemented**: the workflow, its locks and its timeouts are untouched.
+## 2026-11-29 — raise both CI job timeouts from 15 minutes to 30
+
+**Changes:** `.github/workflows/checks.yml` keeps its 217 lines, its two jobs, its 22 steps and every
+zero `daroobank/test_ci_artifact_gate.py` pins, and changes two values: `timeout-minutes` on `django`
+and on `compose` moves from 15 to 30. The gate suite pins that pair, so its assertion moves with it and
+the suite stays at 242 lines and 9 tests; ADR 0226 keeps the value it measured and gains a dated clause
+naming this one. Read back from the workflow's own history, eleven `django` job runs span 11m47s and
+15m16s: the ten that finished ran between 11m47s and 14m45s with a mean of 13m07s, so the slowest
+cleared the 15m00s cap by 15 seconds and `main` at `d87d251f` by 46, and the eleventh — a push run at
+`e6bb7ef0` — was cancelled at 15m16s with the annotation *"The job has exceeded the maximum execution
+time of 15m0s"*, leaving a red check on green work. Two deliveries are in flight behind that cap.
+
+**Limits:** A longer timeout makes nothing faster and adds no gate: it buys headroom for a suite that
+grows with every lane, and it doubles the cost of a hung job, from 15 minutes of runner time to 30. No
+step is added, removed, renamed or reordered, no artifact, secret, environment, job dependency or
+exported value appears, the four base-image references stay mutable tags, and no test changes except
+the one assertion that pins the pair. The CI and supply-chain lane still measures this workflow and
+prices the options, and it still may not edit it.
 
 ## 2026-11-29 — measure the operating backup service that does not exist, and price ten options
 

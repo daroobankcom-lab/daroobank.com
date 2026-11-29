@@ -1495,3 +1495,46 @@ body {
   color: var(--muted);
   font-size: 13px;
 }
+.clinical-results-block {
+  margin-bottom: 28px;
+}
+.clinical-results-block h3.section-subtitle {
+  margin: 0 0 12px;
+  font-size: 17px;
+  color: var(--ink);
+}
+.clinical-badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  border: 1px solid #d5e8de;
+  background: #f0f8f4;
+  color: #124833;
+}
+.clinical-badge-uncertain {
+  background: #fef6e0;
+  border-color: #d9b86c;
+  color: #543c00;
+}
+.clinical-badge-warning {
+  background: #fdf2f2;
+  border-color: #e4b4b8;
+  color: #73212a;
+}
+.clinical-badge-verified {
+  background: #e6f6ed;
+  border-color: #a6d8be;
+  color: #0d4a31;
+}
+.clinical-alert-banner {
+  background: #fdf2f2;
+  border: 1px solid #e4b4b8;
+  border-radius: 14px;
+  padding: 16px 20px;
+  color: #73212a;
+  margin-bottom: 18px;
+  line-height: 1.9;
+}
+

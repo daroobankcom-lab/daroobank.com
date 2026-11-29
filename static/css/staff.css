@@ -389,3 +389,7 @@
 .staff-form-errors h2 { font-size: 17px; margin: 0 0 6px; }
 .staff-form-errors ul { margin: 6px 0 0; padding-inline-start: 24px; }
 .staff-form-errors a { color: #73212a; text-decoration: underline; font-weight: 700; }
+.staff-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid #cfdfd7; background: #f2f7f4; color: #124833; }
+.staff-badge-warning { background: #fdf2f2; border-color: #e4b4b8; color: #73212a; }
+.staff-badge-uncertain { background: #fef6e0; border-color: #d9b86c; color: #543c00; }
+

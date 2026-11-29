@@ -56,9 +56,9 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ### The two header profiles
 
-* **The route surface is 55 routes: 12 public and 43 staff.** Counted from the live URL resolver in
-  one run, matching the sweep sizes `daroobank/test_no_read_audit.py` pins (8×200 and 4×404 for the
-  public twelve when health probes are off).
+* **The route surface is 63 routes: 15 public and 48 staff.** Counted from the live URL resolver in
+  one run, matching the sweep sizes `daroobank/test_no_read_audit.py` pins (9×200 and 6×404 for the
+  public fifteen when health probes are off).
 * **Debug-import profile, 13 middleware entries.** A fresh process started with `DAROOBANK_DEBUG=1`
   (the synthetic preview configuration; Django forces `settings.DEBUG` false inside a test run, so
   the profile is named for the import-time configuration that builds the stack). The four public
@@ -66,22 +66,23 @@ the middleware, the workflow and the documents quoted above. They are pinned by
   `content-length`, `content-security-policy`, `content-type`, `cross-origin-opener-policy`,
   `referrer-policy` and `x-content-type-options`; the union over that class adds only
   `cache-control` and `x-robots-tag`, present on `/prices/` (its view sets `noindex, follow`) and
-  `/search/` (its view also sets `no-store`) and absent on the two indexable pages. The three API
-  responses (`/api/v1/search/`, `/api/v1/products/999999999/`, `/api/v1/openapi.json`) and the two
-  handled errors (400 bad cursor, 404 missing presentation) each share exactly eight headers: those
+  `/search/` (its view also sets `no-store`) and absent on the two indexable pages. The five API
+  responses (`/api/v1/search/`, `/api/v1/products/999999999/`, `/api/v1/clinical/`,
+  `/api/v1/clinical/999999999/`, `/api/v1/openapi.json`), `/clinical/999999999/` and the handled
+  errors (400 bad cursor, 404 missing presentation/monograph) each share exactly eight headers: those
   six plus `cache-control: no-store` and `x-robots-tag: noindex, follow`. The two health probes
   carry the same eight with `x-robots-tag: noindex, nofollow`, disabled as 404 and, with the flag
   on, as 200 `ok` for live and 200 `ok` for ready outside a test transaction — inside one, ready
   answers 503 because `database_ready` refuses an atomic block, which is a property of the test
   harness and not of the probe.
-* **Staff profile in the same configuration: 43 routes, anonymous GET.** 41 answers are 302 to the
+* **Staff profile in the same configuration: 48 routes, anonymous GET.** 46 answers are 302 to the
   login page, 1 is 200 (`/staff/login/`) and 1 is 405 (`/staff/logout/`). Every response carries
   `cache-control: private, no-store, max-age=0`; the class shares ten header names — the public
   eight with `pragma: no-cache` and `vary` added — and the union adds only `allow`, `expires` and
   `location`.
 * **Non-debug profile, 14 middleware entries.** A fresh process started with `DAROOBANK_DEBUG=0` and
-  a synthetic secret and host. `x-frame-options: DENY` appears on every probed response: all 12
-  public routes, the 301 for plain HTTP, and all 43 staff paths, which answer 404 through the
+  a synthetic secret and host. `x-frame-options: DENY` appears on every probed response: all 15
+  public routes, the 301 for plain HTTP, and all 48 staff paths, which answer 404 through the
   disabled-portal gate with nine common header names (`cache-control`, `content-security-policy`,
   `content-type`, `cross-origin-opener-policy`, `pragma`, `referrer-policy`,
   `x-content-type-options`, `x-frame-options`, `x-robots-tag`). `strict-transport-security` is
@@ -129,8 +130,9 @@ the middleware, the workflow and the documents quoted above. They are pinned by
   on every probed response in both profiles. `Cross-Origin-Resource-Policy`,
   `Cross-Origin-Embedder-Policy` and `Permissions-Policy` are not set by Django and not set here:
   0 occurrences on any probed response.
-* **Referrer-Policy is two-speed, 7 of 12.** `no-referrer` on `/search/`, `/api/v1/search/`,
-  `/api/v1/openapi.json`, `/products/<pk>/`, `/api/v1/products/<pk>/` and both health probes;
+* **Referrer-Policy is two-speed, 10 of 15.** `no-referrer` on `/search/`, `/api/v1/search/`,
+  `/api/v1/openapi.json`, `/products/<pk>/`, `/api/v1/products/<pk>/`, `/clinical/<pk>/`,
+  `/api/v1/clinical/`, `/api/v1/clinical/<pk>/` and both health probes;
   `same-origin` on `/`, `/about/`, `/prices/`, `/robots.txt` and `/sitemap.xml` — in both
   configurations. Staff responses are always `same-origin`.
 * **The CSP is the development policy everywhere, without `frame-ancestors`.** The same
@@ -159,9 +161,9 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ### Templates, stylesheets and the workflow
 
-* **63 HTML templates:** 9 in `templates/`, 53 under `templates/staff/` (including the three
+* **67 HTML templates:** 11 in `templates/`, 55 under `templates/staff/` (including the three
   identity partials) and 1 in `templates/partials/`.
-* **Two stylesheets:** `static/css/site.css` is 25,166 bytes and `static/css/staff.css` is 8,245
+* **Two stylesheets:** `static/css/site.css` is 25,995 bytes and `static/css/staff.css` is 8,598
   bytes. `docs/DESIGN_SYSTEM.md` says *"The shared stylesheet `static/css/site.css` is used by
   every current page"* and names *"supplemental `static/css/staff.css`"*.
 * **The workflow says nothing about TLS.** `.github/workflows/checks.yml` is 217 lines with 0
@@ -177,12 +179,12 @@ the middleware, the workflow and the documents quoted above. They are pinned by
   verify actual TLS, browser caching or recovery"* and of `daroobank/test_trusted_proxy_scheme.py`
   that *"It does not test or authenticate a real proxy chain"*.
 * [ADR 0210](ARCHITECTURE_DECISIONS/0210-staff-header-inventory.md) sweeps the staff surface to
-  *"pin the complete header inventory"* across 1 204 responses; the public surface had no
+  *"pin the complete header inventory"* across 1 344 responses; the public surface had no
   counterpart until the profiles above were taken.
 * `docs/PHASE1_RELEASE_EVIDENCE.md` describes the limiter as one that *"counts 120 reads per keyed
   client in a rolling minute, refuses an over-limit read with 429 and a `Retry-After`"*.
 * Parts of these profiles are already pinned beside this plan: `daroobank/test_no_read_audit.py`
-  (the 13-entry middleware tuple and the 12-route public sweep),
+  (the 13-entry middleware tuple and the 15-route public sweep),
   `daroobank/test_content_security_policy.py` (the development CSP without `frame-ancestors`),
   `daroobank/test_public_route_privacy_matrix.py` and `catalog/test_public_read_privacy.py` (the
   public privacy trio on the read routes), `daroobank/test_staff_header_inventory.py` (the closed
@@ -192,10 +194,10 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ## Candidate approach and decisions required
 
-The measured starting point is two fresh-process profiles over 55 routes, an HSTS configuration of
+The measured starting point is two fresh-process profiles over 63 routes, an HSTS configuration of
 0 of 3 features, a forwarded scheme that is stripped unless a reviewed opt-in trusts the peer, no
 `Access-Control` header on any response and none in non-test code, a referrer policy that splits
-7/12, an opt-in limiter that is off, a workflow that never says TLS, and a closed header inventory
+10/15, an opt-in limiter that is off, a workflow that never says TLS, and a closed header inventory
 that exists for staff responses only. Everything below is contingent on the decisions it names, and none of them is
 answered here.
 
@@ -235,8 +237,8 @@ Prices are counted from the pins and files above, not prototyped.
 | --- | --- | --- | --- |
 | **A. Leave the measured edge as it is** | nothing | 0 headers, 0 middleware entries, 0 environment variables, 0 settings and 0 dependencies move; the 13/14 middleware split, the seven-header staff inventory, the public privacy matrices and the default-off HSTS and proxy flags stay exactly as measured | all eight decisions, and whether a tree whose workflow has 0 TLS mentions can satisfy a gate that asks for issuance, renewal and checks |
 | **B. Write the target public inventory into documents only** | `docs/DEPLOYMENT.md`, `docs/SECURITY.md` and the evidence row each gain a paragraph naming the headers every public response class must carry | 3 documents reworded; every new link moves the `LINK_COUNT` that `daroobank/test_document_links.py` pins (recounted by running it, never from this plan), and the two gate sentences this plan quotes from the evidence row must survive in place or this plan's suite fails | whether a documented inventory that no test enforces survives the next header change — the staff inventory exists because prose alone did not catch drift |
-| **C. Pin the public inventory in a suite of its own** | one new test module sweeping the 12 public routes in both configurations against a closed header list | `TEST_MODULE_COUNT` moves by +1 in `daroobank/test_mfa_implementation_plan.py` and `daroobank/test_secret_rotation_plan.py` (recounted from the tree by running both suites), `docs/TESTING_STRATEGY.md` gains a paragraph, and a `Suite:` line in a record moves the `SUITE_LINE_COUNT` pin if one names it | decisions 4 and 5: a pin proves this tree's behavior, not a certificate, a browser cache or a proxy chain |
-| **D. Emit more headers from the application** — for example `Permissions-Policy`, `Cross-Origin-Resource-Policy`, or `frame-ancestors` in the CSP | the development CSP constant and the closed staff inventory both move | `daroobank/test_content_security_policy.py` (5 tests) pins the policy verbatim and asserts `frame-ancestors` is absent; `daroobank/test_staff_header_inventory.py` (6 tests) fails on any header outside its closed set across 1 204 responses; `daroobank/middleware.py`'s frame comment and [ADR 0121](ARCHITECTURE_DECISIONS/0121-development-content-security-policy.md) are contradicted and must be rewritten; the early-redirect and privacy suites re-assert the values | whether the new header suits a preview that embeds itself in iframes and a deployment nobody has run |
+| **C. Pin the public inventory in a suite of its own** | one new test module sweeping the 15 public routes in both configurations against a closed header list | `TEST_MODULE_COUNT` moves by +1 in `daroobank/test_mfa_implementation_plan.py` and `daroobank/test_secret_rotation_plan.py` (recounted from the tree by running both suites), `docs/TESTING_STRATEGY.md` gains a paragraph, and a `Suite:` line in a record moves the `SUITE_LINE_COUNT` pin if one names it | decisions 4 and 5: a pin proves this tree's behavior, not a certificate, a browser cache or a proxy chain |
+| **D. Emit more headers from the application** — for example `Permissions-Policy`, `Cross-Origin-Resource-Policy`, or `frame-ancestors` in the CSP | the development CSP constant and the closed staff inventory both move | `daroobank/test_content_security_policy.py` (5 tests) pins the policy verbatim and asserts `frame-ancestors` is absent; `daroobank/test_staff_header_inventory.py` (6 tests) fails on any header outside its closed set across 1 344 responses; `daroobank/middleware.py`'s frame comment and [ADR 0121](ARCHITECTURE_DECISIONS/0121-development-content-security-policy.md) are contradicted and must be rewritten; the early-redirect and privacy suites re-assert the values | whether the new header suits a preview that embeds itself in iframes and a deployment nobody has run |
 | **E. Turn on the existing opt-ins in a deployment** — `DAROOBANK_HSTS_SECONDS`, `DAROOBANK_TRUST_PROXY_SSL_HEADER`, `DAROOBANK_PUBLIC_READ_LIMIT` | no repository file changes: all three exist and are measured off | 0 files, 0 pins and 0 lines move; the cost falls outside the tree — decisions 1–6 stay unanswered while `docs/DEPLOYMENT.md` requires TLS, proxy and rollback review first, and the limiter's window rows still have no pruning command ([ADR 0228](ARCHITECTURE_DECISIONS/0228-public-read-limit.md)) | everything the gate lists: isolation, header sanitization, approved hostnames, issuance and renewal, real HTTPS/CSRF/cookie checks and the HSTS rollback plan |
 | **F. Add CORS to the application** — an `Access-Control-Allow-Origin` allowlist for `api/v1` | a setting, its environment variable, and the middleware or view logic that emits the header | one new environment variable costs edits in four pinned places before any behavior exists — `daroobank/test_environment_documentation.py` (8 tests) holds `.env.example`, Compose, the deployment guide and the development guide to exactly the variables the code reads; the 0 non-test occurrences of `Access-Control` this plan measures become a failing assertion; and the OpenAPI contract of the public API is owned by another lane, referenced here and not priced | which origins are trusted, whether credentials ever ride along, and who reviews an allowlist that widens the public API's exposure |
 | **G. Declare network and TLS out of Phase 1 scope** | the evidence row stops asking for isolation, hostnames, issuance, checks and rollback, and says what is accepted instead | the row's two quoted gate sentences — pinned by this suite — must be rewritten in place, `docs/DEPLOYMENT.md` and `docs/SECURITY.md` stop asking for TLS in transit, and the readiness report's review list (*"HSTS off, HTTPS redirection with no trusted proxy header"*) loses the conditions it reports | who accepts an edge with no measured certificate, no approved hostname and no rollback plan, which is a decision for an owner and not for this file |
@@ -269,15 +271,15 @@ Prices are counted from the pins and files above, not prototyped.
 ## Verification before any enablement
 
 - Re-run both profiles — a fresh process with `DAROOBANK_DEBUG=1` and one with `DAROOBANK_DEBUG=0`
-  — over the 12 public routes, the 3 API routes and the 43 staff routes, and re-derive every count
+  — over the 15 public routes (including 5 API paths) and the 48 staff routes, and re-derive every count
   in this document rather than trusting it: the six- and eight-header public classes, the ten-header
-  staff class, the 41/1/1 staff statuses, the 13/14 middleware split, the 7/5 referrer split and the
+  staff class, the 46/1/1 staff statuses, the 13/14 middleware split, the 10/5 referrer split and the
   set of headers that never appear.
 - Re-run the HSTS, proxy and limiter measurements: 0 of 3 HSTS features, the 301/200/301/200
   strip-and-honor matrix, startup failing without `DAROOBANK_TRUSTED_PROXY_CIDRS`, the
   200/200/200/429 sequence with `Retry-After: 60`, and the one-row-per-address key behavior with
   `X-Forwarded-For` changing nothing.
-- Re-count the static facts: 63 templates, 25,166 and 8,245 stylesheet bytes, 0 non-test
+- Re-count the static facts: 67 templates, 25,995 and 8,598 stylesheet bytes, 0 non-test
   occurrences of `Access-Control`, 0 non-test reads of `HTTP_X_FORWARDED_FOR`, and
   `.github/workflows/checks.yml` still at 217 lines with 0 TLS, HSTS or proxy mentions.
 - Run `daroobank/test_network_tls_plan.py`, `daroobank/test_document_links.py`,

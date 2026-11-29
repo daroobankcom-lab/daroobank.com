@@ -39,9 +39,10 @@ def _is_health_probe_path(path):
 
 
 def _is_public_read_path(path):
-    return path in {'/search', '/search/', '/api/v1/search', '/api/v1/search/', '/api/v1/openapi.json'} or bool(
-        re.fullmatch(r'/(?:api/v1/)?products/[0-9]+/?', path)
-    )
+    return path in {
+        '/search', '/search/', '/api/v1/search', '/api/v1/search/',
+        '/api/v1/clinical', '/api/v1/clinical/', '/api/v1/openapi.json',
+    } or bool(re.fullmatch(r'/(?:api/v1/)?(?:products|clinical)/[0-9]+/?', path))
 
 
 def _public_headers(response):
@@ -132,7 +133,9 @@ class PublicReadPrivacyHeadersMiddleware:
     """
 
     view_names = frozenset({
-        'search', 'search_api', 'presentation_detail', 'presentation_api', 'openapi_document',
+        'search', 'search_api', 'presentation_detail', 'presentation_api',
+        'clinical_monograph_detail', 'clinical_search_api', 'clinical_monograph_api',
+        'openapi_document',
     })
 
     def __init__(self, get_response):

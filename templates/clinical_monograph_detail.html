@@ -1,0 +1,70 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="inner-hero presentation-hero">
+  <div class="container">
+    <nav class="breadcrumbs" aria-label="مسیر صفحه"><a href="{% url 'home' %}">خانه</a><span aria-hidden="true">/</span><a href="{% url 'search' %}">جست‌وجو</a><span aria-hidden="true">/</span><span>مطلب علمی</span></nav>
+    <div class="kicker"><span></span> مطلب علمی منتشرشده · نسخه {{ publication.version_number }}</div>
+    <h1>{{ publication.title }}</h1>
+    <p>موضوع: {{ publication.subject }} · مخاطب: {% if publication.audience == 'patient' %}بیمار{% else %}حرفه‌ای{% endif %}</p>
+  </div>
+</section>
+<section class="section presentation-section"><div class="container">
+  {% if review_state.status == 'overdue' or review_state.status == 'revision_needed' or review_state.status == 'withdraw_recommended' %}
+    <div class="clinical-alert-banner" role="note">
+      <strong>هشدار وضعیت بازنگری:</strong> {{ review_status_label }} (سررسید ثبت‌شده: <time datetime="{{ review_state.due_on|date:'c' }}">{{ review_state.due_on|date:'Y/m/d' }}</time>).
+    </div>
+  {% endif %}
+  <div class="presentation-layout">
+    <div class="presentation-main">
+      <section class="presentation-panel" aria-labelledby="monograph-body-heading">
+        <h2 id="monograph-body-heading">متن بررسی‌شده</h2>
+        <p class="presentation-intro">{{ publication.statement|linebreaksbr }}</p>
+        <dl class="presentation-data">
+          <div><dt>دامنه و مخاطب</dt><dd>{% if publication.audience == 'patient' %}عموم و بیمار{% else %}متخصص و حرفه‌ای{% endif %}</dd></div>
+          <div><dt>نسخه انتشار</dt><dd>نسخه {{ publication.version_number }}{% if publication.supersedes_id %} (جایگزین نسخه پیشین){% endif %}</dd></div>
+          <div><dt>زمان بررسی بالینی (میلادی)</dt><dd><time datetime="{{ publication.reviewed_at|date:'c' }}">{{ publication.reviewed_at|date:'Y/m/d H:i' }}</time></dd></div>
+          <div><dt>زمان انتشار (میلادی)</dt><dd><time datetime="{{ publication.published_at|date:'c' }}">{{ publication.published_at|date:'Y/m/d H:i' }}</time></dd></div>
+          <div><dt>سررسید بازنگری دوره‌ای (میلادی)</dt><dd><time datetime="{{ review_state.due_on|date:'c' }}">{{ review_state.due_on|date:'Y/m/d' }}</time></dd></div>
+          <div><dt>وضعیت بازنگری دوره‌ای</dt><dd>{{ review_status_label }}</dd></div>
+        </dl>
+      </section>
+      <section class="presentation-panel" aria-labelledby="interaction-heading">
+        <h2 id="interaction-heading">وضعیت ارزیابی تداخل‌های دارویی</h2>
+        <p>
+          <span class="clinical-badge {% if interaction_uncertain %}clinical-badge-uncertain{% elif interaction_verified_none %}clinical-badge-verified{% else %}clinical-badge-warning{% endif %}">{{ interaction_label }}</span>
+        </p>
+        <p>{{ interaction_notice }}</p>
+      </section>
+      <section class="presentation-panel" aria-labelledby="scope-heading">
+        <h2 id="scope-heading">محدوده کاربرد</h2>
+        <p>{{ publication.scope_notice }}</p>
+      </section>
+      {% if citations %}
+      <section class="presentation-panel" aria-labelledby="citations-heading">
+        <h2 id="citations-heading">ارجاع‌های تکمیلی ثبت‌شده</h2>
+        {% for cite in citations %}
+          <article class="result-card">
+            <h3>{{ cite.reference_title }}</h3>
+            <p>رابطه: {{ cite.relation_label }} · محل دقیق: {{ cite.reference_location }}</p>
+            <p><a href="{{ cite.reference_url }}" rel="noopener noreferrer"><bdi dir="ltr">{{ cite.reference_url }}</bdi></a></p>
+            <p>نویسنده یا سازمان: {{ cite.reference_author|default:'نامشخص' }} · نسخه: {{ cite.reference_version|default:'نامشخص' }}</p>
+          </article>
+        {% endfor %}
+      </section>
+      {% endif %}
+    </div>
+    <aside class="presentation-side" aria-label="منبع اصلی و هشدار">
+      <section class="presentation-panel source-panel" aria-labelledby="primary-source-heading">
+        <div class="kicker"><span></span> منبع اصلی</div>
+        <h2 id="primary-source-heading">{{ publication.reference_title }}</h2>
+        <p><a href="{{ publication.reference_url }}" rel="noopener noreferrer"><bdi dir="ltr">{{ publication.reference_url }}</bdi> <span aria-hidden="true">↗</span></a></p>
+        <p>محل دقیق: {{ publication.reference_location }}</p>
+        <p>نویسنده یا سازمان: {{ publication.reference_author|default:'نامشخص' }} · نسخه: {{ publication.reference_version|default:'نامشخص' }}</p>
+        <p>انتشار منبع: {% if publication.reference_published_on %}{{ publication.reference_published_on|date:'Y/m/d' }}{% else %}نامشخص{% endif %} · دسترسی: {% if publication.reference_accessed_on %}{{ publication.reference_accessed_on|date:'Y/m/d' }}{% else %}نامشخص{% endif %} (میلادی)</p>
+      </section>
+      <section class="presentation-notice"><h2>یادآوری تصمیم بالینی</h2><p>این اطلاعات جایگزین توصیه پزشک یا داروساز نیست. وضعیت‌های «ارزیابی‌نشده»، «نامشخص» و «شواهد ناکافی» هرگز به معنی نبود تداخل دارویی نیستند.</p></section>
+      <a class="button-outline presentation-back" href="{% url 'search' %}">بازگشت به جست‌وجو ←</a>
+    </aside>
+  </div>
+</div></section>
+{% endblock %}

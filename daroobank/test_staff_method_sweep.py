@@ -89,6 +89,10 @@ class StaffMethodSweepTests(TestCase):
             'staff_clinical_detail': {'pk': rows.draft.pk}, 'staff_clinical_review_inspection': {'pk': rows.draft.pk},
             'staff_clinical_lineage': {'pk': rows.draft.pk}, 'staff_clinical_revise': {'pk': rows.draft.pk},
             'staff_clinical_reference_create': {'pk': rows.draft.pk}, 'staff_clinical_review': {'pk': rows.draft.pk},
+            'staff_clinical_publish': {'pk': rows.draft.pk},
+            'staff_clinical_publication_detail': {'pk': rows.publication.pk},
+            'staff_clinical_publication_rereview': {'pk': rows.publication.pk},
+            'staff_clinical_publication_withdraw': {'pk': rows.publication.pk},
             'staff_identity_detail': {'kind': 'package', 'pk': rows.package.pk},
             'staff_identity_lineage': {'kind': 'package', 'pk': rows.package.pk},
             'staff_identity_create': {'kind': 'ingredient'}, 'staff_identity_revise': {'pk': rows.package.pk},
@@ -125,11 +129,11 @@ class StaffMethodSweepTests(TestCase):
         groups = {}
         for name, _kwargs, kind in self.all_routes():
             groups.setdefault(self.group_of(name), []).append(name)
-        self.assertEqual(len(groups['safe-only']), 27)
+        self.assertEqual(len(groups['safe-only']), 29)
         self.assertEqual(len(groups['dual']), 9)
-        self.assertEqual(len(groups['post-only']), 5)
+        self.assertEqual(len(groups['post-only']), 8)
         self.assertEqual(sorted(groups['staff_login'] + groups['staff_logout']), list(AUTH_ROUTES))
-        self.assertEqual(sum(len(value) for value in groups.values()), 43)
+        self.assertEqual(sum(len(value) for value in groups.values()), 48)
 
     def test_no_route_accepts_a_destructive_method(self):
         login = reverse('staff_login')

@@ -41,7 +41,8 @@ from catalog.models import (FormulationComponent, FormulationDraft, FormulationR
                             IdentityProductDraft, IngredientDraft, IngredientRevision,
                             ProductCandidate, ProductCandidateReview, ProductPresentation,
                             ProductRevision)
-from clinical.models import ClinicalDraft, ClinicalDraftReview, ClinicalReferenceAssertion
+from clinical.models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview, ClinicalPublication,
+                             ClinicalPublicationWithdrawal, ClinicalReferenceAssertion)
 from ingestion.models import ImportReceipt, ImportReceiptItem
 from pricing.models import PriceCandidate, PriceCandidateReview
 from sources.models import SourceClaim, SourceClaimReview
@@ -71,6 +72,9 @@ POPULATED = {
     'catalog_productrevision': 1,
     'clinical_clinicaldraft': 1,
     'clinical_clinicaldraftreview': 1,
+    'clinical_clinicalperiodicreview': 1,
+    'clinical_clinicalpublication': 1,
+    'clinical_clinicalpublicationwithdrawal': 1,
     'clinical_clinicalreferenceassertion': 1,
     'ingestion_importreceipt': 1,
     'ingestion_importreceiptitem': 2,
@@ -193,13 +197,28 @@ def populate(alias):
         statement='متن ساختگی برای تمرین بازگشت.', reference_title='مرجع ساختگی',
         reference_url='https://example.org/reference', reference_location='صفحه ۱',
         payload_sha256=ZERO, author=user)
-    ClinicalDraftReview.objects.using(alias).create(
+    review = ClinicalDraftReview.objects.using(alias).create(
         draft=draft, reviewer=user, decision='defer', reason='synthetic drill',
         draft_payload_sha256=ZERO, review_snapshot={'drill': True})
     ClinicalReferenceAssertion.objects.using(alias).create(
         draft=draft, draft_payload_sha256=ZERO, reference_title='مرجع دوم',
         reference_url='https://example.org/reference-2', reference_location='صفحه ۲',
         relation='supports', payload_sha256=ONE, recorded_by=user)
+    publication = ClinicalPublication.objects.using(alias).create(
+        draft=draft, draft_payload_sha256=ZERO, evidence_fingerprint=ONE, approving_review=review,
+        version_number=1, subject='موضوع ساختگی', subject_normalized='موضوع ساختگی',
+        audience='professional', title='عنوان ساختگی',
+        statement='متن ساختگی برای تمرین بازگشت.', interaction_status=ClinicalDraft.INTERACTION_NOT_ASSESSED,
+        scope_notice='دامنه ساختگی تمرین بازگشت.', reference_title='مرجع ساختگی',
+        reference_url='https://example.org/reference', reference_location='صفحه ۱',
+        citations_snapshot=[], reviewed_at=verified, published_by=user,
+        next_review_due_on=date(2027, 1, 1), publication_sha256=ZERO)
+    ClinicalPeriodicReview.objects.using(alias).create(
+        publication=publication, publication_sha256=ZERO, reviewer=user, decision='reaffirmed',
+        reason='تایید ساختگی تمرین بازگشت.', next_review_due_on=date(2027, 6, 1), review_sha256=ONE)
+    ClinicalPublicationWithdrawal.objects.using(alias).create(
+        publication=publication, publication_sha256=ZERO, reason='لغو ساختگی تمرین بازگشت.',
+        withdrawn_by=user, withdrawal_sha256=ONE)
 
     StaffLoginWindow.objects.using(alias).create(
         client_key='a' * 64, started_at=django_timezone.now(), attempts=1)
@@ -240,7 +259,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             populate(alias)
             counts = row_counts(alias)
             self.assertEqual(counts, POPULATED, 'the drill fixture no longer fills the schema it measures')
-            self.assertEqual(len(counts), 24)
+            self.assertEqual(len(counts), 27)
             self.assertEqual(total(alias), sum(POPULATED.values()))
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues',
                              'the populated database does not match the models')
@@ -252,12 +271,12 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
             destroyed = sum(count for table, count in before.items()
                             if table.startswith(CATALOG_CASCADE_TABLES))
-            self.assertEqual(len(applied(alias)), 32)
+            self.assertEqual(len(applied(alias)), 33)
 
             migrate(alias, 'catalog', 'zero')
 
             after = row_counts(alias)
-            self.assertEqual(len(applied(alias)), 21, 'the cascade ADR 0216 measures changed')
+            self.assertEqual(len(applied(alias)), 22, 'the cascade ADR 0216 measures changed')
             gone = sorted(set(before) - set(after))
             self.assertEqual([name for name in gone if not name.startswith(CATALOG_CASCADE_TABLES)], [],
                              'a table outside the cascade disappeared')
@@ -270,10 +289,11 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
                              "the receipt's items were dropped with the cascade")
             self.assertEqual(after['sources_sourceclaim'], 1)
             self.assertEqual(after['clinical_clinicaldraft'], 1)
+            self.assertEqual(after['clinical_clinicalpublication'], 1)
             self.assertEqual(after['staff_security_staffloginwindow'], 1)
             self.assertEqual(after['staff_security_publicreadwindow'], 1)
-            self.assertEqual(len(tables(alias)), 17)
-            self.assertEqual(len(foreign_keys(alias)), 17)
+            self.assertEqual(len(tables(alias)), 20)
+            self.assertEqual(len(foreign_keys(alias)), 25)
             self.assertEqual(inspect(alias)['status'], 'attention')
 
     def test_a_full_rollback_destroys_every_project_row_and_keeps_the_account(self):
@@ -395,13 +415,13 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             # Step one had already committed; step two died dropping a table whose foreign key
             # points at the locked row, because dropping a child table locks its parent too.
-            self.assertEqual(len(applied(alias)), 31, 'a blocked rollback unapplied nothing')
+            self.assertEqual(len(applied(alias)), 32, 'a blocked rollback unapplied nothing')
             self.assertEqual(sorted(set(plan) - set(applied(alias))), [plan[0]],
                              'the blocked plan should have undone only its first migration')
             self.assertNotIn('ingestion_importreceiptitem', tables(alias))
             self.assertIn('catalog_productpresentation', tables(alias))
-            self.assertEqual(len(tables(alias)), 32)
-            self.assertEqual(len(foreign_keys(alias)), 47)
+            self.assertEqual(len(tables(alias)), 35)
+            self.assertEqual(len(foreign_keys(alias)), 55)
             after = row_counts(alias)
             self.assertEqual(sum(after.values()), sum(before.values()) - 2,
                              'the blocked rollback destroyed something other than the receipt items')
@@ -416,8 +436,8 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             # The same command completes once nothing holds the lock.
             migrate(alias, 'catalog', 'zero')
-            self.assertEqual(len(applied(alias)), 21)
-            self.assertEqual(len(tables(alias)), 17)
+            self.assertEqual(len(applied(alias)), 22)
+            self.assertEqual(len(tables(alias)), 20)
 
     def test_migrating_forward_repairs_the_schema_and_not_the_rows(self):
         with throwaway_database() as alias:
@@ -444,7 +464,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             migrate(alias)
 
-            self.assertEqual(len(applied(alias)), 32)
+            self.assertEqual(len(applied(alias)), 33)
             self.assertEqual(inventory(alias), schema_before, 'forward migrate did not restore the schema')
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues')
             after = row_counts(alias)

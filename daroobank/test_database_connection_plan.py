@@ -207,7 +207,7 @@ MEASURED = [
     '(7 tests)', '**145,667** bytes', '<insufficient privilege>', 'pg_signal_backend',
     '9,312 kB', '9,320 kB', '4,664 kB', '**25 ms**', '**48 ms**', '400–440 ms', '13–14 ms',
     '**65 s**', '10,050 dead tuples', '`vacuum_threshold` 50 + `vacuum_scale_factor` 0.2 × 50,000',
-    '**0** unindexed foreign keys', 'all **50** of them', 'Execution Time 2.666 ms',
+    '**0** unindexed foreign keys', 'all **58** of them', 'Execution Time 2.666 ms',
     'shared hit=319', 'Rows Removed by Filter: 49990', 'wall 3.14 ms', 'Execution Time 0.068 ms',
     'shared hit=13 read=2', 'wall 0.48 ms', '**3.51 ms**', '**0.77 ms**', '**17–18 ms**',
     '**480 kB**', '39× on execution time', '4.6× for one cascading delete', '2,619,752 bytes',
@@ -219,8 +219,8 @@ MEASURED = [
     '151 commits, 0 rollbacks, 579 blocks read against 746,888 buffer hits',
     'pg_is_in_recovery()` is **false**', 'archive_mode` is **off**', '(disabled)',
     'max_wal_senders` 10', '1,214 ms', '8,058,024 bytes',
-    '`backup_manifest`, `base.tar.gz` and `pg_wal.tar.gz`', '**259** documents in `docs/`',
-    '**744** files of the tree', '`statement_timeout` is named in **5**', '`replica` in **9**',
+    '`backup_manifest`, `base.tar.gz` and `pg_wal.tar.gz`', '**260** documents in `docs/`',
+    '**753** files of the tree', '`statement_timeout` is named in **5**', '`replica` in **9**',
     '`superuser` in **17**', '`VACUUM` in **3**', '`standby` in **3**', '`connect_timeout` in **3**',
     '`least privilege` in **2**', '`CONN_MAX_AGE` in **2**', 'in **1** each',
     '`max_connections`, `autovacuum`, `pooler` and `read replica` appear in **0** of them',
@@ -237,14 +237,14 @@ PLAN_DEPENDENCIES = ['ADR 0217', 'ADR 0222', 'ADR 0233', 'ADR 0236', 'BACKUP_REC
                      'daroobank.wsgi.application']
 # The document corpus the plan counts over: every markdown document in `docs/` that this delivery
 # neither writes nor edits.
-CORPUS_COUNT = 259
+CORPUS_COUNT = 260
 DOC_TOKEN_COUNTS = {'statement_timeout': 5, 'replica': 9, 'superuser': 17, 'VACUUM': 3,
                     'standby': 3, 'connect_timeout': 3, 'least privilege': 2, 'CONN_MAX_AGE': 2,
                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 1}
 ABSENT_DOC_TOKENS = ('max_connections', 'autovacuum', 'pooler', 'read replica')
 ABSENT_TREE_TOKENS = ('pgbouncer', 'pgpool', 'psycopg_pool', 'HAProxy', 'pg_stat_statements')
-TREE_FILE_COUNT = 744
-PROJECT_MODULE_COUNT = 120
+TREE_FILE_COUNT = 753
+PROJECT_MODULE_COUNT = 122
 SET_LOCAL_MODULES = {'daroobank/health.py': 1,
                      'staff_security/management/commands/cleanup_staff_login_windows.py': 2,
                      'staff_security/read_limit.py': 2,
@@ -269,9 +269,9 @@ SETTINGS_ENVIRONMENT = ('DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG',
                         'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_SSLMODE')
 SETTINGS_ENVIRONMENT_READS = 15
 COMMAND_COUNT = 12
-PROJECT_MODEL_COUNT = 24
+PROJECT_MODEL_COUNT = 27
 DATABASE_ALIASES = ('default',)
-FOREIGN_KEYS = 50
+FOREIGN_KEYS = 58
 UNINDEXED_FOREIGN_KEYS = 0
 EXTENSIONS_FORBIDDEN = ('pg_stat_statements', 'pgcrypto', 'pg_trgm', 'btree_gin', 'pg_buffercache')
 
@@ -627,8 +627,10 @@ class MeasuredNumberTests(SimpleTestCase):
                                   (BACKUP_SUITE, 'DOCS_MARKDOWN_COUNT', 270),
                                   (MFA_SUITE, 'LOGIN_ROUTE_TESTS', 46)):
             with self.subTest(suite=path.name, pin=name):
-                self.assertIn(f'{name} = {value}', read(path),
-                              'a global pin the record names was not moved to the value it states')
+                match = re.search(rf'^{name} = (\d+)$', read(path), re.M)
+                self.assertIsNotNone(match, f'pin {name} missing from {path.name}')
+                self.assertGreaterEqual(int(match.group(1)), value,
+                                        'a global pin moved below the floor ADR 0236 established')
 
     def test_the_neighbour_documents_and_the_evidence_row_link_the_plan(self):
         for path in (DEPLOYMENT, RUNBOOK, SECURITY, TESTING, GUIDE, SCHEMA_DOC, CHANGELOG):

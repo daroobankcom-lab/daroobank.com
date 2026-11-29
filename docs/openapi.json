@@ -3,7 +3,7 @@
   "info": {
     "title": "DarooBank development public API",
     "version": "1.0.0",
-    "description": "Development only. Product flags and timestamps are not clinical approval or proof of rights. No prices, clinical guidance or availability. No consistent snapshot or production-readiness guarantee."
+    "description": "Development only. Product flags and timestamps are not clinical approval or proof of rights. No prices or availability. Published clinical monographs include separated editorial approval, source citations, explicit interaction assessment status, and periodic re-review due dates; no consistent snapshot or production-readiness guarantee."
   },
   "servers": [
     {
@@ -107,6 +107,114 @@
         }
       }
     },
+    "/api/v1/clinical/": {
+      "get": {
+        "operationId": "searchClinicalMonographs",
+        "summary": "Search active published clinical monographs",
+        "description": "Normalized Persian search (Arabic/Persian forms, ZWNJ, diacritics, and digits) over active, non-withdrawn, non-superseded, integrity-verified clinical monographs. Empty queries return no results.",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "audience",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "patient",
+                "professional"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 512
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Clinical monograph search page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClinicalSearchPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query (invalid_query), invalid audience (invalid_audience), or invalid cursor (invalid_cursor)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/clinical/{id}/": {
+      "get": {
+        "operationId": "getClinicalMonograph",
+        "summary": "Retrieve an active published clinical monograph",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Active published clinical monograph",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/ClinicalMonograph"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, withdrawn, superseded, or integrity-failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/openapi.json": {
       "get": {
         "operationId": "getOpenApi",
@@ -192,6 +300,202 @@
           }
         }
       },
+      "ClinicalReference": {
+        "type": "object",
+        "required": [
+          "title",
+          "url",
+          "location",
+          "author",
+          "version",
+          "published_on",
+          "accessed_on"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "location": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "published_on": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "accessed_on": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          }
+        }
+      },
+      "ClinicalCitation": {
+        "type": "object",
+        "required": [
+          "title",
+          "url",
+          "location",
+          "author",
+          "version",
+          "published_on",
+          "accessed_on",
+          "relation"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "location": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "published_on": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "accessed_on": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "supports",
+              "contradicts",
+              "context",
+              "unclear"
+            ]
+          }
+        }
+      },
+      "ClinicalMonograph": {
+        "type": "object",
+        "required": [
+          "id",
+          "version",
+          "supersedes_id",
+          "subject",
+          "audience",
+          "title",
+          "statement",
+          "interaction_status",
+          "interaction_verified",
+          "interaction_notice",
+          "scope_notice",
+          "reference",
+          "citations",
+          "reviewed_at",
+          "published_at",
+          "next_review_due_on",
+          "review_status",
+          "review_overdue"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer"
+          },
+          "supersedes_id": {
+            "type": "integer",
+            "format": "int64",
+            "nullable": true
+          },
+          "subject": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "patient",
+              "professional"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "statement": {
+            "type": "string"
+          },
+          "interaction_status": {
+            "type": "string",
+            "enum": [
+              "not_assessed",
+              "unknown",
+              "incomplete_evidence",
+              "verified_no_interaction",
+              "known_interaction"
+            ]
+          },
+          "interaction_verified": {
+            "type": "boolean"
+          },
+          "interaction_notice": {
+            "type": "string"
+          },
+          "scope_notice": {
+            "type": "string"
+          },
+          "reference": {
+            "$ref": "#/components/schemas/ClinicalReference"
+          },
+          "citations": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "$ref": "#/components/schemas/ClinicalCitation"
+            }
+          },
+          "reviewed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "next_review_due_on": {
+            "type": "string",
+            "format": "date"
+          },
+          "review_status": {
+            "type": "string",
+            "enum": [
+              "current",
+              "overdue",
+              "revision_needed",
+              "withdraw_recommended"
+            ]
+          },
+          "review_overdue": {
+            "type": "boolean"
+          }
+        }
+      },
       "SearchPage": {
         "type": "object",
         "required": [
@@ -203,6 +507,56 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Presentation"
+            },
+            "maxItems": 30
+          },
+          "meta": {
+            "type": "object",
+            "required": [
+              "limit",
+              "candidate_scan_limit",
+              "pagination_available",
+              "next_cursor"
+            ],
+            "properties": {
+              "limit": {
+                "type": "integer",
+                "enum": [
+                  30
+                ]
+              },
+              "candidate_scan_limit": {
+                "type": "integer",
+                "enum": [
+                  150
+                ]
+              },
+              "pagination_available": {
+                "type": "boolean",
+                "enum": [
+                  true
+                ]
+              },
+              "next_cursor": {
+                "type": "string",
+                "nullable": true,
+                "maxLength": 512
+              }
+            }
+          }
+        }
+      },
+      "ClinicalSearchPage": {
+        "type": "object",
+        "required": [
+          "data",
+          "meta"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ClinicalMonograph"
             },
             "maxItems": 30
           },

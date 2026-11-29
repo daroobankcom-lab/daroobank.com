@@ -45,8 +45,8 @@ PROTOTYPE_SCHEMA = {'tables': 33, 'columns': 283, 'indexes': 113, 'constraints':
 # ADR 0228 left behind: the plan has to say which of the two it is quoting.
 BASELINE_SCHEMA = {'tables': 32, 'columns': 276, 'indexes': 108, 'constraints': 136,
                    'foreign keys': 50, 'applied': 31}
-CURRENT_SCHEMA = {'tables': 33, 'columns': 279, 'indexes': 111, 'constraints': 138,
-                  'foreign keys': 50, 'applied migrations': 32}
+CURRENT_SCHEMA = {'tables': 36, 'columns': 325, 'indexes': 128, 'constraints': 164,
+                  'foreign keys': 58, 'applied migrations': 33}
 SUPERSEDED = ('0216', '0217', '0220', '0221', '0222', '0223', '0225')
 
 
@@ -138,9 +138,9 @@ class MeasuredCostTests(SimpleTestCase):
             self.assertIn(f'{value} {label}', sentence, f'the prototype {label} count moved')
         for label, value in BASELINE_SCHEMA.items():
             self.assertIn(str(value), sentence, 'the baseline the prototype was compared with moved')
-        # The plan must not quote a stale "today": ADR 0228 added a table after it was written.
-        self.assertIn('is now 33 tables, 279 columns, 111 indexes, 138 constraints, 50 foreign keys '
-                      'and 32 applied migrations', sentence)
+        # The plan must not quote a stale "today": ADR 0228 and ADR 0237 added tables after it was written.
+        self.assertIn('is now 36 tables, 325 columns, 128 indexes, 164 constraints, 58 foreign keys '
+                      'and 33 applied migrations', sentence)
         for label, value in CURRENT_SCHEMA.items():
             self.assertIn(f'{value} {label}', sentence, f"today's {label} count is no longer named")
         self.assertIn('no_selected_issues', sentence)
@@ -165,7 +165,7 @@ class NothingImplementedTests(SimpleTestCase):
                 self.assertNotIn(token, camel_words(entry.rsplit('.', 1)[-1]),
                                  f'{entry} is named like an access record')
         project_models = [model for model in apps.get_models() if model._meta.app_label in PROJECT_APPS]
-        self.assertEqual(len(project_models), 24, 'the project model count changed')
+        self.assertEqual(len(project_models), 27, 'the project model count changed')
         self.assertEqual([model.__name__ for model in project_models
                           if any(token in camel_words(model.__name__) for token in RECORD_LIKE)], [],
                          'a project model is named like an access record')

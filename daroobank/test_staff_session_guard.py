@@ -266,7 +266,7 @@ class StaffSessionGuardTests(TestCase):
         for name, kwargs, _method, _requirement in ROUTES:
             url = reverse(name, kwargs=kwargs) if kwargs else reverse(name)
             before[name] = client.get(url).status_code
-        self.assertEqual(len(before), 41)
+        self.assertEqual(len(before), 46)
         self.assertNotIn(302, before.values(),
                          'A fully permitted account must not be redirected anywhere; the control is vacuous')
         self.User.objects.filter(pk=user.pk).update(is_active=False)
@@ -278,7 +278,7 @@ class StaffSessionGuardTests(TestCase):
             after[name] = response.status_code
             self.assertEqual(response.status_code, 302, name)
             self.assertTrue(response['Location'].startswith(login), response['Location'])
-        self.assertEqual(len(after), 41)
+        self.assertEqual(len(after), 46)
         self.assertEqual(set(after.values()), {302})
 
     def test_public_read_paths_are_not_guarded(self):

@@ -84,10 +84,11 @@ On a freshly migrated throwaway database the prototype schema measured **33 tabl
 108, 136, 50 and 31 of that day — and `manage.py inspect_postgresql_schema` still reported
 `no_selected_issues`, because its expectations are derived from the models rather than pinned.
 `daroobank/test_postgresql_inspection.py` and `staff_security/test_migration.py` passed unchanged.
-The opt-in read limiter of [ADR 0228](ARCHITECTURE_DECISIONS/0228-public-read-limit.md) added a
-window table afterwards, so the schema this plan would land in is now 33 tables, 279 columns, 111
-indexes, 138 constraints, 50 foreign keys and 32 applied migrations: the same table count as the
-prototype and four fewer columns, because a counter of reads is smaller than a record of them.
+The opt-in read limiter of [ADR 0228](ARCHITECTURE_DECISIONS/0228-public-read-limit.md) and the
+clinical editorial publication lifecycle of
+[ADR 0237](ARCHITECTURE_DECISIONS/0237-clinical-editorial-publication-lifecycle.md) expanded the
+schema afterwards, so the schema this plan would land in is now 36 tables, 325 columns, 128
+indexes, 164 constraints, 58 foreign keys and 33 applied migrations.
 
 So the price of the mechanism is not the model; it is that five accepted records measured a system
 in which reads write nothing, and each of them has to be superseded deliberately.

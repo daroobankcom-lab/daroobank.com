@@ -137,27 +137,27 @@ QUOTED_REQUIREMENTS = [
 ]
 # Every number this plan claims, as the flat string it must contain.
 MEASURED = [
-    '55 routes: 12 public and 43 staff',
+    '63 routes: 15 public and 48 staff',
     'Debug-import profile, 13 middleware entries',
     'Non-debug profile, 14 middleware entries',
     'share exactly six headers',
     'exactly eight headers',
     'ten header names',
     'nine common header names',
-    '41 answers are 302',
+    '46 answers are 302',
     '0 of 3 HSTS features',
     'answered 301 with no HSTS header',
     '[true, null, 13]',
-    '7 of 12',
+    '10 of 15',
     'Non-test `.py` occurrences of `Access-Control`: 0',
     '0 non-test modules',
     '200, 200, 200, then 429 with `Retry-After: 60`',
     '120 reads per keyed client in a 60-second window',
-    '63 HTML templates',
-    '25,166 bytes',
-    '8,245 bytes',
+    '67 HTML templates',
+    '25,995 bytes',
+    '8,598 bytes',
     '217 lines with 0 occurrences of `tls`, `hsts` or `proxy`',
-    '41/1/1 staff statuses',
+    '46/1/1 staff statuses',
     '13/14 middleware split',
 ]
 DEPENDENT_SUITES = ('daroobank/test_no_read_audit.py', 'daroobank/test_hsts_configuration.py',
@@ -297,13 +297,13 @@ class PlanStructureTests(SimpleTestCase):
 class MeasuredTreeTests(SimpleTestCase):
     def test_the_static_counts_are_the_measured_ones(self):
         templates = list((ROOT / 'templates').rglob('*.html'))
-        self.assertEqual(len(templates), 63, 'the template count moved')
-        self.assertEqual(len(list((ROOT / 'templates').glob('*.html'))), 9)
-        self.assertEqual(len(list((ROOT / 'templates' / 'staff').rglob('*.html'))), 53)
+        self.assertEqual(len(templates), 67, 'the template count moved')
+        self.assertEqual(len(list((ROOT / 'templates').glob('*.html'))), 11)
+        self.assertEqual(len(list((ROOT / 'templates' / 'staff').rglob('*.html'))), 55)
         self.assertEqual(len(list((ROOT / 'templates' / 'partials').glob('*.html'))), 1)
-        self.assertEqual((ROOT / 'static' / 'css' / 'site.css').stat().st_size, 25166,
+        self.assertEqual((ROOT / 'static' / 'css' / 'site.css').stat().st_size, 25995,
                          'site.css byte count moved')
-        self.assertEqual((ROOT / 'static' / 'css' / 'staff.css').stat().st_size, 8245,
+        self.assertEqual((ROOT / 'static' / 'css' / 'staff.css').stat().st_size, 8598,
                          'staff.css byte count moved')
         workflow = read(WORKFLOW)
         self.assertEqual(len(workflow.splitlines()), 217, 'the workflow line count moved')
@@ -320,10 +320,10 @@ class MeasuredTreeTests(SimpleTestCase):
                       flat(design))
         self.assertIn('supplemental `static/css/staff.css`', design)
         patterns = get_resolver().url_patterns
-        self.assertEqual(len(patterns), 55, 'the route count moved')
+        self.assertEqual(len(patterns), 63, 'the route count moved')
         staff = [p for p in patterns if str(p.pattern).startswith('staff')]
-        self.assertEqual(len(staff), 43, 'the staff route count moved')
-        self.assertEqual(len(patterns) - len(staff), 12, 'the public route count moved')
+        self.assertEqual(len(staff), 48, 'the staff route count moved')
+        self.assertEqual(len(patterns) - len(staff), 15, 'the public route count moved')
 
     def test_the_settings_shape_is_the_measured_one(self):
         self.assertEqual(len(settings.MIDDLEWARE), 13,

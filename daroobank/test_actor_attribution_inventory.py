@@ -67,6 +67,9 @@ ACTORS = {
     'clinical.ClinicalDraft': 'author',
     'clinical.ClinicalDraftReview': 'reviewer',
     'clinical.ClinicalReferenceAssertion': 'recorded_by',
+    'clinical.ClinicalPublication': 'published_by',
+    'clinical.ClinicalPublicationWithdrawal': 'withdrawn_by',
+    'clinical.ClinicalPeriodicReview': 'reviewer',
 }
 # label -> the field that records when the row appeared
 CREATED = {
@@ -89,6 +92,9 @@ CREATED = {
     'clinical.ClinicalDraft': 'created_at',
     'clinical.ClinicalDraftReview': 'created_at',
     'clinical.ClinicalReferenceAssertion': 'created_at',
+    'clinical.ClinicalPublication': 'published_at',
+    'clinical.ClinicalPublicationWithdrawal': 'withdrawn_at',
+    'clinical.ClinicalPeriodicReview': 'reviewed_at',
 }
 UNATTRIBUTED = {
     'catalog.ProductPresentation': 'the published catalog record; no application code creates one',
@@ -146,7 +152,7 @@ def modules_naming(model_name):
 class ActorInventoryTests(SimpleTestCase):
     def test_the_actor_inventory_is_pinned(self):
         models_by_label = project_models()
-        self.assertEqual(len(models_by_label), 24, 'the project model count changed')
+        self.assertEqual(len(models_by_label), 27, 'the project model count changed')
         attributed = {label for label, model in models_by_label.items() if user_fields(model)}
         self.assertEqual(attributed, set(ACTORS))
         self.assertEqual(set(models_by_label) - attributed, set(UNATTRIBUTED))

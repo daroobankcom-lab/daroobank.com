@@ -1,1 +1,21 @@
-{% extends 'base.html' %}{% block content %}<section class="inner-hero"><div class="container"><div class="breadcrumbs"><a href="{% url 'home' %}">خانه</a><span>/</span><span>قیمت دارو</span></div><div class="kicker"><span></span> اطلاعات بازار دارویی</div><h1>قیمت فرآورده‌های دارویی</h1><p>قیمت هر دارو باید به فرآورده و بسته‌بندی دقیق آن وابسته باشد.</p></div></section><section class="section"><div class="container"><div class="empty-state spacious"><span class="empty-icon">▤</span><span class="coming-tag">در دست توسعه</span><h2>هنوز قیمتی برای نمایش نداریم</h2><p>تا زمان دسترسی مجاز به منابع و تکمیل فرایند تأیید، هیچ قیمت تأییدنشده یا ساختگی نمایش داده نمی‌شود.</p><a class="button-outline" href="{% url 'search' %}">بازگشت به جست‌وجو ←</a></div></div></section>{% endblock %}
+{% extends 'base.html' %}{% block content %}<section class="inner-hero"><div class="container"><div class="breadcrumbs"><a href="{% url 'home' %}">خانه</a><span>/</span><span>قیمت دارو</span></div><div class="kicker"><span></span> اطلاعات بازار دارویی</div><h1>قیمت فرآورده‌های دارویی</h1><p>قیمت هر دارو باید به فرآورده و بسته‌بندی دقیق آن وابسته باشد.</p></div></section><section class="section"><div class="container">{% if observation_total %}
+<div class="empty-state spacious"><p>این فهرست فقط مشاهده‌های قیمتی را نشان می‌دهد که یک بررسی‌کننده غیر از ثبت‌کننده تأیید کرده و منتشر شده‌اند. هر ردیف مبلغ اصلی منبع و معادل ریالی آن را جدا نگه می‌دارد.</p></div>
+<ul class="price-observation-list">{% for observation in observations %}
+<li class="price-observation" data-record="{{ observation.source_record_id }}">
+<h2>{{ observation.package.name_fa }}</h2>
+<p class="price-observation-amount">{{ observation.original_amount }} {{ observation.declared_currency }} — {{ observation.amount_rial }} ریال</p>
+<p class="price-observation-meta">دسته: {{ observation.price_category }} | واحد: {{ observation.unit }} | منبع: {{ observation.source_name }} | روایت منبع: {{ observation.source_revision|slice:":12" }}</p>
+<dl class="price-observation-times">
+<dt>تاریخ مؤثر منبع</dt><dd>{% if observation.source_effective_date %}{{ observation.source_effective_date|date:'Y-m-d' }}{% else %}تاریخ مؤثر نامشخص{% endif %}</dd>
+<dt>تاریخ انتشار منبع</dt><dd>{{ observation.source_published_date|date:'Y-m-d' }}</dd>
+<dt>زمان گردآوری</dt><dd>{{ observation.collected_at|date:'Y-m-d H:i' }}</dd>
+<dt>زمان تأیید</dt><dd>{{ observation.verified_at|date:'Y-m-d H:i' }}</dd>
+<dt>زمان انتشار</dt><dd>{{ observation.published_at|date:'Y-m-d H:i' }}</dd>
+</dl>
+<p class="price-observation-change">{% if observation.change_percent != None %}در برابر مشاهده قبلی {{ observation.previous_amount }} ریال: {{ observation.change_percent }}٪{% else %}مشاهده قبلی قابل مقایسه وجود ندارد{% endif %}{% if observation.anomaly_flagged %} | تغییر غیرعادی با آستانه پیکربندی‌شده بررسی شد{% endif %}</p>
+</li>{% endfor %}
+</ul>
+{% if observation_total > observation_limit %}<p class="price-observation-more">{{ observation_total }} مشاهده منتشرشده وجود دارد؛ {{ observation_limit }} ردیف نخست نمایش داده می‌شود.</p>{% endif %}
+{% else %}
+<div class="empty-state spacious"><span class="empty-icon">▤</span><span class="coming-tag">در دست توسعه</span><h2>هنوز قیمتی برای نمایش نداریم</h2><p>تا زمان دسترسی مجاز به منابع و تکمیل فرایند تأیید، هیچ قیمت تأییدنشده یا ساختگی نمایش داده نمی‌شود.</p><a class="button-outline" href="{% url 'search' %}">بازگشت به جست‌وجو ←</a></div>
+{% endif %}</div></section>{% endblock %}

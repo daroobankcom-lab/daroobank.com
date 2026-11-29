@@ -303,7 +303,7 @@ POST_SENTINEL = 'lane-e-pinned-post-' + 'f6g7h8i9j0' * 4
 UNMASKED_CONSTANT_MODULES = 7
 UNMASKED_CONSTANT_NAMES = {'CURSOR_SALT': 5, 'SALT': 1, 'SALTS': 1}
 DECORATORS = ('sensitive_variables', 'sensitive_post_parameters')
-SETTINGS_RENDERED = 154
+SETTINGS_RENDERED = 155
 SETTINGS_MASKED = 10
 PRIVILEGED_STATEMENTS = ('CREATE EXTENSION', 'CREATE ROLE', 'ALTER ROLE', 'GRANT', 'REVOKE',
                          'OWNER TO', 'ALTER SYSTEM', 'SET ROLE', 'SUPERUSER', 'COPY')
@@ -926,7 +926,8 @@ class LeastPrivilegeTests(SimpleTestCase):
         migrations = [path for path in corpus().paths
                       if '/migrations/' in path and path.endswith('.py')
                       and not path.endswith('__init__.py')]
-        self.assertEqual(len(migrations), 17,
+        # The plan counted 17; the price-observation slice added pricing/migrations/0003.
+        self.assertEqual(len(migrations), 18,
                          'the plan quotes the migration count another suite pins')
         privileged = []
         for path in migrations:
@@ -938,7 +939,8 @@ class LeastPrivilegeTests(SimpleTestCase):
         self.assertEqual(privileged, [], 'a migration started needing a superuser')
         creates = sum(len(re.findall(r'migrations\.CreateModel\(', read(ROOT / path)))
                       for path in migrations)
-        self.assertEqual(creates, 24, 'the plan quotes 24 CreateModel operations')
+        # The plan counted 24; the price slice's migration adds two CreateModel operations.
+        self.assertEqual(creates, 26, 'the plan quotes 24 CreateModel operations')
 
     def test_the_only_privilege_inspection_command_refuses_a_non_debug_configuration(self):
         lines = read(ACCESS_COMMAND).splitlines()

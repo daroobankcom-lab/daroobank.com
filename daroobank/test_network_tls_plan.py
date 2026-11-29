@@ -13,7 +13,8 @@ the requirements it is written against, so the plan cannot drift away from the d
 the security document, the settings comments or the records that measured the opt-ins. Its numbers
 have to be the measured ones — the two header profiles, the HSTS and proxy matrices, the referrer
 split, the limiter's refusal shape, the template, stylesheet and workflow counts — and the tree
-itself has to keep matching them: the settings shape, the database-free public responses and the
+itself has to keep matching them: the settings shape, the public responses — the price page now
+reads the database — and the
 static counts are re-measured here rather than trusted from the document. And the neighbour
 documents and the evidence row have to link the plan and its record.
 
@@ -27,7 +28,7 @@ import re
 from pathlib import Path
 
 from django.conf import settings
-from django.test import Client, SimpleTestCase
+from django.test import Client, SimpleTestCase, TestCase
 from django.urls import get_resolver, reverse
 
 from staff_security import read_limit
@@ -294,7 +295,7 @@ class PlanStructureTests(SimpleTestCase):
                               f'the plan stopped naming {suite}')
 
 
-class MeasuredTreeTests(SimpleTestCase):
+class MeasuredTreeTests(TestCase):
     def test_the_static_counts_are_the_measured_ones(self):
         templates = list((ROOT / 'templates').rglob('*.html'))
         self.assertEqual(len(templates), 63, 'the template count moved')
@@ -371,7 +372,7 @@ class MeasuredTreeTests(SimpleTestCase):
         self.assertEqual(read_limit.WINDOW.total_seconds(), 60)
         self.assertEqual(read_limit.SCOPE, 'staff_security.public_read.v1')
 
-    def test_database_free_public_responses_carry_the_profiled_headers(self):
+    def test_public_responses_carry_the_profiled_headers(self):
         client = Client()
         plain = ('home', 'about', 'robots', 'sitemap')
         for name in plain:

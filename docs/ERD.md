@@ -1,6 +1,6 @@
 # Proposed entity relationships
 
-Illustrative conceptual ERD, not an implemented schema. Junctions represent many-to-many, not copies of entities. See [schema](DATABASE_SCHEMA.md) for optional fields and constraints.
+Illustrative conceptual ERD, not an implemented schema. Junctions represent many-to-many, not copies of entities. See [schema](DATABASE_SCHEMA.md) for optional fields and constraints. The development schema now contains `PRICE_OBSERVATION` and `PRICE_DECISION` as `pricing.PriceObservation` and `pricing.PriceObservationDecision`; `PRICE_PUBLICATION` and every other entity here remain proposed ([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)).
 
 ```mermaid
 erDiagram

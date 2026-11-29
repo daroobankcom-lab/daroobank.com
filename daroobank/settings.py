@@ -135,3 +135,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 LOGIN_URL = 'staff_login'
 LOGIN_REDIRECT_URL = 'staff_prices'
+# Anomaly threshold for an approved price change, in percent, as a number or
+# None. None keeps the check disabled: no threshold is invented before a
+# baseline exists (docs/PRICE_DATA_MODEL.md, Controls).
+PRICE_ANOMALY_THRESHOLD = None

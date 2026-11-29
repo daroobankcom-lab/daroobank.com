@@ -42,7 +42,7 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
   `daroobank/actor_recheck.py` and
   `daroobank/management/commands/check_deployment_readiness.py`.
 * **The account model is stock Django.** `AUTH_USER_MODEL` is not set in project settings, so the
-  user model is `auth.User` with its 11 stock columns, and 19 of the 24 project models point at it
+  user model is `auth.User` with its 11 stock columns, and 21 of the 26 project models point at it
   through a protected foreign key (ADR 0220). A factor needs either a new project model holding an
   actor foreign key or a custom user model, and Django does not swap `AUTH_USER_MODEL` after the
   tables exist.
@@ -101,6 +101,12 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
   constraints, 50 foreign keys and 32 applied migrations, built by the project's 17 migrations
   (catalog 8, clinical 2, ingestion 2, pricing 2, sources 1, staff_security 2). One more model is
   table 34, a third `staff_security` migration, project migrations 17 → 18 and applied 32 → 33.
+  Since that measurement the price observation slice of
+  [ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md) landed, and the same
+  inventory on this tree is now 35 tables, 309 columns, 120 indexes, 154
+  constraints, 56 foreign keys and 33 applied migrations, built by the project's 18 migrations
+  (catalog 8, clinical 2, ingestion 2, pricing 3, sources 1, staff_security 2), so one more
+  model would be table 36 and would move project migrations 18 → 19 and applied 33 → 34.
 
 ### Dependencies and configuration
 

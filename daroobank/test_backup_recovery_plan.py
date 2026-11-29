@@ -187,7 +187,7 @@ GUIDE_PROTECTIONS = ('set -C', 'umask 077', 'An absolute archive path is require
                      'A simple synthetic database name is required.', '-le 63')
 # The flags a recovery into an existing database would need, and the only documents that name them.
 LIVE_RESTORE_TOKENS = ('--clean', '--if-exists', '--create', 'dropdb', 'DROP DATABASE')
-DOCS_MARKDOWN_COUNT = 280
+DOCS_MARKDOWN_COUNT = 281
 DRILL_LINES = 315
 ENCRYPTED_DRILL_LINES = 225
 FIXTURE_LINES = 230
@@ -229,18 +229,18 @@ IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'Dockerfile': {'python:3.11-slim': 1}}
 CI_GATE_FACTS = {'STEP_COUNT': 22, 'RUN_STEP_COUNT': 17, 'USES_COUNT': 5, 'ERROR_ANNOTATIONS': 10,
                  'RUNNER_TEMP_REFERENCES': 35}
-CURRENT_SCHEMA = {'tables': 33, 'columns': 279, 'indexes': 111, 'constraints': 138,
-                  'foreign keys': 50, 'applied migrations': 32}
+CURRENT_SCHEMA = {'tables': 35, 'columns': 309, 'indexes': 120, 'constraints': 154,
+                  'foreign keys': 56, 'applied migrations': 33}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
-SCHEMA_TABLE_COUNT = 33
+SCHEMA_TABLE_COUNT = 35
 UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.FormulationComponent',
                        'ingestion.ImportReceiptItem', 'staff_security.StaffLoginWindow',
                        'staff_security.PublicReadWindow')
-PROJECT_MODEL_COUNT = 24
-ATTRIBUTED_MODEL_COUNT = 19
-POPULATED_TABLES = 24
-POPULATED_ROWS = 31
-MIGRATION_MODULES = 17
+PROJECT_MODEL_COUNT = 26
+ATTRIBUTED_MODEL_COUNT = 21
+POPULATED_TABLES = 26
+POPULATED_ROWS = 33
+MIGRATION_MODULES = 18
 APPLIED_MIGRATIONS = 32
 COMMAND_COUNT = 12
 REQUIREMENTS_LINES = 94
@@ -640,9 +640,9 @@ class PinnedInventoryTests(SimpleTestCase):
         audit = read(READ_AUDIT_PLAN)
         for path, text in ((MFA_PLAN, mfa), (READ_AUDIT_PLAN, audit)):
             with self.subTest(suite=path.name):
-                self.assertIn("CURRENT_SCHEMA = {'tables': 33, 'columns': 279, 'indexes': 111, "
-                              "'constraints': 138,\n                  'foreign keys': 50, "
-                              "'applied migrations': 32}", text,
+                self.assertIn("CURRENT_SCHEMA = {'tables': 35, 'columns': 309, 'indexes': 120, "
+                              "'constraints': 154,\n                  'foreign keys': 56, "
+                              "'applied migrations': 33}", text,
                               'the measured schema a new table would move changed on its own')
         self.assertIn("'tables': 33, 'columns': 283, 'indexes': 113", audit,
                       'the read-audit prototype measurement the plan prices option C against moved')

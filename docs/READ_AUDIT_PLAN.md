@@ -88,6 +88,11 @@ The opt-in read limiter of [ADR 0228](ARCHITECTURE_DECISIONS/0228-public-read-li
 window table afterwards, so the schema this plan would land in is now 33 tables, 279 columns, 111
 indexes, 138 constraints, 50 foreign keys and 32 applied migrations: the same table count as the
 prototype and four fewer columns, because a counter of reads is smaller than a record of them.
+The approved price observation slice of
+[ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md) then moved the same
+inventory on this tree to 35 tables, 309 columns, 120 indexes, 154 constraints, 56 foreign
+keys and 33 applied migrations, which `manage.py inspect_postgresql_schema` still reports as
+`no_selected_issues`.
 
 So the price of the mechanism is not the model; it is that five accepted records measured a system
 in which reads write nothing, and each of them has to be superseded deliberately.

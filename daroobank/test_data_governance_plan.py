@@ -99,8 +99,8 @@ PRESENTATION_RIGHTS_COLUMNS = 0
 PRESENTATION_FOREIGN_KEYS = 0
 REFUSED_PUBLICATION_LAYERS = 5
 ACCEPTED_DATE_VARIANTS = 4
-IMMUTABLE_MODELS = 14
-GUARD_MESSAGES = 28
+IMMUTABLE_MODELS = 15
+GUARD_MESSAGES = 30
 BYPASS_LAYERS = 4
 DATABASE_TRIGGERS = 0
 DATABASE_EVENT_TRIGGERS = 0
@@ -108,7 +108,7 @@ DATABASE_RULES = 0
 DATABASE_RLS_POLICIES = 0
 DATABASE_NON_OWNER_GRANTS = 0
 CHECK_CONSTRAINTS = 37
-DEFERRABLE_FOREIGN_KEYS = 50
+DEFERRABLE_FOREIGN_KEYS = 56
 ON_DELETE_ACTIONS = 0
 DIGEST_FIELDS = 24
 DIGEST_COMPARISONS = 15
@@ -116,7 +116,7 @@ DIGEST_COMPARISONS_OUTSIDE_FIXTURE = 11
 REVIEW_INSPECTION_MODULES = 4
 REVIEW_SERVICES = 5
 CHAINED_RECORDS = 0
-PROTECT_OCCURRENCES = 38
+PROTECT_OCCURRENCES = 44
 DELETION_PATHS = 2
 DUE_DATE_FIELDS = 0
 SCHEDULERS = 0
@@ -175,9 +175,10 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0240-architecture-hosting-plan.md',
     'docs/BACKUP_OPERATING_SERVICE_PLAN.md',
     'docs/ARCHITECTURE_DECISIONS/0241-backup-operating-service-plan.md',
+    'docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md',
 )
 # The suites those two deliveries wrote. Like the documents, they are files the plan could not count.
-SUITES_ADDED_SINCE_MEASUREMENT = 2
+SUITES_ADDED_SINCE_MEASUREMENT = 3
 
 
 def read(path):
@@ -486,7 +487,9 @@ class DataGovernancePlanTests(SimpleTestCase):
                 if re.search(r'published\s*=\s*True|verified_at\s*=', line):
                     writers.append(('%s:%d' % (path, number), line.strip()))
         self.assertEqual([site for site, _ in writers], ['catalog/models.py:24',
-                                                         'catalog/services.py:67'],
+                                                         'catalog/services.py:67',
+                                                         'pricing/approvals.py:186',
+                                                         'pricing/models.py:146'],
                          'project code began writing the publication state: %s' % writers)
         self.assertIn('verified_at = models.DateTimeField(null=True, blank=True)', writers[0][1],
                       'the one `verified_at =` is no longer the field declaration')
@@ -712,8 +715,9 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(models, ['ClinicalDraft', 'ClinicalDraftReview', 'ClinicalReferenceAssertion',
                                   'FormulationComponent', 'IdentityPackageReview',
                                   'IdentityPackageRevision', 'ImportReceipt', 'ImportReceiptItem',
-                                  'PriceCandidateReview', 'PrivateIdentityRecord',
-                                  'PrivateIdentityRevision', 'ProductCandidateReview', 'SourceClaim',
+                                  'PriceCandidateReview', 'PriceObservationDecision',
+                                  'PrivateIdentityRecord', 'PrivateIdentityRevision',
+                                  'ProductCandidateReview', 'SourceClaim',
                                   'SourceClaimReview'])
         edits = [item for item in found if 'cannot be edited' in item[3]]
         deletes = [item for item in found if 'cannot be deleted' in item[3]]
@@ -1167,13 +1171,13 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'the test-module count moved and its owner pin was not updated')
         # The plan quotes the 753 files standing before its delivery and the 756 it left behind.
         # The tree now holds more than that, because the suite that pins the number is itself the
-        # third file and was written after the plan counted, and because two later deliveries each
-        # added a plan, a record and a suite, all four documents named above. Both halves are
-        # asserted rather than folded into one arithmetic relation, so a number the plan states stays
-        # the number it stated.
+        # third file and was written after the plan counted, because two later deliveries each
+        # added a plan, a record and a suite — all four documents named above — and because the
+        # price observation slice adds two code files beside its document, which is named above:
+        # pricing/approvals.py and pricing/migrations/0003.
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT),
-                         'the tree moved by more than the suites and documents later deliveries added')
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 2,
+                         'the tree moved by more than later deliveries added')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

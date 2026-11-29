@@ -172,7 +172,7 @@ REPLAY = {'stale bytes': 136001, 'fresh bytes': 136541, 'stale dump seconds': 0.
           'acl entries': 0, 'public tables': 33, 'applied migrations': 32, 'accounts': 2,
           'sessions': 0, 'stale packages': 1, 'stale reviews': 1, 'source packages': 2,
           'source reviews': 2}
-# Current live-schema expectations for StaleArchiveReplayTests after ADR 0240.
+# Current live-schema expectations for StaleArchiveReplayTests after ADR 0241.
 REPLAY_LIVE_SHAPE = {'toc entries': 324, 'header toc entries': 328, 'table data': 36, 'tables': 36,
                      'sequences': 33, 'sequence sets': 33, 'indexes': 70, 'constraints': 58,
                      'foreign key constraints': 58, 'acl entries': 0, 'public tables': 36,
@@ -193,7 +193,7 @@ GUIDE_PROTECTIONS = ('set -C', 'umask 077', 'An absolute archive path is require
                      'A simple synthetic database name is required.', '-le 63')
 # The flags a recovery into an existing database would need, and the only documents that name them.
 LIVE_RESTORE_TOKENS = ('--clean', '--if-exists', '--create', 'dropdb', 'DROP DATABASE')
-DOCS_MARKDOWN_COUNT = 277
+DOCS_MARKDOWN_COUNT = 279
 DRILL_LINES = 315
 ENCRYPTED_DRILL_LINES = 225
 FIXTURE_LINES = 273

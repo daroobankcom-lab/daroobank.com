@@ -1,4 +1,4 @@
-# 0240 — clinical editorial approval, immutable publication, supersession, withdrawal, and periodic re-review
+# 0241 — clinical editorial approval, immutable publication, supersession, withdrawal, and periodic re-review
 
 Date: 2026-11-29
 Status: development-only implementation; extends [ADR 0005](0005-clinical-draft-triage.md) and [ADR 0006](0006-clinical-evidence-assertions.md)

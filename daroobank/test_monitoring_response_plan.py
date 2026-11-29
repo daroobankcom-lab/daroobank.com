@@ -91,8 +91,11 @@ ITEM_DOCS = (PLAN, ADR, ADR_INDEX, CHANGELOG, EVIDENCE, DEPLOYMENT, RUNBOOK, SEC
 # Documents added by later deliveries after this plan's measurement, excluded so the corpus stays
 # the documents that existed before it.
 DOCS_ADDED_SINCE_MEASUREMENT = (
-    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0240-clinical-editorial-publication-lifecycle.md',
+    ROOT / 'docs' / 'ARCHITECTURE_HOSTING_PLAN.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0240-architecture-hosting-plan.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0241-clinical-editorial-publication-lifecycle.md',
 )
+
 
 SECTIONS = ['What is true today, measured',
             'Candidate approach and decisions required',
@@ -373,11 +376,9 @@ def documents():
 
 def corpus():
     """The documents the absence is counted over: all of them except the ones this delivery edits."""
-    excluded = (
-        {path.resolve() for path in ITEM_DOCS}
-        | {path.resolve() for path in DOCS_ADDED_SINCE_MEASUREMENT}
-        | {Path(__file__).resolve()}
-    )
+    excluded = ({path.resolve() for path in ITEM_DOCS}
+                | {path.resolve() for path in DOCS_ADDED_SINCE_MEASUREMENT}
+                | {Path(__file__).resolve()})
     return [path for path in documents() if path.resolve() not in excluded]
 
 

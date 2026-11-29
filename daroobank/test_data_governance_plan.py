@@ -163,7 +163,9 @@ NEIGHBOURING_RECORDS = ('0013-synthetic-package-revisions.md', '0014-synthetic-c
 # that was measured before the delivery landed.
 OWN_DOCUMENTS = (PLAN, ADR, ADR_INDEX, EVIDENCE, CHANGELOG, TESTING)
 DOCS_ADDED_SINCE_MEASUREMENT = (
-    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0240-clinical-editorial-publication-lifecycle.md',
+    'docs/ARCHITECTURE_HOSTING_PLAN.md',
+    'docs/ARCHITECTURE_DECISIONS/0240-architecture-hosting-plan.md',
+    'docs/ARCHITECTURE_DECISIONS/0241-clinical-editorial-publication-lifecycle.md',
 )
 
 
@@ -206,10 +208,8 @@ def routes():
 
 
 def documents(include_own=False):
-    excluded = {
-        path.relative_to(ROOT).as_posix()
-        for path in OWN_DOCUMENTS + DOCS_ADDED_SINCE_MEASUREMENT
-    }
+    excluded = {path.relative_to(ROOT).as_posix() for path in OWN_DOCUMENTS}
+    excluded |= set(DOCS_ADDED_SINCE_MEASUREMENT)
     return [path for path in tracked_files()
             if path.endswith('.md') and (include_own or path not in excluded)]
 

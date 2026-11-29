@@ -109,3 +109,19 @@ Seven, each applied alone and reverted from a backup:
 - **The gate is still open.** This record measures the gap and makes it fail loudly; it does not
   close it. An immutable artifact, its digest, an SBOM, a staging environment and an approval
   step all remain unbuilt and unowned.
+
+## Amended 2026-11-29
+
+* The two `timeout-minutes` values in the workflow inventory above are **30**, not 15. Eleven `django`
+  job runs read back from this workflow's own history span 11m47s and 15m16s. The ten that finished ran
+  11m47s, 11m52s, 12m07s, 12m22s, 13m07s, 13m15s, 13m39s, 14m02s, 14m14s and 14m45s — a mean of 13m07s
+  against a 15m00s cap — so the slowest of them cleared the cap by 15 seconds and `main` at `d87d251f`
+  by 46. The eleventh, a push run at `e6bb7ef0`, was cancelled at 15m16s carrying the annotation *"The
+  job has exceeded the maximum execution time of 15m0s"*, which puts a red check on work that was green.
+  Two deliveries are in flight behind that cap and the suite only grows as lanes land. The measurement
+  above is left exactly as it was taken; this clause and `docs/CHANGELOG.md` record the change, and
+  `daroobank/test_ci_artifact_gate.py` pins the new pair.
+* Nothing else this record measured moves: 217 workflow lines, two jobs, 22 steps of which 17 are
+  `run:` steps and 5 are `uses:` references pinned to 40-character SHAs, `contents: read` alone,
+  0 `environment:`, 0 `needs:`, 0 exported values, 0 artifact uploads, 10 `::error` annotations,
+  35 `RUNNER_TEMP` references, 15 `docker` invocations and four mutable base-image references.

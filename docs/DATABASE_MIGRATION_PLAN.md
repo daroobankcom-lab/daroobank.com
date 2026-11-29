@@ -51,11 +51,11 @@ throwaway databases that each experiment created and dropped. Durations and byte
 
 ### What the tree migrates
 
-* **18 project migration modules in six linear chains, and 15 more from Django.** `catalog` 8,
-  `clinical` 3, `ingestion` 2, `pricing` 2, `sources` 1, `staff_security` 2 — the counts
+* **19 project migration modules in six linear chains, and 15 more from Django.** `catalog` 8,
+  `clinical` 3, `ingestion` 2, `pricing` 3, `sources` 1, `staff_security` 2 — the counts
   `daroobank/test_migration_reversibility.py` pins as `MIGRATION_COUNTS` — plus `auth` 12,
-  `contenttypes` 2 and `sessions` 1, which is the 33 rows a freshly migrated `django_migrations`
-  holds. The schema they produce is 36 tables, 325 columns, 128 indexes, 164 constraints and 58
+  `contenttypes` 2 and `sessions` 1, which is the 34 rows a freshly migrated `django_migrations`
+  holds. The schema they produce is 38 tables, 355 columns, 137 indexes, 180 constraints and 64
   foreign keys.
 * **Every migration is atomic, so none of them can hold a concurrent index build.** The string
   `atomic = False` appears in **zero** of the 17 modules, and `CREATE INDEX CONCURRENTLY` inside a

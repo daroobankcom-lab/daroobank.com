@@ -303,7 +303,7 @@ POST_SENTINEL = 'lane-e-pinned-post-' + 'f6g7h8i9j0' * 4
 UNMASKED_CONSTANT_MODULES = 7
 UNMASKED_CONSTANT_NAMES = {'CURSOR_SALT': 5, 'SALT': 1, 'SALTS': 1}
 DECORATORS = ('sensitive_variables', 'sensitive_post_parameters')
-SETTINGS_RENDERED = 154
+SETTINGS_RENDERED = 155
 SETTINGS_MASKED = 10
 PRIVILEGED_STATEMENTS = ('CREATE EXTENSION', 'CREATE ROLE', 'ALTER ROLE', 'GRANT', 'REVOKE',
                          'OWNER TO', 'ALTER SYSTEM', 'SET ROLE', 'SUPERUSER', 'COPY')
@@ -348,7 +348,8 @@ OWN_DOCUMENTS = frozenset({
 DOCS_ADDED_SINCE_MEASUREMENT = frozenset({
     'docs/ARCHITECTURE_HOSTING_PLAN.md',
     'docs/ARCHITECTURE_DECISIONS/0240-architecture-hosting-plan.md',
-    'docs/ARCHITECTURE_DECISIONS/0242-clinical-editorial-publication-lifecycle.md',
+    'docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md',
+    'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
 })
 AUTHORIZATION_REVIEW_ABSENT = ('SECRET_KEY', 'secret', 'PostgreSQL role', 'collaborator', 'GitHub')
 AUTHORIZATION_REVIEW_LINES = 215

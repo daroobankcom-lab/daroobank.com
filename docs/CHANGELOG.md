@@ -4,7 +4,7 @@ Entries describe the state at each change; later entries can supersede earlier l
 
 ## 2026-11-29 — development-only clinical editorial approval, publication, supersession, withdrawal, and periodic re-review lifecycle
 
-**Changes:** Extended the synthetic `clinical/` slice into an end-to-end development editorial publication lifecycle ([ADR 0242](ARCHITECTURE_DECISIONS/0242-clinical-editorial-publication-lifecycle.md)): added optional `interaction_status` (`not_assessed`, `unknown`, `incomplete_evidence`, `verified_no_interaction`, `known_interaction`) on `ClinicalDraft` (backward-compatible 11-or-12-field draft snapshot digests), `'approve'` review decision on `ClinicalDraftReview` (requiring at least one `'supports'` supplementary assertion for `verified_no_interaction`), and `clinical.publish_clinicaldraft`; added `clinical/migrations/0003_editorial_publication_lifecycle.py` creating `ClinicalPublication`, `ClinicalPublicationWithdrawal`, and `ClinicalPeriodicReview` (`default_permissions = ()`, DB `CHECK` constraints, B-tree indexes); implemented `clinical/publications.py` with PostgreSQL `pg_advisory_xact_lock` serialization per `(subject_normalized, audience)`, strict separation of duties across author/reference-recorders/approving-reviewer/publisher/periodic-reviewer, linear supersession (`version_number`, `supersedes`), immediate non-destructive withdrawal, periodic re-review (`reaffirmed`, `revision_needed`, `withdraw_recommended`) with overdue detection, and decoupled public read verification (`check_editorial_chain=False`, bounded `search_text` deferred via `materialize_publication_text`) so public reads never touch draft, review, or user tables; added five staff routes (`staff_clinical_publications`, `staff_clinical_publish`, `staff_clinical_publication_detail`, `staff_clinical_publication_rereview`, `staff_clinical_publication_withdraw`), three public routes (`clinical_monograph_detail`, `clinical_search_api`, `clinical_monograph_api`), combined `/search/` publication integration alongside `ProductPresentation`, and updated `docs/openapi.json`, templates, stylesheets, privacy/authorization matrices, rollback/restore fixtures, `daroobank/test_browser.py` + `tests/browser/smoke.cjs` (updating lines 826–827 from 23 scanned / 22 available to 24 scanned / 23 available after adding the browser publication draft), and `clinical/test_publications.py` + `daroobank/test_staff_inflight_clinical_writes.py`.
+**Changes:** Extended the synthetic `clinical/` slice into an end-to-end development editorial publication lifecycle ([ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md)): added optional `interaction_status` (`not_assessed`, `unknown`, `incomplete_evidence`, `verified_no_interaction`, `known_interaction`) on `ClinicalDraft` (backward-compatible 11-or-12-field draft snapshot digests), `'approve'` review decision on `ClinicalDraftReview` (requiring at least one `'supports'` supplementary assertion for `verified_no_interaction`), and `clinical.publish_clinicaldraft`; added `clinical/migrations/0003_editorial_publication_lifecycle.py` creating `ClinicalPublication`, `ClinicalPublicationWithdrawal`, and `ClinicalPeriodicReview` (`default_permissions = ()`, DB `CHECK` constraints, B-tree indexes); implemented `clinical/publications.py` with PostgreSQL `pg_advisory_xact_lock` serialization per `(subject_normalized, audience)`, strict separation of duties across author/reference-recorders/approving-reviewer/publisher/periodic-reviewer, linear supersession (`version_number`, `supersedes`), immediate non-destructive withdrawal, periodic re-review (`reaffirmed`, `revision_needed`, `withdraw_recommended`) with overdue detection, and decoupled public read verification (`check_editorial_chain=False`, bounded `search_text` deferred via `materialize_publication_text`) so public reads never touch draft, review, or user tables; added five staff routes (`staff_clinical_publications`, `staff_clinical_publish`, `staff_clinical_publication_detail`, `staff_clinical_publication_rereview`, `staff_clinical_publication_withdraw`), three public routes (`clinical_monograph_detail`, `clinical_search_api`, `clinical_monograph_api`), combined `/search/` publication integration alongside `ProductPresentation`, and updated `docs/openapi.json`, templates, stylesheets, privacy/authorization matrices, rollback/restore fixtures, `daroobank/test_browser.py` + `tests/browser/smoke.cjs` (updating lines 826–827 from 23 scanned / 22 available to 24 scanned / 23 available after adding the browser publication draft), and `clinical/test_publications.py` + `daroobank/test_staff_inflight_clinical_writes.py`.
 
 ## 2026-11-29 — measure the operating backup service that does not exist, and price ten options
 
@@ -106,6 +106,57 @@ custodian or owner was added; no drill, fixture, workflow, lock file, migration 
 was changed; no archive was kept — the three this delivery dumped to measure digest stability live
 under `.cache` and are not part of the repository; and no option was chosen. The gate stays open, and
 its seven missing properties now have numbers behind them.
+
+## 2026-11-28 — approve, compare and publish one package price observation
+
+**Changes:** `docs/ROADMAP.md` carries *"Package-level observations, approved histories,
+pricing admin and manually authorized imports; verify currency/units and timestamps."* as the
+phase-3 deliverable, `docs/PRICE_DATA_MODEL.md` states *"New package candidates require
+reviewer approval."*, *"A previous amount and percentage are calculated only against a prior
+comparable approved observation for the same package/category/unit/currency and consistent
+effective ordering."*, *"Store original decimal amount and declared currency separately from a
+canonical exact integer or fixed-precision **Iranian rial** amount."* and *"Retain source
+effective date (nullable if not stated), source publication date, collection time, verification
+time and DarooBank publication time separately."*, `docs/PRODUCT_REQUIREMENTS.md` requires
+*"Public prices show product/package, category, amount and currency, effective date if known,
+verification time, source and freshness. Distinguish unavailable/stale/conflicting from a
+verified price. Preserve history."*, `docs/DATABASE_SCHEMA.md` proposes
+*"`price_observation(package_id, source_id, source_record_id, source_amount, source_currency,
+canonical_rial, category, unit, effective_at, published_at, collected_at, verified_at,
+verification_status, source_revision)`"*, `docs/GAP_ANALYSIS.md` recorded
+*"`templates/prices.html` transparently unavailable"*, and the monitoring cell of
+`docs/PHASE1_RELEASE_EVIDENCE.md` still says *"No component records that a read happened"* —
+which publishing does not change, as ADR 0221 and ADR 0227 already measured.
+
+The data-model row of `docs/PHASE1_RELEASE_EVIDENCE.md` therefore carries this slice in its
+measured cell, sentence after sentence, including that consequence: publication happens and the
+read still goes unrecorded. `pricing.models` gains `PriceObservation` — evidence-identified
+package, copied source name, URL, record ID and payload revision, original decimal amount and
+declared currency kept beside the canonical exact integer Rial amount, five separate timestamp
+columns, author, status, the comparable-previous triple and the verification check — and
+`PriceObservationDecision`, an append-only submit/approve/reject/publish history. Every
+previous amount, percentage change and predecessor link is NULL together until a prior approved
+observation of the same package, category, unit and currency with a strictly earlier effective
+date exists; without one the page renders «مشاهده قبلی قابل مقایسه وجود ندارد» and never zero.
+The author can never approve, reject or publish their own observation, rejection returns the
+row to draft, only the approving reviewer publishes, a flagged anomaly needs a recorded reason,
+and the threshold is the disabled-by-default `PRICE_ANOMALY_THRESHOLD` setting — no number was
+invented before a baseline exists.
+`pricing/migrations/0003_priceobservation_priceobservationdecision_and_more.py` applies,
+reverses and reapplies on PostgreSQL; `pricing.approvals` is the only path out of draft;
+`catalog.views.prices` now reads approved-and-published rows with their five timestamps; the
+public page keeps its empty state while nothing is published; and no staff route and no command
+were added, so the workflow exists in Python and in the tests only.
+`daroobank/test_price_observation_publication.py` (42 tests) pins the model shape, the
+workflow, the comparison triple, the timestamps, the threshold, the page, the migration's
+reverse and this record, changelog, index and neighbour text; `pricing/tests.py` carries four
+end-to-end tests from staged candidate to published page. Global pins were recounted from
+failing assertions on this branch after it merged origin/main: 282 documents, 242
+records with both indexes in number order, 1,468 document links, 31 external and 29 anchor
+references, 32 suite references to `Suite:` lines, 35 tables, 309 columns, 120 indexes, 154
+constraints, 56 foreign keys, 33 applied migrations, 26 project models, 21 attributed with five
+unattributed, 12 commands, 766 tracked files, 265 corpus tokens, 249 test modules, 121 project
+modules, and the 55 routes unchanged at 43 staff and 12 public.
 
 ## 2026-11-28 — measure the architecture and hosting surface, and price eleven options
 

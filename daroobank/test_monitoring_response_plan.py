@@ -95,7 +95,8 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0240-architecture-hosting-plan.md',
     ROOT / 'docs' / 'BACKUP_OPERATING_SERVICE_PLAN.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0241-backup-operating-service-plan.md',
-    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0242-clinical-editorial-publication-lifecycle.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0242-price-observation-publication.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-clinical-editorial-publication-lifecycle.md',
 )
 
 
@@ -306,10 +307,10 @@ PUBLIC_ROUTE_COUNT = 8
 URLS_LINES = 74
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
-PROJECT_MODULE_COUNT = 122
+PROJECT_MODULE_COUNT = 123
 MIDDLEWARE_COUNT = 13
 PROJECT_MIDDLEWARE_COUNT = 8
-PROJECT_MODEL_COUNT = 27
+PROJECT_MODEL_COUNT = 29
 RECORD_LIKE_TOKENS = ['audit', 'access', 'request', 'event', 'metric', 'session', 'record', 'track',
                       'visit']
 COUNTER_MODELS = ['PublicReadWindow', 'StaffLoginWindow']
@@ -354,7 +355,7 @@ WORKFLOW_LINES = 217
 WORKFLOW_CURLS = 2
 DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')
-SWEEP_TABLES = 36
+SWEEP_TABLES = 38
 ANONYMOUS_STATUSES = {200: 10, 302: 46, 404: 6, 405: 1}
 AUTHENTICATED_STATUSES = {200: 29, 404: 25, 405: 9}
 ANONYMOUS_RECORDS = 7

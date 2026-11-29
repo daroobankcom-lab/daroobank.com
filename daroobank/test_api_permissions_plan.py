@@ -10,7 +10,7 @@ tests pinning the plan to the live tree:
   3 `/api/v1/*` and 2 `health_*`), with **0** `@permission_required` or `@staff_member_required`
   decorators (`36` inline, `2` `scan_response`-delegated, `3` downstream-service `inspect_lineage`/
   `inspect_manifest` guards, `2` decorator-free auth CBVs, `2` decorator-free health probes);
-* 36 `all of`, 4 `any of` and 1 `is_staff`-only matrix route using 16 of 63 `auth_permission` rows,
+* 36 `all of`, 4 `any of` and 1 `is_staff`-only matrix route using 16 of 71 `auth_permission` rows,
   `StaffLoginView` accepting `PUT` (HTTP 200, unauthenticated) and overriding `LOGIN_REDIRECT_URL`;
 * closed parity, CSRF, method-sweep, header and cursor/token inventories (`23` `OBJECT_ROUTES`, `13`
   identifier shapes, `9` caller query shapes with `KIND_FILTER_ROUTE = 'staff_import_receipts'`,
@@ -21,7 +21,7 @@ tests pinning the plan to the live tree:
   code enum) vs `docs/API_DESIGN.md`'s 11 unbuilt paths and live HTTP drift (`8` headers, HTML
   405/403/429, 120-char `q` slicing before `\x00` validation, `4,300`/`4,301`-digit JSON/HTML split);
 * active superusers bypassing 41/41 routes, sequential `Group` equivalence with no exclusivity or
-  lock protection, 16-permission accumulation, 0 of 37 `CHECK` constraints enforcing SoD,
+  lock protection, 16-permission accumulation, 0 of 45 `CHECK` constraints enforcing SoD,
   cross-revision self-review in `clinical` and `catalog.identity`, 15 of 16 `lock=False`
   `recheck_actor` calls (`sources.review_claim` committing after deactivation + password rotation),
   ADR 0191 residual blockers and `5,000`-row session caps, `0` non-test `HTTP_X_FORWARDED_FOR`
@@ -536,10 +536,10 @@ class NothingImplementedTests(SimpleTestCase):
             self.assertNotIn(pkg, req_in)
             self.assertNotIn(pkg, req_txt)
         models = [m for m in apps.get_models() if m._meta.app_label in PROJECT_APPS]
-        self.assertEqual(len(models), 27)
+        self.assertEqual(len(models), 29)
         self.assertEqual([m.__name__ for m in models
                           if re.search(r'(?i)(ApiToken|ApiKey|RoleAssignment|PermissionAudit)', m.__name__)], [])
-        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 18)
+        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 19)
         self.assertNotIn('AUTHENTICATION_BACKENDS', read(SETTINGS))
         self.assertEqual(settings.SECRET_KEY_FALLBACKS, [])
 
@@ -761,9 +761,9 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
 
     def test_live_sod_lineage_recheck_races_dormant_sessions_and_cli_boundary(self):
         User = get_user_model()
-        self.assertEqual(Permission.objects.count(), 64)
+        self.assertEqual(Permission.objects.count(), 72)
 
-        # 1. 0 of 48 PostgreSQL CHECK constraints reference user/actor/reviewer columns.
+        # 1. 0 of 56 PostgreSQL CHECK constraints reference user/actor/reviewer columns.
         with connection.cursor() as cursor:
             cursor.execute("""
                 SELECT con.conname, pg_get_constraintdef(con.oid)
@@ -773,7 +773,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
                 WHERE n.nspname = 'public' AND con.contype = 'c'
             """)
             checks = cursor.fetchall()
-        self.assertEqual(len(checks), 48)
+        self.assertEqual(len(checks), 56)
         self.assertEqual([name for name, definition in checks
                           if any(tok in definition for tok in ('user', 'author', 'reviewer', 'recorded_by', 'staged_by'))],
                          [])

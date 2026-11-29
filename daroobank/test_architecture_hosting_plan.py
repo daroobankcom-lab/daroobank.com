@@ -80,7 +80,7 @@ OWN_DOCUMENTS = (PLAN, ADR, ADR_INDEX, EVIDENCE, CHANGELOG, TESTING)
 # Documents added by a later delivery after this plan's measurement, excluded so the historical
 # record-set and document-corpus populations stay what this delivery measured.
 DOCS_ADDED_SINCE_MEASUREMENT = (
-    'docs/ARCHITECTURE_DECISIONS/0242-clinical-editorial-publication-lifecycle.md',
+    'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
 )
 
 # Counts this lane measured on 2026-11-28 against `origin/main` at `1867af4`. Each one is
@@ -99,13 +99,17 @@ FIRST_ACCEPTED_RECORD = 210
 ACCEPTED_PLANS = 13
 RECORDS_NAMING_ARCHITECTURE_OR_HOSTING = 78
 # And after it: ADR 0240 is itself accepted, is itself a plan, and does name architecture and
-# hosting, so the four counts the plan states over the record set each move by exactly one. The
+# hosting, so the four counts the plan states over the record set each move by exactly one; the
+# price observation record that follows is accepted and does name architecture (its own path
+# carries the word) but is not a plan, so the accepted and naming counts move a second time
+# while the plan count does not. The
 # suite holds both halves — the measurement the plan quotes and the tree the record leaves behind.
-ACCEPTED_RECORDS_AFTER = ACCEPTED_RECORDS + 1
+ACCEPTED_RECORDS_AFTER = ACCEPTED_RECORDS + 2
 ACCEPTED_PLANS_AFTER = ACCEPTED_PLANS + 1
-# Two later records name this vocabulary, not one: ADR 0240 itself, and ADR 0241, which prices an
-# off-host destination and so names providers, regions and deployment.
-RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 2
+# Three later records name this vocabulary, not one: ADR 0240 itself; ADR 0241, which prices an
+# off-host destination and so names providers, regions and deployment; and ADR 0242, whose own
+# path carries the word and whose context says deployment.
+RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 3
 STATUS_LINES_SAYING_DEVELOPMENT = 200
 STATUS_LINES_DISCLAIMING_DEPLOYMENT = 23
 DIAGRAM_NODES = ['Browser / future mobile', 'SSR web / versioned REST API', 'PostgreSQL',
@@ -123,21 +127,20 @@ ARCHITECTURE_DOCUMENT_LINES = {'docs/SYSTEM_ARCHITECTURE.md': 31,
                                'docs/DEPLOYMENT.md': 81,
                                'docs/OPERATIONS_RUNBOOK.md': 38}
 DAROObank_MODULES = 40
-IMPORT_EDGES = 24
-TWO_WAY_PAIRS = 10
-ONE_WAY_PAIRS = 4
-CROSSING_MODULES = 50
+IMPORT_EDGES = 25
+TWO_WAY_PAIRS = 11
+ONE_WAY_PAIRS = 3
+CROSSING_MODULES = 51
 TWO_WAY_PAIR_LIST = ['catalog|clinical', 'catalog|daroobank', 'catalog|ingestion',
-                     'catalog|sources', 'clinical|daroobank', 'daroobank|ingestion',
-                     'daroobank|pricing', 'daroobank|sources', 'daroobank|staff_security',
-                     'ingestion|pricing']
-ONE_WAY_PAIR_LIST = ['catalog|pricing', 'clinical|sources', 'pricing|sources',
-                     'pricing|staff_security']
+                     'catalog|pricing', 'catalog|sources', 'clinical|daroobank',
+                     'daroobank|ingestion', 'daroobank|pricing', 'daroobank|sources',
+                     'daroobank|staff_security', 'ingestion|pricing']
+ONE_WAY_PAIR_LIST = ['clinical|sources', 'pricing|sources', 'pricing|staff_security']
 HOSTING_FILES = 2
 DOCKERFILE_LINES = 10
 COMPOSE_LINES = 44
 DOCKERIGNORE_LINES = 22
-SETTINGS_LINES = 137
+SETTINGS_LINES = 141
 DEBUG_GATED_SETTINGS_LINES = 7
 READINESS_LINES = 189
 MEASURED_CELL = 'ADRs and a modular Django/PostgreSQL skeleton exist.'
@@ -158,10 +161,10 @@ DOCUMENTS_NAMING_OWNER = 58
 DOCUMENTS_SAYING_NO_OWNER = 31
 DOCUMENTS_NAMING_A_PLACE_QUESTION = 24
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
-DOCUMENTS_NAMING_IRAN = 15
+DOCUMENTS_NAMING_IRAN = 16
 DOCUMENTS_NAMING_A_JURISDICTION = 1
-NON_DOCUMENT_TEXT_FILES = 487
-CODE_AND_CONFIG_FILES = 239
+NON_DOCUMENT_TEXT_FILES = 490
+CODE_AND_CONFIG_FILES = 241
 PLACES_NAMED_IN_NON_TEST_CODE = 2
 QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
                       'daphne', 'whitenoise', 'boto', 'boto3', 'rabbitmq', 'kombu')
@@ -197,8 +200,8 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.19'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 771
-DOCUMENT_POPULATION = 275
+TRACKED_FILES_AFTER = 775
+DOCUMENT_POPULATION = 276
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
 RED_CHECK_COUNT = 54
@@ -266,9 +269,10 @@ LOGIN_ROUTE_TESTS = owner_constant(MFA_SUITE, 'LOGIN_ROUTE_TESTS')
 # number true without claiming it is still the last record in the directory.
 RECORDS_AFTER_THIS_ONE = (
     '0241-backup-operating-service-plan.md',
-    '0242-clinical-editorial-publication-lifecycle.md',
+    '0242-price-observation-publication.md',
+    '0243-clinical-editorial-publication-lifecycle.md',
 )
-RECORDS_ADDED_SINCE_THE_PLAN = 2
+RECORDS_ADDED_SINCE_THE_PLAN = 3
 COMMAND_COUNT = owner_constant(BACKUP_SUITE, 'COMMAND_COUNT')
 PROJECT_MODEL_COUNT = owner_constant(BACKUP_SUITE, 'PROJECT_MODEL_COUNT')
 MIGRATION_MODULES = owner_constant(BACKUP_SUITE, 'MIGRATION_MODULES')
@@ -698,8 +702,9 @@ class DecisionRecordTests(SimpleTestCase):
         path.read_text(encoding='utf-8'))]
         self.assertEqual(len(naming), RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER,
                          'the number of records that name architecture or hosting moved')
-        self.assertEqual(len(naming) - 2, RECORDS_NAMING_ARCHITECTURE_OR_HOSTING,
-                         'the plan quotes the count measured before 0240 and 0241')
+        self.assertEqual(len(naming) - RECORDS_ADDED_SINCE_THE_PLAN,
+                         RECORDS_NAMING_ARCHITECTURE_OR_HOSTING,
+                         'the plan quotes the count measured before 0240, 0241 and 0242')
 
     def test_exactly_one_record_has_no_line_level_status_field(self):
         found = self.records()
@@ -708,7 +713,7 @@ class DecisionRecordTests(SimpleTestCase):
         self.assertEqual(without, [FIRST_RECORD.name],
                          'a record gained or lost its Status line')
         self.assertEqual(len(without), RECORDS_WITHOUT_A_STATUS_LINE)
-        self.assertEqual(len(found) - len(without), 240,
+        self.assertEqual(len(found) - len(without), 241,
                          'the number of records with a line-level status moved')
         self.assertEqual(len(found) - len(without) - RECORDS_ADDED_SINCE_THE_PLAN, 238,
                          'the plan quotes the 238 measured before 0240 and 0241 gained their own')
@@ -723,8 +728,8 @@ class DecisionRecordTests(SimpleTestCase):
                          'the accepted records are no longer one contiguous block from 0210')
         plans = [path for path in accepted if 'plan' in path.name]
         self.assertEqual(len(plans), ACCEPTED_PLANS_AFTER, 'the number of accepted plans moved')
-        self.assertEqual(len(accepted) - 1, ACCEPTED_RECORDS,
-                         'the plan quotes the 30 accepted records measured before this one')
+        self.assertEqual(len(accepted) - 2, ACCEPTED_RECORDS,
+                         'the plan quotes the 30 accepted records measured before later records')
         self.assertEqual(len(plans) - 1, ACCEPTED_PLANS,
                          'the plan quotes the twelve accepted plans measured before this one')
         self.assertNotIn(FIRST_RECORD.name, [path.name for path in accepted],
@@ -1294,7 +1299,7 @@ class RelationTests(SimpleTestCase):
                          'the tracked markdown total is not the owner pin')
         self.assertEqual(ADR_COUNT, len(list(ADR_DIR.glob('[0-9][0-9][0-9][0-9]-*.md'))),
                          'the record total moved and its owner pin was not updated')
-        self.assertEqual(SUITE_LINE_COUNT, 31 + len(DOCS_ADDED_SINCE_MEASUREMENT),
+        self.assertEqual(SUITE_LINE_COUNT, 32 + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the number of records naming a suite moved and its owner pin was not '
                          'updated')
         self.assertEqual(len(documents()), DOCUMENT_POPULATION,
@@ -1316,11 +1321,12 @@ class RelationTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
-        self.assertEqual(PROJECT_MODEL_COUNT, 27, 'the model count moved')
+        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9)
+        self.assertEqual(PROJECT_MODEL_COUNT, 29, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.
         self.assertEqual(COMMAND_COUNT, 12, 'the command count moved')
-        self.assertEqual(MIGRATION_MODULES, 18, 'the migration-module count moved')
+        self.assertEqual(MIGRATION_MODULES, 19, 'the migration-module count moved')
         login_tokens = 'staff' + '_login|Staff' + 'LoginView|staff' + '/login'
         self.assertNotRegex(read(Path(__file__)), login_tokens,
                             'this suite named the login route, which moves the MFA suite\'s pin '
@@ -1332,9 +1338,10 @@ class RelationTests(SimpleTestCase):
 
     def test_the_changelog_and_the_testing_strategy_name_this_delivery(self):
         changelog = read(CHANGELOG)
-        entry = changelog.split('## 2026-11-28 — ')[1].split('## 2026-11-28 — ')[0]
-        self.assertIn('architecture and hosting', entry,
-                      'the newest changelog entry is not this delivery')
+        entries = changelog.split('## 2026-11-28 — ')
+        self.assertTrue(any('architecture and hosting' in part for part in entries),
+                        'no changelog entry names this delivery')
+        entry = next(part for part in entries if 'architecture and hosting' in part)
         for phrase in ('`docs/ARCHITECTURE_HOSTING_PLAN.md`', 'ADR 0240',
                        '`daroobank/test_architecture_hosting_plan.py`', '%d tests' % TEST_COUNT,
                        'database-free'):

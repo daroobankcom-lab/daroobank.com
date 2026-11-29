@@ -61,6 +61,8 @@ ACTORS = {
     'catalog.ProductRevision': 'recorded_by',
     'pricing.PriceCandidate': 'staged_by',
     'pricing.PriceCandidateReview': 'reviewer',
+    'pricing.PriceObservation': 'author',
+    'pricing.PriceObservationDecision': 'actor',
     'sources.SourceClaim': 'recorded_by',
     'sources.SourceClaimReview': 'reviewer',
     'ingestion.ImportReceipt': 'actor',
@@ -86,6 +88,8 @@ CREATED = {
     'catalog.ProductRevision': 'created_at',
     'pricing.PriceCandidate': 'collected_at',
     'pricing.PriceCandidateReview': 'created_at',
+    'pricing.PriceObservation': 'created_at',
+    'pricing.PriceObservationDecision': 'created_at',
     'sources.SourceClaim': 'recorded_at',
     'sources.SourceClaimReview': 'created_at',
     'ingestion.ImportReceipt': 'created_at',
@@ -152,7 +156,7 @@ def modules_naming(model_name):
 class ActorInventoryTests(SimpleTestCase):
     def test_the_actor_inventory_is_pinned(self):
         models_by_label = project_models()
-        self.assertEqual(len(models_by_label), 27, 'the project model count changed')
+        self.assertEqual(len(models_by_label), 29, 'the project model count changed')
         attributed = {label for label, model in models_by_label.items() if user_fields(model)}
         self.assertEqual(attributed, set(ACTORS))
         self.assertEqual(set(models_by_label) - attributed, set(UNATTRIBUTED))

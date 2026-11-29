@@ -1,4 +1,4 @@
-# 0242 — clinical editorial approval, immutable publication, supersession, withdrawal, and periodic re-review
+# 0243 — clinical editorial approval, immutable publication, supersession, withdrawal, and periodic re-review
 
 Date: 2026-11-29
 Status: development-only implementation; extends [ADR 0005](0005-clinical-draft-triage.md) and [ADR 0006](0006-clinical-evidence-assertions.md)
@@ -78,9 +78,9 @@ published clinical monograph surface, no withdrawal mechanism, and no periodic r
 * Project schema expands by 3 models/tables (`clinical_clinicalpublication`,
   `clinical_clinicalpublicationwithdrawal`, `clinical_clinicalperiodicreview`), 1 permission
   (`clinical.publish_clinicaldraft`), 1 clinical migration (`0003`), 5 staff routes, and 3
-  public routes (`63` total routes: `48` staff, `15` public; `27` project models; `36` public
-  PostgreSQL tables; `64` `auth_permission` rows; `58` foreign keys; `18` project migration
-  modules across `33` applied migrations).
+  public routes (`63` total routes: `48` staff, `15` public; `29` project models; `38` public
+  PostgreSQL tables; `72` `auth_permission` rows; `64` foreign keys; `19` project migration
+  modules across `34` applied migrations).
 * `daroobank/test_browser.py` seeds an approved and published draft (`pub_draft`, ID 24) to
   verify `/clinical/<id>/`, `/staff/clinical/publications/`, and
   `/staff/clinical/publications/<id>/` in Chromium, increasing the synthetic fixture's
@@ -95,3 +95,47 @@ published clinical monograph surface, no withdrawal mechanism, and no periodic r
 * Only fictional synthetic data may enter this development workflow until clinical governance,
   qualified reviewer verification, source licensing, and operational authorization are approved
   separately.
+
+## Red checks
+
+Each single-change mutation below breaks an automated check across
+`clinical/test_publications.py` or `daroobank/test_staff_inflight_clinical_writes.py`:
+
+1. `clinical/services.py`: skip `'supports'` supplementary assertion check when approving
+   `verified_no_interaction` —
+   `test_verified_no_interaction_requires_supporting_evidence_to_approve_and_publish`.
+2. `clinical/forms.py`: remove `interaction_status` default/normalization on legacy drafts —
+   `test_backward_compatible_11_field_legacy_draft_and_form_default_not_assessed`.
+3. `clinical/publications.py`: drop separation-of-duties exclusion for draft author, reviewer,
+   or reference recorder in `publish_draft` —
+   `test_strict_separation_of_duties_and_permissions_on_publish_rereview_and_withdraw`.
+4. `clinical/publications.py`: skip `expected_review_id` or `expected_evidence_hash` check in
+   `publish_draft` —
+   `test_publish_rejects_stale_or_non_approve_review_and_post_review_reference_mutation`.
+5. `clinical/publications.py`: drop Persian subject normalization or `expected_supersedes_id`
+   check on superseding publish —
+   `test_linear_supersession_persian_normalization_and_public_visibility`.
+6. `clinical/publications.py`: let non-reaffirming periodic reviews (`revision_needed` or
+   `withdraw_recommended`) mask overdue status —
+   `test_periodic_review_overdue_and_warning_states_surface_publicly_and_in_staff_queue`.
+7. `clinical/publications.py`: drop `withdrawal__isnull=True` filter in public active query —
+   `test_withdrawal_removes_from_public_and_blocks_duplicate_or_rereview`.
+8. `clinical/models.py`: bypass `ClinicalPublication.save()` / `delete()` immutability guard —
+   `test_tampering_immutability_and_database_check_constraints`.
+9. `clinical/views.py`: skip `valid_publication(..., check_editorial_chain=False)` verification
+   on public detail reads —
+   `test_tampering_immutability_and_database_check_constraints`.
+10. `catalog/services.py`: omit `ClinicalPublication` results or cursor paging in combined
+    search — `test_combined_search_pagination_cursors_and_accessibility_basics`.
+11. `clinical/publications.py`: drop `pg_advisory_xact_lock` serialization in `publish_draft` —
+    `test_concurrent_publish_for_same_subject_and_audience_allows_only_one_active_row`.
+12. `clinical/publications.py`: drop `recheck_actor` in `publish_draft` —
+    `test_password_invalidation_before_publish_guard_denies_inflight_publish`.
+13. `clinical/publications.py`: drop `recheck_actor` in `withdraw_publication` —
+    `test_password_invalidation_before_withdraw_guard_denies_inflight_withdraw`.
+14. `docs/ARCHITECTURE_DECISIONS/README.md`: alter or omit the `- [0243:` index bullet —
+    `test_record_is_listed_in_index_in_number_order`.
+15. `docs/CHANGELOG.md`: alter the top `2026-11-29` clinical publication heading —
+    `test_changelog_entry_is_top_with_single_changes_paragraph`.
+16. `docs/TESTING_STRATEGY.md`: remove `0243-clinical-editorial-publication-lifecycle.md` or
+    `clinical/test_publications.py` — `test_neighbour_documents_reference_0243_and_suites`.

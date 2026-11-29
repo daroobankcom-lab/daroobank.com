@@ -42,7 +42,7 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
   `daroobank/actor_recheck.py` and
   `daroobank/management/commands/check_deployment_readiness.py`.
 * **The account model is stock Django.** `AUTH_USER_MODEL` is not set in project settings, so the
-  user model is `auth.User` with its 11 stock columns, and 22 of the 27 project models point at it
+  user model is `auth.User` with its 11 stock columns, and 24 of the 29 project models point at it
   through a protected foreign key (ADR 0220). A factor needs either a new project model holding an
   actor foreign key or a custom user model, and Django does not swap `AUTH_USER_MODEL` after the
   tables exist.
@@ -97,10 +97,18 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
   --audit-level=info`. It contains no mention of an authenticator and no `webauthn` step, and
   `daroobank/test_browser.py` has one test function, so a WebAuthn factor would need a virtual
   authenticator this harness does not have.
-* **A factor table has a counted price.** The schema is 36 tables, 325 columns, 128 indexes, 164
-  constraints, 58 foreign keys and 33 applied migrations, built by the project's 18 migrations
-  (catalog 8, clinical 3, ingestion 2, pricing 2, sources 1, staff_security 2). One more model is
-  table 37, a third `staff_security` migration, project migrations 18 → 19 and applied 33 → 34.
+* **A factor table has a counted price.** The schema is 33 tables, 279 columns, 111 indexes, 138
+  constraints, 50 foreign keys and 32 applied migrations, built by the project's 17 migrations
+  (catalog 8, clinical 2, ingestion 2, pricing 2, sources 1, staff_security 2). One more model is
+  table 34, a third `staff_security` migration, project migrations 17 → 18 and applied 32 → 33.
+  Since that measurement the price observation slice of
+  [ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md) and the clinical
+  editorial publication lifecycle of
+  [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md) landed, and
+  the same inventory on this tree is now 38 tables, 355 columns, 137 indexes, 180 constraints,
+  64 foreign keys and 34 applied migrations, built by the project's 19 migrations (catalog 8,
+  clinical 3, ingestion 2, pricing 3, sources 1, staff_security 2), so one more model would be
+  table 39 and would move project migrations 19 → 20 and applied 34 → 35.
 
 ### Dependencies and configuration
 
@@ -150,7 +158,7 @@ Prices are counted from the pins and files above, not prototyped.
 | Option | What changes | Price, counted | What it still does not answer |
 | --- | --- | --- | --- |
 | **A. Leave authentication as documented** | nothing | 0 routes, 0 modules, 0 schema pins and 0 lock lines touched; this plan, the residual in `docs/AUTHORIZATION_REVIEW.md` and the failing `staff_portal_disabled` check stay exactly as they are | whether a debug-only portal is the intended production shape, which the review already asks and nobody has answered |
-| **B. TOTP second factor, standard library only** | one model holding an actor foreign key and a signed seed, a pending-challenge store, an interposed step in `StaffLoginView`, enrollment and revocation routes, an account-aware lockout, and 46 test modules downstream of the login flow re-run | project migrations 18 → 19, `staff_security` 2 → 3, applied 33 → 34, schema 36 → 37 tables and 22 → 23 attributed models of 28; `requirements.in` 4 → 5 pins, `requirements.txt` 94 lines / 7 names / 78 hashes all move, `pip-audit --strict` and `tools.verify_runtime_lock` re-run; `AUTHENTICATION_BACKENDS` and `CACHES` become project settings; `.env.example` 12 → 13+ variables, `compose.yaml` 6 → 7, both counted by `daroobank/test_environment_documentation.py` | decisions 5, 6 and 7: recovery proof, what an authentication event may record, and whether a shared seed store is acceptable |
+| **B. TOTP second factor, standard library only** | one model holding an actor foreign key and a signed seed, a pending-challenge store, an interposed step in `StaffLoginView`, enrollment and revocation routes, an account-aware lockout, and 46 test modules downstream of the login flow re-run | project migrations 19 → 20, `staff_security` 2 → 3, applied 34 → 35, schema 38 → 39 tables and 24 → 25 attributed models of 30; `requirements.in` 4 → 5 pins, `requirements.txt` 94 lines / 7 names / 78 hashes all move, `pip-audit --strict` and `tools.verify_runtime_lock` re-run; `AUTHENTICATION_BACKENDS` and `CACHES` become project settings; `.env.example` 12 → 13+ variables, `compose.yaml` 6 → 7, both counted by `daroobank/test_environment_documentation.py` | decisions 5, 6 and 7: recovery proof, what an authentication event may record, and whether a shared seed store is acceptable |
 | **C. WebAuthn or passkey primary** | everything in B, plus a challenge and credential ceremony, an RP identifier, and a browser harness that can present a virtual authenticator | B's prices, plus a `cryptography`-scale dependency in a lock CI installs with `--require-hashes` and audits with `pip-audit --strict`; `tests/browser/smoke.cjs` (1580 lines, `playwright-core 1.65.1`, `@sparticuz/chromium 153.0.0`, audited by `npm audit --audit-level=info`) gains authenticator steps it has never had, against the one test in `daroobank/test_browser.py` | whether a passkey can be mandatory for staff who have none, and who issues the first one |
 | **D. Account-aware lockout, always on, no second factor** | the throttle keys on the account as well as the peer address, loses its debug gate, and records refusals | `staff_security/throttle.py` rewritten, `STAFF_LOGIN_THROTTLE_ENABLED = DEBUG and ...` becomes an always-on setting, `daroobank/test_deployment_readiness.py` and every login-route test in the 46 modules re-run; the "HMAC of normalized REMOTE_ADDR, not a raw IP or account identifier" documentation of both window models becomes false | that it is still one factor, so it does not satisfy the MFA line in `docs/PHASE1_RELEASE_EVIDENCE.md` |
 | **E. Delegate authentication to an identity provider at the edge** | the portal trusts a proxy or an OIDC session instead of its own password form | no factor code here, but it contradicts the measured posture: `TrustedProxySchemeMiddleware` maps only the scheme and only outside debug with `DAROOBANK_TRUST_PROXY_SSL_HEADER=1`, the throttle deliberately ignores forwarded headers, and `daroobank/session_guard.py` plus 54 `session_auth_hash=` call sites in 15 modules are keyed to a Django session and a password hash an external provider would not produce | who operates the provider, how a revocation there reaches a session here, and whether anything in this repository can still observe an authentication event |

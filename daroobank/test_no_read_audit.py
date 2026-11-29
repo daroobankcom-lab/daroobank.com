@@ -15,7 +15,7 @@ stack is exactly the thirteen entries that set headers, resolve sessions, guard 
 count reads for an opt-in limiter that is off by default; no table in the schema can hold an
 access record, while the four revision tables that do exist
 record writes; a sweep of every staff route with a fully permitted account, and of every public
-route anonymously, creates no row in any of the 24 project tables and no session row; and, as a
+route anonymously, creates no row in any of the 26 project tables and no session row; and, as a
 positive control, the same counter does see an insert and does see the session a login creates.
 
 This pins that reads are unrecorded. It does not judge whether that is acceptable, and it cannot
@@ -74,6 +74,7 @@ SCHEMA_TABLES = (
     'clinical_clinicalreferenceassertion', 'django_content_type',
     'django_migrations', 'django_session', 'ingestion_importreceipt',
     'ingestion_importreceiptitem', 'pricing_pricecandidate', 'pricing_pricecandidatereview',
+    'pricing_priceobservation', 'pricing_priceobservationdecision',
     'sources_sourceclaim', 'sources_sourceclaimreview', 'staff_security_publicreadwindow',
     'staff_security_staffloginwindow',
 )
@@ -173,7 +174,7 @@ class ReadAuditAbsenceTests(SimpleTestCase):
 
 class ReadAuditSchemaTests(TestCase):
     def test_no_project_model_is_named_like_an_access_record(self):
-        self.assertEqual(len(project_models()), 27)
+        self.assertEqual(len(project_models()), 29)
         matched = sorted({label for label in project_models()
                           for word in RECORD_WORDS if word in camel_tokens(label)})
         self.assertEqual(matched, [], 'a model appeared whose name suggests it records access')

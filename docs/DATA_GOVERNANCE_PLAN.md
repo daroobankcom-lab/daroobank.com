@@ -252,7 +252,11 @@ FormulationComponent, IdentityPackageReview, IdentityPackageRevision, ImportRece
 ImportReceiptItem, PriceCandidateReview, PrivateIdentityRecord, PrivateIdentityRevision,
 ProductCandidateReview, SourceClaim and SourceClaimReview. Their words are consistent — *"Review
 records cannot be edited; add a new review instead."*, *"Source claims cannot be deleted through
-this model."*, *"Import receipts cannot be edited through this model."*
+this model."*, *"Import receipts cannot be edited through this model."* The price-observation
+slice ([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)) adds a
+fifteenth, `PriceObservationDecision`, whose `save()` and `delete()` raise the same two
+refusals — fifteen models and thirty guard messages on this tree, while the fourteen and
+twenty-eight above stay what this plan measured.
 
 Each guard was then attacked from the layers that do not call it, on rows created outside the
 attempt's own transaction so that a refusal could not remove the state the next attempt needed:

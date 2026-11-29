@@ -7,7 +7,7 @@ which means the question an operator actually has before a destructive step is s
 happens to the rows?
 
 This drill answers it on a throwaway PostgreSQL database that the test populates itself, one row
-or more in each of the 24 project tables plus one staff account, and then rolls back:
+or more in each of the 26 project tables plus one staff account, and then rolls back:
 
 * rolling one app back destroys the rows of every table the cascade removes, and leaves a receipt
   whose items are gone — a history that is internally inconsistent rather than merely shorter;
@@ -44,7 +44,8 @@ from catalog.models import (FormulationComponent, FormulationDraft, FormulationR
 from clinical.models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview, ClinicalPublication,
                              ClinicalPublicationWithdrawal, ClinicalReferenceAssertion)
 from ingestion.models import ImportReceipt, ImportReceiptItem
-from pricing.models import PriceCandidate, PriceCandidateReview
+from pricing.models import (PriceCandidate, PriceCandidateReview, PriceObservation,
+                            PriceObservationDecision)
 from sources.models import SourceClaim, SourceClaimReview
 from staff_security.models import PublicReadWindow, StaffLoginWindow
 
@@ -80,6 +81,8 @@ POPULATED = {
     'ingestion_importreceiptitem': 2,
     'pricing_pricecandidate': 2,
     'pricing_pricecandidatereview': 1,
+    'pricing_priceobservation': 1,
+    'pricing_priceobservationdecision': 1,
     'sources_sourceclaim': 1,
     'sources_sourceclaimreview': 1,
     'staff_security_publicreadwindow': 1,
@@ -173,6 +176,14 @@ def populate(alias):
     PriceCandidateReview.objects.using(alias).create(
         candidate=prices[0], reviewer=user, decision='defer', reason='synthetic drill',
         candidate_payload_sha256=ZERO, review_snapshot={'drill': True})
+    observation = PriceObservation.objects.using(alias).create(
+        package=published, candidate=prices[0], source_name='منبع ساختگی', source_url=SOURCE,
+        source_record_id='price-1', source_revision='0', original_amount=Decimal('100.0'),
+        declared_currency='TOMAN', amount_rial=100000, price_category='official_consumer',
+        unit='package', source_published_date=date(2026, 1, 1), author=user,
+        status='published', verified_at=verified, published_at=django_timezone.now())
+    PriceObservationDecision.objects.using(alias).create(
+        observation=observation, actor=user, action='publish', reason='synthetic drill')
 
     claim = SourceClaim.objects.using(alias).create(
         source_name='منبع ساختگی', source_url=SOURCE, owner='دارنده ساختگی',
@@ -259,7 +270,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             populate(alias)
             counts = row_counts(alias)
             self.assertEqual(counts, POPULATED, 'the drill fixture no longer fills the schema it measures')
-            self.assertEqual(len(counts), 27)
+            self.assertEqual(len(counts), 29)
             self.assertEqual(total(alias), sum(POPULATED.values()))
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues',
                              'the populated database does not match the models')
@@ -271,7 +282,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
             destroyed = sum(count for table, count in before.items()
                             if table.startswith(CATALOG_CASCADE_TABLES))
-            self.assertEqual(len(applied(alias)), 33)
+            self.assertEqual(len(applied(alias)), 34)
 
             migrate(alias, 'catalog', 'zero')
 
@@ -280,7 +291,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             gone = sorted(set(before) - set(after))
             self.assertEqual([name for name in gone if not name.startswith(CATALOG_CASCADE_TABLES)], [],
                              'a table outside the cascade disappeared')
-            self.assertEqual(len(gone), 16, 'catalog, pricing and one ingestion table should be gone')
+            self.assertEqual(len(gone), 18, 'catalog, pricing and one ingestion table should be gone')
             self.assertEqual(sum(after.values()), sum(before.values()) - destroyed,
                              'rows outside the cascade were destroyed too')
             self.assertEqual(after['ingestion_importreceipt'], 1,
@@ -389,19 +400,22 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
             schema_before = inventory(alias)
             plan = rollback_plan(alias, 'catalog')
-            self.assertEqual(len(plan), 11, 'the cascade ADR 0216 measured changed length')
-            # The plan is not ordered by app: ingestion goes first, then pricing, then catalog.
-            self.assertEqual(plan[:3], [('ingestion', '0002_importreceiptitem_importreceipt_'
+            self.assertEqual(len(plan), 12, 'the cascade ADR 0216 measured changed length')
+            # The plan is not ordered by app: pricing's observation tables go first, then
+            # ingestion, then the rest of pricing and catalog.
+            self.assertEqual(plan[:3], [('pricing', '0003_priceobservation_'
+                                                    'priceobservationdecision_and_more'),
+                                        ('ingestion', '0002_importreceiptitem_importreceipt_'
                                                       'manifest_version_and_more'),
-                                        ('pricing', '0002_alter_pricecandidate_options_and_more'),
-                                        ('pricing', '0001_initial')])
+                                        ('pricing', '0002_alter_pricecandidate_options_and_more')])
             self.assertEqual(plan[-1], ('catalog', '0001_initial'))
 
             holder = second_session(alias)
+            receipt = ImportReceipt.objects.using(alias).get(kind='price')
             try:
                 with holder.cursor() as cursor:
-                    cursor.execute('SELECT id FROM catalog_productpresentation WHERE id = %s FOR UPDATE',
-                                   (published.pk,))
+                    cursor.execute('SELECT id FROM ingestion_importreceipt WHERE id = %s FOR UPDATE',
+                                   (receipt.pk,))
                 with connections[alias].cursor() as cursor:
                     cursor.execute(f"SET lock_timeout = '{LOCK_TIMEOUT}'")
                 with self.assertRaises(DatabaseError) as caught:
@@ -415,19 +429,21 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             # Step one had already committed; step two died dropping a table whose foreign key
             # points at the locked row, because dropping a child table locks its parent too.
-            self.assertEqual(len(applied(alias)), 32, 'a blocked rollback unapplied nothing')
+            self.assertEqual(len(applied(alias)), 33, 'a blocked rollback unapplied nothing')
             self.assertEqual(sorted(set(plan) - set(applied(alias))), [plan[0]],
                              'the blocked plan should have undone only its first migration')
-            self.assertNotIn('ingestion_importreceiptitem', tables(alias))
+            self.assertNotIn('pricing_priceobservation', tables(alias))
+            self.assertNotIn('pricing_priceobservationdecision', tables(alias))
+            self.assertIn('ingestion_importreceiptitem', tables(alias))
             self.assertIn('catalog_productpresentation', tables(alias))
-            self.assertEqual(len(tables(alias)), 35)
-            self.assertEqual(len(foreign_keys(alias)), 55)
+            self.assertEqual(len(tables(alias)), 36)
+            self.assertEqual(len(foreign_keys(alias)), 58)
             after = row_counts(alias)
             self.assertEqual(sum(after.values()), sum(before.values()) - 2,
-                             'the blocked rollback destroyed something other than the receipt items')
+                             'the blocked rollback destroyed something other than the observations')
             self.assertEqual(after['catalog_productpresentation'], 2)
             self.assertEqual(after['pricing_pricecandidate'], 2)
-            # The receipt survives, and its own counters now contradict the database.
+            # The receipt survives, and its own counters still match its items.
             self.assertEqual(rows(alias, 'SELECT rows, created, duplicates FROM ingestion_importreceipt'),
                              [(2, 2, 0)])
             self.assertEqual(inspect(alias)['status'], 'attention',
@@ -447,10 +463,11 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
 
             holder = second_session(alias)
+            receipt = ImportReceipt.objects.using(alias).get(kind='price')
             try:
                 with holder.cursor() as cursor:
-                    cursor.execute('SELECT id FROM catalog_productpresentation WHERE id = %s FOR UPDATE',
-                                   (published.pk,))
+                    cursor.execute('SELECT id FROM ingestion_importreceipt WHERE id = %s FOR UPDATE',
+                                   (receipt.pk,))
                 with connections[alias].cursor() as cursor:
                     cursor.execute(f"SET lock_timeout = '{LOCK_TIMEOUT}'")
                 with self.assertRaises(DatabaseError):
@@ -460,16 +477,17 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
                     cursor.execute('SET lock_timeout = 0')
                 holder.rollback()
                 holder.close()
-            self.assertNotIn('ingestion_importreceiptitem', tables(alias))
+            self.assertNotIn('pricing_priceobservation', tables(alias))
+            self.assertIn('ingestion_importreceiptitem', tables(alias))
 
             migrate(alias)
 
-            self.assertEqual(len(applied(alias)), 33)
+            self.assertEqual(len(applied(alias)), 34)
             self.assertEqual(inventory(alias), schema_before, 'forward migrate did not restore the schema')
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues')
             after = row_counts(alias)
-            self.assertEqual(after['ingestion_importreceiptitem'], 0,
-                             'the dropped rows came back with the table')
+            self.assertEqual(after['ingestion_importreceiptitem'], 2,
+                             'the block stopped the cascade before the items, so they never left')
             self.assertEqual(sum(after.values()), sum(before.values()) - 2)
             self.assertEqual(rows(alias, 'SELECT rows, created, duplicates FROM ingestion_importreceipt'),
                              [(2, 2, 0)], 'the receipt still counts items that no longer exist')

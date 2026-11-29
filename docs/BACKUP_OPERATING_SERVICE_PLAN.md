@@ -57,16 +57,18 @@ Every number in this section came from one of three places, and each is named so
 tell a repository fact from a machine fact.
 
 * **The tree.** Counts of files, lines, records, tests and words are over `git ls-files` after this
-  delivery lands: 766 tracked paths, of which 282 end in `.md` and 484 do not. Of those 484, 194 are
+  delivery lands: 775 tracked paths, of which 283 end in `.md` and 492 do not. Of those 492, 200 are
   non-test code, configuration or template files (`.py`, `.cjs`, `.js`, `.yaml`, `.yml`, `.toml`,
-  `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration), and 128 are
-  non-test Python modules; this lane adds a test module, so neither of those two populations moves.
-  Every count phrased as *"N documents"* runs over 270 documents — the 282 tracked ones minus the
-  twelve this delivery writes or edits: this plan, its record, the record index, the release-evidence
-  table, the changelog and the testing strategy, plus the six neighbours that gain one line each —
+  `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration), and 130 are
+  non-test Python modules. This lane adds a test module and no production code of its own; both
+  counts include the clinical publication slice that lands beside it. Every count phrased as
+  *"N documents"* runs over 269 documents — the 283 tracked ones minus the twelve this delivery
+  writes or edits: this plan, its record, the record index, the release-evidence table, the
+  changelog and the testing strategy, plus the six neighbours that gain one line each —
   [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md),
   [ADR 0232](ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md), `docs/OPERATIONS_RUNBOOK.md`,
-  `docs/DEPLOYMENT.md`, `docs/SECURITY.md` and `docs/DEVELOPMENT_GUIDE.md`. A sentence added here
+  `docs/DEPLOYMENT.md`, `docs/SECURITY.md` and `docs/DEVELOPMENT_GUIDE.md`, and minus the two
+  records that landed after this lane measured, ADR 0242 and ADR 0243. A sentence added here
   cannot move a number that was measured before this delivery landed.
 * **A synthetic PostgreSQL server.** The database experiments ran against PostgreSQL 16.2 from
   `pgserver==0.1.4`, listening on `127.0.0.1:5433` inside a private virtual environment, with
@@ -108,10 +110,10 @@ The gate asks for *"scheduled isolated restore drills"*. Nothing in this reposit
 * Of the six direct packages in `requirements.txt` — `Django`, `asgiref`, `sqlparse`,
   `psycopg-binary`, `typing-extensions`, `tzdata` — none is a scheduler, and no scheduler word
   (`cron`, `crontab`, `systemd` timer, `APScheduler`, `celery beat`, `schedule.every`, `timer`)
-  appears in any of the 193 non-test code, configuration or template files, and two of the 269
+  appears in any of the 200 non-test code, configuration or template files, and two of the 269
   documents mention one.
 * The gate also asks for *"encrypted off-site backups"*, and there is no off-site anywhere: 0
-  occurrences of `rclone`, `aws`, `s3`, `gsutil`, `azcopy`, `rsync` or `scp` in those 193 files and
+  occurrences of `rclone`, `aws`, `s3`, `gsutil`, `azcopy`, `rsync` or `scp` in those 200 files and
   0 in the workflow, which contains 0 `actions/upload-artifact`, 0 `actions/download-artifact`,
   0 `retention-days`, 0 `actions/cache` and 0 `secrets.` references.
 * That last zero is not an oversight to be corrected in passing. `daroobank/test_ci_artifact_gate.py`
@@ -129,7 +131,7 @@ The gate asks for *"scheduled isolated restore drills"*. Nothing in this reposit
   prefix `daroobank-synthetic-restore-`, assert its mode is `0o700`, create the archive with
   `os.open(..., os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)` and assert the resulting mode is
   `0o600`; the directory and everything in it are gone when the test ends. Nothing ages an archive
-  because nothing keeps one. Retention language is abundant — 80 of the 270 documents use a retention
+  because nothing keeps one. Retention language is abundant — 79 of the 269 documents use a retention
   word, and 10 of those pair one with an archive word inside a single line, 11 lines in all — and
   every one of those lines asks a human to decide something. Retention that is implemented in code exists for application data:
   `staff_security/management/commands/cleanup_staff_login_windows.py` is a cleanup command, and
@@ -249,8 +251,8 @@ The measurable statement is narrow and does not generalise: with `--no-owner --n
 follows whoever runs the restore and no grant is ever created, so whether the application's own role
 can use the result depends entirely on who restored it and on that role's attributes. Nothing in the
 repository checks either. `docs/SECURITY.md` is 149 lines and at line 12 assigns *"Operate backups
-and database"* to a `Database administrator` role; that phrase appears in 0 of the 194 non-test code,
-configuration and template files, 0 of the 127 non-test Python modules define such a role, and 0
+and database"* to a `Database administrator` role; that phrase appears in 0 of the 200 non-test code,
+configuration and template files, 0 of the 130 non-test Python modules define such a role, and 0
 non-test modules create or import `auth.Group` at all, while 19 read `has_perm` or `is_superuser`.
 The role exists in one table in one document.
 
@@ -323,7 +325,7 @@ and its key is not independent of anything: `daroobank/test_synthetic_encrypted_
 -days 1 -subj /CN=synthetic-only`, writes the key material inside the same `TemporaryDirectory` as
 the archive, and destroys both when the test ends. The lifetime flag is `-days 1`; 0 key files are
 written to any path outside the test; the words `custodian`, `key custody`, `HSM`, `KMS` and
-`escrow` occur in 0 of the 193 non-test code, configuration and template files, and in 3 of the 480
+`escrow` occur in 0 of the 200 non-test code, configuration and template files, and in 4 of the 492
 non-document files, all of them test suites reporting the same absence. Six of the 269 documents use
 a custody word, and `docs/SECURITY.md` line 12 already carries the measured conclusion:
 *"Measured today: no custodian, cadence, off-host copy or owner exists, and what a local drill proves
@@ -399,7 +401,7 @@ answer is a sentence somebody can be held to:
 3. **Who holds the envelope key and the decryption key, and where?** The drill's answer is a
    self-signed certificate with `-days 1` inside a temporary directory. An operating answer is a
    custodian, a rotation interval and a recovery path for a lost key, none of which exists in any of
-   the 193 non-test code files.
+   the 200 non-test code files.
 4. **Who re-grants privileges after a `--no-owner --no-acl` restore, and how is that verified?**
    Measured: ownership follows the restoring role, 0 ACLs are created, and the only reason a restore
    works here is that the restoring role is a superuser. A least-privilege restore makes the

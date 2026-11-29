@@ -13,18 +13,27 @@ class PublicReadPrivacyTests(TestCase):
         self.assertEqual(response['X-Robots-Tag'], 'noindex, follow')
 
     def public_urls(self):
-        return [reverse('search'), reverse('search_api'),
+        return [reverse('search'), reverse('search_api'), reverse('clinical_search_api'),
                 reverse('presentation_detail', args=[99999]),
-                reverse('presentation_api', args=[99999]), reverse('openapi_document')]
+                reverse('presentation_api', args=[99999]),
+                reverse('clinical_monograph_detail', args=[99999]),
+                reverse('clinical_monograph_api', args=[99999]),
+                reverse('openapi_document')]
 
     def test_success_and_handled_errors_for_get_and_head(self):
         cases = [(reverse('search'), {}, 200), (reverse('search_api'), {}, 200),
+                 (reverse('clinical_search_api'), {}, 200),
                  (reverse('search'), {'q': 'safe\x00bad'}, 400),
                  (reverse('search_api'), {'q': 'safe\x00bad'}, 400),
+                 (reverse('clinical_search_api'), {'q': 'safe\x00bad'}, 400),
                  (reverse('search'), {'q': 'safe', 'cursor': 'bad'}, 400),
                  (reverse('search_api'), {'q': 'safe', 'cursor': 'bad'}, 400),
+                 (reverse('clinical_search_api'), {'q': 'safe', 'cursor': 'bad'}, 400),
+                 (reverse('clinical_search_api'), {'q': 'safe', 'audience': 'unknown'}, 400),
                  (reverse('presentation_detail', args=[99999]), {}, 404),
                  (reverse('presentation_api', args=[99999]), {}, 404),
+                 (reverse('clinical_monograph_detail', args=[99999]), {}, 404),
+                 (reverse('clinical_monograph_api', args=[99999]), {}, 404),
                  (reverse('openapi_document'), {}, 200)]
         for url, params, status in cases:
             for method in (self.client.get, self.client.head):
@@ -55,7 +64,7 @@ class PublicReadPrivacyTests(TestCase):
 
     @override_settings(APPEND_SLASH=True)
     def test_slashless_redirects_keep_public_privacy_policy(self):
-        for path in ('/search', '/api/v1/search', '/products/123', '/api/v1/products/123'):
+        for path in ('/search', '/api/v1/search', '/api/v1/clinical', '/products/123', '/api/v1/products/123', '/clinical/123', '/api/v1/clinical/123'):
             for method in (self.client.get, self.client.head):
                 with self.subTest(path=path, method=method.__name__), self.assertNumQueries(0):
                     response = method(path, {'q': 'synthetic-canary'})
@@ -66,7 +75,7 @@ class PublicReadPrivacyTests(TestCase):
 
     @override_settings(APPEND_SLASH=False)
     def test_slashless_missing_routes_keep_policy_without_redirect(self):
-        for path in ('/search', '/api/v1/search', '/products/123', '/api/v1/products/123'):
+        for path in ('/search', '/api/v1/search', '/api/v1/clinical', '/products/123', '/api/v1/products/123', '/clinical/123', '/api/v1/clinical/123'):
             with self.subTest(path=path), self.assertNumQueries(0):
                 response = self.client.get(path, {'q': 'synthetic-canary'})
                 self.assertEqual(response.status_code, 404)
@@ -75,7 +84,7 @@ class PublicReadPrivacyTests(TestCase):
     def test_unresolvable_large_product_ids_keep_known_path_policy(self):
         # Python's integer conversion rejects very long IDs before resolver_match
         # exists, even though the URL has the public product path shape.
-        for prefix in ('/products/', '/api/v1/products/'):
+        for prefix in ('/products/', '/api/v1/products/', '/clinical/', '/api/v1/clinical/'):
             for suffix in ('', '/'):
                 path = prefix + '9' * 5000 + suffix
                 for method in (self.client.get, self.client.head):

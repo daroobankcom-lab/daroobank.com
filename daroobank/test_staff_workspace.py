@@ -204,7 +204,7 @@ class StaffWorkspaceTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(user)
         response = client.get(reverse('staff_workspace'))
-        self.assertEqual(len(response.context['links']), 8)
+        self.assertEqual(len(response.context['links']), 9)
         self.assertEqual(client.post(reverse('staff_logout')).status_code, 403)
         token = client.cookies['csrftoken'].value
         self.assertRedirects(client.post(reverse('staff_logout'), {'csrfmiddlewaretoken': token}), reverse('home'))

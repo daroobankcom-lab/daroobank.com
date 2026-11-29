@@ -6,7 +6,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_safe
 from pricing.models import PriceObservation
 from .services import (MAX_QUERY_LENGTH, MAX_RESULTS, MAX_SEARCH_CANDIDATES, InvalidSearchCursor, InvalidSearchQuery,
-                       get_public_presentation, search_product_page, serialize_presentation)
+                       get_public_presentation, search_clinical_publications, search_product_page, serialize_presentation)
 
 SITE_URL = 'https://daroobank.com'
 MAX_PUBLISHED_PRICES = 100
@@ -23,10 +23,24 @@ def home(request):
 
 @require_safe
 def search(request):
+    from clinical.models import ClinicalDraft
+    from clinical.publications import INTERACTION_LABELS_FA
+    from clinical.services import UNCERTAIN_INTERACTION_STATUSES
+
     query = request.GET.get('q', '').strip()[:MAX_QUERY_LENGTH]
+    cursor = request.GET.get('cursor', '')
     try:
-        results, next_cursor = search_product_page(query, request.GET.get('cursor', ''))
-        response = render_page(request, 'search.html', title='جست‌وجوی دارو | داروبانک', description='جست‌وجو در اطلاعات دارویی منتشرشده داروبانک.', noindex=True, query=query, results=results, next_cursor=next_cursor)
+        results, next_cursor = search_product_page(query, cursor)
+        clinical_results = [] if cursor else search_clinical_publications(query)[0]
+        for pub in clinical_results:
+            pub.interaction_label = INTERACTION_LABELS_FA[pub.interaction_status]
+            pub.interaction_uncertain = pub.interaction_status in UNCERTAIN_INTERACTION_STATUSES
+            pub.interaction_verified_none = pub.interaction_status == ClinicalDraft.INTERACTION_VERIFIED_NONE
+        response = render_page(
+            request, 'search.html', title='جست‌وجوی دارو | داروبانک',
+            description='جست‌وجو در اطلاعات دارویی منتشرشده داروبانک.', noindex=True,
+            query=query, results=results, next_cursor=next_cursor, clinical_results=clinical_results,
+        )
     except InvalidSearchQuery:
         response = render(request, 'search_query_error.html', {
             'page_title': 'عبارت نامعتبر | داروبانک', 'description': 'عبارت جست‌وجو قابل پردازش نیست.',

@@ -13,7 +13,10 @@ from catalog.intake import review_product
 from catalog.models import ProductCandidate, ProductCandidateReview
 from catalog.test_intake import make_csv
 from clinical.evidence import add_reference, evidence_state, reviewed_evidence
-from clinical.models import ClinicalDraft, ClinicalDraftReview, ClinicalReferenceAssertion
+from clinical.models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview, ClinicalPublication,
+                             ClinicalPublicationWithdrawal, ClinicalReferenceAssertion)
+from clinical.publications import (publish_draft, record_periodic_review, valid_periodic_review, valid_publication,
+                                   valid_withdrawal, withdraw_publication)
 from clinical.services import create_draft, review_draft, valid_draft
 from ingestion.models import ImportReceipt, ImportReceiptItem
 from ingestion.receipts import manifest_item_safe, manifest_structure, stage_price_with_receipt, stage_product_with_receipt
@@ -116,18 +119,37 @@ def build_cross_domain_fixture(author, reviewer):
     reference['relation'] = 'context'
     add_reference(actor=author, draft_id=draft.pk, data=reference, expected_draft_hash=draft.payload_sha256,
                   expected_evidence_hash=evidence_state(draft)['fingerprint'])
-    review_draft(actor=reviewer, draft_id=draft.pk, decision='defer', reason=reason, expected_review=0,
-                 expected_hash=draft.payload_sha256, expected_evidence_hash=evidence_state(draft)['fingerprint'])
+    draft_review = review_draft(actor=reviewer, draft_id=draft.pk, decision='approve', reason=reason,
+                                expected_review=0, expected_hash=draft.payload_sha256,
+                                expected_evidence_hash=evidence_state(draft)['fingerprint'])
+    publisher, _ = get_user_model().objects.get_or_create(
+        username='synthetic-restore-publisher', defaults={'is_staff': True})
+    publisher.set_unusable_password()
+    publisher.save(update_fields=['password'])
+    publisher.user_permissions.add(*Permission.objects.filter(
+        content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'publish_clinicaldraft']))
+    pub = publish_draft(
+        actor=publisher, draft_id=draft.pk, expected_draft_hash=draft.payload_sha256,
+        expected_evidence_hash=evidence_state(draft)['fingerprint'], expected_review_id=draft_review.pk,
+        scope_notice='دامنه ساختگی تمرین بازیابی پایگاه داده.', next_review_due_on=date(2027, 1, 1),
+    )
+    record_periodic_review(
+        actor=reviewer, publication_id=pub.pk, expected_publication_hash=pub.publication_sha256,
+        expected_periodic_review_id=0, decision='reaffirmed', reason='بازبینی دوره‌ای ساختگی تمرین بازیابی.',
+        next_review_due_on=date(2027, 6, 1),
+    )
 
 
 def verify_cross_domain_fixture():
     _require_disposable_name()
     author = get_user_model().objects.get(username='synthetic-restore-author')
     reviewer = get_user_model().objects.get(username='synthetic-restore-reviewer')
+    publisher = get_user_model().objects.get(username='synthetic-restore-publisher')
     for app, entity in (('sources', 'sourceclaim'), ('catalog', 'productcandidate'),
                         ('pricing', 'pricecandidate'), ('clinical', 'clinicaldraft')):
         _require(author.has_perm(f'{app}.view_{entity}') and author.has_perm(f'{app}.add_{entity}'))
         _require(reviewer.has_perm(f'{app}.view_{entity}') and reviewer.has_perm(f'{app}.review_{entity}'))
+    _require(publisher.has_perm('clinical.view_clinicaldraft') and publisher.has_perm('clinical.publish_clinicaldraft'))
     claim, claim_review = SourceClaim.objects.get(), SourceClaimReview.objects.get()
     _require(valid_claim(claim) and claim.recorded_by_id == author.pk and claim_review.reviewer_id == reviewer.pk)
     _require(classify_review(claim_review, claim, True) == ('consistent', 'same'))
@@ -152,6 +174,10 @@ def verify_cross_domain_fixture():
     current, historical = evidence_state(draft), reviewed_evidence(draft_review)
     _require(current['status'] == historical['status'] == 'available' and current['fingerprint'] == historical['fingerprint'])
     _require(draft_review.review_snapshot['evidence_snapshot'][0]['id'] == reference.pk)
+    publication = ClinicalPublication.objects.get()
+    periodic = ClinicalPeriodicReview.objects.get()
+    _require(valid_publication(publication, check_editorial_chain=True) and publication.published_by_id == publisher.pk)
+    _require(valid_periodic_review(periodic, publication) and periodic.reviewer_id == reviewer.pk)
 
 
 def verify_post_restore_writes():
@@ -167,10 +193,12 @@ def verify_post_restore_writes():
     models = (SourceClaim, SourceClaimReview, ProductCandidate, ProductCandidateReview,
               PriceCandidate, PriceCandidateReview, ImportReceipt, ImportReceiptItem,
               ClinicalDraft, ClinicalReferenceAssertion, ClinicalDraftReview,
+              ClinicalPublication, ClinicalPeriodicReview, ClinicalPublicationWithdrawal,
               IdentityPackageDraft, IdentityPackageReview)
     before = {model: model.objects.aggregate(value=Max('pk'))['value'] or 0 for model in models}
     author = get_user_model().objects.get(username='synthetic-restore-author')
     reviewer = get_user_model().objects.get(username='synthetic-restore-reviewer')
+    publisher = get_user_model().objects.get(username='synthetic-restore-publisher')
     reason = 'آزمایش ساختگی ثبت پس از بازیابی'
     name = 'منبع دوم ساختگی بازیابی'
     url = 'https://example.org/synthetic-after-restore'
@@ -206,8 +234,23 @@ def verify_post_restore_writes():
     reference['relation'] = 'context'
     add_reference(actor=author, draft_id=draft.pk, data=reference, expected_draft_hash=draft.payload_sha256,
                   expected_evidence_hash=evidence_state(draft)['fingerprint'])
-    review_draft(actor=reviewer, draft_id=draft.pk, decision='defer', reason=reason, expected_review=0,
-                 expected_hash=draft.payload_sha256, expected_evidence_hash=evidence_state(draft)['fingerprint'])
+    draft_review2 = review_draft(actor=reviewer, draft_id=draft.pk, decision='approve', reason=reason,
+                                 expected_review=0, expected_hash=draft.payload_sha256,
+                                 expected_evidence_hash=evidence_state(draft)['fingerprint'])
+    pub2 = publish_draft(
+        actor=publisher, draft_id=draft.pk, expected_draft_hash=draft.payload_sha256,
+        expected_evidence_hash=evidence_state(draft)['fingerprint'], expected_review_id=draft_review2.pk,
+        scope_notice='دامنه دوم ساختگی پس از بازیابی.', next_review_due_on=date(2027, 2, 1),
+    )
+    record_periodic_review(
+        actor=reviewer, publication_id=pub2.pk, expected_publication_hash=pub2.publication_sha256,
+        expected_periodic_review_id=0, decision='revision_needed', reason='بازنگری ساختگی پس از بازیابی.',
+    )
+    withdrawal2 = withdraw_publication(
+        actor=publisher, publication_id=pub2.pk, expected_publication_hash=pub2.publication_sha256,
+        reason='لغو انتشار ساختگی پس از بازیابی.',
+    )
+    _require(valid_withdrawal(withdrawal2))
     package = build(author)[-1]
     review_package(actor=reviewer, package_id=package.pk, decision='defer', reason=reason,
                    expected_review=0, expected_graph_hash=digest(package_snapshot(package)))

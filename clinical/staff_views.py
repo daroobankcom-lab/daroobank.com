@@ -1,25 +1,37 @@
-"""Private development-only editorial triage; never publish."""
+"""Staff editorial triage, clinical review, publication lifecycle, and periodic re-review."""
+from datetime import timedelta
+
 from django.contrib.auth import HASH_SESSION_KEY
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import OuterRef, Subquery
+from django.db.models import F, OuterRef, Subquery
+from django.db.models.functions import Coalesce
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
+from catalog.normalization import normalize_search
 from daroobank.account_checks import current_account_exists, current_account_ids, current_accounts
 from daroobank.scan_input import parse_scan_after
 from daroobank.scan_responses import invalid_scan_response
 from daroobank.review_history import recent_reviews_with_reviewers
 from sources.services import related_claims
 from .draft_reads import bounded_draft_text, draft_text_uninspected, materialize_draft_text
+from .evidence import ASSERTION_FIELDS, add_reference, evidence_state, reviewed_evidence
+from .forms import DraftForm, PeriodicReviewForm, PublishForm, ReferenceForm, RevisionForm, ReviewForm, WithdrawForm
 from .inspection import CATEGORIES, MAX_PK, inspect_drafts
 from .lineage import InvalidLineageCursor, LineageNotFound, inspect_lineage
+from .models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview, ClinicalPublication,
+                     ClinicalPublicationWithdrawal)
+from .publications import (INTERACTION_LABELS_FA, PERIODIC_SCAN_LIMIT, RELATION_LABELS_FA,
+                           bounded_publication_text, effective_review_state,
+                           materialize_publication_text, publish_draft, record_periodic_review,
+                           valid_periodic_review, valid_publication, valid_withdrawal,
+                           withdraw_publication)
 from .review_inspection import CATEGORIES as REVIEW_CATEGORIES, ReviewInspectionNotFound, classify_review, inspect_reviews
-from .forms import DraftForm, ReferenceForm, RevisionForm, ReviewForm
-from .evidence import ASSERTION_FIELDS, add_reference, evidence_state, reviewed_evidence
-from .models import ClinicalDraft, ClinicalDraftReview
-from .services import ADD, FIELDS, REVIEW, VIEW, DraftConflict, DraftError, create_draft, draft_data, require_staff, review_draft, valid_draft
+from .services import (ADD, FIELDS, PUBLISH, REVIEW, VIEW, DraftConflict, DraftError, create_draft, draft_data,
+                       require_staff, review_draft, valid_draft)
 
 
 def get_draft(pk):
@@ -30,12 +42,28 @@ def get_draft(pk):
     return draft
 
 
+def get_publication(pk):
+    if not 1 <= pk <= MAX_PK:
+        raise Http404('Publication not found')
+    publication = get_object_or_404(
+        bounded_publication_text(
+            ClinicalPublication.objects.select_related(
+                'draft', 'approving_review', 'supersedes', 'superseded_by', 'withdrawal',
+            )
+        ),
+        pk=pk,
+    )
+    materialize_publication_text(publication)
+    return publication
+
+
 @login_required(login_url='staff_login')
 @require_safe
 def drafts(request):
     require_staff(request.user, VIEW)
     status, audience = request.GET.get('status', ''), request.GET.get('audience', '')
-    if status not in ('', 'pending', 'further_review', 'reject', 'defer') or audience not in ('', 'patient', 'professional'):
+    if (status not in ('', 'pending', 'approve', 'further_review', 'reject', 'defer')
+            or audience not in ('', 'patient', 'professional')):
         return HttpResponseBadRequest('Invalid filter.')
     latest = ClinicalDraftReview.objects.filter(draft_id=OuterRef('pk')).order_by('-pk').values('decision')[:1]
     rows = ClinicalDraft.objects.select_related('parent').annotate(latest_decision=Subquery(latest)).order_by('-pk')
@@ -48,8 +76,9 @@ def drafts(request):
         materialize_draft_text(item)
         item.text_uninspected = draft_text_uninspected(item)
         item.is_valid = not item.text_uninspected and item.author_id in authors and valid_draft(item)
+        item.interaction_label = INTERACTION_LABELS_FA.get(item.interaction_status, 'نامشخص')
     return render(request, 'staff/clinical_drafts.html', {
-        'page_title': 'پیش‌نویس‌های علمی | داروبانک', 'description': 'صف داخلی گزاره‌های ساختگی.',
+        'page_title': 'پیش‌نویس‌های علمی | داروبانک', 'description': 'صف داخلی گزاره‌های علمی.',
         'noindex': True, 'private_staff': True, 'page': page, 'status': status, 'audience': audience,
         'can_add': request.user.has_perm(ADD), 'can_products': request.user.has_perm('catalog.view_productcandidate'),
         'can_prices': request.user.has_perm('pricing.view_pricecandidate'), 'can_sources': request.user.has_perm('sources.view_sourceclaim'),
@@ -123,7 +152,7 @@ def revise(request, pk):
     }, status=status)
 
 
-def detail_response(request, draft, *, form=None, status=200):
+def detail_response(request, draft, *, form=None, publish_form=None, status=200):
     draft.display_author = current_accounts([draft.author_id], using=draft._state.db).get(draft.author_id)
     valid = draft.display_author is not None and valid_draft(draft)
     reviews = recent_reviews_with_reviewers(draft.reviews.all())
@@ -160,6 +189,45 @@ def detail_response(request, draft, *, form=None, status=200):
             review.evidence_status = 'invalid'
         else:
             review.evidence_status = 'unknown'
+
+    existing_publication = ClinicalPublication.objects.filter(draft_id=draft.pk).first()
+    latest_review = reviews[0] if reviews else None
+    has_support_assertion = (evidence['status'] == 'available'
+                             and any(item.relation == 'supports' for item in evidence['items']))
+    approved_for_publish = (
+        valid and evidence['status'] == 'available' and latest_review is not None
+        and latest_review.decision == ClinicalDraftReview.APPROVE
+        and latest_review.technical_status == 'consistent'
+        and latest_review.draft_comparison == 'same'
+        and latest_review.evidence_status == 'same'
+        and not (draft.interaction_status == ClinicalDraft.INTERACTION_VERIFIED_NONE and not has_support_assertion)
+    )
+    can_publish = (
+        approved_for_publish and existing_publication is None
+        and request.user.has_perm(PUBLISH)
+        and draft.author_id != request.user.pk
+        and not contributor
+        and latest_review.reviewer_id != request.user.pk
+    )
+    active_prior = None
+    if valid:
+        subject_norm = normalize_search(draft.subject)
+        if subject_norm:
+            active_prior = ClinicalPublication.objects.filter(
+                subject_normalized=subject_norm,
+                audience=draft.audience,
+                withdrawal__isnull=True,
+                superseded_by__isnull=True,
+            ).order_by('-pk').only('pk', 'version_number').first()
+    if can_publish and publish_form is None:
+        publish_form = PublishForm(initial={
+            'expected_draft_hash': draft.payload_sha256,
+            'expected_evidence_hash': evidence['fingerprint'],
+            'expected_review_id': latest_review.pk,
+            'expected_supersedes_id': active_prior.pk if active_prior else 0,
+        })
+    error_form = publish_form if (publish_form and publish_form.errors) else form
+
     children = list(bounded_draft_text(draft.revisions.select_related('parent').order_by('-pk'))[:11]) if valid else []
     visible_children = children[:10]
     for child in visible_children:
@@ -175,7 +243,15 @@ def detail_response(request, draft, *, form=None, status=200):
         'page_title': 'پیش‌نویس علمی | داروبانک', 'description': 'جزئیات داخلی پیش‌نویس.',
         'noindex': True, 'private_staff': True, 'draft': draft, 'valid': valid, 'reviews': reviews,
         'text_uninspected': draft_text_uninspected(draft),
-        'review_form': form, 'can_review': can_review, 'can_add': valid and request.user.has_perm(ADD),
+        'interaction_label': INTERACTION_LABELS_FA.get(draft.interaction_status, 'نامشخص'),
+        'review_form': form, 'publish_form': publish_form, 'error_form': error_form,
+        'can_review': can_review, 'can_publish': can_publish,
+        'approved_for_publish': approved_for_publish,
+        'existing_publication': existing_publication,
+        'active_prior': active_prior,
+        'latest_review': latest_review,
+        'has_support_assertion': has_support_assertion,
+        'can_add': valid and request.user.has_perm(ADD),
         'evidence': evidence, 'reviewer_is_contributor': contributor,
         'children': children[:10], 'children_limited': len(children) > 10,
         'source_claims': related_claims(request.user, draft.reference_url) if valid else None,
@@ -283,3 +359,227 @@ def reference_create(request, pk):
         'page_title': 'ارجاع تکمیلی | داروبانک', 'description': 'ثبت ارجاع ساختگی برای نسخه داخلی.',
         'noindex': True, 'private_staff': True, 'form': form, 'draft': draft,
     }, status=status)
+
+
+@login_required(login_url='staff_login')
+@require_POST
+def publish(request, pk):
+    require_staff(request.user, VIEW, PUBLISH)
+    draft = get_draft(pk)
+    form = PublishForm(request.POST)
+    if not form.is_valid():
+        return detail_response(request, draft, publish_form=form, status=400)
+    try:
+        publication = publish_draft(
+            actor=request.user,
+            draft_id=pk,
+            expected_draft_hash=form.cleaned_data['expected_draft_hash'],
+            expected_evidence_hash=form.cleaned_data['expected_evidence_hash'],
+            expected_review_id=form.cleaned_data['expected_review_id'],
+            expected_supersedes_id=form.cleaned_data['expected_supersedes_id'],
+            scope_notice=form.cleaned_data['scope_notice'],
+            next_review_due_on=form.cleaned_data['next_review_due_on'],
+            session_auth_hash=request.session.get(HASH_SESSION_KEY),
+        )
+    except DraftError as exc:
+        form.add_error(None, str(exc))
+        return detail_response(request, get_draft(pk), publish_form=form, status=400)
+    except DraftConflict as exc:
+        form.add_error(None, str(exc))
+        return detail_response(request, get_draft(pk), publish_form=form, status=409)
+    return redirect('staff_clinical_publication_detail', pk=publication.pk)
+
+
+@login_required(login_url='staff_login')
+@require_safe
+def publications(request):
+    require_staff(request.user, VIEW)
+    status = request.GET.get('status', '')
+    audience = request.GET.get('audience', '')
+    if (status not in ('', 'active', 'due', 'overdue', 'withdrawn', 'superseded')
+            or audience not in ('', 'patient', 'professional')):
+        return HttpResponseBadRequest('Invalid filter.')
+    today = timezone.localdate()
+    latest_reaffirmed = Subquery(
+        ClinicalPeriodicReview.objects.filter(
+            publication_id=OuterRef('pk'),
+            decision=ClinicalPeriodicReview.REAFFIRMED,
+        ).order_by('-pk').values('next_review_due_on')[:1]
+    )
+    rows = (
+        bounded_publication_text(
+            ClinicalPublication.objects.select_related('draft', 'approving_review', 'withdrawal', 'superseded_by')
+        )
+        .annotate(effective_due=Coalesce(latest_reaffirmed, F('next_review_due_on')))
+        .order_by('-pk')
+    )
+    if status == 'active':
+        rows = rows.filter(withdrawal__isnull=True, superseded_by__isnull=True)
+    elif status == 'due':
+        rows = rows.filter(
+            withdrawal__isnull=True,
+            superseded_by__isnull=True,
+            effective_due__lte=today + timedelta(days=30),
+        )
+    elif status == 'overdue':
+        rows = rows.filter(withdrawal__isnull=True, superseded_by__isnull=True, effective_due__lt=today)
+    elif status == 'withdrawn':
+        rows = rows.filter(withdrawal__isnull=False)
+    elif status == 'superseded':
+        rows = rows.filter(superseded_by__isnull=False)
+    if audience:
+        rows = rows.filter(audience=audience)
+
+    page = Paginator(rows, 20).get_page(request.GET.get('page', 1))
+    ids = [item.pk for item in page.object_list]
+    periodic_by_pub = {}
+    if ids:
+        for rev in ClinicalPeriodicReview.objects.filter(publication_id__in=ids).order_by('publication_id', '-pk'):
+            bucket = periodic_by_pub.setdefault(rev.publication_id, [])
+            if len(bucket) < PERIODIC_SCAN_LIMIT:
+                bucket.append(rev)
+    for item in page.object_list:
+        materialize_publication_text(item)
+        item.is_valid = valid_publication(item, check_editorial_chain=True)
+        item.review_state = effective_review_state(item, periodic_reviews=periodic_by_pub.get(item.pk, ()), today=today)
+        item.interaction_label = INTERACTION_LABELS_FA.get(item.interaction_status, 'نامشخص')
+        item.is_withdrawn = hasattr(item, 'withdrawal')
+        item.is_superseded = hasattr(item, 'superseded_by')
+        item.is_active = not item.is_withdrawn and not item.is_superseded
+    return render(request, 'staff/clinical_publications.html', {
+        'page_title': 'محتوای علمی منتشرشده | داروبانک',
+        'description': 'فهرست داخلی نسخه‌های منتشرشده و وضعیت بازنگری دوره‌ای.',
+        'noindex': True,
+        'private_staff': True,
+        'page': page,
+        'status': status,
+        'audience': audience,
+        'today': today,
+    })
+
+
+def publication_detail_response(request, publication, *, rereview_form=None, withdraw_form=None, status=200):
+    valid = valid_publication(publication, check_editorial_chain=True)
+    periodic_reviews = list(publication.periodic_reviews.order_by('-pk')[:PERIODIC_SCAN_LIMIT])
+    review_state = effective_review_state(publication, periodic_reviews=periodic_reviews)
+    withdrawal = getattr(publication, 'withdrawal', None)
+    superseded_by = getattr(publication, 'superseded_by', None)
+    is_active = withdrawal is None and superseded_by is None
+    user_ids = [publication.published_by_id, publication.draft.author_id, publication.approving_review.reviewer_id]
+    user_ids.extend(rev.reviewer_id for rev in periodic_reviews)
+    if withdrawal is not None:
+        user_ids.append(withdrawal.withdrawn_by_id)
+    accounts = current_accounts(user_ids, using=publication._state.db)
+    publication.display_publisher = accounts.get(publication.published_by_id)
+    publication.display_author = accounts.get(publication.draft.author_id)
+    publication.display_reviewer = accounts.get(publication.approving_review.reviewer_id)
+    for rev in periodic_reviews:
+        rev.display_reviewer = accounts.get(rev.reviewer_id)
+        rev.is_valid = valid_periodic_review(rev, publication)
+    if withdrawal is not None:
+        withdrawal.display_actor = accounts.get(withdrawal.withdrawn_by_id)
+        withdrawal.is_valid = valid_withdrawal(withdrawal)
+
+    is_contributor = publication.draft.additional_references.filter(recorded_by_id=request.user.pk).exists()
+    can_rereview = (
+        valid and is_active and request.user.has_perm(REVIEW)
+        and request.user.pk != publication.published_by_id
+        and request.user.pk != publication.draft.author_id
+        and not is_contributor
+    )
+    can_withdraw = is_active and request.user.has_perm(PUBLISH)
+    if can_rereview and rereview_form is None:
+        rereview_form = PeriodicReviewForm(initial={
+            'expected_publication_hash': publication.publication_sha256,
+            'expected_periodic_review_id': periodic_reviews[0].pk if periodic_reviews else 0,
+        })
+    if can_withdraw and withdraw_form is None:
+        withdraw_form = WithdrawForm(initial={'expected_publication_hash': publication.publication_sha256})
+    error_form = (rereview_form if (rereview_form and rereview_form.errors)
+                  else withdraw_form if (withdraw_form and withdraw_form.errors) else None)
+    citations = [
+        {**entry['reference'], 'relation_label': RELATION_LABELS_FA.get(entry['reference']['relation'], 'رابطه نامشخص')}
+        for entry in (publication.citations_snapshot if valid else ())
+    ]
+    return render(request, 'staff/clinical_publication_detail.html', {
+        'page_title': f'نسخه منتشرشده {publication.pk} | داروبانک',
+        'description': 'جزئیات نسخه منتشرشده و بازنگری دوره‌ای.',
+        'noindex': True,
+        'private_staff': True,
+        'publication': publication,
+        'valid': valid,
+        'text_uninspected': getattr(publication, 'bounded_text_oversized', False),
+        'is_active': is_active,
+        'withdrawal': withdrawal,
+        'superseded_by': superseded_by,
+        'review_state': review_state,
+        'periodic_reviews': periodic_reviews,
+        'citations': citations,
+        'interaction_label': INTERACTION_LABELS_FA.get(publication.interaction_status, 'نامشخص'),
+        'can_rereview': can_rereview,
+        'can_withdraw': can_withdraw,
+        'rereview_form': rereview_form,
+        'withdraw_form': withdraw_form,
+        'error_form': error_form,
+    }, status=status)
+
+
+@login_required(login_url='staff_login')
+@require_safe
+def publication_detail(request, pk):
+    require_staff(request.user, VIEW)
+    return publication_detail_response(request, get_publication(pk))
+
+
+@login_required(login_url='staff_login')
+@require_POST
+def rereview(request, pk):
+    require_staff(request.user, VIEW, REVIEW)
+    publication = get_publication(pk)
+    form = PeriodicReviewForm(request.POST)
+    if not form.is_valid():
+        return publication_detail_response(request, publication, rereview_form=form, status=400)
+    try:
+        record_periodic_review(
+            actor=request.user,
+            publication_id=pk,
+            expected_publication_hash=form.cleaned_data['expected_publication_hash'],
+            expected_periodic_review_id=form.cleaned_data['expected_periodic_review_id'],
+            decision=form.cleaned_data['decision'],
+            reason=form.cleaned_data['reason'],
+            next_review_due_on=form.cleaned_data['next_review_due_on'],
+            session_auth_hash=request.session.get(HASH_SESSION_KEY),
+        )
+    except DraftError as exc:
+        form.add_error(None, str(exc))
+        return publication_detail_response(request, get_publication(pk), rereview_form=form, status=400)
+    except DraftConflict as exc:
+        form.add_error(None, str(exc))
+        return publication_detail_response(request, get_publication(pk), rereview_form=form, status=409)
+    return redirect('staff_clinical_publication_detail', pk=pk)
+
+
+@login_required(login_url='staff_login')
+@require_POST
+def withdraw(request, pk):
+    require_staff(request.user, VIEW, PUBLISH)
+    publication = get_publication(pk)
+    form = WithdrawForm(request.POST)
+    if not form.is_valid():
+        return publication_detail_response(request, publication, withdraw_form=form, status=400)
+    try:
+        withdraw_publication(
+            actor=request.user,
+            publication_id=pk,
+            expected_publication_hash=form.cleaned_data['expected_publication_hash'],
+            reason=form.cleaned_data['reason'],
+            session_auth_hash=request.session.get(HASH_SESSION_KEY),
+        )
+    except DraftError as exc:
+        form.add_error(None, str(exc))
+        return publication_detail_response(request, get_publication(pk), withdraw_form=form, status=400)
+    except DraftConflict as exc:
+        form.add_error(None, str(exc))
+        return publication_detail_response(request, get_publication(pk), withdraw_form=form, status=409)
+    return redirect('staff_clinical_publication_detail', pk=pk)
+

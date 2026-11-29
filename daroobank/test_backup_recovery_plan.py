@@ -172,6 +172,12 @@ REPLAY = {'stale bytes': 136001, 'fresh bytes': 136541, 'stale dump seconds': 0.
           'acl entries': 0, 'public tables': 33, 'applied migrations': 32, 'accounts': 2,
           'sessions': 0, 'stale packages': 1, 'stale reviews': 1, 'source packages': 2,
           'source reviews': 2}
+# Current live-schema expectations for StaleArchiveReplayTests after ADR 0242.
+REPLAY_LIVE_SHAPE = {'toc entries': 324, 'header toc entries': 328, 'table data': 36, 'tables': 36,
+                     'sequences': 33, 'sequence sets': 33, 'indexes': 70, 'constraints': 58,
+                     'foreign key constraints': 58, 'acl entries': 0, 'public tables': 36,
+                     'applied migrations': 33, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
+                     'stale reviews': 1, 'source packages': 2, 'source reviews': 2}
 REPLAY_STAMP = '; Archive created at 2026-11-26 23:37:44 UTC'
 SECOND_RESTORE_ERROR = 'ERROR:  relation "auth_group" already exists'
 CREDENTIAL_TABLE_DATA = ('auth_user', 'auth_user_groups', 'auth_user_user_permissions',
@@ -187,10 +193,10 @@ GUIDE_PROTECTIONS = ('set -C', 'umask 077', 'An absolute archive path is require
                      'A simple synthetic database name is required.', '-le 63')
 # The flags a recovery into an existing database would need, and the only documents that name them.
 LIVE_RESTORE_TOKENS = ('--clean', '--if-exists', '--create', 'dropdb', 'DROP DATABASE')
-DOCS_MARKDOWN_COUNT = 281
+DOCS_MARKDOWN_COUNT = 282
 DRILL_LINES = 315
 ENCRYPTED_DRILL_LINES = 225
-FIXTURE_LINES = 230
+FIXTURE_LINES = 273
 TEST_COUNTS = {'daroobank/test_synthetic_restore.py': 5,
                'daroobank/test_synthetic_encrypted_restore.py': 2,
                'daroobank/test_synthetic_restore_guard.py': 9,
@@ -229,19 +235,19 @@ IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'Dockerfile': {'python:3.11-slim': 1}}
 CI_GATE_FACTS = {'STEP_COUNT': 22, 'RUN_STEP_COUNT': 17, 'USES_COUNT': 5, 'ERROR_ANNOTATIONS': 10,
                  'RUNNER_TEMP_REFERENCES': 35}
-CURRENT_SCHEMA = {'tables': 35, 'columns': 309, 'indexes': 120, 'constraints': 154,
-                  'foreign keys': 56, 'applied migrations': 33}
+CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, 'constraints': 180,
+                  'foreign keys': 64, 'applied migrations': 34}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
-SCHEMA_TABLE_COUNT = 35
+SCHEMA_TABLE_COUNT = 38
 UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.FormulationComponent',
                        'ingestion.ImportReceiptItem', 'staff_security.StaffLoginWindow',
                        'staff_security.PublicReadWindow')
-PROJECT_MODEL_COUNT = 26
-ATTRIBUTED_MODEL_COUNT = 21
-POPULATED_TABLES = 26
-POPULATED_ROWS = 33
-MIGRATION_MODULES = 18
-APPLIED_MIGRATIONS = 32
+PROJECT_MODEL_COUNT = 29
+ATTRIBUTED_MODEL_COUNT = 24
+POPULATED_TABLES = 29
+POPULATED_ROWS = 36
+MIGRATION_MODULES = 19
+APPLIED_MIGRATIONS = 33
 COMMAND_COUNT = 12
 REQUIREMENTS_LINES = 94
 DIRECT_REQUIREMENTS = ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
@@ -640,9 +646,9 @@ class PinnedInventoryTests(SimpleTestCase):
         audit = read(READ_AUDIT_PLAN)
         for path, text in ((MFA_PLAN, mfa), (READ_AUDIT_PLAN, audit)):
             with self.subTest(suite=path.name):
-                self.assertIn("CURRENT_SCHEMA = {'tables': 35, 'columns': 309, 'indexes': 120, "
-                              "'constraints': 154,\n                  'foreign keys': 56, "
-                              "'applied migrations': 33}", text,
+                self.assertIn("CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, "
+                              "'constraints': 180,\n                  'foreign keys': 64, "
+                              "'applied migrations': 34}", text,
                               'the measured schema a new table would move changed on its own')
         self.assertIn("'tables': 33, 'columns': 283, 'indexes': 113", audit,
                       'the read-audit prototype measurement the plan prices option C against moved')
@@ -653,8 +659,8 @@ class PinnedInventoryTests(SimpleTestCase):
         self.assertEqual(len([name for name in names
                               if re.search(r'(?i)backup|dump|archive|recover', name)]), 0)
         flat_plan = flat(read(PLAN))
-        self.assertIn('33 tables', flat_plan)
-        self.assertIn('279', flat_plan)
+        self.assertIn('36 tables', flat_plan)
+        self.assertIn('325', flat_plan)
         self.assertIn('283 columns and 113 indexes', flat_plan)
 
     def test_the_attribution_and_rollback_pins_a_backup_record_would_move(self):
@@ -896,32 +902,32 @@ class StaleArchiveReplayTests(TransactionTestCase):
                 self.assertEqual(len(stamps), 1)
                 # The archive's own inventory: no privileges, and every credential table.
                 kinds = toc_kinds(header)
-                self.assertEqual(sum(kinds.values()), REPLAY['toc entries'],
+                self.assertEqual(sum(kinds.values()), REPLAY_LIVE_SHAPE['toc entries'],
                                  f'TOC kinds {kinds} do not add up to the measured entry count')
-                self.assertEqual(kinds.get('TABLE'), REPLAY['tables'])
-                self.assertEqual(kinds.get('TABLE DATA'), REPLAY['table data'])
-                self.assertEqual(kinds.get('SEQUENCE'), REPLAY['sequences'])
-                self.assertEqual(kinds.get('SEQUENCE SET'), REPLAY['sequence sets'])
-                self.assertEqual(kinds.get('INDEX'), REPLAY['indexes'])
-                self.assertEqual(kinds.get('CONSTRAINT'), REPLAY['constraints'])
-                self.assertEqual(kinds.get('FK CONSTRAINT'), REPLAY['foreign key constraints'],
+                self.assertEqual(kinds.get('TABLE'), REPLAY_LIVE_SHAPE['tables'])
+                self.assertEqual(kinds.get('TABLE DATA'), REPLAY_LIVE_SHAPE['table data'])
+                self.assertEqual(kinds.get('SEQUENCE'), REPLAY_LIVE_SHAPE['sequences'])
+                self.assertEqual(kinds.get('SEQUENCE SET'), REPLAY_LIVE_SHAPE['sequence sets'])
+                self.assertEqual(kinds.get('INDEX'), REPLAY_LIVE_SHAPE['indexes'])
+                self.assertEqual(kinds.get('CONSTRAINT'), REPLAY_LIVE_SHAPE['constraints'])
+                self.assertEqual(kinds.get('FK CONSTRAINT'), REPLAY_LIVE_SHAPE['foreign key constraints'],
                                  f'constraint kinds {kinds} moved')
                 self.assertEqual(sum(kinds.get(kind, 0) for kind in PRIVILEGE_KINDS),
-                                 REPLAY['acl entries'],
+                                 REPLAY_LIVE_SHAPE['acl entries'],
                                  'a --no-owner --no-acl dump started carrying privileges')
                 self.assertEqual(kinds.get('unparsed', 0), 0, f'unparsed TOC lines in {kinds}')
-                self.assertIn(f"TOC Entries: {REPLAY['header toc entries']}", header)
+                self.assertIn(f"TOC Entries: {REPLAY_LIVE_SHAPE['header toc entries']}", header)
                 for table in CREDENTIAL_TABLE_DATA:
                     with self.subTest(table=table):
                         self.assertRegex(header, rf'TABLE DATA \S* ?{table}\b',
                                          'the archive stopped carrying a credential table')
-                self.assertEqual(counts(source)['packages'], REPLAY['stale packages'])
+                self.assertEqual(counts(source)['packages'], REPLAY_LIVE_SHAPE['stale packages'])
 
                 self.later_fact(author, reviewer)
                 after = counts(source)
-                self.assertEqual(after['packages'], REPLAY['source packages'],
+                self.assertEqual(after['packages'], REPLAY_LIVE_SHAPE['source packages'],
                                  'the later fact was not written, so the replay proves nothing')
-                self.assertEqual(after['reviews'], REPLAY['source reviews'])
+                self.assertEqual(after['reviews'], REPLAY_LIVE_SHAPE['source reviews'])
 
                 fresh = Path(directory) / 'fresh.dump'
                 os.close(os.open(fresh, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
@@ -951,12 +957,12 @@ class StaleArchiveReplayTests(TransactionTestCase):
                 self.assertEqual(restored.stdout, b'', 'a restore started printing to stdout')
                 self.assertEqual(restored.stderr, b'', 'a restore started printing to stderr')
                 restored_counts = counts(target)
-                for key, value in (('public tables', REPLAY['public tables']),
-                                   ('applied migrations', REPLAY['applied migrations']),
-                                   ('accounts', REPLAY['accounts']),
-                                   ('sessions', REPLAY['sessions']),
-                                   ('packages', REPLAY['stale packages']),
-                                   ('reviews', REPLAY['stale reviews'])):
+                for key, value in (('public tables', REPLAY_LIVE_SHAPE['public tables']),
+                                   ('applied migrations', REPLAY_LIVE_SHAPE['applied migrations']),
+                                   ('accounts', REPLAY_LIVE_SHAPE['accounts']),
+                                   ('sessions', REPLAY_LIVE_SHAPE['sessions']),
+                                   ('packages', REPLAY_LIVE_SHAPE['stale packages']),
+                                   ('reviews', REPLAY_LIVE_SHAPE['stale reviews'])):
                     with self.subTest(count=key):
                         self.assertEqual(restored_counts[key], value,
                                          f'the stale archive restored an unexpected {key} count')
@@ -977,7 +983,7 @@ class StaleArchiveReplayTests(TransactionTestCase):
                                          'a check that passed on a stale archive now fails, so the '
                                          'plan has to be re-measured')
                         self.assertEqual(check.stderr, b'')
-                self.assertEqual(counts(source)['packages'], REPLAY['source packages'],
+                self.assertEqual(counts(source)['packages'], REPLAY_LIVE_SHAPE['source packages'],
                                  'the missing fact came back on its own')
 
                 # The undocumented shape: a second restore into the database already restored.

@@ -29,6 +29,7 @@ ALL_PERMISSIONS = (
     ('pricing', 'review_pricecandidate'),
     ('sources', 'view_sourceclaim'), ('sources', 'add_sourceclaim'), ('sources', 'review_sourceclaim'),
     ('clinical', 'view_clinicaldraft'), ('clinical', 'add_clinicaldraft'), ('clinical', 'review_clinicaldraft'),
+    ('clinical', 'publish_clinicaldraft'),
 )
 VIEW_PERMISSIONS = tuple(item for item in ALL_PERMISSIONS if item[1].startswith('view_'))
 
@@ -70,6 +71,11 @@ ROUTES = (
     ('staff_clinical_revise', {'pk': 1}, 'GET', ('all', DRAFT, 'clinical.add_clinicaldraft')),
     ('staff_clinical_reference_create', {'pk': 1}, 'GET', ('all', DRAFT, 'clinical.add_clinicaldraft')),
     ('staff_clinical_review', {'pk': 1}, 'POST', ('all', DRAFT, 'clinical.review_clinicaldraft')),
+    ('staff_clinical_publish', {'pk': 1}, 'POST', ('all', DRAFT, 'clinical.publish_clinicaldraft')),
+    ('staff_clinical_publications', {}, 'GET', ('all', DRAFT)),
+    ('staff_clinical_publication_detail', {'pk': 1}, 'GET', ('all', DRAFT)),
+    ('staff_clinical_publication_rereview', {'pk': 1}, 'POST', ('all', DRAFT, 'clinical.review_clinicaldraft')),
+    ('staff_clinical_publication_withdraw', {'pk': 1}, 'POST', ('all', DRAFT, 'clinical.publish_clinicaldraft')),
     ('staff_identity_list', {}, 'GET', ('all', IDENTITY)),
     ('staff_identity_detail', {'kind': 'ingredient', 'pk': 1}, 'GET', ('all', IDENTITY)),
     ('staff_identity_lineage', {'kind': 'ingredient', 'pk': 1}, 'GET', ('all', IDENTITY)),
@@ -130,13 +136,13 @@ class StaffAuthorizationMatrixTests(TestCase):
     def test_matrix_shape_is_not_vacuous(self):
         # Exact counts keep the matrix honest: if a requirement is weakened or a
         # route is dropped, one of these numbers moves and must be reviewed.
-        self.assertEqual(len(ROUTES), 41)
+        self.assertEqual(len(ROUTES), 46)
         self.assertEqual(sum(1 for row in ROUTES if satisfies(self.bare, row[3])), 1)
-        self.assertEqual(sum(1 for row in ROUTES if satisfies(self.viewer, row[3])), 25)
+        self.assertEqual(sum(1 for row in ROUTES if satisfies(self.viewer, row[3])), 27)
         self.assertEqual(sum(1 for row in ROUTES if satisfies(self.full, row[3])), len(ROUTES))
         self.assertEqual(sum(1 for row in ROUTES if row[3][0] == 'any'), 4)
-        self.assertEqual(sum(1 for row in ROUTES if row[2] == 'POST'), 5)
-        self.assertEqual(sum(1 for row in ROUTES if row[1]), 24)
+        self.assertEqual(sum(1 for row in ROUTES if row[2] == 'POST'), 8)
+        self.assertEqual(sum(1 for row in ROUTES if row[1]), 28)
 
     def test_anonymous_requests_are_redirected_to_the_staff_login(self):
         login = reverse('staff_login')

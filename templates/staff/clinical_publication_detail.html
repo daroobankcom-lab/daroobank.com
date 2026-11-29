@@ -1,0 +1,99 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}{% include 'staff/form_title.html' with form=error_form %}{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/staff.css' %}">{% endblock %}
+{% block content %}<section class="staff-section"><div class="container">
+  <div class="staff-topline"><div><a class="staff-back" href="{% url 'staff_clinical_publications' %}">→ بازگشت به محتوای منتشرشده</a><div class="kicker"><span></span> نسخه منتشرشده {{ publication.version_number }}</div><h1>انتشار {{ publication.pk }}</h1><p>{% if is_active %}این نسخه هم‌اکنون در جست‌وجو و مسیر عمومی در دسترس است.{% elif withdrawal %}این نسخه لغو انتشار شده و از دید عموم خارج است.{% else %}این نسخه با نسخه جدیدتر جایگزین شده و از دید عموم خارج است.{% endif %}</p></div><form method="post" action="{% url 'staff_logout' %}">{% csrf_token %}<button class="staff-logout" type="submit">خروج از حساب</button></form></div>
+  {% if rereview_form.errors %}
+    {% if can_rereview %}{% include 'staff/form_error_summary.html' with form=rereview_form %}{% else %}
+      <section id="staff-form-errors" class="staff-alert staff-alert-error" aria-labelledby="staff-form-errors-title"><h2 id="staff-form-errors-title">درخواست انجام نشد؛ فرم بازنگری دوره‌ای اکنون در دسترس نیست</h2><p>وضعیت نسخه و مجوز خود را بررسی کنید.</p></section>
+    {% endif %}
+  {% elif withdraw_form.errors %}
+    {% if can_withdraw %}{% include 'staff/form_error_summary.html' with form=withdraw_form %}{% else %}
+      <section id="staff-form-errors" class="staff-alert staff-alert-error" aria-labelledby="staff-form-errors-title"><h2 id="staff-form-errors-title">درخواست انجام نشد؛ فرم لغو انتشار اکنون در دسترس نیست</h2><p>وضعیت نسخه و مجوز خود را بررسی کنید.</p></section>
+    {% endif %}
+  {% endif %}
+  <p><a class="staff-detail-link" href="{% url 'staff_clinical_detail' publication.draft_id %}">مشاهده پیش‌نویس مبدأ {{ publication.draft_id }} ←</a>{% if is_active and valid %} · <a class="staff-detail-link" href="{% url 'clinical_monograph_detail' publication.pk %}">نمایش صفحه عمومی ←</a>{% endif %}</p>
+  {% if not valid %}<div class="staff-alert staff-alert-error">{% if text_uninspected %}متن نسخه بیش از حد مجاز بازرسی است؛ نمایش متوقف شد.{% else %}داده یا امضای داخلی این نسخه ناسازگار است و در دسترس عموم قرار نمی‌گیرد.{% endif %}</div>{% else %}
+  <div class="staff-detail-grid">
+    <article class="staff-panel"><h2>محتوای منتشرشده</h2><dl class="staff-definition">
+      <div><dt>موضوع</dt><dd>{{ publication.subject }}</dd></div>
+      <div><dt>مخاطب</dt><dd>{% if publication.audience == 'patient' %}بیمار{% else %}حرفه‌ای{% endif %}</dd></div>
+      <div><dt>عنوان</dt><dd>{{ publication.title }}</dd></div>
+      <div><dt>وضعیت تداخل دارویی</dt><dd>{{ interaction_label }}</dd></div>
+      <div><dt>محدوده کاربرد</dt><dd>{{ publication.scope_notice }}</dd></div>
+      <div><dt>متن</dt><dd class="staff-break">{{ publication.statement|linebreaksbr }}</dd></div>
+      <div><dt>منبع اصلی</dt><dd>{{ publication.reference_title }} · <bdi dir="ltr">{{ publication.reference_url }}</bdi> ({{ publication.reference_location }})</dd></div>
+    </dl></article>
+    <article class="staff-panel"><h2>مسیر تأیید و انتشار</h2><dl class="staff-definition">
+      <div><dt>نویسنده پیش‌نویس</dt><dd>{% if publication.display_author %}{{ publication.display_author.get_username }}{% else %}حساب در دسترس نیست{% endif %}</dd></div>
+      <div><dt>بازبین تأییدکننده</dt><dd>{% if publication.display_reviewer %}{{ publication.display_reviewer.get_username }}{% else %}حساب در دسترس نیست{% endif %} ({{ publication.reviewed_at|date:'Y-m-d H:i' }})</dd></div>
+      <div><dt>منتشرکننده</dt><dd>{% if publication.display_publisher %}{{ publication.display_publisher.get_username }}{% else %}حساب در دسترس نیست{% endif %} ({{ publication.published_at|date:'Y-m-d H:i' }})</dd></div>
+      <div><dt>نسخه پیشین</dt><dd>{% if publication.supersedes_id %}<a class="staff-detail-link" href="{% url 'staff_clinical_publication_detail' publication.supersedes_id %}">انتشار {{ publication.supersedes_id }} ←</a>{% else %}نسخه نخست{% endif %}</dd></div>
+      <div><dt>سررسید فعلی بازنگری (میلادی)</dt><dd>{{ review_state.due_on|date:'Y-m-d' }}{% if review_state.overdue %} (سررسید گذشته){% endif %}</dd></div>
+      <div><dt>اثر انگشت انتشار</dt><dd class="staff-break"><bdi dir="ltr">{{ publication.publication_sha256 }}</bdi></dd></div>
+    </dl></article>
+  </div>
+  {% if citations %}
+  <section class="staff-panel staff-review-block"><h2>ارجاع‌های تکمیلی منجمدشده</h2>
+    {% for item in citations %}<article class="staff-review-item"><strong>{{ item.reference_title }}</strong><p>رابطه: {{ item.relation_label }} · <bdi dir="ltr">{{ item.reference_url }}</bdi> · {{ item.reference_location }}</p></article>{% endfor %}
+  </section>
+  {% endif %}
+  {% endif %}
+
+  {% if withdrawal %}
+  <section class="staff-panel staff-review-block"><h2>سند لغو انتشار</h2>
+    <p>وضعیت: <strong>لغو انتشارشده</strong> · لغوکننده: {% if withdrawal.display_actor %}{{ withdrawal.display_actor.get_username }}{% else %}نامشخص{% endif %} · {{ withdrawal.withdrawn_at|date:'Y-m-d H:i' }} (تهران)</p>
+    {% if withdrawal.is_valid %}<p>دلیل: {{ withdrawal.reason }}</p>{% else %}<p>سند لغو ناسازگار است.</p>{% endif %}
+  </section>
+  {% elif superseded_by %}
+  <section class="staff-panel staff-review-block"><h2>وضعیت جایگزینی</h2>
+    <p>این نسخه با <a class="staff-detail-link" href="{% url 'staff_clinical_publication_detail' superseded_by.pk %}">انتشار {{ superseded_by.pk }} (نسخه {{ superseded_by.version_number }}) ←</a> جایگزین شده است.</p>
+  </section>
+  {% endif %}
+
+  <section class="staff-panel staff-review-block"><h2>بازنگری دوره‌ای</h2>
+    {% if can_rereview and rereview_form %}
+      {% if rereview_form.expected_publication_hash.errors or rereview_form.expected_periodic_review_id.errors %}
+        {% url 'staff_clinical_publication_detail' publication.pk as rereview_retry_url %}
+        {% include 'staff/review_retry_error.html' with review_retry_url=rereview_retry_url only %}
+      {% endif %}
+      <form method="post" action="{% url 'staff_clinical_publication_rereview' publication.pk %}" class="staff-review-form">{% csrf_token %}{{ rereview_form.non_field_errors }}{{ rereview_form.expected_publication_hash }}{{ rereview_form.expected_periodic_review_id }}{{ rereview_form.expected_publication_hash.errors }}{{ rereview_form.expected_periodic_review_id.errors }}
+        <label for="{{ rereview_form.decision.id_for_label }}">{{ rereview_form.decision.label }}</label>{{ rereview_form.decision }}{{ rereview_form.decision.errors }}
+        <label for="{{ rereview_form.next_review_due_on.id_for_label }}">{{ rereview_form.next_review_due_on.label }}</label>{{ rereview_form.next_review_due_on }}{{ rereview_form.next_review_due_on.errors }}
+        <label for="{{ rereview_form.reason.id_for_label }}">{{ rereview_form.reason.label }}</label>{{ rereview_form.reason }}{{ rereview_form.reason.errors }}
+        <button class="staff-button" type="submit">ثبت بازنگری دوره‌ای</button>
+      </form>
+    {% elif not is_active %}<p>بازنگری دوره‌ای فقط برای نسخه فعال ثبت می‌شود.</p>
+    {% elif not valid %}<p>به علت ناسازگاری نسخه، بازنگری دوره‌ای متوقف است.</p>
+    {% else %}<p>برای ثبت بازنگری دوره‌ای به مجوز بازبینی و رعایت تفکیک نقش از نویسنده و منتشرکننده نیاز است.</p>{% endif %}
+    <h3>سابقه بازنگری‌های دوره‌ای</h3>
+    {% for rev in periodic_reviews %}
+      <article class="staff-review-item">
+        {% if rev.is_valid %}
+          <strong>{% if rev.decision == 'reaffirmed' %}تأیید تداوم اعتبار بالینی{% elif rev.decision == 'revision_needed' %}نیاز به بازنگری و نسخه جدید{% else %}توصیه به تعلیق یا لغو انتشار{% endif %}</strong>
+          <p>{{ rev.reason }}</p>
+          {% if rev.next_review_due_on %}<p>سررسید بعدی (میلادی): {{ rev.next_review_due_on|date:'Y-m-d' }}</p>{% endif %}
+        {% else %}
+          <strong>بازنگری دوره‌ای ناسازگار</strong>
+        {% endif %}
+        <small>بازبین: {% if rev.display_reviewer %}{{ rev.display_reviewer.get_username }}{% else %}نامشخص{% endif %} · {{ rev.reviewed_at|date:'Y-m-d H:i' }} (تهران)</small>
+      </article>
+    {% empty %}<p>هنوز بازنگری دوره‌ای ثبت نشده است.</p>{% endfor %}
+  </section>
+
+  {% if is_active %}
+  <section class="staff-panel staff-review-block"><h2>لغو انتشار</h2>
+    {% if can_withdraw and withdraw_form %}
+      {% if withdraw_form.expected_publication_hash.errors %}
+        {% url 'staff_clinical_publication_detail' publication.pk as withdraw_retry_url %}
+        {% include 'staff/review_retry_error.html' with review_retry_url=withdraw_retry_url only %}
+      {% endif %}
+      <form method="post" action="{% url 'staff_clinical_publication_withdraw' publication.pk %}" class="staff-review-form">{% csrf_token %}{{ withdraw_form.non_field_errors }}{{ withdraw_form.expected_publication_hash }}{{ withdraw_form.expected_publication_hash.errors }}
+        <label for="{{ withdraw_form.reason.id_for_label }}">{{ withdraw_form.reason.label }}</label>{{ withdraw_form.reason }}{{ withdraw_form.reason.errors }}
+        <label class="staff-checkbox">{{ withdraw_form.synthetic_ack }} <span>{{ withdraw_form.synthetic_ack.label }}</span></label>{{ withdraw_form.synthetic_ack.errors }}
+        <button class="staff-button" type="submit">لغو انتشار عمومی</button>
+      </form>
+    {% else %}<p>برای لغو انتشار به مجوز جداگانه «publish_clinicaldraft» نیاز است.</p>{% endif %}
+  </section>
+  {% endif %}
+</div></section>{% endblock %}

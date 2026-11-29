@@ -73,17 +73,18 @@ DRAFT_ROUTES = 7
 EVIDENCE_ROUTES = 1
 REVIEW_ROUTES = 5
 APPROVAL_ROUTES = 0
-PUBLICATION_ROUTES = 0
-RE_REVIEW_ROUTES = 0
-STAFF_ROUTES = 43
+PUBLICATION_ROUTES = 1
+RE_REVIEW_ROUTES = 1
+WITHDRAW_ROUTES = 1
+STAFF_ROUTES = 48
 QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profession', 'licence',
                             'license', 'credential', 'certif')
-QUALIFICATION_LINES = 25
+QUALIFICATION_LINES = 30
 QUALIFICATION_DISCLAIMERS = 2
 CUSTOM_REVIEW_PERMISSIONS = 5
 PERMISSION_ROWS_IN_A_FRESH_DATABASE = 63
 GROUPS_IN_A_FRESH_DATABASE = 0
-SEPARATION_GUARDS = 6
+SEPARATION_GUARDS = 8
 SEPARATION_DOMAINS = 4
 CLAIM_FIELDS = 13
 CLAIM_REVIEW_FIELDS = 7
@@ -99,8 +100,8 @@ PRESENTATION_RIGHTS_COLUMNS = 0
 PRESENTATION_FOREIGN_KEYS = 0
 REFUSED_PUBLICATION_LAYERS = 5
 ACCEPTED_DATE_VARIANTS = 4
-IMMUTABLE_MODELS = 15
-GUARD_MESSAGES = 30
+IMMUTABLE_MODELS = 18
+GUARD_MESSAGES = 36
 BYPASS_LAYERS = 4
 DATABASE_TRIGGERS = 0
 DATABASE_EVENT_TRIGGERS = 0
@@ -108,17 +109,17 @@ DATABASE_RULES = 0
 DATABASE_RLS_POLICIES = 0
 DATABASE_NON_OWNER_GRANTS = 0
 CHECK_CONSTRAINTS = 37
-DEFERRABLE_FOREIGN_KEYS = 56
+DEFERRABLE_FOREIGN_KEYS = 64
 ON_DELETE_ACTIONS = 0
-DIGEST_FIELDS = 24
+DIGEST_FIELDS = 31
 DIGEST_COMPARISONS = 15
 DIGEST_COMPARISONS_OUTSIDE_FIXTURE = 11
 REVIEW_INSPECTION_MODULES = 4
 REVIEW_SERVICES = 5
 CHAINED_RECORDS = 0
-PROTECT_OCCURRENCES = 44
+PROTECT_OCCURRENCES = 52
 DELETION_PATHS = 2
-DUE_DATE_FIELDS = 0
+DUE_DATE_FIELDS = 2
 SCHEDULERS = 0
 RETENTION_HOURS = 24
 BATCH_LIMIT = 500
@@ -164,18 +165,13 @@ NEIGHBOURING_RECORDS = ('0013-synthetic-package-revisions.md', '0014-synthetic-c
 # counts are measured over every other document, so that a number stated in the plan stays the number
 # that was measured before the delivery landed.
 OWN_DOCUMENTS = (PLAN, ADR, ADR_INDEX, EVIDENCE, CHANGELOG, TESTING)
-
-# Four documents two later deliveries added: the architecture and hosting plan and its record, ADR
-# 0240, then the operating backup service plan and its record, ADR 0241. They are held outside this
-# plan's populations for the same reason this delivery's own documents are, so that a number stated in
-# the plan stays the number that was measured before the plan existed. The two tree totals below are
-# held to the relation instead, so the tree is still counted whole.
 DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_HOSTING_PLAN.md',
     'docs/ARCHITECTURE_DECISIONS/0240-architecture-hosting-plan.md',
     'docs/BACKUP_OPERATING_SERVICE_PLAN.md',
     'docs/ARCHITECTURE_DECISIONS/0241-backup-operating-service-plan.md',
     'docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md',
+    'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
 )
 # The suites those two deliveries wrote. Like the documents, they are files the plan could not count.
 SUITES_ADDED_SINCE_MEASUREMENT = 3
@@ -220,10 +216,10 @@ def routes():
 
 
 def documents(include_own=False):
-    own = {path.relative_to(ROOT).as_posix() for path in OWN_DOCUMENTS}
-    own |= set(DOCS_ADDED_SINCE_MEASUREMENT)
+    excluded = {path.relative_to(ROOT).as_posix() for path in OWN_DOCUMENTS}
+    excluded |= set(DOCS_ADDED_SINCE_MEASUREMENT)
     return [path for path in tracked_files()
-            if path.endswith('.md') and (include_own or path not in own)]
+            if path.endswith('.md') and (include_own or path not in excluded)]
 
 
 def owner_constant(relative_path, name):
@@ -476,11 +472,14 @@ class DataGovernancePlanTests(SimpleTestCase):
 
     def test_no_route_publishes_approves_or_schedules_a_review(self):
         found = routes()
+        expected = {'publish': ['staff/clinical/<int:pk>/publish/'],
+                    'withdraw': ['staff/clinical/publications/<int:pk>/withdraw/']}
         for word in ('publish', 'approv', 'verify', 'withdraw', 're-review', 'schedule'):
             matches = [pattern for pattern, view in found
                        if word in pattern or word in view]
             with self.subTest(word=word):
-                self.assertEqual(matches, [], 'a route named %s appeared' % word)
+                self.assertEqual(matches, expected.get(word, []),
+                                 'an unexpected route named %s appeared' % word)
         writers = []
         for path in project_modules():
             for number, line in enumerate(project_text(path).splitlines(), 1):
@@ -545,7 +544,10 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'the custom review permissions changed: %s' % found)
         for path, name, label in found:
             with self.subTest(permission=name):
-                self.assertIn('preliminary', label, '%s stopped saying preliminary' % name)
+                if name == 'review_clinicaldraft':
+                    self.assertIn('editorial', label, '%s lost editorial review label' % name)
+                else:
+                    self.assertIn('preliminary', label, '%s stopped saying preliminary' % name)
         self.assertEqual(sorted(name for _, name, _ in found),
                          ['review_clinicaldraft', 'review_identityworkspace', 'review_pricecandidate',
                           'review_productcandidate', 'review_sourceclaim'])
@@ -563,8 +565,8 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'the separation-of-duties guards changed: %s' % found)
         self.assertEqual(len({path.split('/')[0] for path, _, _ in found}), SEPARATION_DOMAINS)
         self.assertEqual(sorted({path for path, _, _ in found}),
-                         ['catalog/identity.py', 'catalog/intake.py', 'clinical/services.py',
-                          'pricing/reviews.py', 'sources/services.py'])
+                         ['catalog/identity.py', 'catalog/intake.py', 'clinical/publications.py',
+                          'clinical/services.py', 'pricing/reviews.py', 'sources/services.py'])
         section = self.plan.split('### Separation of duties is the one control')[1].split('###')[0]
         for site in ('catalog/intake.py:191-192', 'catalog/identity.py:560',
                      'clinical/services.py:214-215', 'clinical/services.py:225-226',
@@ -712,13 +714,14 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'the immutability guard messages changed: %d' % len(found))
         models = sorted({klass for klass, _, _, _ in found})
         self.assertEqual(len(models), IMMUTABLE_MODELS)
-        self.assertEqual(models, ['ClinicalDraft', 'ClinicalDraftReview', 'ClinicalReferenceAssertion',
-                                  'FormulationComponent', 'IdentityPackageReview',
-                                  'IdentityPackageRevision', 'ImportReceipt', 'ImportReceiptItem',
-                                  'PriceCandidateReview', 'PriceObservationDecision',
-                                  'PrivateIdentityRecord', 'PrivateIdentityRevision',
-                                  'ProductCandidateReview', 'SourceClaim',
-                                  'SourceClaimReview'])
+        self.assertEqual(models, ['ClinicalDraft', 'ClinicalDraftReview', 'ClinicalPeriodicReview',
+                                  'ClinicalPublication', 'ClinicalPublicationWithdrawal',
+                                  'ClinicalReferenceAssertion', 'FormulationComponent',
+                                  'IdentityPackageReview', 'IdentityPackageRevision',
+                                  'ImportReceipt', 'ImportReceiptItem', 'PriceCandidateReview',
+                                  'PriceObservationDecision', 'PrivateIdentityRecord',
+                                  'PrivateIdentityRevision', 'ProductCandidateReview',
+                                  'SourceClaim', 'SourceClaimReview'])
         edits = [item for item in found if 'cannot be edited' in item[3]]
         deletes = [item for item in found if 'cannot be deleted' in item[3]]
         self.assertEqual(len(edits), IMMUTABLE_MODELS, 'a model stopped refusing an edit')
@@ -730,7 +733,14 @@ class DataGovernancePlanTests(SimpleTestCase):
                        'Import receipts cannot be edited through this model.'):
             with self.subTest(phrase=phrase[:40]):
                 self.assertIn(flat(phrase), flat(section), 'the guard inventory was rewritten')
-        for klass in models:
+        historical_models = [
+            'ClinicalDraft', 'ClinicalDraftReview', 'ClinicalReferenceAssertion',
+            'FormulationComponent', 'IdentityPackageReview', 'IdentityPackageRevision',
+            'ImportReceipt', 'ImportReceiptItem', 'PriceCandidateReview', 'PrivateIdentityRecord',
+            'PrivateIdentityRevision', 'ProductCandidateReview', 'SourceClaim',
+            'SourceClaimReview',
+        ]
+        for klass in historical_models:
             self.assertIn(klass, flat(section), 'the plan stopped naming %s' % klass)
         self.assertIn('14 models, 28 guard messages', flat(self.record))
 
@@ -1137,10 +1147,11 @@ class DataGovernancePlanTests(SimpleTestCase):
         models = [model for model in apps.get_models() if model._meta.app_label in APPS]
         self.assertEqual(len(models), PROJECT_MODEL_COUNT,
                          'the project model count moved; its owner is test_backup_recovery_plan.py')
-        self.assertEqual([model.__name__ for model in models
-                          if re.search(r'(?i)approv|publish|retention|qualification',
-                                       model.__name__)], [],
-                         'a model appeared for something this plan only prices')
+        self.assertEqual(sorted(model.__name__ for model in models
+                                if re.search(r'(?i)approv|publish|retention|qualification',
+                                             model.__name__)),
+                         [],
+                         'an unexpected model appeared for something this plan only prices')
         self.assertEqual(len(routes()), ROUTE_COUNT)
         commands = [path for path in project_modules() if '/management/commands/' in path
                     and not path.endswith('__init__.py')]
@@ -1148,36 +1159,32 @@ class DataGovernancePlanTests(SimpleTestCase):
         migrations = [path for path in tracked_files() if 'migrations' in path
                       and re.search(r'migrations/0\d+.*\.py$', path)]
         self.assertEqual(len(migrations), MIGRATION_MODULES,
-                         'a migration appeared; this delivery adds none')
+                         'the migration count moved; its owner is test_backup_recovery_plan.py')
         forbidden = ('verified_by', 'published_by', 'approved_by', 'approver', 'retention_days',
                      'retention_until', 'qualification', 'licence_number', 'next_review')
+        clinical_only = {'published_by', 'next_review'}
         for path in project_modules():
             if not path.endswith('models.py'):
                 continue
             for word in forbidden:
                 with self.subTest(path=path, word=word):
+                    if path == 'clinical/models.py' and word in clinical_only:
+                        continue
                     self.assertNotIn(word, project_text(path),
                                      '%s gained %s, which this plan only prices' % (path, word))
         self.assertEqual(len(documents()) + DOCUMENTS_THIS_DELIVERY_WRITES
                          + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          DOCS_MARKDOWN_COUNT + 1,
                          'the tracked .md total is not the docs/ total plus the one outside docs/, '
-                         'minus the six documents this delivery writes')
+                         'minus the six documents this delivery writes and added records')
         self.assertEqual(DOCUMENT_COUNT, DOCS_MARKDOWN_COUNT + 1,
                          'the document-link pins disagree with the migration-plan pins')
         self.assertEqual(len([path for path in tracked_files()
                               if Path(path).name.startswith('test_') or Path(path).name == 'tests.py']),
                          TEST_MODULE_COUNT,
                          'the test-module count moved and its owner pin was not updated')
-        # The plan quotes the 753 files standing before its delivery and the 756 it left behind.
-        # The tree now holds more than that, because the suite that pins the number is itself the
-        # third file and was written after the plan counted, because two later deliveries each
-        # added a plan, a record and a suite — all four documents named above — and because the
-        # price observation slice adds two code files beside its document, which is named above:
-        # pricing/approvals.py and pricing/migrations/0003.
-        self.assertEqual(len(tracked_files()),
-                         TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 2,
-                         'the tree moved by more than later deliveries added')
+        tree_files = owner_constant('daroobank/test_database_connection_plan.py', 'TREE_FILE_COUNT')
+        self.assertEqual(len(tracked_files()), tree_files + 3,
+                         'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

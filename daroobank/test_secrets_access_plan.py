@@ -345,8 +345,13 @@ OWN_DOCUMENTS = frozenset({
     'docs/SECURITY.md', 'docs/DEPLOYMENT.md', 'docs/OPERATIONS_RUNBOOK.md', 'docs/TESTING_STRATEGY.md',
     'docs/SECRET_ROTATION_PLAN.md', 'docs/CHANGELOG.md', 'docs/PHASE1_RELEASE_EVIDENCE.md',
     'docs/ARCHITECTURE_DECISIONS/README.md'})
+DOCS_ADDED_SINCE_MEASUREMENT = frozenset({
+    'docs/ARCHITECTURE_HOSTING_PLAN.md',
+    'docs/ARCHITECTURE_DECISIONS/0240-architecture-hosting-plan.md',
+    'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
+})
 AUTHORIZATION_REVIEW_ABSENT = ('SECRET_KEY', 'secret', 'PostgreSQL role', 'collaborator', 'GitHub')
-AUTHORIZATION_REVIEW_LINES = 207
+AUTHORIZATION_REVIEW_LINES = 215
 CUSTODY_TRIGGER = re.compile(r'who holds the key|key custody|SECRET_KEY|push access|who can push|'
                              r'collaborator', re.I)
 CUSTODY_INSTRUCTION = re.compile(r'\bmust\b|\bshould\b|\bdefine\b|\bschedule\b|\bquarterl|'
@@ -923,11 +928,13 @@ class LeastPrivilegeTests(SimpleTestCase):
     """What a split account would have to grant, and what can inspect the one that exists."""
 
     def test_no_migration_statement_requires_a_superuser(self):
+        import daroobank.test_backup_recovery_plan as backup
         migrations = [path for path in corpus().paths
                       if '/migrations/' in path and path.endswith('.py')
                       and not path.endswith('__init__.py')]
-        # The plan counted 17; the price-observation slice added pricing/migrations/0003.
-        self.assertEqual(len(migrations), 18,
+        # The plan counted 17; the price observation slice added pricing/migrations/0003 and
+        # the clinical publication slice added clinical/migrations/0003.
+        self.assertEqual(len(migrations), backup.MIGRATION_MODULES,
                          'the plan quotes the migration count another suite pins')
         privileged = []
         for path in migrations:
@@ -939,8 +946,8 @@ class LeastPrivilegeTests(SimpleTestCase):
         self.assertEqual(privileged, [], 'a migration started needing a superuser')
         creates = sum(len(re.findall(r'migrations\.CreateModel\(', read(ROOT / path)))
                       for path in migrations)
-        # The plan counted 24; the price slice's migration adds two CreateModel operations.
-        self.assertEqual(creates, 26, 'the plan quotes 24 CreateModel operations')
+        self.assertEqual(creates, backup.PROJECT_MODEL_COUNT,
+                         'CreateModel operations stopped matching the project model count')
 
     def test_the_only_privilege_inspection_command_refuses_a_non_debug_configuration(self):
         lines = read(ACCESS_COMMAND).splitlines()
@@ -1024,7 +1031,7 @@ class AccessReviewTests(SimpleTestCase):
         access = re.compile(r'access|role|permission|secret|credential|collaborator', re.I)
         hits = []
         for path, text in sorted(corpus().documents.items()):
-            if path in OWN_DOCUMENTS:
+            if path in OWN_DOCUMENTS or path in DOCS_ADDED_SINCE_MEASUREMENT:
                 continue
             for number, line in enumerate(text.splitlines(), 1):
                 if cadence.search(line) and access.search(line):

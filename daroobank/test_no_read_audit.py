@@ -69,7 +69,9 @@ SCHEMA_TABLES = (
     'catalog_identitypackagerevision', 'catalog_identityproductdraft', 'catalog_ingredientdraft',
     'catalog_ingredientrevision', 'catalog_productcandidate', 'catalog_productcandidatereview',
     'catalog_productpresentation', 'catalog_productrevision', 'clinical_clinicaldraft',
-    'clinical_clinicaldraftreview', 'clinical_clinicalreferenceassertion', 'django_content_type',
+    'clinical_clinicaldraftreview', 'clinical_clinicalperiodicreview',
+    'clinical_clinicalpublication', 'clinical_clinicalpublicationwithdrawal',
+    'clinical_clinicalreferenceassertion', 'django_content_type',
     'django_migrations', 'django_session', 'ingestion_importreceipt',
     'ingestion_importreceiptitem', 'pricing_pricecandidate', 'pricing_pricecandidatereview',
     'pricing_priceobservation', 'pricing_priceobservationdecision',
@@ -80,8 +82,8 @@ MISSING_PK = 999_999_999
 KIND = 'ingredient'
 SESSION_TABLE = 'django_session'
 # Pinned after measurement; a change here means the read surface changed shape.
-STAFF_STATUSES = Counter({200: 19, 404: 18, 405: 6})
-PUBLIC_STATUSES = Counter({200: 8, 404: 4})
+STAFF_STATUSES = Counter({200: 20, 404: 19, 405: 9})
+PUBLIC_STATUSES = Counter({200: 9, 404: 6})
 
 
 def project_models():
@@ -172,7 +174,7 @@ class ReadAuditAbsenceTests(SimpleTestCase):
 
 class ReadAuditSchemaTests(TestCase):
     def test_no_project_model_is_named_like_an_access_record(self):
-        self.assertEqual(len(project_models()), 26)
+        self.assertEqual(len(project_models()), 29)
         matched = sorted({label for label in project_models()
                           for word in RECORD_WORDS if word in camel_tokens(label)})
         self.assertEqual(matched, [], 'a model appeared whose name suggests it records access')
@@ -220,7 +222,7 @@ class ReadSweepTests(TestCase):
             sessions_after_login = cursor.fetchone()[0]
         paths, statuses = self.sweep(self.client, names)
 
-        self.assertEqual(len(paths), 43, 'the staff read surface changed size')
+        self.assertEqual(len(paths), 48, 'the staff read surface changed size')
         self.assertEqual(statuses, STAFF_STATUSES)
         self.assertEqual(statuses[403], 0, 'a fully permitted account was denied a read; the sweep proves nothing')
         self.assertEqual(table_counts(), before, 'reading a staff route wrote a row')
@@ -240,7 +242,7 @@ class ReadSweepTests(TestCase):
 
         paths, statuses = self.sweep(self.client, names)
 
-        self.assertEqual(len(paths), 12, 'the public read surface changed size')
+        self.assertEqual(len(paths), 15, 'the public read surface changed size')
         self.assertEqual(statuses, PUBLIC_STATUSES)
         self.assertEqual(statuses[403], 0)
         self.assertEqual(table_counts(), before, 'reading a public route wrote a row')

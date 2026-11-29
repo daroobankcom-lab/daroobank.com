@@ -18,6 +18,8 @@ erDiagram
   PRICE_OBSERVATION ||--o{ PRICE_PUBLICATION : published_as
   GENERIC_DRUG ||--o{ MONOGRAPH : describes
   MONOGRAPH ||--o{ CONTENT_VERSION : versioned
+  CONTENT_VERSION ||--o| CONTENT_WITHDRAWAL : withdrawn_by
+  CONTENT_VERSION ||--o{ PERIODIC_REVIEW : re_reviewed_by
   CONTENT_VERSION ||--o{ SECTION_VERSION : contains
   SECTION_VERSION ||--o{ STATEMENT : contains
   STATEMENT ||--o{ STATEMENT_REFERENCE : supported_by

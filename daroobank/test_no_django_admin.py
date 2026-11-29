@@ -86,7 +86,7 @@ class NoDjangoAdminTests(TestCase):
         self.assertEqual(django_tables, ['django_content_type', 'django_migrations', 'django_session'],
                          'django_admin_log appeared, so the admin app was installed and migrated')
         self.assertEqual(admin_tables, 0)
-        self.assertEqual(total, 35, 'the table inventory ADR 0216 pins changed')
+        self.assertEqual(total, 38, 'the table inventory ADR 0216 / 0242 / 0243 pins changed')
 
     def test_no_project_module_imports_the_admin(self):
         # Parsed imports rather than a text search, so this file's own prose about the
@@ -126,11 +126,11 @@ class NoDjangoAdminTests(TestCase):
         # The public set comes from the probe matrix, not from the walked inventory, or a
         # newly mounted surface would define itself as public and the check would pass.
         public = {name for _label, name, _kwargs, _query, _status in PUBLIC_ROUTES}
-        self.assertEqual(len(public), 12)
+        self.assertEqual(len(public), 15)
         self.assertEqual({row['name'] for row in public_rows()}, public,
                          'the review lists a non-staff route the privacy matrix does not probe')
         staff = {name for name in names if name.startswith('staff_')}
-        self.assertEqual(len(staff), 43)
+        self.assertEqual(len(staff), 48)
         self.assertEqual(names - staff - public, set(),
                          'a route appeared that is neither a staff portal route nor a public one')
         self.assertEqual(staff & public, set())

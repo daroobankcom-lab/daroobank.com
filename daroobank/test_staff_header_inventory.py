@@ -78,6 +78,10 @@ class StaffHeaderInventoryTests(TestCase):
             'staff_clinical_detail': {'pk': rows.draft.pk}, 'staff_clinical_review_inspection': {'pk': rows.draft.pk},
             'staff_clinical_lineage': {'pk': rows.draft.pk}, 'staff_clinical_revise': {'pk': rows.draft.pk},
             'staff_clinical_reference_create': {'pk': rows.draft.pk}, 'staff_clinical_review': {'pk': rows.draft.pk},
+            'staff_clinical_publish': {'pk': rows.draft.pk},
+            'staff_clinical_publication_detail': {'pk': rows.publication.pk},
+            'staff_clinical_publication_rereview': {'pk': rows.publication.pk},
+            'staff_clinical_publication_withdraw': {'pk': rows.publication.pk},
             'staff_identity_detail': {'kind': 'package', 'pk': rows.package.pk},
             'staff_identity_lineage': {'kind': 'package', 'pk': rows.package.pk},
             'staff_identity_create': {'kind': 'ingredient'}, 'staff_identity_revise': {'pk': rows.package.pk},
@@ -114,7 +118,7 @@ class StaffHeaderInventoryTests(TestCase):
                                   account='anonymous' if account is None else account.username):
                     self.assertEqual(headers.get(header), expected)
             checked += 1
-        self.assertEqual(checked, 43 * 4 * len(SWEEP_METHODS))
+        self.assertEqual(checked, 48 * 4 * len(SWEEP_METHODS))
 
     def test_no_response_carries_a_header_outside_the_inventory(self):
         seen = {}

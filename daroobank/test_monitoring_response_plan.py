@@ -88,19 +88,15 @@ OWN_FILES = (PLAN, ADR, Path(__file__).resolve())
 # in order to say that no artifact, rota or scale exists behind them, so counting them would raise
 # every absence count by the number of documents that report the absence.
 ITEM_DOCS = (PLAN, ADR, ADR_INDEX, CHANGELOG, EVIDENCE, DEPLOYMENT, RUNBOOK, SECURITY, TESTING)
-
-# Four documents two later deliveries added: the architecture and hosting plan and its
-# record, ADR 0240, then the operating backup service plan and its record, ADR 0241.
-# They stay outside the corpus for the reason the documents this delivery edits do — both name the
-# vocabulary whose absence this plan measures — so that a number stated in the plan stays the number
-# that was measured before the plan existed. The tree totals below are held to relations instead, so
-# the tree itself is still counted whole.
+# Documents added by later deliveries after this plan's measurement, excluded so the corpus stays
+# the documents that existed before it.
 DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_HOSTING_PLAN.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0240-architecture-hosting-plan.md',
     ROOT / 'docs' / 'BACKUP_OPERATING_SERVICE_PLAN.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0241-backup-operating-service-plan.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0242-price-observation-publication.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-clinical-editorial-publication-lifecycle.md',
 )
 
 
@@ -303,18 +299,18 @@ ABSENT_DIRECTORIES = ['ops', 'operations', 'runbooks', 'oncall', 'incidents', 'a
                       'dashboards', 'terraform', 'ansible', 'k8s', 'helm', 'deploy']
 CONFIG_TOKENS = ['alert', 'monitor', 'sentry', 'datadog', 'prometheus', 'grafana', 'opentelemetry',
                  'logzio', 'papertrail', 'slack', 'pagerduty']
-ROUTE_COUNT = 55
-STAFF_ROUTE_COUNT = 43
+ROUTE_COUNT = 63
+STAFF_ROUTE_COUNT = 48
 HEALTH_ROUTE_COUNT = 2
-API_ROUTE_COUNT = 3
-PUBLIC_ROUTE_COUNT = 7
-URLS_LINES = 66
+API_ROUTE_COUNT = 5
+PUBLIC_ROUTE_COUNT = 8
+URLS_LINES = 74
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
-PROJECT_MODULE_COUNT = 121
+PROJECT_MODULE_COUNT = 123
 MIDDLEWARE_COUNT = 13
 PROJECT_MIDDLEWARE_COUNT = 8
-PROJECT_MODEL_COUNT = 26
+PROJECT_MODEL_COUNT = 29
 RECORD_LIKE_TOKENS = ['audit', 'access', 'request', 'event', 'metric', 'session', 'record', 'track',
                       'visit']
 COUNTER_MODELS = ['PublicReadWindow', 'StaffLoginWindow']
@@ -359,11 +355,11 @@ WORKFLOW_LINES = 217
 WORKFLOW_CURLS = 2
 DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')
-SWEEP_TABLES = 35
-ANONYMOUS_STATUSES = {200: 9, 302: 41, 404: 4, 405: 1}
-AUTHENTICATED_STATUSES = {200: 27, 404: 22, 405: 6}
-ANONYMOUS_RECORDS = 5
-AUTHENTICATED_RECORDS = 28
+SWEEP_TABLES = 38
+ANONYMOUS_STATUSES = {200: 10, 302: 46, 404: 6, 405: 1}
+AUTHENTICATED_STATUSES = {200: 29, 404: 25, 405: 9}
+ANONYMOUS_RECORDS = 7
+AUTHENTICATED_RECORDS = 34
 EMAIL_SHAPED = ['checkout@v7.0.1', 'user@evil.example']
 
 
@@ -832,7 +828,9 @@ class AbsenceOfLoggingTests(SimpleTestCase):
                          HEALTH_ROUTE_COUNT, 'the health route count moved')
         self.assertEqual(len([name for name in names if name.startswith(('search_api',
                                                                         'openapi_document',
-                                                                        'presentation_api'))]),
+                                                                        'presentation_api',
+                                                                        'clinical_search_api',
+                                                                        'clinical_monograph_api'))]),
                          API_ROUTE_COUNT, 'the api route count moved')
         rest = len(names) - STAFF_ROUTE_COUNT - HEALTH_ROUTE_COUNT - API_ROUTE_COUNT
         self.assertEqual(rest, PUBLIC_ROUTE_COUNT, 'the public route count moved')
@@ -1032,12 +1030,19 @@ class SharedPinTests(SimpleTestCase):
             with self.subTest(suite=suite.name):
                 self.assertEqual(pin(read(suite), 'TEST_MODULE_COUNT'), migration_modules - 1,
                                  'the two older suites\' module pins are not the tree minus one')
+        import daroobank.test_database_connection_plan as connection
         self.assertEqual(pin(read(CONNECTION_SUITE), 'CORPUS_COUNT'),
-                         markdown - 11 - len(DOCS_ADDED_SINCE_MEASUREMENT),
-                         'the connection corpus is not docs/ minus the eleven documents it edits')
-        self.assertEqual(CORPUS_COUNT, markdown + 1 - len(ITEM_DOCS)
-                         - len(DOCS_ADDED_SINCE_MEASUREMENT),
-                         'this corpus is not the documents minus the nine this delivery edits')
+                         markdown - 11 - len(connection.DOCS_ADDED_SINCE_MEASUREMENT),
+                         'the connection corpus is not docs/ minus its edits and added records')
+        self.assertEqual(CORPUS_COUNT,
+                         markdown + 1 - len(ITEM_DOCS) - len(DOCS_ADDED_SINCE_MEASUREMENT),
+                         'this corpus is not the documents minus its edits and added records')
+        self.assertEqual(PROJECT_MODULE_COUNT, pin(read(CONNECTION_SUITE), 'PROJECT_MODULE_COUNT'),
+                         'the non-test module pin disagrees with its owner')
+        self.assertEqual(PROJECT_MODEL_COUNT, pin(read(BACKUP_SUITE), 'PROJECT_MODEL_COUNT'),
+                         'the project model pin disagrees with its owner')
+        self.assertEqual(SWEEP_TABLES, pin(read(BACKUP_SUITE), 'SCHEMA_TABLE_COUNT'),
+                         'the table pin disagrees with its owner')
         self.assertIn('LOGIN_ROUTE_TESTS = 47', read(MFA_SUITE),
                       'the login-route pin moved again, and not by the record that recounts it here')
 
@@ -1217,7 +1222,7 @@ class RequestFootprintTests(TransactionTestCase):
         failures = authenticated['statuses'].get(404, 0) + authenticated['statuses'].get(405, 0)
         self.assertEqual(len(authenticated['records']), failures,
                          'a record no longer corresponds to a failed request')
-        self.assertEqual(authenticated['statuses'][200], 27,
+        self.assertEqual(authenticated['statuses'][200], 29,
                          'the number of successful authenticated reads moved')
         self.assertLess(ANONYMOUS_RECORDS, AUTHENTICATED_RECORDS,
                         'the plan compares the two sweeps in a way the numbers do not support')

@@ -83,6 +83,10 @@ class StaffIdentifierParityTests(TestCase):
             'staff_clinical_review_inspection': (rows.draft.pk, {}), 'staff_clinical_lineage': (rows.draft.pk, {}),
             'staff_clinical_revise': (rows.draft.pk, {}), 'staff_clinical_reference_create': (rows.draft.pk, {}),
             'staff_clinical_review': (rows.draft.pk, {}),
+            'staff_clinical_publish': (rows.draft.pk, {}),
+            'staff_clinical_publication_detail': (rows.publication.pk, {}),
+            'staff_clinical_publication_rereview': (rows.publication.pk, {}),
+            'staff_clinical_publication_withdraw': (rows.publication.pk, {}),
             'staff_identity_detail': (rows.package.pk, {'kind': 'package'}),
             'staff_identity_lineage': (rows.package.pk, {'kind': 'package'}),
             'staff_identity_revise_component': (rows.ingredient.pk, {'kind': 'ingredient'}),
@@ -109,8 +113,8 @@ class StaffIdentifierParityTests(TestCase):
         return {model: model.objects.count() for model in COUNTED_MODELS}
 
     def test_the_variant_lists_are_what_the_pins_describe(self):
-        self.assertEqual(len(OBJECT_ROUTES), 23)
-        self.assertEqual(len(self.object_routes()), 23)
+        self.assertEqual(len(OBJECT_ROUTES), 27)
+        self.assertEqual(len(self.object_routes()), 27)
         self.assertEqual(len(RESOLVING), 4)
         self.assertEqual(len(NON_MATCHING), 9)
         self.assertEqual(len(ALL_INVALID), 13)
@@ -225,8 +229,8 @@ class StaffIdentifierParityTests(TestCase):
             groups['dual' if name in DUAL_METHOD_ROUTES else 'post-only' if method == 'POST'
                    else 'safe-only'].append(name)
         self.assertEqual(len(groups['dual']), 4)
-        self.assertEqual(len(groups['post-only']), 5)
-        self.assertEqual(len(groups['safe-only']), 14)
+        self.assertEqual(len(groups['post-only']), 8)
+        self.assertEqual(len(groups['safe-only']), 15)
         self.assertEqual(set(groups['dual']), set(DUAL_METHOD_ROUTES))
 
     def test_probing_every_identifier_and_method_variant_writes_nothing(self):

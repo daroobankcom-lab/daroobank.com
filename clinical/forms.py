@@ -2,19 +2,28 @@ from django import forms
 
 from daroobank.forms import ExplicitBooleanField, RawControlsMixin, RawMultilineControlsMixin
 
-from .models import ClinicalDraft, ClinicalDraftReview
+from .models import ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview
+from .publications import (INTERACTION_LABELS_FA, validate_periodic_review_inputs, validate_publication_inputs,
+                           validate_withdrawal_reason)
 from .services import FIELDS, HASH, MAX_PK, DraftError, validate_data
 
 
 class DraftForm(RawControlsMixin, RawMultilineControlsMixin, forms.Form):
     raw_multiline_control_fields = ('statement',)
     # Statement remains multiline; tabs and line breaks are allowed.
-    raw_control_fields = ('subject', 'audience', 'title', 'reference_title', 'reference_url', 'reference_location',
-                          'reference_author', 'reference_version', 'reference_published_on', 'reference_accessed_on')
+    raw_control_fields = ('subject', 'audience', 'title', 'interaction_status', 'reference_title', 'reference_url',
+                          'reference_location', 'reference_author', 'reference_version', 'reference_published_on',
+                          'reference_accessed_on')
     subject = forms.CharField(label='موضوع ساختگی (بدون ارتباط خودکار با کاتالوگ)', max_length=200)
     audience = forms.ChoiceField(label='مخاطب', choices=[('', 'انتخاب کنید')] + ClinicalDraft.AUDIENCES)
     title = forms.CharField(label='عنوان پیش‌نویس', max_length=200)
     statement = forms.CharField(label='متن گزاره ساختگی', max_length=4000, widget=forms.Textarea(attrs={'rows': 6}))
+    interaction_status = forms.ChoiceField(
+        label='وضعیت تداخل دارویی',
+        choices=[(key, INTERACTION_LABELS_FA[key]) for key, _label in ClinicalDraft.INTERACTION_STATUSES],
+        initial=ClinicalDraft.INTERACTION_NOT_ASSESSED,
+        required=False,
+    )
     reference_title = forms.CharField(label='عنوان ارجاع اعلام‌شده', max_length=300)
     reference_url = forms.URLField(label='نشانی HTTPS ارجاع', max_length=200)
     reference_location = forms.CharField(label='محل دقیق گزاره در ارجاع', max_length=300)
@@ -26,11 +35,16 @@ class DraftForm(RawControlsMixin, RawMultilineControlsMixin, forms.Form):
                                             widget=forms.DateInput(attrs={'type': 'date'}))
     synthetic_ack = ExplicitBooleanField(label='فقط اطلاعات ساختگی، غیرمحرمانه و بدون اطلاعات بیمار وارد می‌کنم.')
 
+    def clean_interaction_status(self):
+        return self.cleaned_data.get('interaction_status') or ClinicalDraft.INTERACTION_NOT_ASSESSED
+
     def clean(self):
         data = super().clean()
         if all(key in data for key in FIELDS):
+            payload = {key: data[key] for key in FIELDS}
+            payload['interaction_status'] = data.get('interaction_status') or ClinicalDraft.INTERACTION_NOT_ASSESSED
             try:
-                validate_data({key: data[key] for key in FIELDS})
+                validate_data(payload)
             except DraftError as exc:
                 raise forms.ValidationError(str(exc)) from exc
         return data
@@ -53,7 +67,8 @@ class RevisionForm(DraftForm):
 class ReviewForm(RawControlsMixin, RawMultilineControlsMixin, forms.Form):
     raw_control_fields = ('decision', 'expected_review', 'expected_hash', 'expected_evidence_hash')
     raw_multiline_control_fields = ('reason',)
-    decision = forms.ChoiceField(label='نتیجه بررسی اولیه', choices=[('', 'انتخاب کنید'),
+    decision = forms.ChoiceField(label='نتیجه بازبینی بالینی', choices=[('', 'انتخاب کنید'),
+        (ClinicalDraftReview.APPROVE, 'تأیید بالینی برای انتشار'),
         (ClinicalDraftReview.FURTHER_REVIEW, 'ارجاع برای بررسی بیشتر'), (ClinicalDraftReview.REJECT, 'رد پیش‌نویس'),
         (ClinicalDraftReview.DEFER, 'نیاز به بررسی یا مدرک بیشتر')])
     reason = forms.CharField(label='دلیل', min_length=12, max_length=1000, widget=forms.Textarea(attrs={'rows': 4}))
@@ -105,3 +120,107 @@ class ReferenceForm(RawControlsMixin, forms.Form):
             if key in data and not HASH.fullmatch(data[key]):
                 self.add_error(key, 'شناسه معتبر نیست.')
         return data
+
+
+class PublishForm(RawControlsMixin, forms.Form):
+    raw_control_fields = ('scope_notice', 'next_review_due_on', 'expected_draft_hash',
+                          'expected_evidence_hash', 'expected_review_id', 'expected_supersedes_id')
+    scope_notice = forms.CharField(
+        label='محدوده کاربرد و یادآوری ایمنی (۱۲ تا ۳۰۰ نویسه)',
+        min_length=12,
+        max_length=300,
+    )
+    next_review_due_on = forms.DateField(
+        label='تاریخ سررسید بازنگری دوره‌ای (میلادی)',
+        input_formats=['%Y-%m-%d'],
+        widget=forms.DateInput(attrs={'type': 'date'}),
+    )
+    synthetic_ack = ExplicitBooleanField(label='فقط محتوای ساختگی/تأییدشده بدون داده بیمار منتشر می‌کنم.')
+    expected_draft_hash = forms.CharField(max_length=64, widget=forms.HiddenInput)
+    expected_evidence_hash = forms.CharField(max_length=64, widget=forms.HiddenInput)
+    expected_review_id = forms.IntegerField(min_value=1, max_value=MAX_PK, widget=forms.HiddenInput)
+    expected_supersedes_id = forms.IntegerField(min_value=0, max_value=MAX_PK, widget=forms.HiddenInput)
+
+    def __init__(self, *args, auto_id='id_publish_%s', **kwargs):
+        super().__init__(*args, auto_id=auto_id, **kwargs)
+
+    def clean(self):
+        data = super().clean()
+        for key in ('expected_draft_hash', 'expected_evidence_hash'):
+            if key in data and not HASH.fullmatch(data[key]):
+                self.add_error(key, 'شناسه معتبر نیست.')
+        if 'scope_notice' in data and 'next_review_due_on' in data:
+            try:
+                clean_scope, clean_due = validate_publication_inputs(data['scope_notice'], data['next_review_due_on'])
+                data['scope_notice'] = clean_scope
+                data['next_review_due_on'] = clean_due
+            except DraftError as exc:
+                raise forms.ValidationError(str(exc)) from exc
+        return data
+
+
+class PeriodicReviewForm(RawControlsMixin, RawMultilineControlsMixin, forms.Form):
+    raw_control_fields = ('decision', 'next_review_due_on', 'expected_publication_hash', 'expected_periodic_review_id')
+    raw_multiline_control_fields = ('reason',)
+    decision = forms.ChoiceField(label='نتیجه بازنگری دوره‌ای', choices=[
+        ('', 'انتخاب کنید'),
+        (ClinicalPeriodicReview.REAFFIRMED, 'تأیید تداوم اعتبار بالینی'),
+        (ClinicalPeriodicReview.REVISION_NEEDED, 'نیاز به بازنگری و نسخه جدید'),
+        (ClinicalPeriodicReview.WITHDRAW_RECOMMENDED, 'توصیه به تعلیق یا لغو انتشار'),
+    ])
+    next_review_due_on = forms.DateField(
+        label='تاریخ سررسید بازنگری بعدی (میلادی، الزامی هنگام تأیید تداوم)',
+        input_formats=['%Y-%m-%d'],
+        required=False,
+        widget=forms.DateInput(attrs={'type': 'date'}),
+    )
+    reason = forms.CharField(label='توضیح بازنگری دوره‌ای', min_length=12, max_length=1000,
+                             widget=forms.Textarea(attrs={'rows': 4}))
+    expected_publication_hash = forms.CharField(max_length=64, widget=forms.HiddenInput)
+    expected_periodic_review_id = forms.IntegerField(min_value=0, max_value=MAX_PK, widget=forms.HiddenInput)
+
+    def __init__(self, *args, auto_id='id_rereview_%s', **kwargs):
+        super().__init__(*args, auto_id=auto_id, **kwargs)
+
+    def clean_expected_publication_hash(self):
+        value = self.cleaned_data['expected_publication_hash']
+        if not HASH.fullmatch(value):
+            raise forms.ValidationError('شناسه نسخه منتشرشده معتبر نیست.')
+        return value
+
+    def clean(self):
+        data = super().clean()
+        if all(key in data for key in ('decision', 'reason')):
+            try:
+                decision, reason, due = validate_periodic_review_inputs(
+                    data['decision'], data['reason'], data.get('next_review_due_on'),
+                )
+                data['decision'], data['reason'], data['next_review_due_on'] = decision, reason, due
+            except DraftError as exc:
+                raise forms.ValidationError(str(exc)) from exc
+        return data
+
+
+class WithdrawForm(RawControlsMixin, RawMultilineControlsMixin, forms.Form):
+    raw_control_fields = ('expected_publication_hash',)
+    raw_multiline_control_fields = ('reason',)
+    reason = forms.CharField(label='دلیل لغو انتشار', min_length=12, max_length=1000,
+                             widget=forms.Textarea(attrs={'rows': 4}))
+    synthetic_ack = ExplicitBooleanField(label='مسئولیت حذف فوری این نسخه از دید عموم را می‌پذیرم.')
+    expected_publication_hash = forms.CharField(max_length=64, widget=forms.HiddenInput)
+
+    def __init__(self, *args, auto_id='id_withdraw_%s', **kwargs):
+        super().__init__(*args, auto_id=auto_id, **kwargs)
+
+    def clean_expected_publication_hash(self):
+        value = self.cleaned_data['expected_publication_hash']
+        if not HASH.fullmatch(value):
+            raise forms.ValidationError('شناسه نسخه منتشرشده معتبر نیست.')
+        return value
+
+    def clean_reason(self):
+        try:
+            return validate_withdrawal_reason(self.cleaned_data['reason'])
+        except DraftError as exc:
+            raise forms.ValidationError(str(exc)) from exc
+

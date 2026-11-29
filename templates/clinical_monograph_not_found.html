@@ -1,0 +1,9 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section"><div class="container"><div class="empty-state spacious">
+  <span class="empty-icon" aria-hidden="true">⌕</span>
+  <h1>مطلب علمی در دسترس نیست</h1>
+  <p>این مطلب یافت نشد، جایگزین شده یا از انتشار عمومی خارج شده است. نبود صفحه به معنی ایمنی، نبود عارضه یا نبود تداخل نیست.</p>
+  <a class="button-outline" href="{% url 'search' %}">بازگشت به جست‌وجو ←</a>
+</div></div></section>
+{% endblock %}

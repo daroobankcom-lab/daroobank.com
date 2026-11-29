@@ -12,7 +12,7 @@ const base = process.env.BROWSER_BASE_URL;
 const author = process.env.BROWSER_AUTHOR;
 const reviewer = process.env.BROWSER_REVIEWER;
 const password = process.env.BROWSER_PASSWORD;
-const ids = Object.fromEntries(['INGREDIENT', 'LEAF', 'FORMULATION', 'PRODUCT', 'PACKAGE', 'OVERSIZED_PACKAGE', 'OVERSIZED_INGREDIENT', 'CLINICAL_LEAF', 'OVERSIZED_DRAFT', 'PRICE', 'RECEIPT', 'OVERSIZED_RECEIPT', 'CLAIM', 'OVERSIZED_CLAIM', 'CANDIDATE', 'OVERSIZED_CANDIDATE', 'OVERSIZED_PRICE', 'BAD_CANDIDATE', 'BAD_PRICE']
+const ids = Object.fromEntries(['INGREDIENT', 'LEAF', 'FORMULATION', 'PRODUCT', 'PACKAGE', 'OVERSIZED_PACKAGE', 'OVERSIZED_INGREDIENT', 'CLINICAL_LEAF', 'OVERSIZED_DRAFT', 'CLINICAL_PUBLICATION', 'PRICE', 'RECEIPT', 'OVERSIZED_RECEIPT', 'CLAIM', 'OVERSIZED_CLAIM', 'CANDIDATE', 'OVERSIZED_CANDIDATE', 'OVERSIZED_PRICE', 'BAD_CANDIDATE', 'BAD_PRICE']
   .map(key => [key.toLowerCase(), process.env['BROWSER_' + key]]));
 assert(base && author && reviewer && password && Object.values(ids).every(Boolean), 'Missing synthetic test settings');
 const parsedBase = new URL(base);
@@ -629,6 +629,14 @@ async function run() {
       await checkLayout(page, `about ${width}`);
       await checkSkipLink(page, `skip about ${width}`, 'main .breadcrumbs a');
       if (width === 390) await auditAccessibility(page, 'about');
+      response = await page.goto(base + `/clinical/${ids.clinical_publication}/`);
+      assert.equal(response.status(), 200);
+      assert.match(response.headers()['cache-control'], /no-store/);
+      assert.equal(response.headers()['referrer-policy'], 'no-referrer');
+      assert.match(await page.locator('h1').innerText(), /مطلب علمی ساختگی مرورگر/);
+      assert(!(await page.locator('body').innerText()).includes('تایید بالینی ساختگی مرورگر'));
+      await checkLayout(page, `clinical monograph ${width}`);
+      if (width === 390) await auditAccessibility(page, 'clinical monograph');
       response = await page.goto(base + `/staff/catalog/identity/ingredient/${ids.leaf}/lineage/`);
       assert.equal(response.status(), 200);
       assert(page.url().includes('/staff/login/'));
@@ -815,8 +823,8 @@ async function run() {
       await page.keyboard.press('Tab');
       await checkKeyboardFocus(page, '.staff-filter button', `clinical scan submit ${width}`, '.staff-section');
       await Promise.all([page.waitForURL('**/staff/clinical/inspection/?after=0&category=available'), page.keyboard.press('Enter')]);
-      assert.match(await page.locator('main').innerText(), /بررسی‌شده در این بخش: 23/);
-      assert.equal(await page.getByRole('link', {name: 'جزئیات پیش‌نویس'}).count(), 22);
+      assert.match(await page.locator('main').innerText(), /بررسی‌شده در این بخش: 24/);
+      assert.equal(await page.getByRole('link', {name: 'جزئیات پیش‌نویس'}).count(), 23);
       assert(!(await page.locator('main').innerText()).includes('عنوان خصوصی مرورگر'));
       await checkLayout(page, `clinical scan ${width}`);
       if (width === 390) {
@@ -1241,6 +1249,14 @@ async function run() {
     assert.equal(await reviewPage.locator('form.staff-review-form').count(), 0);
     await checkLayout(reviewPage, 'oversized clinical review conflict');
     await auditAccessibility(reviewPage, 'oversized clinical review conflict');
+    await reviewPage.goto(base + '/staff/clinical/publications/');
+    assert.match(await reviewPage.locator('main').innerText(), /مطلب علمی ساختگی مرورگر/);
+    await checkLayout(reviewPage, 'staff clinical publications');
+    await auditAccessibility(reviewPage, 'staff clinical publications');
+    await reviewPage.goto(base + `/staff/clinical/publications/${ids.clinical_publication}/`);
+    assert.match(await reviewPage.locator('main').innerText(), /مطلب علمی ساختگی مرورگر/);
+    await checkLayout(reviewPage, 'staff clinical publication detail');
+    await auditAccessibility(reviewPage, 'staff clinical publication detail');
     await reviewContext.close();
     const authorContext = await contextFor(browser, 390, errors);
     const page = await authorContext.newPage();

@@ -61,7 +61,7 @@ measures the other 41 routes plus the session binding that happens at login, whi
 those two rows carry an explicit evidence list of their own.
 
 <!-- GENERATED BEGIN: python -m daroobank.authorization_review -->
-Counts derived from the live resolver: **43 staff routes** and **12 non-staff routes**, 17 public probe rows.
+Counts derived from the live resolver: **48 staff routes** and **15 non-staff routes**, 27 public probe rows.
 
 ## Staff routes
 
@@ -97,6 +97,11 @@ Requirement columns are what the route declares; the evidence columns are the AD
 | `staff_clinical_revise` | `staff/clinical/<int:pk>/revise/` | `GET, POST` | all of `clinical.view_clinicaldraft`, `clinical.add_clinicaldraft` | yes — `daroobank/test_staff_inflight_revision_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
 | `staff_clinical_reference_create` | `staff/clinical/<int:pk>/references/new/` | `GET, POST` | all of `clinical.view_clinicaldraft`, `clinical.add_clinicaldraft` | yes — `daroobank/test_staff_inflight_clinical_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
 | `staff_clinical_review` | `staff/clinical/<int:pk>/review/` | `POST` | all of `clinical.view_clinicaldraft`, `clinical.review_clinicaldraft` | yes — `daroobank/test_staff_inflight_review_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_clinical_publish` | `staff/clinical/<int:pk>/publish/` | `POST` | all of `clinical.view_clinicaldraft`, `clinical.publish_clinicaldraft` | yes — `daroobank/test_staff_inflight_clinical_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_clinical_publications` | `staff/clinical/publications/` | `GET, HEAD` | all of `clinical.view_clinicaldraft` | no — read-only publication queue | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
+| `staff_clinical_publication_detail` | `staff/clinical/publications/<int:pk>/` | `GET, HEAD` | all of `clinical.view_clinicaldraft` | no — read-only publication detail | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
+| `staff_clinical_publication_rereview` | `staff/clinical/publications/<int:pk>/rereview/` | `POST` | all of `clinical.view_clinicaldraft`, `clinical.review_clinicaldraft` | yes — `daroobank/test_staff_inflight_clinical_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_clinical_publication_withdraw` | `staff/clinical/publications/<int:pk>/withdraw/` | `POST` | all of `clinical.view_clinicaldraft`, `clinical.publish_clinicaldraft` | yes — `daroobank/test_staff_inflight_clinical_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
 | `staff_identity_list` | `staff/catalog/identity/` | `GET, HEAD` | all of `catalog.view_identityworkspace` | no — read-only list | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
 | `staff_identity_detail` | `staff/catalog/identity/<str:kind>/<int:pk>/` | `GET, HEAD` | all of `catalog.view_identityworkspace` | no — read-only detail | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
 | `staff_identity_lineage` | `staff/catalog/identity/<str:kind>/<int:pk>/lineage/` | `GET, HEAD` | all of `catalog.view_identityworkspace` | no — read-only lineage | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
@@ -122,11 +127,14 @@ Every one of these is probed anonymously and as a fully permitted staff account 
 | `health_live` | `health/live/` | 1 | 404 | 0202 |
 | `health_ready` | `health/ready/` | 1 | 404 | 0202 |
 | `home` | `(site root)` | 1 | 200 | 0202 |
-| `search` | `search/` | 3 | 200 | 0202 |
+| `search` | `search/` | 4 | 200 | 0202 |
 | `search_api` | `api/v1/search/` | 2 | 200 | 0202 |
 | `openapi_document` | `api/v1/openapi.json` | 1 | 200 | 0202 |
 | `presentation_detail` | `products/<int:pk>/` | 2 | 200, 404 | 0202 |
 | `presentation_api` | `api/v1/products/<int:pk>/` | 2 | 200, 404 | 0202 |
+| `clinical_monograph_detail` | `clinical/<int:pk>/` | 3 | 200, 404 | 0202 |
+| `clinical_search_api` | `api/v1/clinical/` | 3 | 200 | 0202 |
+| `clinical_monograph_api` | `api/v1/clinical/<int:pk>/` | 3 | 200, 404 | 0202 |
 | `prices` | `prices/` | 1 | 200 | 0202 |
 | `about` | `about/` | 1 | 200 | 0202 |
 | `robots` | `robots.txt` | 1 | 200 | 0202 |

@@ -83,13 +83,15 @@ OWN_FILES = (PLAN, ADR, Path(__file__).resolve())
 ITEM_DOCS = (PLAN, ADR, ADR_INDEX, CHANGELOG, EVIDENCE, DEPLOYMENT, RUNBOOK, SECURITY, TESTING,
              GUIDE, SCHEMA_DOC)
 # Documents added by later deliveries after this plan's measurement, excluded so the corpus stays
-# the documents that existed before it. Both name the vocabulary whose absence this plan measures,
-# so keeping them outside preserves the historical measurement while the tree totals are held to
-# relations.
+# the documents that existed before it. They stay outside the corpus for the reason the documents
+# this delivery edits do — naming the vocabulary whose absence this plan measures — so that a
+# number stated in the plan stays the number that was measured before the plan existed.
 DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_HOSTING_PLAN.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0240-architecture-hosting-plan.md',
-    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0241-clinical-editorial-publication-lifecycle.md',
+    ROOT / 'docs' / 'BACKUP_OPERATING_SERVICE_PLAN.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0241-backup-operating-service-plan.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0242-clinical-editorial-publication-lifecycle.md',
 )
 
 
@@ -253,7 +255,7 @@ DOC_TOKEN_COUNTS = {'statement_timeout': 6, 'replica': 13, 'superuser': 23, 'VAC
                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 3}
 ABSENT_DOC_TOKENS = ('max_connections', 'autovacuum', 'pooler', 'read replica')
 ABSENT_TREE_TOKENS = ('pgbouncer', 'pgpool', 'psycopg_pool', 'HAProxy', 'pg_stat_statements')
-TREE_FILE_COUNT = 765
+TREE_FILE_COUNT = 768
 PROJECT_MODULE_COUNT = 122
 SET_LOCAL_MODULES = {'daroobank/health.py': 1,
                      'staff_security/management/commands/cleanup_staff_login_windows.py': 2,

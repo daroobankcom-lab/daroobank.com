@@ -123,7 +123,10 @@ DUE_DATE_FIELDS = 2
 SCHEDULERS = 0
 RETENTION_HOURS = 24
 BATCH_LIMIT = 500
-RETENTION_DOCUMENT_LINES = 175
+# Two clauses a later delivery appended to the backup and recovery plan and its record each use the
+# word "retention" while saying that no retention rule exists, which is the only movement here: the
+# duration lines and the stated periods below are unchanged, so the claim this suite makes holds.
+RETENTION_DOCUMENT_LINES = 177
 RETENTION_PERIODS_STATED = 0
 RETENTION_DURATION_LINES = 2
 DOCUMENTS_SAYING_RETENTION_PERIOD = 5
@@ -165,8 +168,12 @@ OWN_DOCUMENTS = (PLAN, ADR, ADR_INDEX, EVIDENCE, CHANGELOG, TESTING)
 DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_HOSTING_PLAN.md',
     'docs/ARCHITECTURE_DECISIONS/0240-architecture-hosting-plan.md',
-    'docs/ARCHITECTURE_DECISIONS/0241-clinical-editorial-publication-lifecycle.md',
+    'docs/BACKUP_OPERATING_SERVICE_PLAN.md',
+    'docs/ARCHITECTURE_DECISIONS/0241-backup-operating-service-plan.md',
+    'docs/ARCHITECTURE_DECISIONS/0242-clinical-editorial-publication-lifecycle.md',
 )
+# The suites those two deliveries wrote. Like the documents, they are files the plan could not count.
+SUITES_ADDED_SINCE_MEASUREMENT = 2
 
 
 def read(path):
@@ -1175,3 +1182,5 @@ class DataGovernancePlanTests(SimpleTestCase):
         tree_files = owner_constant('daroobank/test_database_connection_plan.py', 'TREE_FILE_COUNT')
         self.assertEqual(len(tracked_files()), tree_files + 3,
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
+        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
+                         'the two totals the plan states are not three files apart')

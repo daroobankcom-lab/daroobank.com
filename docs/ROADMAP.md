@@ -1,6 +1,6 @@
 # Roadmap and release gates
 
-The local RTL web and product-search slice has started Phase 1. Local CSV candidate staging and a synthetic clinical editorial drafting, approval, immutable publication, supersession, withdrawal, and periodic re-review slice ([ADR 0241](ARCHITECTURE_DECISIONS/0241-clinical-editorial-publication-lifecycle.md)) support later pricing and knowledge work, but Phase 2, Phase 3 and the remaining phases are not complete. Work is iterative; no production deployment without explicit authorization.
+The local RTL web and product-search slice has started Phase 1. Local CSV candidate staging and a synthetic clinical editorial drafting, approval, immutable publication, supersession, withdrawal, and periodic re-review slice ([ADR 0242](ARCHITECTURE_DECISIONS/0242-clinical-editorial-publication-lifecycle.md)) support later pricing and knowledge work, but Phase 2, Phase 3 and the remaining phases are not complete. Work is iterative; no production deployment without explicit authorization.
 
 | Phase | Deliverables and exit gates | Dependencies / risk |
 |---|---|---|

@@ -105,7 +105,7 @@ RED_CHECK_LEADS = (
     'The changelog entry gains a second `**Changes:**`',
     'The record leaves the index',
     'The evidence row loses a requirement phrase',
-    'The `django` timeout stops reading 15',
+    'The `django` timeout stops reading 30',
     'The restore drill\'s guarded exit becomes `exit 0`',
 )
 
@@ -216,7 +216,7 @@ class PlanDocumentTests(SimpleTestCase):
                 self.assertIn(conclusion, text, 'the budget table lost a conclusion')
         for fact in ('707–885 s', '900 s) cap', '178 s', '±2.5 minutes', '916 s',
                      'No run of this branch was cancelled',
-                     "line 113 pins the pair as `['15', '15']`",
+                     "line 113 pins the pair as `['30', '30']`",
                      'each `timeout-minutes: 15`'):
             with self.subTest(fact=fact[:44]):
                 self.assertIn(fact, text, 'the plan lost a budget fact')
@@ -274,7 +274,7 @@ class WorkflowInventoryTests(SimpleTestCase):
                          owner_value(GATE_SUITE, 'TRIGGERS'))
         self.assertEqual(tuple(re.findall(r'^  ([a-z][\w-]*):\n    runs-on:', text, re.M)),
                          owner_value(GATE_SUITE, 'JOBS'))
-        self.assertEqual(re.findall(r'^    timeout-minutes: (\d+)$', text, re.M), ['15', '15'],
+        self.assertEqual(re.findall(r'^    timeout-minutes: (\d+)$', text, re.M), ['30', '30'],
                          'the CI budget pin moved')
         self.assertEqual(len(STEP.findall(text)), owner_constant(GATE_SUITE, 'STEP_COUNT'))
         self.assertEqual(len(re.findall(r'^        run: ', text, re.M)),

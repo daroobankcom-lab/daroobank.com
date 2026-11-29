@@ -17,7 +17,7 @@ that shape when it was written, and its nine tests still hold.
 What ADR 0226 did not measure is the workflow as a graph and a budget: what each of the 22 steps
 consumes and produces, which paths could fail open, what the hash negative control actually
 proves, what `pip-audit --strict` covers and what it cannot see, how long a run takes against the
-15-minute cap, and what each of the row's options would move if anyone chose it. Half of those
+then-15-minute cap, and what each of the row's options would move if anyone chose it. Half of those
 numbers only exist as timestamps in the Actions API and as exit codes from local re-runs; prose
 that quotes them once goes stale silently.
 
@@ -32,8 +32,8 @@ positions with it.
 
 1. **The workflow is not edited.** `.github/workflows/checks.yml` keeps its 217 lines, its 22
    steps, its five SHA-pinned actions, its `contents: read` permission and its pair of
-   `timeout-minutes: 15` exactly as ADR 0226 pins them; this lane measures the budget and prices
-   a raise as one lettered option rather than moving the cap.
+   `timeout-minutes: 30` — raised from 15 by the dated amendment ADR 0226 gained in flight — and
+   this lane measures the budget and prices the raise as one lettered option.
 2. **The gate stays open, and this record says so.** No artifact, no SBOM, no signature, no
    digest, no provenance, no registry, no release, no protected environment, no gate between jobs
    and no dependency automation exists; each absence is counted as 0 in the plan and pinned by
@@ -49,7 +49,7 @@ positions with it.
    table comes from the Actions API, not from memory.
 5. **The root cause of the budget is named, not fixed.** The synthetic suite takes 650 s of the
    854 s `django` job; variance across six measured runs is 707–885 s with one cancellation at
-   916 s, so the cap is priced as option F and left alone.
+   916 s, so the cap is priced as option F — which landed as PR #21 while this record was written.
 6. **Independent review remains undefined and unimplemented.** Who reviews a workflow change, a
    digest bump or a promotion — and where that review is recorded — is one of the eight decisions
    the plan leaves to an owner; this record appoints nobody.
@@ -60,7 +60,7 @@ positions with it.
 
 | Measurement | Result |
 | --- | --- |
-| Workflow inventory | 217 lines, `Development checks`, triggers exactly `push` and `pull_request`, 2 jobs, 22 steps (17 `run:`, 5 `uses:`), both `timeout-minutes: 15`, `contents: read` only, 0 job `permissions:`, 0 `needs:`, 0 `environment:`, 10 `::error::`, 35 `RUNNER_TEMP`, 1 `GITHUB_PATH`, 0 `GITHUB_OUTPUT`, 0 `GITHUB_ENV`, 1 `if: always()` |
+| Workflow inventory | 217 lines, `Development checks`, triggers exactly `push` and `pull_request`, 2 jobs, 22 steps (17 `run:`, 5 `uses:`), both `timeout-minutes: 30`, `contents: read` only, 0 job `permissions:`, 0 `needs:`, 0 `environment:`, 10 `::error::`, 35 `RUNNER_TEMP`, 1 `GITHUB_PATH`, 0 `GITHUB_OUTPUT`, 0 `GITHUB_ENV`, 1 `if: always()` |
 | One run, end to end | run `46301345818` on `main` @ `d87d251`: `django` 854 s, `compose` 62 s, both green; the synthetic suite alone took 650 s, the Chromium tests 110 s, the restore drill 15 s, `pip-audit` 15 s |
 | The CI budget | six measured `django` jobs: 712 s, 854 s, 707 s, 885 s, 742 s, and 916 s cancelled at the 900 s cap; spread 178 s (±2.5 minutes); no run of this branch was cancelled |
 | Fail-open paths | `|| true` exactly 1 (guarded by `exit 1`), `set +e` exactly 2 (both re-exit their captured status), an unconditional `curl` re-check and a `test` on the volume probe — 0 steps fail open |
@@ -100,15 +100,15 @@ Nineteen, each applied alone and restored from a backup; the catching test is na
 16. The record leaves the index — `test_the_record_is_listed_in_the_index`.
 17. The evidence row loses a requirement phrase —
     `test_the_open_cell_quotes_and_the_deployment_gate_are_pinned`.
-18. The `django` timeout stops reading 15 — `test_the_workflow_inventory_is_pinned`.
+18. The `django` timeout stops reading 30 — `test_the_workflow_inventory_is_pinned`.
 19. The restore drill's guarded exit becomes `exit 0` — `test_the_softeners_are_guarded`.
 
 ## Consequences
 
-- **The budget is a measured fact now.** 707–885 s against a 900 s cap, one cancellation at
-  916 s, 650 s of it the synthetic suite: a slower runner turns a green run red with no change to
-  the tree, and option F prices the raise with its two pins (the gate suite's `['15', '15']` and
-  ADR 0226's measured table) named rather than moved.
+- **The budget is a measured fact now.** 707–885 s against the 900 s cap then in force, one
+  cancellation at 916 s, 650 s of it the synthetic suite: a slower runner turns a green run red
+  with no change to the tree, and option F's two pins — the gate suite's `['30', '30']` and ADR
+  0226's measured table under its amendment — have since moved together in PR #21.
 - **Adding a real gate will break these pins on purpose.** An artifact step, a registry push, an
   SBOM generator, a signing step, a digest-pinned base image, a staging `environment:` or a
   `GITHUB_OUTPUT` export each fails a test here and in ADR 0226's suite; the change and the two

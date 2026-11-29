@@ -102,7 +102,7 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
   (catalog 8, clinical 2, ingestion 2, pricing 2, sources 1, staff_security 2). One more model is
   table 34, a third `staff_security` migration, project migrations 17 → 18 and applied 32 → 33.
   Since that measurement the price observation slice of
-  [ADR 0240](ARCHITECTURE_DECISIONS/0240-price-observation-publication.md) landed, and the same
+  [ADR 0241](ARCHITECTURE_DECISIONS/0241-price-observation-publication.md) landed, and the same
   inventory on this tree is now 35 tables, 309 columns, 120 indexes, 154
   constraints, 56 foreign keys and 33 applied migrations, built by the project's 18 migrations
   (catalog 8, clinical 2, ingestion 2, pricing 3, sources 1, staff_security 2), so one more

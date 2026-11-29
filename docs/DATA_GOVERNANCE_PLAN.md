@@ -253,7 +253,7 @@ ImportReceiptItem, PriceCandidateReview, PrivateIdentityRecord, PrivateIdentityR
 ProductCandidateReview, SourceClaim and SourceClaimReview. Their words are consistent — *"Review
 records cannot be edited; add a new review instead."*, *"Source claims cannot be deleted through
 this model."*, *"Import receipts cannot be edited through this model."* The price-observation
-slice ([ADR 0240](ARCHITECTURE_DECISIONS/0240-price-observation-publication.md)) adds a
+slice ([ADR 0241](ARCHITECTURE_DECISIONS/0241-price-observation-publication.md)) adds a
 fifteenth, `PriceObservationDecision`, whose `save()` and `delete()` raise the same two
 refusals — fifteen models and thirty guard messages on this tree, while the fourteen and
 twenty-eight above stay what this plan measured.

@@ -157,3 +157,97 @@ def serialize_presentation(product):
         'irc': product.irc or None, 'source': {'name': product.source_name, 'url': product.source_url,
                                                'verified_at': product.verified_at.isoformat()},
     }
+
+
+class InvalidClinicalAudience(ValueError):
+    """Audience query parameter is not empty, patient, or professional."""
+
+
+def _encode_clinical_cursor(query, audience, anchor):
+    return signing.dumps({
+        'kind': 'clinical',
+        'query': _cursor_digest('clinical_query', query),
+        'audience': audience,
+        'pk': anchor.pk,
+        'subject': _cursor_digest('clinical_subject', anchor.subject_normalized),
+    }, salt=CURSOR_SALT)
+
+
+def _decode_clinical_cursor(token, query, audience, candidates):
+    if len(token) > MAX_CURSOR_LENGTH or token.startswith('.') or not query:
+        raise InvalidSearchCursor
+    try:
+        data = loads_nonfuture(token, salt=CURSOR_SALT, max_age=CURSOR_MAX_AGE)
+        if (not isinstance(data, dict) or set(data) != {'kind', 'query', 'audience', 'pk', 'subject'}
+                or data['kind'] != 'clinical' or data['audience'] != audience
+                or type(data['pk']) is not int or not 1 <= data['pk'] <= 9_223_372_036_854_775_807
+                or not isinstance(data['query'], str) or not isinstance(data['subject'], str)
+                or not constant_time_compare(data['query'], _cursor_digest('clinical_query', query))):
+            raise InvalidSearchCursor
+        anchor = candidates.filter(pk=data['pk']).only('pk', 'subject_normalized').first()
+        if anchor is None or not constant_time_compare(data['subject'], _cursor_digest('clinical_subject', anchor.subject_normalized)):
+            raise InvalidSearchCursor
+        return anchor
+    except (signing.BadSignature, ValueError, TypeError, KeyError) as exc:
+        raise InvalidSearchCursor from exc
+
+
+def search_clinical_publications(query, *, audience='', cursor=''):
+    """Bounded normalized Persian search over active, integrity-verified clinical monographs."""
+    from clinical.models import ClinicalDraft, ClinicalPeriodicReview, ClinicalPublication
+    from clinical.publications import (PERIODIC_SCAN_LIMIT, bounded_publication_text, effective_review_state,
+                                       materialize_publication_text, valid_publication)
+
+    if audience not in ('', ClinicalDraft.PATIENT, ClinicalDraft.PROFESSIONAL):
+        raise InvalidClinicalAudience
+    bounded = (query or '')[:MAX_QUERY_LENGTH]
+    if any(unicodedata.category(char) in ('Cc', 'Cs') for char in bounded):
+        raise InvalidSearchQuery
+    normalized = normalize_search(bounded)
+    if not normalized:
+        if cursor:
+            raise InvalidSearchCursor
+        return [], None
+    candidates = ClinicalPublication.objects.filter(
+        withdrawal__isnull=True,
+        superseded_by__isnull=True,
+        search_text__contains=normalized,
+    )
+    if audience:
+        candidates = candidates.filter(audience=audience)
+    if cursor:
+        anchor = _decode_clinical_cursor(cursor, normalized, audience, candidates)
+        candidates = candidates.filter(
+            Q(subject_normalized__gt=anchor.subject_normalized)
+            | Q(subject_normalized=anchor.subject_normalized, pk__gt=anchor.pk)
+        )
+    batch = list(bounded_publication_text(candidates).order_by('subject_normalized', 'pk')[:MAX_SEARCH_CANDIDATES + 1])
+    candidate_ids = [pub.pk for pub in batch[:MAX_SEARCH_CANDIDATES]]
+    periodic_by_pub = {}
+    if candidate_ids:
+        for review in ClinicalPeriodicReview.objects.filter(
+                publication_id__in=candidate_ids).order_by('publication_id', '-pk'):
+            bucket = periodic_by_pub.setdefault(review.publication_id, [])
+            if len(bucket) < PERIODIC_SCAN_LIMIT:
+                bucket.append(review)
+    results = []
+    scanned = 0
+    for pub in batch[:MAX_SEARCH_CANDIDATES]:
+        scanned += 1
+        materialize_publication_text(pub)
+        if not valid_publication(pub):
+            continue
+        current_text = normalize_search(f'{pub.subject} {pub.title} {pub.statement}')
+        if normalized not in current_text:
+            continue
+        review_state = effective_review_state(pub, periodic_reviews=periodic_by_pub.get(pub.pk, ()))
+        if review_state['corrupt']:
+            continue
+        pub.effective_review_state = review_state
+        results.append(pub)
+        if len(results) == MAX_RESULTS:
+            break
+    next_cursor = (_encode_clinical_cursor(normalized, audience, batch[scanned - 1])
+                   if scanned and scanned < len(batch) else None)
+    return results, next_cursor
+

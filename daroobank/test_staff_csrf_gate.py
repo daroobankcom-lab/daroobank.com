@@ -34,7 +34,9 @@ from .test_staff_denial_parity import comparable
 # `require_POST` views, `require_http_methods(['GET', 'POST'])` views and
 # `require_safe` views.
 POST_ONLY_ROUTES = frozenset({'staff_source_review', 'staff_product_review', 'staff_price_review',
-                              'staff_clinical_review', 'staff_identity_review'})
+                              'staff_clinical_review', 'staff_clinical_publish',
+                              'staff_clinical_publication_rereview', 'staff_clinical_publication_withdraw',
+                              'staff_identity_review'})
 DUAL_METHOD_ROUTES = frozenset({'staff_source_create', 'staff_product_upload', 'staff_price_upload',
                                 'staff_clinical_create', 'staff_clinical_revise',
                                 'staff_clinical_reference_create', 'staff_identity_create',
@@ -76,6 +78,10 @@ class StaffCsrfGateTests(TestCase):
             'staff_clinical_revise': {'pk': rows.draft.pk},
             'staff_clinical_reference_create': {'pk': rows.draft.pk},
             'staff_clinical_review': {'pk': rows.draft.pk},
+            'staff_clinical_publish': {'pk': rows.draft.pk},
+            'staff_clinical_publication_detail': {'pk': rows.publication.pk},
+            'staff_clinical_publication_rereview': {'pk': rows.publication.pk},
+            'staff_clinical_publication_withdraw': {'pk': rows.publication.pk},
             'staff_identity_detail': {'kind': 'package', 'pk': rows.package.pk},
             'staff_identity_lineage': {'kind': 'package', 'pk': rows.package.pk},
             'staff_identity_create': {'kind': 'ingredient'},
@@ -110,19 +116,21 @@ class StaffCsrfGateTests(TestCase):
 
     def test_the_method_classification_matches_the_route_inventory(self):
         names = {name for name in get_resolver().reverse_dict if isinstance(name, str) and name.startswith('staff_')}
-        self.assertEqual(len(names), 43)
+        self.assertEqual(len(names), 48)
         self.assertEqual(POST_ONLY_ROUTES | DUAL_METHOD_ROUTES | AUTH_ROUTES,
                          {'staff_source_review', 'staff_product_review', 'staff_price_review', 'staff_clinical_review',
+                          'staff_clinical_publish', 'staff_clinical_publication_rereview',
+                          'staff_clinical_publication_withdraw',
                           'staff_identity_review', 'staff_source_create', 'staff_product_upload',
                           'staff_price_upload', 'staff_clinical_create', 'staff_clinical_revise',
                           'staff_clinical_reference_create', 'staff_identity_create', 'staff_identity_revise',
                           'staff_identity_revise_component', 'staff_login', 'staff_logout'})
-        self.assertEqual(len(POST_ONLY_ROUTES), 5)
+        self.assertEqual(len(POST_ONLY_ROUTES), 8)
         self.assertEqual(len(DUAL_METHOD_ROUTES), 9)
         self.assertEqual(POST_ONLY_ROUTES & DUAL_METHOD_ROUTES, frozenset())
-        self.assertEqual(len(names - POST_ONLY_ROUTES - DUAL_METHOD_ROUTES - AUTH_ROUTES), 27)
+        self.assertEqual(len(names - POST_ONLY_ROUTES - DUAL_METHOD_ROUTES - AUTH_ROUTES), 29)
         self.assertTrue(POST_ONLY_ROUTES <= names and DUAL_METHOD_ROUTES <= names)
-        # The five POST-only routes are exactly the review routes the matrix marks POST.
+        # The POST-only routes are exactly the review/publish/withdraw routes the matrix marks POST.
         self.assertEqual(POST_ONLY_ROUTES, {name for name, _kwargs, method, _requirement in ROUTES
                                             if method == 'POST'})
 
@@ -140,7 +148,7 @@ class StaffCsrfGateTests(TestCase):
                              f'{[(key[0], len(value)) for key, value in seen.items()]}')
         status, body, headers = next(iter(seen))
         self.assertEqual(status, 403)
-        self.assertEqual(len(seen[next(iter(seen))]), 5 * 43)
+        self.assertEqual(len(seen[next(iter(seen))]), 5 * 48)
         header_map = dict(headers)
         self.assertIn('no-store', header_map['cache-control'])
         self.assertEqual(header_map['x-robots-tag'], 'noindex, nofollow')

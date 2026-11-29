@@ -16,6 +16,7 @@ from .services import (ADD, HASH, REFERENCE_FIELDS, VIEW, DraftConflict, DraftEr
                        _valid_draft_for_update, validate_reference_data)
 
 ASSERTION_FIELDS = REFERENCE_FIELDS + ('relation',)
+RELATION_LABELS = dict(ClinicalReferenceAssertion.RELATIONS)
 MAX_REFERENCES = 10
 MAX_INSPECTION_DRAFTS = 50
 
@@ -23,7 +24,7 @@ MAX_INSPECTION_DRAFTS = 50
 def validate_reference(data):
     if not isinstance(data, dict) or set(data) != set(ASSERTION_FIELDS):
         raise DraftError('ساختار ارجاع تکمیلی معتبر نیست.')
-    if not isinstance(data['relation'], str) or data['relation'] not in dict(ClinicalReferenceAssertion.RELATIONS):
+    if not isinstance(data['relation'], str) or data['relation'] not in RELATION_LABELS:
         raise DraftError('رابطه اعلام‌شده معتبر نیست.')
     validate_reference_data({key: data[key] for key in REFERENCE_FIELDS})
 

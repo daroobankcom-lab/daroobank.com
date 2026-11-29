@@ -310,7 +310,7 @@ quotes rather than re-runs.
 
 ### Plans: the index and the sequential scan
 
-The current schema has **0** unindexed foreign keys: all **50** of them have an index or a covering
+The current schema has **0** unindexed foreign keys: all **58** of them have an index or a covering
 prefix whose leading column is the referencing column, so the gap this section prices does not exist
 in the schema as it stands. It exists in the next table anyone adds.
 
@@ -378,7 +378,7 @@ there is no archive, so the only candidate is a base backup whose freshness noth
 
 ### What the repository already says about it
 
-Counted over the **259** documents in `docs/` that this delivery neither writes nor edits — the
+Counted over the **260** documents in `docs/` that this delivery neither writes nor edits — the
 eleven it touches are excluded, because a document that reports the absence of a word cannot itself
 be one of the documents searched for it: `statement_timeout` is named in **5** of them, `replica` in
 **9**, `superuser` in **17**, `VACUUM` in **3**, `standby` in **3**, `connect_timeout` in **3**,
@@ -389,7 +389,7 @@ be one of the documents searched for it: `statement_timeout` is named in **5** o
 verify. `max_connections`, `autovacuum`, `pooler` and `read replica` appear in **0** of them: no
 document in this repository names the connection ceiling or the process that reclaims space.
 
-Over the **744** files of the tree outside `.git`, `.venv`, `.cache`, `.github`, `node_modules`, this
+Over the **753** files of the tree outside `.git`, `.venv`, `.cache`, `.github`, `node_modules`, this
 plan, its record and its suite, `pgbouncer`, `pgpool`, `psycopg_pool`, `HAProxy` and
 `pg_stat_statements` appear in **0** files. `requirements.in` is 4 lines, `requirements.txt` 94 and
 `requirements-build.txt` 9, and no pooling or monitoring client is in any of them.

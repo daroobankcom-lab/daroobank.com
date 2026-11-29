@@ -105,7 +105,7 @@ class ClinicalWorkflowTests(TestCase):
         self.assertEqual(self.client.get(reverse('search_api'), {'q': self.data['subject']}).json()['data'], [])
         detail = self.client.get(reverse('staff_clinical_detail', args=[draft.pk]))
         self.assertNotContains(detail, 'href="https://example.org/reference"')
-        self.assertContains(detail, 'هیچ محتوایی منتشر نمی‌شود')
+        self.assertContains(detail, 'پیش‌نویس تا پیش از تأیید بالینی و انتشار رسمی با تفکیک نقش به دید عموم نمی‌رسد')
         self.assert_private(detail)
 
     def test_service_validation_no_network_and_permission_boundaries(self):
@@ -142,7 +142,8 @@ class ClinicalWorkflowTests(TestCase):
         data = self.review_data(draft, 'defer', review.pk)
         self.assertEqual(self.client.post(reverse('staff_clinical_review', args=[draft.pk]), data).status_code, 302)
         self.assertEqual(ClinicalDraftReview.objects.count(), 2)
-        self.assertNotIn('approve', dict(ClinicalDraftReview.DECISIONS))
+        self.assertIn('approve', dict(ClinicalDraftReview.DECISIONS))
+        self.assertNotIn('publish', dict(ClinicalDraftReview.DECISIONS))
         with self.assertRaises(DraftConflict):
             review_draft(actor=self.reviewer, draft_id=9223372036854775808, **self.review_data(draft))
         with self.assertRaises(DraftConflict):
@@ -313,8 +314,8 @@ class ClinicalWorkflowTests(TestCase):
 
     def test_db_constraints_prevent_invalid_audience_decision_and_parent_fields(self):
         draft = self.create()
-        for changes in [dict(audience='invalid'), dict(parent=None, parent_payload_sha256='a' * 64), dict(parent=draft, parent_payload_sha256='', change_reason='')]:
+        for changes in [dict(audience='invalid'), dict(interaction_status='invalid'), dict(parent=None, parent_payload_sha256='a' * 64), dict(parent=draft, parent_payload_sha256='', change_reason='')]:
             with self.subTest(changes=changes), self.assertRaises(IntegrityError), transaction.atomic():
                 ClinicalDraft.objects.filter(pk=draft.pk).update(**changes)
         with self.assertRaises(IntegrityError), transaction.atomic():
-            ClinicalDraftReview.objects.create(draft=draft, reviewer=self.reviewer, decision='approve', reason='fake', draft_payload_sha256='a' * 64, review_snapshot={})
+            ClinicalDraftReview.objects.create(draft=draft, reviewer=self.reviewer, decision='invalid_decision', reason='fake', draft_payload_sha256='a' * 64, review_snapshot={})

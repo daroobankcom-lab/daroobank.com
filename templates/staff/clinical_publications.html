@@ -1,0 +1,29 @@
+{% extends 'base.html' %}{% load static %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/staff.css' %}">{% endblock %}
+{% block content %}<section class="staff-section"><div class="container">
+  <div class="staff-topline"><div><a class="staff-back" href="{% url 'staff_workspace' %}">→ بازگشت به فضای داخلی</a> · <a class="staff-back" href="{% url 'staff_clinical_drafts' %}">پیش‌نویس‌های علمی</a><div class="kicker"><span></span> تحریریه علمی · مدیریت انتشار</div><h1>محتوای علمی منتشرشده</h1><p>پایش وضعیت نسخه‌های منتشرشده، لغو انتشار، جایگزینی و سررسید بازنگری دوره‌ای.</p></div><form method="post" action="{% url 'staff_logout' %}">{% csrf_token %}<button class="staff-logout" type="submit">خروج از حساب</button></form></div>
+  <div class="staff-alert">محتوای منتشرشده فقط با تأیید بالینی و مجوز جداگانه «publish_clinicaldraft» ثبت می‌شود. هر نسخه تغییرناپذیر است و تنها با انتشار نسخه جدید جایگزین یا با ثبت لغو از دسترس عمومی خارج می‌شود.</div>
+  <div class="staff-list-header"><div><h2>فهرست نسخه‌های منتشرشده</h2><p>تعداد در فیلتر: {{ page.paginator.count }}</p></div>
+    <form method="get" class="staff-filter">
+      <label for="audience">مخاطب</label>
+      <select name="audience" id="audience">
+        <option value="">همه</option>
+        <option value="patient" {% if audience == 'patient' %}selected{% endif %}>بیمار</option>
+        <option value="professional" {% if audience == 'professional' %}selected{% endif %}>حرفه‌ای</option>
+      </select>
+      <label for="status">وضعیت</label>
+      <select name="status" id="status">
+        <option value="">همه</option>
+        <option value="active" {% if status == 'active' %}selected{% endif %}>فعال عمومی</option>
+        <option value="due" {% if status == 'due' %}selected{% endif %}>نزدیک به سررسید یا سررسید گذشته</option>
+        <option value="overdue" {% if status == 'overdue' %}selected{% endif %}>سررسید گذشته</option>
+        <option value="withdrawn" {% if status == 'withdrawn' %}selected{% endif %}>لغو انتشارشده</option>
+        <option value="superseded" {% if status == 'superseded' %}selected{% endif %}>جایگزین‌شده</option>
+      </select>
+      <button type="submit">اعمال</button>
+    </form>
+  </div>
+  {% if page.object_list %}<div class="staff-candidate-list">{% for pub in page %}<article class="staff-candidate"><div><span class="staff-code">انتشار {{ pub.pk }} · نسخه {{ pub.version_number }}</span>{% if pub.is_valid %}<h3>{{ pub.title }}</h3><p>موضوع: {{ pub.subject }} · {% if pub.audience == 'patient' %}بیمار{% else %}حرفه‌ای{% endif %} · تداخل: {{ pub.interaction_label }}</p>{% else %}<h3>رکورد ناسازگار</h3><p>اطلاعات این نسخه از نمایش عمومی خارج شده است.</p>{% endif %}</div><div class="staff-candidate-meta">{% if pub.is_withdrawn %}<span class="staff-badge staff-badge-warning">لغو انتشارشده</span>{% elif pub.is_superseded %}<span class="staff-badge staff-badge-uncertain">جایگزین‌شده</span>{% elif pub.review_state.overdue %}<span class="staff-badge staff-badge-warning">سررسید گذشته</span>{% elif pub.review_state.status == 'revision_needed' or pub.review_state.status == 'withdraw_recommended' %}<span class="staff-badge staff-badge-warning">نیاز به اقدام بازبینی</span>{% else %}<span class="staff-badge">فعال عمومی</span>{% endif %}<span>سررسید بازنگری: {{ pub.review_state.due_on|date:'Y-m-d' }}</span></div><a class="staff-detail-link" href="{% url 'staff_clinical_publication_detail' pub.pk %}">مدیریت و جزئیات ←</a></article>{% endfor %}</div>
+    {% if page.has_other_pages %}<nav class="staff-pagination" aria-label="صفحات نسخه‌های منتشرشده">{% if page.has_previous %}<a href="?audience={{ audience }}&amp;status={{ status }}&amp;page={{ page.previous_page_number }}">صفحه قبل</a>{% endif %}<span>صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?audience={{ audience }}&amp;status={{ status }}&amp;page={{ page.next_page_number }}">صفحه بعد</a>{% endif %}</nav>{% endif %}
+  {% else %}<div class="staff-empty"><h2>نسخه‌ای در این فیلتر ثبت نشده است</h2><p>نبود رکورد به معنی نبود پیش‌نویس در صف بررسی نیست.</p></div>{% endif %}
+</div></section>{% endblock %}

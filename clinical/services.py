@@ -20,6 +20,13 @@ from .models import ClinicalDraft, ClinicalDraftReview
 VIEW = 'clinical.view_clinicaldraft'
 ADD = 'clinical.add_clinicaldraft'
 REVIEW = 'clinical.review_clinicaldraft'
+PUBLISH = 'clinical.publish_clinicaldraft'
+INTERACTION_STATUSES = dict(ClinicalDraft.INTERACTION_STATUSES)
+UNCERTAIN_INTERACTION_STATUSES = frozenset({
+    ClinicalDraft.INTERACTION_NOT_ASSESSED,
+    ClinicalDraft.INTERACTION_UNKNOWN,
+    ClinicalDraft.INTERACTION_INCOMPLETE_EVIDENCE,
+})
 REFERENCE_FIELDS = ('reference_title', 'reference_url', 'reference_location', 'reference_author',
                     'reference_version', 'reference_published_on', 'reference_accessed_on')
 FIELDS = ('subject', 'audience', 'title', 'statement') + REFERENCE_FIELDS
@@ -63,21 +70,33 @@ def validate_reference_data(data):
 
 
 def validate_data(data):
-    if not isinstance(data, dict) or set(data) != set(FIELDS):
+    if not isinstance(data, dict) or set(data) not in (set(FIELDS), set(FIELDS) | {'interaction_status'}):
         raise DraftError('ساختار پیش‌نویس معتبر نیست.')
     if not isinstance(data['audience'], str) or data['audience'] not in dict(ClinicalDraft.AUDIENCES):
         raise DraftError('مخاطب معتبر نیست.')
+    interaction_status = data.get('interaction_status', ClinicalDraft.INTERACTION_NOT_ASSESSED)
+    if not isinstance(interaction_status, str) or interaction_status not in INTERACTION_STATUSES:
+        raise DraftError('وضعیت تداخل دارویی معتبر نیست.')
     for field in ('subject', 'title', 'statement'):
         _validate_text(field, data[field])
     validate_reference_data({key: data[key] for key in REFERENCE_FIELDS})
 
 
 def draft_data(draft):
-    return {key: getattr(draft, key) for key in FIELDS}
+    data = {key: getattr(draft, key) for key in FIELDS}
+    data['interaction_status'] = getattr(draft, 'interaction_status', ClinicalDraft.INTERACTION_NOT_ASSESSED)
+    return data
 
 
 def snapshot(data, parent_id, parent_hash, change_reason):
-    values = {key: value.isoformat() if isinstance(value, date) else value for key, value in data.items()}
+    values = {
+        key: value.isoformat() if isinstance(value, date) else value
+        for key, value in data.items()
+        if key in FIELDS
+    }
+    interaction_status = data.get('interaction_status', ClinicalDraft.INTERACTION_NOT_ASSESSED)
+    if interaction_status != ClinicalDraft.INTERACTION_NOT_ASSESSED:
+        values['interaction_status'] = interaction_status
     return {**values, 'parent_id': parent_id, 'parent_payload_sha256': parent_hash, 'change_reason': change_reason}
 
 
@@ -180,8 +199,9 @@ def create_draft(*, actor, data, parent_id=None, expected_parent_hash='', change
                 raise DraftConflict('نسخه پیشین تغییر کرده یا ناسازگار است؛ عملیات متوقف شد.')
             if data['subject'] != parent.subject or data['audience'] != parent.audience:
                 raise DraftError('برای موضوع یا مخاطب متفاوت پیش‌نویس جدید بسازید.')
-        digest = fingerprint(data, parent_id, expected_parent_hash, change_reason)
-        return ClinicalDraft.objects.create(**data, author=actor, parent=parent, parent_payload_sha256=expected_parent_hash,
+        payload_data = {**data, 'interaction_status': data.get('interaction_status', ClinicalDraft.INTERACTION_NOT_ASSESSED)}
+        digest = fingerprint(payload_data, parent_id, expected_parent_hash, change_reason)
+        return ClinicalDraft.objects.create(**payload_data, author=actor, parent=parent, parent_payload_sha256=expected_parent_hash,
                                             change_reason=change_reason, payload_sha256=digest)
 
 
@@ -227,6 +247,10 @@ def review_draft(*, actor, draft_id, decision, reason, expected_review, expected
         if ((expected_evidence_hash is None and evidence['items'])
                 or (expected_evidence_hash is not None and expected_evidence_hash != evidence['fingerprint'])):
             raise DraftConflict('ارجاع‌های تکمیلی تغییر کرده‌اند؛ صفحه را تازه کنید.')
+        if (decision == ClinicalDraftReview.APPROVE
+                and draft.interaction_status == ClinicalDraft.INTERACTION_VERIFIED_NONE
+                and not any(item.relation == 'supports' for item in evidence['items'])):
+            raise DraftConflict('تأیید وضعیت «عدم تداخل دارویی تأییدشده با منبع» نیازمند حداقل یک ارجاع تکمیلی پشتیبان است.')
         latest = _lock_latest_review(draft)
         if (latest.pk if latest else 0) != expected_review:
             raise DraftConflict('بازبینی جدیدی ثبت شده؛ صفحه را تازه کنید.')

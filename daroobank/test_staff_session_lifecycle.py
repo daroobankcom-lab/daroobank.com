@@ -97,8 +97,8 @@ class StaffSessionLifecycleTests(TestCase):
         return {model: model.objects.count() for model in COUNTED_MODELS}
 
     def test_the_walk_covers_every_matrix_route(self):
-        self.assertEqual(len(ROUTES), 41)
-        self.assertEqual(len({name for name, _kwargs, _method, _requirement in ROUTES}), 41)
+        self.assertEqual(len(ROUTES), 46)
+        self.assertEqual(len({name for name, _kwargs, _method, _requirement in ROUTES}), 46)
         self.assertNotIn(LOGIN, {name for name, _kwargs, _method, _requirement in ROUTES})
         self.assertNotIn(LOGOUT, {name for name, _kwargs, _method, _requirement in ROUTES})
 

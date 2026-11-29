@@ -19,9 +19,10 @@ from catalog.test_intake import make_csv
 from catalog.models import IngredientDraft, IngredientRevision, IdentityPackageReview, ProductCandidate, ProductCandidateReview, ProductPresentation
 from catalog.quality import MAX_INSPECTED_SEARCH_LENGTH
 from catalog.test_identity import ALL, INGREDIENT, PACKAGE, build, user
-from clinical.services import create_draft, draft_data, review_draft
-from clinical.models import ClinicalDraft, ClinicalDraftReview
 from clinical.evidence import evidence_state
+from clinical.models import ClinicalDraft, ClinicalDraftReview
+from clinical.publications import publish_draft
+from clinical.services import create_draft, draft_data, review_draft
 from ingestion.models import ImportReceipt
 from ingestion.receipts import stage_price_with_receipt
 from pricing.importer import stage_csv
@@ -134,6 +135,27 @@ class SyntheticBrowserTests(StaticLiveServerTestCase):
             reason='ر' * 100_000 + 'browser-clinical-oversized-reason-canary',
             draft_payload_sha256=clinical_leaf.payload_sha256,
             review_snapshot={'oversized': 'آ' * 100_000 + 'browser-clinical-oversized-snapshot-canary'})
+        publisher = user('browser-publisher')
+        publisher.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'publish_clinicaldraft']))
+        pub_draft = create_draft(actor=author, data={
+            'subject': 'موضوع علمی منتشرشده مرورگر', 'audience': 'patient',
+            'title': 'مطلب علمی ساختگی مرورگر', 'statement': 'متن بالینی ساختگی منتشرشده برای آزمون مرورگر',
+            'interaction_status': ClinicalDraft.INTERACTION_KNOWN,
+            'reference_title': 'مرجع بالینی منتشرشده مرورگر', 'reference_url': 'https://example.org/pub-browser',
+            'reference_location': 'فصل ۱', 'reference_author': '', 'reference_version': '',
+            'reference_published_on': None, 'reference_accessed_on': None,
+        })
+        pub_ev = evidence_state(pub_draft)['fingerprint']
+        pub_rev = review_draft(actor=reviewer, draft_id=pub_draft.pk, decision='approve',
+                               reason='تایید بالینی ساختگی مرورگر', expected_review=0,
+                               expected_hash=pub_draft.payload_sha256, expected_evidence_hash=pub_ev)
+        browser_publication = publish_draft(
+            actor=publisher, draft_id=pub_draft.pk, expected_draft_hash=pub_draft.payload_sha256,
+            expected_evidence_hash=pub_ev, expected_review_id=pub_rev.pk,
+            scope_notice='این مطلب علمی ساختگی صرفاً برای آزمون مرورگر منتشر شده است.',
+            next_review_due_on=timezone.localdate() + timedelta(days=90),
+        )
         price_stager = user('browser-price-stager')
         price_stager.user_permissions.add(*Permission.objects.filter(content_type__app_label='pricing',
                                          codename__in=['view_pricecandidate', 'add_pricecandidate']))
@@ -206,7 +228,8 @@ class SyntheticBrowserTests(StaticLiveServerTestCase):
                    BROWSER_PASSWORD='test-only', BROWSER_INGREDIENT=str(ingredient.pk), BROWSER_LEAF=str(leaf.pk),
                    BROWSER_FORMULATION=str(formulation.pk), BROWSER_PRODUCT=str(product.pk), BROWSER_PACKAGE=str(package.pk),
                    BROWSER_OVERSIZED_PACKAGE=str(oversized_package.pk), BROWSER_OVERSIZED_INGREDIENT=str(oversized_ingredient.pk),
-                   BROWSER_CLINICAL_LEAF=str(clinical_leaf.pk), BROWSER_OVERSIZED_DRAFT=str(oversized_draft.pk), BROWSER_PRICE=str(browser_price.pk),
+                   BROWSER_CLINICAL_LEAF=str(clinical_leaf.pk), BROWSER_OVERSIZED_DRAFT=str(oversized_draft.pk),
+                   BROWSER_CLINICAL_PUBLICATION=str(browser_publication.pk), BROWSER_PRICE=str(browser_price.pk),
                    BROWSER_RECEIPT=str(browser_receipt.pk), BROWSER_OVERSIZED_RECEIPT=str(oversized_receipt.pk), BROWSER_CLAIM=str(browser_claim.pk), BROWSER_OVERSIZED_CLAIM=str(oversized_claim.pk),
                    BROWSER_CANDIDATE=str(browser_candidate.pk), BROWSER_OVERSIZED_CANDIDATE=str(oversized_product_candidate.pk),
                    BROWSER_OVERSIZED_PRICE=str(oversized_price_candidate.pk), BROWSER_BAD_CANDIDATE=str(bad_product.pk),
@@ -224,7 +247,7 @@ class SyntheticBrowserTests(StaticLiveServerTestCase):
         self.assertEqual(IngredientDraft.objects.filter(name_fa='csrf-canary').count(), 0)
         self.assertEqual(IngredientDraft.objects.filter(name_fa='ماده تازه ساختگی مرورگر').count(), 1)
         self.assertEqual(IdentityPackageReview.objects.count(), 2)
-        self.assertEqual(ClinicalDraftReview.objects.count(), 2)
+        self.assertEqual(ClinicalDraftReview.objects.count(), 3)
         self.assertEqual(SourceClaimReview.objects.count(), 2)
         self.assertEqual(PriceCandidate.objects.count(), 4)
         self.assertEqual(ImportReceipt.objects.count(), 2)

@@ -3,7 +3,7 @@ from catalog import views, staff_views as product_staff_views, quality_views, id
 from pricing import staff_views
 from sources import staff_views as source_staff_views
 from ingestion import staff_views as ingestion_staff_views
-from clinical import staff_views as clinical_staff_views
+from clinical import staff_views as clinical_staff_views, views as clinical_views
 from . import staff_views as workspace_views
 from . import health
 
@@ -16,6 +16,9 @@ urlpatterns = [
     path('api/v1/openapi.json', views.openapi_document, name='openapi_document'),
     path('products/<int:pk>/', views.presentation_detail, name='presentation_detail'),
     path('api/v1/products/<int:pk>/', views.presentation_api, name='presentation_api'),
+    path('clinical/<int:pk>/', clinical_views.monograph_detail, name='clinical_monograph_detail'),
+    path('api/v1/clinical/', clinical_views.monograph_search_api, name='clinical_search_api'),
+    path('api/v1/clinical/<int:pk>/', clinical_views.monograph_detail_api, name='clinical_monograph_api'),
     path('prices/', views.prices, name='prices'),
     path('about/', views.about, name='about'),
     path('staff/', workspace_views.workspace, name='staff_workspace'),
@@ -27,12 +30,17 @@ urlpatterns = [
     path('staff/operations/imports/<int:pk>/inspection/', ingestion_staff_views.manifest_inspection, name='staff_import_manifest_inspection'),
     path('staff/clinical/', clinical_staff_views.drafts, name='staff_clinical_drafts'),
     path('staff/clinical/inspection/', clinical_staff_views.inspection, name='staff_clinical_inspection'),
+    path('staff/clinical/publications/', clinical_staff_views.publications, name='staff_clinical_publications'),
+    path('staff/clinical/publications/<int:pk>/rereview/', clinical_staff_views.rereview, name='staff_clinical_publication_rereview'),
+    path('staff/clinical/publications/<int:pk>/withdraw/', clinical_staff_views.withdraw, name='staff_clinical_publication_withdraw'),
+    path('staff/clinical/publications/<int:pk>/', clinical_staff_views.publication_detail, name='staff_clinical_publication_detail'),
     path('staff/clinical/new/', clinical_staff_views.create, name='staff_clinical_create'),
     path('staff/clinical/<int:pk>/lineage/', clinical_staff_views.lineage, name='staff_clinical_lineage'),
     path('staff/clinical/<int:pk>/revise/', clinical_staff_views.revise, name='staff_clinical_revise'),
     path('staff/clinical/<int:pk>/references/new/', clinical_staff_views.reference_create, name='staff_clinical_reference_create'),
     path('staff/clinical/<int:pk>/reviews/inspection/', clinical_staff_views.review_inspection, name='staff_clinical_review_inspection'),
     path('staff/clinical/<int:pk>/review/', clinical_staff_views.review, name='staff_clinical_review'),
+    path('staff/clinical/<int:pk>/publish/', clinical_staff_views.publish, name='staff_clinical_publish'),
     path('staff/clinical/<int:pk>/', clinical_staff_views.detail, name='staff_clinical_detail'),
     path('staff/sources/', source_staff_views.claims, name='staff_sources'),
     path('staff/sources/dates/', source_staff_views.date_inspection, name='staff_source_date_inspection'),

@@ -89,6 +89,18 @@ OWN_FILES = (PLAN, ADR, Path(__file__).resolve())
 # every absence count by the number of documents that report the absence.
 ITEM_DOCS = (PLAN, ADR, ADR_INDEX, CHANGELOG, EVIDENCE, DEPLOYMENT, RUNBOOK, SECURITY, TESTING)
 
+# Two documents a later delivery added: the architecture and hosting plan and its record, ADR 0240.
+# They stay outside the corpus for the reason the documents this delivery edits do — both name the
+# vocabulary whose absence this plan measures — so that a number stated in the plan stays the number
+# that was measured before the plan existed. The tree totals below are held to relations instead, so
+# the tree itself is still counted whole.
+DOCS_ADDED_SINCE_MEASUREMENT = (
+    ROOT / 'docs' / 'ARCHITECTURE_HOSTING_PLAN.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0240-architecture-hosting-plan.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0241-price-observation-publication.md',
+)
+
+
 SECTIONS = ['What is true today, measured',
             'Candidate approach and decisions required',
             'Options and what each costs',
@@ -269,7 +281,7 @@ MEASURED = [
 # Tokens whose absence is counted over documents, with the document count each was measured at.
 # The corpus excludes the nine documents this delivery writes or edits, so these are the documents
 # that reported the absence before it, not the ones repeating it after.
-CORPUS_COUNT = 269
+CORPUS_COUNT = 268
 DOC_TOKEN_COUNTS = {'alert': 19, 'alerting': 4, 'incident': 28, 'on-call': 2, 'dashboard': 7,
                     'severity': 1, 'telemetry': 1, 'incident response': 1, 'data steward': 1}
 ABSENT_TOKENS = ['oncall', 'severity level', 'priority level', 'duty roster', 'alarm',
@@ -368,7 +380,9 @@ def documents():
 
 def corpus():
     """The documents the absence is counted over: all of them except the ones this delivery edits."""
-    excluded = {path.resolve() for path in ITEM_DOCS} | {Path(__file__).resolve()}
+    excluded = ({path.resolve() for path in ITEM_DOCS}
+                | {path.resolve() for path in DOCS_ADDED_SINCE_MEASUREMENT}
+                | {Path(__file__).resolve()})
     return [path for path in documents() if path.resolve() not in excluded]
 
 
@@ -1015,9 +1029,11 @@ class SharedPinTests(SimpleTestCase):
             with self.subTest(suite=suite.name):
                 self.assertEqual(pin(read(suite), 'TEST_MODULE_COUNT'), migration_modules - 1,
                                  'the two older suites\' module pins are not the tree minus one')
-        self.assertEqual(pin(read(CONNECTION_SUITE), 'CORPUS_COUNT'), markdown - 11,
+        self.assertEqual(pin(read(CONNECTION_SUITE), 'CORPUS_COUNT'),
+                         markdown - 11 - len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the connection corpus is not docs/ minus the eleven documents it edits')
-        self.assertEqual(CORPUS_COUNT, markdown + 1 - len(ITEM_DOCS),
+        self.assertEqual(CORPUS_COUNT, markdown + 1 - len(ITEM_DOCS)
+                         - len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'this corpus is not the documents minus the nine this delivery edits')
         self.assertIn('LOGIN_ROUTE_TESTS = 47', read(MFA_SUITE),
                       'the login-route pin moved again, and not by the record that recounts it here')

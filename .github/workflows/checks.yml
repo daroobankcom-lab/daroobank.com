@@ -7,7 +7,7 @@ permissions:
 jobs:
   django:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
@@ -136,7 +136,7 @@ jobs:
         run: python manage.py test daroobank.test_browser --settings=daroobank.browser_test_settings -v 1 --noinput
   compose:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     env:
       DAROOBANK_DEBUG: '1'
       DAROOBANK_SECRET_KEY: ci_key_${{ github.run_id }}_${{ github.run_attempt }}

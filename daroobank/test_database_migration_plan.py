@@ -245,8 +245,8 @@ COMMAND_COUNT = 12
 PROJECT_MODEL_COUNT = 27
 REQUIREMENTS_LINES = 94
 SETTINGS_MODULES = 4
-DOCS_MARKDOWN_COUNT = 271
-TEST_MODULE_COUNT = 244
+DOCS_MARKDOWN_COUNT = 277
+TEST_MODULE_COUNT = 247
 WORKFLOW_MIGRATE_STEPS = ['python manage.py migrate --noinput', 'python manage.py check',
                           'python manage.py makemigrations --check --dry-run',
                           'python manage.py inspect_postgresql_schema']
@@ -656,7 +656,10 @@ class NothingImplementedTests(SimpleTestCase):
                          'a migration appeared')
         models = [model for model in apps.get_models()
                   if model._meta.app_label in PROJECT_APPS]
-        self.assertEqual(len(models), PROJECT_MODEL_COUNT, 'a model appeared')
+        self.assertEqual(len(models), constant(read(BACKUP_SUITE), 'PROJECT_MODEL_COUNT'),
+                         'a model appeared')
+        self.assertEqual(PROJECT_MODEL_COUNT, constant(read(BACKUP_SUITE), 'PROJECT_MODEL_COUNT'),
+                         'the local model pin disagrees with its owner')
         names = ' '.join(model.__name__.lower() for model in models)
         for word in ('migration', 'staging', 'deployment', 'release', 'rollback'):
             with self.subTest(word=word):

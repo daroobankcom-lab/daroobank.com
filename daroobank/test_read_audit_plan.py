@@ -138,7 +138,7 @@ class MeasuredCostTests(SimpleTestCase):
             self.assertIn(f'{value} {label}', sentence, f'the prototype {label} count moved')
         for label, value in BASELINE_SCHEMA.items():
             self.assertIn(str(value), sentence, 'the baseline the prototype was compared with moved')
-        # The plan must not quote a stale "today": ADR 0228 and ADR 0237 added tables after it was written.
+        # The plan must not quote a stale "today": ADR 0228 and ADR 0240 added tables after it was written.
         self.assertIn('is now 36 tables, 325 columns, 128 indexes, 164 constraints, 58 foreign keys '
                       'and 33 applied migrations', sentence)
         for label, value in CURRENT_SCHEMA.items():

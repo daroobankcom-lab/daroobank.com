@@ -81,6 +81,12 @@ published clinical monograph surface, no withdrawal mechanism, and no periodic r
   public routes (`63` total routes: `48` staff, `15` public; `27` project models; `36` public
   PostgreSQL tables; `64` `auth_permission` rows; `58` foreign keys; `18` project migration
   modules across `33` applied migrations).
+* `daroobank/test_browser.py` seeds an approved and published draft (`pub_draft`, ID 24) to
+  verify `/clinical/<id>/`, `/staff/clinical/publications/`, and
+  `/staff/clinical/publications/<id>/` in Chromium, increasing the synthetic fixture's
+  `ClinicalDraft` count from `23` to `24` and its `available` drafts from `22` to `23`;
+  `tests/browser/smoke.cjs` (lines 826–827) updates the `/staff/clinical/inspection/` assertions
+  from `23` scanned / `22` available to the new measured truth (`24` scanned / `23` available).
 * Model-level `save()`/`delete()` guards, SHA-256 fingerprints, and application separation of
   duties remain application/PostgreSQL-development controls rather than qualified clinical
   sign-off, cryptographic signatures, or production database immutability triggers;

@@ -823,8 +823,8 @@ async function run() {
       await page.keyboard.press('Tab');
       await checkKeyboardFocus(page, '.staff-filter button', `clinical scan submit ${width}`, '.staff-section');
       await Promise.all([page.waitForURL('**/staff/clinical/inspection/?after=0&category=available'), page.keyboard.press('Enter')]);
-      assert.match(await page.locator('main').innerText(), /بررسی‌شده در این بخش: 23/);
-      assert.equal(await page.getByRole('link', {name: 'جزئیات پیش‌نویس'}).count(), 22);
+      assert.match(await page.locator('main').innerText(), /بررسی‌شده در این بخش: 24/);
+      assert.equal(await page.getByRole('link', {name: 'جزئیات پیش‌نویس'}).count(), 23);
       assert(!(await page.locator('main').innerText()).includes('عنوان خصوصی مرورگر'));
       await checkLayout(page, `clinical scan ${width}`);
       if (width === 390) {

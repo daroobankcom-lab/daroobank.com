@@ -93,8 +93,8 @@ OPTION_B_PRICE = ('project migrations 19 → 20, `staff_security` 2 → 3, appli
                   'and `CACHES` become project settings; `.env.example` 12 → 13+ variables, '
                   '`compose.yaml` 6 → 7, both counted by '
                   '`daroobank/test_environment_documentation.py`')
-MEASURED_SCHEMA_SENTENCE = ('The schema is 38 tables, 355 columns, 137 indexes, 180 '
-                            'constraints, 64 foreign keys and 34 applied migrations, built by')
+MEASURED_SCHEMA_SENTENCE = ('The schema is 33 tables, 279 columns, 111 indexes, 138 '
+                            'constraints, 50 foreign keys and 32 applied migrations, built by')
 FACTOR_WORDS = re.compile(r'(?i)(mfa|totp|webauthn|passkey|otp|factor|device|credential|'
                           r'challenge|recovery)')
 FACTOR_MECHANISMS = re.compile(r'(?i)\b(totp|webauthn|passkey|otp|two[-_ ]factor|'
@@ -114,8 +114,8 @@ USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'fir
 # The schema and migration counts the plan prices a factor table against, measured on this tree.
 CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, 'constraints': 180,
                   'foreign keys': 64, 'applied migrations': 34}
-MIGRATION_COUNTS = {'catalog': 8, 'clinical': 3, 'ingestion': 2, 'pricing': 3,
-                    'sources': 1, 'staff_security': 2}
+MIGRATION_COUNTS = {'catalog': 8, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1,
+                    'staff_security': 2}
 DIRECT_REQUIREMENTS = ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
 DIGEST_SURFACE = {'salted_hmac': 9, 'constant_time_compare': 7, r'^\s*import hashlib\b': 10,

@@ -21,7 +21,7 @@ tests pinning the plan to the live tree:
   code enum) vs `docs/API_DESIGN.md`'s 11 unbuilt paths and live HTTP drift (`8` headers, HTML
   405/403/429, 120-char `q` slicing before `\x00` validation, `4,300`/`4,301`-digit JSON/HTML split);
 * active superusers bypassing 41/41 routes, sequential `Group` equivalence with no exclusivity or
-  lock protection, 17-permission accumulation, 0 of 56 `CHECK` constraints enforcing SoD,
+  lock protection, 16-permission accumulation, 0 of 45 `CHECK` constraints enforcing SoD,
   cross-revision self-review in `clinical` and `catalog.identity`, 15 of 16 `lock=False`
   `recheck_actor` calls (`sources.review_claim` committing after deactivation + password rotation),
   ADR 0191 residual blockers and `5,000`-row session caps, `0` non-test `HTTP_X_FORWARDED_FOR`
@@ -290,8 +290,8 @@ class PlanStructureTests(SimpleTestCase):
         flat_plan = flat(text)
         for token in ('63 named routes', '48 `staff_*` routes', '15 non-staff routes',
                       '41 staff routes require `all of`', '4 routes require `any of`',
-                      '17 permissions', '72 rows', '55 rows',
-                      '46/46', '56 `CHECK` constraints', '18 of 19 `recheck_actor` sites',
+                      '17 permissions', '64 rows', '47 rows',
+                      '46/46', '48 `CHECK` constraints', '18 of 19 `recheck_actor` sites',
                       '5,000', '6 of 12 management commands', '120', '4,300', '4,301',
                       '179', '27,656', '1,709', 'Retry-After: 60', 'LOGGING == {}',
                       '`27` `OBJECT_ROUTES`', '`1,344` responses', 'HTTP_X_FORWARDED_FOR'):
@@ -526,7 +526,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
 class NothingImplementedTests(SimpleTestCase):
     def test_no_api_token_role_sod_or_audit_control_exists_while_the_plan_says_so(self):
         flat_plan = flat(read(PLAN))
-        for phrase in ('**Nothing is implemented.**', '**0** `securitySchemes`', '0 of 56'):
+        for phrase in ('**Nothing is implemented.**', '**0** `securitySchemes`', '0 of 48'):
             self.assertIn(phrase, flat_plan)
         req_in = read(REQUIREMENTS_IN)
         req_txt = read(REQUIREMENTS)

@@ -124,7 +124,6 @@ NEW_FILES = (PLAN.relative_to(ROOT).as_posix(), ADR.relative_to(ROOT).as_posix()
 WRITTEN_FILES = NEW_FILES + tuple(path.relative_to(ROOT).as_posix()
                                   for path in OWN_DOCUMENTS if path not in (PLAN, ADR))
 DOCS_ADDED_SINCE_MEASUREMENT = (
-    'docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md',
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
 )
 
@@ -193,17 +192,20 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
                  '0237-monitoring-response-plan.md', '0240-architecture-hosting-plan.md',
                  '0238-secrets-access-plan.md']
 
-# ── the tree, counted after this delivery lands, with ADR 0242 and ADR 0243 beside it ──
+# ── the tree, counted after this delivery lands and updated for ADR 0243 ──
+TRACKED_FILES_AT_MEASUREMENT = 766
 TRACKED_FILES = 775
+DOCUMENT_TOTAL_AT_MEASUREMENT = 282
 DOCUMENT_TOTAL = 283
 NON_DOCUMENT_TOTAL = 492
-DOCUMENT_POPULATION = 269
+DOCUMENT_POPULATION = 270
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
+NON_TEST_CODE_FILES_AT_MEASUREMENT = 193
 NON_TEST_CODE_FILES = 200
 NON_TEST_PYTHON_MODULES = 130
-DOCUMENTS_WITH_A_BACKUP_TERM = 87
-DOCUMENTS_WITH_A_RETENTION_WORD = 79
+DOCUMENTS_WITH_A_BACKUP_TERM = 88
+DOCUMENTS_WITH_A_RETENTION_WORD = 80
 DOCUMENTS_WITH_AN_OWNER_WORD = 46
 DOCUMENTS_WITH_A_CUSTODY_WORD = 6
 DOCUMENTS_WITH_A_SCHEDULER_WORD = 2
@@ -329,15 +331,15 @@ GUARD_CALL_COMMAND = 3
 MODULES_WITH_PERMISSION_READS = 20
 
 # ── the record census ──
-RECORD_COUNT = 241
+RECORD_COUNT = 242
 LEGACY_RECORDS = 209
-CURRENT_RECORDS = 32
+CURRENT_RECORDS = 33
 HIGHEST_LEGACY_NUMBER = '0209'
 LOWEST_CURRENT_NUMBER = '0210'
-ACCEPTED_RECORDS = 31
-ACCEPTED_PREFIX_RECORDS = 32
+ACCEPTED_RECORDS = 32
+ACCEPTED_PREFIX_RECORDS = 33
 FIRST_ACCEPTED_RECORD = 210
-LAST_ACCEPTED_RECORD = 241
+LAST_ACCEPTED_RECORD = 242
 ACCEPTED_PLANS = 14
 LEGACY_RECORDS_WITH_A_BACKUP_TERM = 41
 NINE_RECORDS = {'0007-backup-policy.md': 5,
@@ -419,7 +421,8 @@ DOCUMENT_COUNT = owner_constant(LINKS_SUITE, 'DOCUMENT_COUNT')
 LINK_COUNT = owner_constant(LINKS_SUITE, 'LINK_COUNT')
 LINK_COUNT_BEFORE = 1409
 LINKS_THIS_DELIVERY_ADDS = 42
-LINKS_ADDED_SINCE_MEASUREMENT = 41
+LINKS_AFTER_THIS_DELIVERY = 17
+LINKS_ADDED_SINCE_MEASUREMENT = 24
 ADR_COUNT = owner_constant(LINKS_SUITE, 'ADR_COUNT')
 SUITE_LINE_COUNT = owner_constant(LINKS_SUITE, 'SUITE_LINE_COUNT')
 DOCS_MARKDOWN_COUNT = owner_constant(MIGRATION_SUITE, 'DOCS_MARKDOWN_COUNT')
@@ -459,7 +462,7 @@ def documents(include_own=False):
 
 
 def non_test_code_files():
-    """The 200 non-test code, configuration and template files the plan counts absences over."""
+    """The 193 non-test code, configuration and template files the plan counts absences over."""
     extensions = ('.py', '.cjs', '.js', '.yaml', '.yml', '.toml', '.cfg', '.ini', '.html', '.sh')
     return [path for path in tracked_files()
             if path.endswith(extensions) and not Path(path).name.startswith('test_')
@@ -545,7 +548,7 @@ class PlanStructureTests(SimpleTestCase):
         for phrase in NO_DOCKER_PHRASES:
             self.assertIn(phrase, text, 'the plan stopped stating the container limit')
         self.assertIn('no `docker` binary', text)
-        self.assertIn(str(TRACKED_FILES), block,
+        self.assertIn(str(TRACKED_FILES_AT_MEASUREMENT), block,
                       'the plan stopped naming its tracked population')
         self.assertIn(str(DOCUMENT_POPULATION), block,
                       'the plan stopped naming the population its document counts run over')
@@ -557,7 +560,7 @@ class PlanStructureTests(SimpleTestCase):
         text = read(PLAN)
         for phrase in (
                 'runs over %d documents' % DOCUMENT_POPULATION,
-                'the %d tracked ones minus the' % DOCUMENT_TOTAL,
+                'the %d tracked ones minus the' % DOCUMENT_TOTAL_AT_MEASUREMENT,
                 'is %d lines and declares exactly two triggers' % WORKFLOW_LINES,
                 '**offset %d**' % DIGEST_OFFSET,
                 'is %d bytes against' % ARCHIVE_BYTES,
@@ -568,9 +571,9 @@ class PlanStructureTests(SimpleTestCase):
                 '%d of those pair one with an archive word inside a single line, %d lines in all'
                 % RETENTION_AND_ARCHIVE,
                 'In **%d** of those files does either abbreviation appear' % QUANTIFIED_OBJECTIVES,
-                '%d of the %d non-test code' % (0, NON_TEST_CODE_FILES),
-                '%d tracked paths' % TRACKED_FILES,
-                '%d end in `.md`' % DOCUMENT_TOTAL):
+                '%d of the %d non-test code' % (0, NON_TEST_CODE_FILES_AT_MEASUREMENT),
+                '%d tracked paths' % TRACKED_FILES_AT_MEASUREMENT,
+                '%d end in `.md`' % DOCUMENT_TOTAL_AT_MEASUREMENT):
             with self.subTest(phrase=phrase[:44]):
                 self.assertIn(phrase, text,
                               'the plan states a number that is not the one this suite measures')
@@ -718,7 +721,8 @@ class RecordTests(SimpleTestCase):
         self.assertEqual(len(numbers), RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the record count moved')
         self.assertEqual([path.name for path in all_records if path.name > ADR.name],
-                         [Path(path).name for path in DOCS_ADDED_SINCE_MEASUREMENT],
+                         ['0242-price-observation-publication.md',
+                          '0243-clinical-editorial-publication-lifecycle.md'],
                          'a record appeared after this one that is not accounted for')
         self.assertEqual(ADR_COUNT, RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the record total moved and its owner pin was not updated')
@@ -1265,10 +1269,8 @@ class GovernanceTests(SimpleTestCase):
         plans = [path for path in prefix if 'plan' in path.name]
         self.assertEqual(len(plans), ACCEPTED_PLANS, 'the number of accepted plans moved')
         self.assertIn(ADR, prefix, 'this record is not in the accepted block')
-        self.assertEqual(HOSTING_ACCEPTED_RECORDS + 1, ACCEPTED_PREFIX_RECORDS,
-                         'the hosting suite and this one disagree about the accepted count: this '
-                         'block ends at the hosting record itself, which that suite counts as its '
-                         'own arrival')
+        self.assertEqual(HOSTING_ACCEPTED_RECORDS + 2, ACCEPTED_PREFIX_RECORDS,
+                         'the hosting suite and this one disagree about the accepted count')
         self.assertEqual(HOSTING_ACCEPTED_PLANS + 1, ACCEPTED_PLANS,
                          'the hosting suite and this one disagree about the accepted plans')
 
@@ -1431,12 +1433,15 @@ class PinRecountTests(SimpleTestCase):
                          'the backup suite and the migration suite disagree about the markdown '
                          'total')
         self.assertEqual(ADR_COUNT, RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT))
-        self.assertEqual(SUITE_LINE_COUNT, 31 + len(DOCS_ADDED_SINCE_MEASUREMENT),
+        self.assertEqual(SUITE_LINE_COUNT, 32 + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the number of records naming a suite moved and its owner pin was not '
                          'updated')
+        # The price observation slice added 17 links and clinical editorial publication added 24.
         self.assertEqual(LINK_COUNT,
-                         LINK_COUNT_BEFORE + LINKS_THIS_DELIVERY_ADDS + LINKS_ADDED_SINCE_MEASUREMENT,
-                         'the document-link total moved by something other than the links added')
+                         LINK_COUNT_BEFORE + LINKS_THIS_DELIVERY_ADDS
+                         + LINKS_AFTER_THIS_DELIVERY + LINKS_ADDED_SINCE_MEASUREMENT,
+                         'the document-link total moved by something other than the links later '
+                         'deliveries add')
         for document in (PLAN, ADR):
             for target in re.findall(r'(?<!\!)\[[^\]]*\]\(([^)\s]+)\)', read(document)):
                 if target.startswith('http'):
@@ -1515,7 +1520,7 @@ class PinRecountTests(SimpleTestCase):
                 self.assertIn('0242-price-observation-publication.md', names,
                               'the corpus this delivery joins does not exclude the price record')
                 self.assertIn('0243-clinical-editorial-publication-lifecycle.md', names,
-                              'the corpus this delivery joins does not exclude the clinical record')
+                              'the corpus does not exclude ADR 0243')
                 self.assertEqual(len(names), 6,
                                  'the documents added since that measurement moved')
         markdown = len(list((ROOT / 'docs').rglob('*.md')))
@@ -1525,7 +1530,7 @@ class PinRecountTests(SimpleTestCase):
                          'the connection corpus is not docs/ minus the documents it excludes')
         self.assertEqual(MONITORING_CORPUS_COUNT, markdown + 1 - 9 - 6,
                          'the monitoring corpus is not the documents minus the ones it excludes')
-        # The governance suite counts retention lines over every document but its own and the six
+        # The governance suite counts retention lines over every document but its own and the four
         # named above. Two clauses this delivery appends use the word "retention" to say that no
         # retention rule exists, so that count moves by two and nothing else in it moves at all.
         source = read(ROOT / GOVERNANCE_SUITE)

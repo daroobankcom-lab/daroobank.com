@@ -348,6 +348,7 @@ OWN_DOCUMENTS = frozenset({
 DOCS_ADDED_SINCE_MEASUREMENT = frozenset({
     'docs/ARCHITECTURE_HOSTING_PLAN.md',
     'docs/ARCHITECTURE_DECISIONS/0240-architecture-hosting-plan.md',
+    'docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md',
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
 })
 AUTHORIZATION_REVIEW_ABSENT = ('SECRET_KEY', 'secret', 'PostgreSQL role', 'collaborator', 'GitHub')
@@ -932,8 +933,6 @@ class LeastPrivilegeTests(SimpleTestCase):
         migrations = [path for path in corpus().paths
                       if '/migrations/' in path and path.endswith('.py')
                       and not path.endswith('__init__.py')]
-        # The plan counted 17; the price observation slice added pricing/migrations/0003 and
-        # the clinical publication slice added clinical/migrations/0003.
         self.assertEqual(len(migrations), backup.MIGRATION_MODULES,
                          'the plan quotes the migration count another suite pins')
         privileged = []

@@ -20,7 +20,7 @@ migrations"* in Phase 1, and `docs/PHASE1_RELEASE_EVIDENCE.md` carries the subje
 *"a staging upgrade and rollback **plan** — environment, order, backup and restore step, owner and
 authorization for a destructive operation."*
 
-So the repository has 19 migration modules across six apps, two drills that measure the rollback
+So the repository has 17 migration modules across six apps, two drills that measure the rollback
 direction on synthetic databases, and one deployment paragraph about lock timeouts — and no answer to
 the four questions a staging migration actually raises: **which environment, in which order, with
 what copied beforehand, and who says go?**
@@ -58,7 +58,7 @@ throwaway databases that each experiment created and dropped. Durations and byte
   holds. The schema they produce is 38 tables, 355 columns, 137 indexes, 180 constraints and 64
   foreign keys.
 * **Every migration is atomic, so none of them can hold a concurrent index build.** The string
-  `atomic = False` appears in **zero** of the 19 modules, and `CREATE INDEX CONCURRENTLY` inside a
+  `atomic = False` appears in **zero** of the 17 modules, and `CREATE INDEX CONCURRENTLY` inside a
   transaction is refused by PostgreSQL itself — measured as
   `ActiveSqlTransaction: CREATE INDEX CONCURRENTLY cannot run inside a transaction block`. Run
   outside a transaction on the same 2-row table it took 0.003 s and blocked no writer.

@@ -1,6 +1,8 @@
 """Editorial clinical publication lifecycle, separation of duties, and public monograph views."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, timedelta
+from pathlib import Path
+import re
 from threading import Barrier
 from unittest.mock import patch
 
@@ -8,11 +10,17 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, close_old_connections, transaction
-from django.test import Client, TestCase, TransactionTestCase, override_settings
+from django.test import Client, SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
 from catalog.models import ProductPresentation
+
+ROOT = Path(__file__).resolve().parent.parent
+ADR = ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-clinical-editorial-publication-lifecycle.md'
+ADR_INDEX = ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / 'README.md'
+CHANGELOG = ROOT / 'docs' / 'CHANGELOG.md'
+TESTING = ROOT / 'docs' / 'TESTING_STRATEGY.md'
 from .evidence import add_reference, evidence_state
 from .models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview,
                      ClinicalPublication, ClinicalPublicationWithdrawal)
@@ -655,3 +663,54 @@ class ClinicalPublicationConcurrencyTests(TransactionTestCase):
         self.assertEqual(ClinicalPublication.objects.filter(
             withdrawal__isnull=True, superseded_by__isnull=True,
         ).count(), 1)
+
+
+class ClinicalDocumentationTests(SimpleTestCase):
+    def test_record_is_listed_in_index_in_number_order(self):
+        self.assertTrue(ADR.is_file())
+        self.assertTrue(ADR.read_text(encoding='utf-8').splitlines()[0].startswith('# 0243 —'))
+        index = ADR_INDEX.read_text(encoding='utf-8')
+        entries = [line for line in index.splitlines() if line.startswith('- [0243:')]
+        self.assertEqual(len(entries), 1)
+        self.assertIn('0243-clinical-editorial-publication-lifecycle.md', entries[0])
+        numbers = [int(m.group(1)) for m in re.finditer(r'(?m)^- \[(\d{4}):', index)]
+        self.assertEqual(numbers, list(range(1, len(numbers) + 1)))
+        self.assertEqual(numbers[-1], 243)
+
+    def test_changelog_entry_is_top_with_single_changes_paragraph(self):
+        lines = CHANGELOG.read_text(encoding='utf-8').splitlines()
+        headings = [idx for idx, line in enumerate(lines) if line.startswith('## ')]
+        mine = ('## 2026-11-29 — development-only clinical editorial approval, publication, '
+                'supersession, withdrawal, and periodic re-review lifecycle')
+        self.assertEqual(lines[headings[0]], mine)
+        body = lines[headings[0] + 1:headings[1]]
+        self.assertEqual(sum(1 for line in body if line.startswith('**Changes:**')), 1)
+        self.assertTrue(body[1].startswith('**Changes:**'))
+        self.assertIn('0243-clinical-editorial-publication-lifecycle.md', body[1])
+
+    def test_neighbour_documents_reference_0243_and_suites(self):
+        target = '0243-clinical-editorial-publication-lifecycle.md'
+        stale = '0242-clinical-editorial-publication-lifecycle.md'
+        for rel in (
+            'README.md',
+            'docs/API_DESIGN.md',
+            'docs/CLINICAL_CONTENT_STANDARDS.md',
+            'docs/DATABASE_SCHEMA.md',
+            'docs/GAP_ANALYSIS.md',
+            'docs/PRODUCT_REQUIREMENTS.md',
+            'docs/ROADMAP.md',
+            'docs/TESTING_STRATEGY.md',
+            'docs/PHASE1_RELEASE_EVIDENCE.md',
+            'docs/MFA_IMPLEMENTATION_PLAN.md',
+            'docs/READ_AUDIT_PLAN.md',
+            'docs/CHANGELOG.md',
+            'docs/ARCHITECTURE_DECISIONS/README.md',
+        ):
+            text = (ROOT / rel).read_text(encoding='utf-8')
+            with self.subTest(document=rel):
+                self.assertIn(target, text)
+                self.assertNotIn(stale, text)
+        testing = TESTING.read_text(encoding='utf-8')
+        self.assertIn('clinical/test_publications.py', testing)
+        self.assertIn('daroobank/test_staff_inflight_clinical_writes.py', testing)
+        self.assertIn('## Red checks', ADR.read_text(encoding='utf-8'))

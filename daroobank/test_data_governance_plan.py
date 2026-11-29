@@ -173,8 +173,8 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md',
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
 )
-# The suites those two deliveries wrote. Like the documents, they are files the plan could not count.
-SUITES_ADDED_SINCE_MEASUREMENT = 3
+# The suites those deliveries wrote. Like the documents, they are files the plan could not count.
+SUITES_ADDED_SINCE_MEASUREMENT = 4
 
 
 def read(path):
@@ -1183,8 +1183,17 @@ class DataGovernancePlanTests(SimpleTestCase):
                               if Path(path).name.startswith('test_') or Path(path).name == 'tests.py']),
                          TEST_MODULE_COUNT,
                          'the test-module count moved and its owner pin was not updated')
+        # The plan quotes the 753 files standing before its delivery and the 756 it left behind.
+        # The tree now holds more than that, because the suite that pins the number is itself the
+        # third file and was written after the plan counted, because later deliveries added
+        # documents and suites — all six documents named above — and because the price and clinical
+        # publication slices add nine code/template files beside their documents.
         tree_files = owner_constant('daroobank/test_database_connection_plan.py', 'TREE_FILE_COUNT')
         self.assertEqual(len(tracked_files()), tree_files + 3,
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
+        self.assertEqual(len(tracked_files()),
+                         TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9,
+                         'the tree moved by more than later deliveries added')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

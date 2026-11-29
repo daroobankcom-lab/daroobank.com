@@ -701,7 +701,7 @@ class DerivedCascadeTests(TransactionTestCase):
                          'the contenttypes cascade the plan quotes moved')
         self.assertEqual(len(contenttypes), 28)
         self.assertEqual(len(contenttypes) - counts['contenttypes'], 26,
-                         'rolling contenttypes back no longer takes 26 project migrations with it')
+                         'rolling contenttypes back no longer takes 26 migrations with it')
         self.assertGreater(len(contenttypes), len(catalog),
                            'the plan says a Django app rollback is wider than a catalog one')
 

@@ -42,7 +42,7 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
   `daroobank/actor_recheck.py` and
   `daroobank/management/commands/check_deployment_readiness.py`.
 * **The account model is stock Django.** `AUTH_USER_MODEL` is not set in project settings, so the
-  user model is `auth.User` with its 11 stock columns, and 22 of the 27 project models point at it
+  user model is `auth.User` with its 11 stock columns, and 24 of the 29 project models point at it
   through a protected foreign key (ADR 0220). A factor needs either a new project model holding an
   actor foreign key or a custom user model, and Django does not swap `AUTH_USER_MODEL` after the
   tables exist.
@@ -97,14 +97,18 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
   --audit-level=info`. It contains no mention of an authenticator and no `webauthn` step, and
   `daroobank/test_browser.py` has one test function, so a WebAuthn factor would need a virtual
   authenticator this harness does not have.
-* **A factor table has a counted price.** The schema is 38 tables, 355 columns, 137 indexes, 180
-  constraints, 64 foreign keys and 34 applied migrations, built by the project's 19 migrations
-  (catalog 8, clinical 3, ingestion 2, pricing 3, sources 1, staff_security 2). One more model is
-  table 39, a third `staff_security` migration, project migrations 19 → 20 and applied 34 → 35.
-  Two slices moved that inventory since this plan measured it: the approved price observation of
+* **A factor table has a counted price.** The schema is 33 tables, 279 columns, 111 indexes, 138
+  constraints, 50 foreign keys and 32 applied migrations, built by the project's 17 migrations
+  (catalog 8, clinical 2, ingestion 2, pricing 2, sources 1, staff_security 2). One more model is
+  table 34, a third `staff_security` migration, project migrations 17 → 18 and applied 32 → 33.
+  Since that measurement the price observation slice of
   [ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md) and the clinical
   editorial publication lifecycle of
-  [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md).
+  [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md) landed, and
+  the same inventory on this tree is now 38 tables, 355 columns, 137 indexes, 180 constraints,
+  64 foreign keys and 34 applied migrations, built by the project's 19 migrations (catalog 8,
+  clinical 3, ingestion 2, pricing 3, sources 1, staff_security 2), so one more model would be
+  table 39 and would move project migrations 19 → 20 and applied 34 → 35.
 
 ### Dependencies and configuration
 

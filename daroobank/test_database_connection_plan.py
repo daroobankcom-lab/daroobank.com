@@ -83,6 +83,17 @@ OWN_FILES = (PLAN, ADR, Path(__file__).resolve())
 ITEM_DOCS = (PLAN, ADR, ADR_INDEX, CHANGELOG, EVIDENCE, DEPLOYMENT, RUNBOOK, SECURITY, TESTING,
              GUIDE, SCHEMA_DOC)
 
+# Two documents a later delivery added: the architecture and hosting plan and its record, ADR 0240.
+# They stay outside the corpus for the reason the documents this delivery edits do — both name the
+# vocabulary whose absence this plan measures — so that a number stated in the plan stays the number
+# that was measured before the plan existed. The tree totals below are held to relations instead, so
+# the tree itself is still counted whole.
+DOCS_ADDED_SINCE_MEASUREMENT = (
+    ROOT / 'docs' / 'ARCHITECTURE_HOSTING_PLAN.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0240-architecture-hosting-plan.md',
+)
+
+
 SECTIONS = ['What is true today, measured',
             'Candidate approach and decisions required',
             'Options and what each costs',
@@ -243,7 +254,7 @@ DOC_TOKEN_COUNTS = {'statement_timeout': 6, 'replica': 13, 'superuser': 23, 'VAC
                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 3}
 ABSENT_DOC_TOKENS = ('max_connections', 'autovacuum', 'pooler', 'read replica')
 ABSENT_TREE_TOKENS = ('pgbouncer', 'pgpool', 'psycopg_pool', 'HAProxy', 'pg_stat_statements')
-TREE_FILE_COUNT = 753
+TREE_FILE_COUNT = 756
 PROJECT_MODULE_COUNT = 120
 SET_LOCAL_MODULES = {'daroobank/health.py': 1,
                      'staff_security/management/commands/cleanup_staff_login_windows.py': 2,
@@ -323,7 +334,8 @@ def documents():
 
 
 def corpus():
-    return [path for path in documents() if path not in ITEM_DOCS]
+    excluded = set(ITEM_DOCS) | set(DOCS_ADDED_SINCE_MEASUREMENT)
+    return [path for path in documents() if path not in excluded]
 
 
 def tree_files():

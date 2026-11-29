@@ -24,7 +24,7 @@ from pricing.importer import FIELDS
 from pricing.models import PriceCandidate, PriceObservation, PriceObservationDecision
 
 ROOT = Path(__file__).resolve().parent.parent
-ADR = ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0241-price-observation-publication.md'
+ADR = ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0242-price-observation-publication.md'
 ADR_INDEX = ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / 'README.md'
 CHANGELOG = ROOT / 'docs' / 'CHANGELOG.md'
 PRICE_MODEL_DOC = ROOT / 'docs' / 'PRICE_DATA_MODEL.md'
@@ -618,12 +618,12 @@ class DocumentationTests(SimpleTestCase):
     def test_the_record_is_listed_in_the_index_in_number_order(self):
         index = read(ADR_INDEX)
         entry = [line for line in index.splitlines()
-                 if line.startswith('- [0241:')]
+                 if line.startswith('- [0242:')]
         self.assertEqual(len(entry), 1)
         numbers = [int(match.group(1)) for match in
                    re.finditer(r'(?m)^- \[(\d{4}):', index)]
         self.assertEqual(numbers, sorted(numbers))
-        self.assertIn('0241-price-observation-publication.md', entry[0])
+        self.assertIn('0242-price-observation-publication.md', entry[0])
 
     def test_the_changelog_entry_is_on_top_with_exactly_one_changes_paragraph(self):
         lines = read(CHANGELOG).splitlines()
@@ -648,7 +648,7 @@ class DocumentationTests(SimpleTestCase):
                 if line.startswith('| Data model and migrations')]
         self.assertEqual(len(rows), 1)
         measured, open_cell = rows[0].split('|')[2], rows[0].split('|')[3]
-        self.assertIn('0241-price-observation-publication.md', measured)
+        self.assertIn('0242-price-observation-publication.md', measured)
         self.assertIn('PriceObservation', measured)
         self.assertIn('**Open:**', open_cell)
         for phrase in ('DATABASE_MIGRATION_PLAN.md', '0233-database-migration-plan.md',

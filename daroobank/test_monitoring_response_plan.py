@@ -97,7 +97,7 @@ ITEM_DOCS = (PLAN, ADR, ADR_INDEX, CHANGELOG, EVIDENCE, DEPLOYMENT, RUNBOOK, SEC
 DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_HOSTING_PLAN.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0240-architecture-hosting-plan.md',
-    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0241-price-observation-publication.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0242-price-observation-publication.md',
 )
 
 

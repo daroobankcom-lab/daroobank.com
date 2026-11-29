@@ -1,4 +1,4 @@
-# 0241 — the price observation slice, and what approving and publishing a price records here
+# 0242 — the price observation slice, and what approving and publishing a price records here
 
 Date: 2026-11-28
 Status: accepted
@@ -178,7 +178,7 @@ second sweep: all twenty-four red.
     `test_a_comparable_published_change_renders_its_exact_percent`.
 18. `pricing/migrations/0003`: the migration created a renamed table — the suite dies loading
     the model (ValueError: Related model 'pricing.priceobservation' cannot be resolved).
-19. `docs/ARCHITECTURE_DECISIONS/0241-price-observation-publication.md`: a source quotation
+19. `docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md`: a source quotation
     lost a word — `test_the_record_quotes_each_source_in_both_documents`.
 20. `docs/CHANGELOG.md`: the entry title was renamed —
     `test_the_changelog_entry_is_on_top_with_exactly_one_changes_paragraph`.

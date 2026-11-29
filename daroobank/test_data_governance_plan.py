@@ -169,7 +169,7 @@ OWN_DOCUMENTS = (PLAN, ADR, ADR_INDEX, EVIDENCE, CHANGELOG, TESTING)
 DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_HOSTING_PLAN.md',
     'docs/ARCHITECTURE_DECISIONS/0240-architecture-hosting-plan.md',
-    'docs/ARCHITECTURE_DECISIONS/0241-price-observation-publication.md',
+    'docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md',
 )
 
 

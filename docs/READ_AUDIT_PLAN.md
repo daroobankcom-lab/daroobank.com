@@ -89,7 +89,7 @@ window table afterwards, so the schema this plan would land in is now 33 tables,
 indexes, 138 constraints, 50 foreign keys and 32 applied migrations: the same table count as the
 prototype and four fewer columns, because a counter of reads is smaller than a record of them.
 The approved price observation slice of
-[ADR 0241](ARCHITECTURE_DECISIONS/0241-price-observation-publication.md) then moved the same
+[ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md) then moved the same
 inventory on this tree to 35 tables, 309 columns, 120 indexes, 154 constraints, 56 foreign
 keys and 33 applied migrations, which `manage.py inspect_postgresql_schema` still reports as
 `no_selected_issues`.

@@ -25,6 +25,8 @@ from .services import DraftConflict, DraftError, create_draft, draft_data, finge
 def _grant(user, *codenames):
     perms = Permission.objects.filter(content_type__app_label='clinical', codename__in=codenames)
     user.user_permissions.add(*perms)
+    for attr in ('_perm_cache', '_user_perm_cache'):
+        user.__dict__.pop(attr, None)
     return user
 
 

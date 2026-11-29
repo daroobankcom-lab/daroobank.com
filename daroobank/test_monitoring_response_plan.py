@@ -89,7 +89,8 @@ OWN_FILES = (PLAN, ADR, Path(__file__).resolve())
 # every absence count by the number of documents that report the absence.
 ITEM_DOCS = (PLAN, ADR, ADR_INDEX, CHANGELOG, EVIDENCE, DEPLOYMENT, RUNBOOK, SECURITY, TESTING)
 
-# Two documents a later delivery added: the architecture and hosting plan and its record, ADR 0240.
+# Four documents two later deliveries added: the architecture and hosting plan and its
+# record, ADR 0240, then the operating backup service plan and its record, ADR 0241.
 # They stay outside the corpus for the reason the documents this delivery edits do — both name the
 # vocabulary whose absence this plan measures — so that a number stated in the plan stays the number
 # that was measured before the plan existed. The tree totals below are held to relations instead, so
@@ -97,6 +98,8 @@ ITEM_DOCS = (PLAN, ADR, ADR_INDEX, CHANGELOG, EVIDENCE, DEPLOYMENT, RUNBOOK, SEC
 DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_HOSTING_PLAN.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0240-architecture-hosting-plan.md',
+    ROOT / 'docs' / 'BACKUP_OPERATING_SERVICE_PLAN.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0241-backup-operating-service-plan.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0242-price-observation-publication.md',
 )
 

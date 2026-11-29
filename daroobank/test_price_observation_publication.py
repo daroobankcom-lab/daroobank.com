@@ -625,14 +625,21 @@ class DocumentationTests(SimpleTestCase):
         self.assertEqual(numbers, sorted(numbers))
         self.assertIn('0242-price-observation-publication.md', entry[0])
 
-    def test_the_changelog_entry_is_on_top_with_exactly_one_changes_paragraph(self):
+    def test_the_changelog_entry_is_first_of_its_date_with_exactly_one_changes_paragraph(self):
         lines = read(CHANGELOG).splitlines()
         headings = [index for index, line in enumerate(lines)
                     if line.startswith('## ')]
-        self.assertEqual(lines[headings[0]],
-                         '## 2026-11-28 — approve, compare and publish one package price '
-                         'observation')
-        body = lines[headings[0] + 1:headings[1]]
+        mine = ('## 2026-11-28 — approve, compare and publish one package price '
+                'observation')
+        self.assertIn(mine, [lines[index] for index in headings],
+                      'the entry lost its heading')
+        at = lines.index(mine)
+        for earlier in headings:
+            if earlier < at:
+                self.assertGreater(lines[earlier][3:13], '2026-11-28',
+                                   'the release notes are not newest first around this entry')
+        following = next((index for index in headings if index > at), len(lines))
+        body = lines[at + 1:following]
         self.assertEqual(sum(1 for line in body if line.startswith('**Changes:**')), 1)
         self.assertTrue(body[1].startswith('**Changes:**'),
                         'the Changes paragraph must sit directly under the heading')

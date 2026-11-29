@@ -218,4 +218,4 @@ again (24 tests, exit 0), no file differed by a byte and no database was left be
   `manage.py check` and `migrate --check`. Recording that it worked is not a recommendation to do it.
 - **The suite pins documents, counts and one measured replay.** It cannot tell whether the eight
   decisions will ever be answered, whether the answers will be adequate, or whether a restore performed
-  under them would recover the business; forcing the questions is all this record does.
+  under them would recover the business; forcing the questions is all this record does. The operating service those questions belong to — a schedule, a destination, a ledger, retention, objectives, custody and an owner — is measured, and left unimplemented, in [ADR 0241](0241-backup-operating-service-plan.md).

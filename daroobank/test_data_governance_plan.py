@@ -122,7 +122,10 @@ DUE_DATE_FIELDS = 0
 SCHEDULERS = 0
 RETENTION_HOURS = 24
 BATCH_LIMIT = 500
-RETENTION_DOCUMENT_LINES = 175
+# Two clauses a later delivery appended to the backup and recovery plan and its record each use the
+# word "retention" while saying that no retention rule exists, which is the only movement here: the
+# duration lines and the stated periods below are unchanged, so the claim this suite makes holds.
+RETENTION_DOCUMENT_LINES = 177
 RETENTION_PERIODS_STATED = 0
 RETENTION_DURATION_LINES = 2
 DOCUMENTS_SAYING_RETENTION_PERIOD = 5
@@ -162,15 +165,20 @@ NEIGHBOURING_RECORDS = ('0013-synthetic-package-revisions.md', '0014-synthetic-c
 # that was measured before the delivery landed.
 OWN_DOCUMENTS = (PLAN, ADR, ADR_INDEX, EVIDENCE, CHANGELOG, TESTING)
 
-# Two documents a later delivery added: the architecture and hosting plan and its record, ADR 0240.
-# They are held outside this plan's populations for the same reason this delivery's own documents are,
-# so that a number stated in the plan stays the number that was measured before the plan existed. The
-# two tree totals below are held to the relation instead, so the tree is still counted whole.
+# Four documents two later deliveries added: the architecture and hosting plan and its record, ADR
+# 0240, then the operating backup service plan and its record, ADR 0241. They are held outside this
+# plan's populations for the same reason this delivery's own documents are, so that a number stated in
+# the plan stays the number that was measured before the plan existed. The two tree totals below are
+# held to the relation instead, so the tree is still counted whole.
 DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_HOSTING_PLAN.md',
     'docs/ARCHITECTURE_DECISIONS/0240-architecture-hosting-plan.md',
+    'docs/BACKUP_OPERATING_SERVICE_PLAN.md',
+    'docs/ARCHITECTURE_DECISIONS/0241-backup-operating-service-plan.md',
     'docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md',
 )
+# The suites those two deliveries wrote. Like the documents, they are files the plan could not count.
+SUITES_ADDED_SINCE_MEASUREMENT = 3
 
 
 def read(path):
@@ -1162,15 +1170,14 @@ class DataGovernancePlanTests(SimpleTestCase):
                          TEST_MODULE_COUNT,
                          'the test-module count moved and its owner pin was not updated')
         # The plan quotes the 753 files standing before its delivery and the 756 it left behind.
-        # The tree now holds one more than that, because the suite that pins the number is itself
-        # the third file and was written after the plan counted, and two documents a later delivery
-        # added are named above. Both halves are asserted rather than folded into one arithmetic
-        # relation, so a number the plan states stays the number it stated.
-        # The price slice adds three more tracked files beside its document, which is
-        # named in DOCS_ADDED_SINCE_MEASUREMENT: pricing/approvals.py,
-        # pricing/migrations/0003 and daroobank/test_price_observation_publication.py.
+        # The tree now holds more than that, because the suite that pins the number is itself the
+        # third file and was written after the plan counted, because two later deliveries each
+        # added a plan, a record and a suite — all four documents named above — and because the
+        # price observation slice adds two code files beside its document, which is named above:
+        # pricing/approvals.py and pricing/migrations/0003.
         self.assertEqual(len(tracked_files()),
-                         TRACKED_FILES_AFTER + 1 + len(DOCS_ADDED_SINCE_MEASUREMENT) + 3,
-                         'the tree moved by more than this delivery\'s suite and the documents')
+                         TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 2,
+                         'the tree moved by more than later deliveries added')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

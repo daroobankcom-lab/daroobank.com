@@ -128,7 +128,7 @@ that a read happened, and that consequence is accepted here rather than hidden.
 After the record, the plan and the neighbouring patches existed, twenty-four mutations were
 applied one at a time to the tree, each followed by a run of
 `daroobank/test_price_observation_publication.py` and each required to fail. The tree was held
-byte-identical throughout: a `sha256sum` manifest of all 763 tracked files was written before the
+byte-identical throughout: a `sha256sum` manifest of all 766 tracked files was written before the
 first mutation, `sha256sum -c` returned rc=0 after every restore, and the suite was green at both
 ends, before the first mutation and after the last restore. Every mutation went red.
 

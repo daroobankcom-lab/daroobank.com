@@ -88,16 +88,18 @@ VERIFICATION_COUNT = 9
 QUESTIONS_COUNT = 5
 RECORDS_WITHOUT_A_STATUS_LINE = 1
 # Measured at `1867af4`, before this delivery's own record existed, which is what the plan quotes.
-ACCEPTED_RECORDS = 30
+ACCEPTED_RECORDS = 31
 FIRST_ACCEPTED_RECORD = 210
-ACCEPTED_PLANS = 12
+ACCEPTED_PLANS = 13
 RECORDS_NAMING_ARCHITECTURE_OR_HOSTING = 78
 # And after it: ADR 0240 is itself accepted, is itself a plan, and does name architecture and
 # hosting, so the four counts the plan states over the record set each move by exactly one. The
 # suite holds both halves — the measurement the plan quotes and the tree the record leaves behind.
 ACCEPTED_RECORDS_AFTER = ACCEPTED_RECORDS + 1
 ACCEPTED_PLANS_AFTER = ACCEPTED_PLANS + 1
-RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 1
+# Two later records name this vocabulary, not one: ADR 0240 itself, and ADR 0241, which prices an
+# off-host destination and so names providers, regions and deployment.
+RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 2
 STATUS_LINES_SAYING_DEVELOPMENT = 200
 STATUS_LINES_DISCLAIMING_DEPLOYMENT = 23
 DIAGRAM_NODES = ['Browser / future mobile', 'SSR web / versioned REST API', 'PostgreSQL',
@@ -145,13 +147,13 @@ CLOUD_PROVIDERS = ('aws', 'amazon web services', 'ec2', 'ecs', 'eks', 's3', 'rds
                    'gcp', 'google cloud', 'azure', 'heroku', 'render.com', 'fly.io', 'railway',
                    'digitalocean', 'hetzner', 'ovh', 'linode', 'vultr', 'arvancloud', 'arvan',
                    'sotoon', 'parspack', 'vercel', 'netlify', 'kubernetes', 'openshift')
-DOCUMENTS_NAMING_OWNER = 56
-DOCUMENTS_SAYING_NO_OWNER = 30
-DOCUMENTS_NAMING_A_PLACE_QUESTION = 22
+DOCUMENTS_NAMING_OWNER = 58
+DOCUMENTS_SAYING_NO_OWNER = 31
+DOCUMENTS_NAMING_A_PLACE_QUESTION = 24
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
 DOCUMENTS_NAMING_IRAN = 15
 DOCUMENTS_NAMING_A_JURISDICTION = 1
-NON_DOCUMENT_TEXT_FILES = 478
+NON_DOCUMENT_TEXT_FILES = 479
 CODE_AND_CONFIG_FILES = 232
 PLACES_NAMED_IN_NON_TEST_CODE = 2
 QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
@@ -188,8 +190,8 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.19'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 759
-DOCUMENT_POPULATION = 273
+TRACKED_FILES_AFTER = 762
+DOCUMENT_POPULATION = 275
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
 RED_CHECK_COUNT = 54
@@ -253,6 +255,10 @@ DOCS_MARKDOWN_COUNT = owner_constant(MIGRATION_SUITE, 'DOCS_MARKDOWN_COUNT')
 TEST_MODULE_COUNT = owner_constant(MIGRATION_SUITE, 'TEST_MODULE_COUNT')
 MFA_TEST_MODULE_COUNT = owner_constant(MFA_SUITE, 'TEST_MODULE_COUNT')
 LOGIN_ROUTE_TESTS = owner_constant(MFA_SUITE, 'LOGIN_ROUTE_TESTS')
+# Records added after this one was written. Naming them keeps the claim that 0240 took the next free
+# number true without claiming it is still the last record in the directory.
+RECORDS_AFTER_THIS_ONE = ('0241-backup-operating-service-plan.md',)
+RECORDS_ADDED_SINCE_THE_PLAN = 2
 COMMAND_COUNT = owner_constant(BACKUP_SUITE, 'COMMAND_COUNT')
 PROJECT_MODEL_COUNT = owner_constant(BACKUP_SUITE, 'PROJECT_MODEL_COUNT')
 MIGRATION_MODULES = owner_constant(BACKUP_SUITE, 'MIGRATION_MODULES')
@@ -579,8 +585,10 @@ class RecordTests(SimpleTestCase):
         records = sorted(path.name for path in ADR_DIR.glob('[0-9][0-9][0-9][0-9]-*.md'))
         self.assertEqual(len(records), ADR_COUNT,
                          'the record total moved and its owner pin was not updated')
-        self.assertEqual(records[-1], ADR.name,
-                         'this record is not the last one, so a number was skipped or reused')
+        self.assertEqual([name for name in records if name > ADR.name],
+                         list(RECORDS_AFTER_THIS_ONE),
+                         'a record appeared after this one that this suite does not name, so a '
+                         'number was skipped or reused')
         self.assertIn(ADR.name, read(ADR_INDEX), 'the record is not listed in the index')
         self.assertIn('0240:', read(ADR_INDEX), 'the index entry has no summary line')
 
@@ -664,15 +672,16 @@ class DecisionRecordTests(SimpleTestCase):
                          'a record number is missing or duplicated')
         self.assertEqual(len(found), ADR_COUNT - 1 + 1,
                          'this delivery adds exactly one record, 0240')
-        self.assertEqual(ADR_COUNT - 1, 239, 'the plan quotes 239 records; this tree has 240')
+        self.assertEqual(ADR_COUNT - RECORDS_ADDED_SINCE_THE_PLAN, 239,
+                         'the plan quotes the 239 records measured before 0240 and 0241')
         naming = [path for path in found if re.search(
         r'(?i)architect|modular|module boundary|app boundary|hosting|'
         r'deployment|deploy|docker|container|image|provider|region|residency',
         path.read_text(encoding='utf-8'))]
         self.assertEqual(len(naming), RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER,
                          'the number of records that name architecture or hosting moved')
-        self.assertEqual(len(naming) - 1, RECORDS_NAMING_ARCHITECTURE_OR_HOSTING,
-                         'this record is the one that moved the count the plan quotes')
+        self.assertEqual(len(naming) - 2, RECORDS_NAMING_ARCHITECTURE_OR_HOSTING,
+                         'the plan quotes the count measured before 0240 and 0241')
 
     def test_exactly_one_record_has_no_line_level_status_field(self):
         found = self.records()
@@ -681,10 +690,10 @@ class DecisionRecordTests(SimpleTestCase):
         self.assertEqual(without, [FIRST_RECORD.name],
                          'a record gained or lost its Status line')
         self.assertEqual(len(without), RECORDS_WITHOUT_A_STATUS_LINE)
-        self.assertEqual(len(found) - len(without), 239,
+        self.assertEqual(len(found) - len(without), 240,
                          'the number of records with a line-level status moved')
-        self.assertEqual(len(found) - len(without) - 1, 238,
-                         'the plan quotes the 238 measured before this record gained its own')
+        self.assertEqual(len(found) - len(without) - RECORDS_ADDED_SINCE_THE_PLAN, 238,
+                         'the plan quotes the 238 measured before 0240 and 0241 gained their own')
 
     def test_the_accepted_records_are_pinned_and_contiguous(self):
         accepted = [path for path in self.records()
@@ -1270,7 +1279,7 @@ class RelationTests(SimpleTestCase):
                          'the tracked markdown total is not the owner pin')
         self.assertEqual(ADR_COUNT, len(list(ADR_DIR.glob('[0-9][0-9][0-9][0-9]-*.md'))),
                          'the record total moved and its owner pin was not updated')
-        self.assertEqual(SUITE_LINE_COUNT, 30,
+        self.assertEqual(SUITE_LINE_COUNT, 31,
                          'the number of records naming a suite moved and its owner pin was not '
                          'updated')
         self.assertEqual(len(documents()), DOCUMENT_POPULATION,
@@ -1289,7 +1298,7 @@ class RelationTests(SimpleTestCase):
         self.assertIn(THIS_SUITE, found, 'this suite is not tracked, so every count here is stale')
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'this delivery added more than the plan, the record and the suite')
-        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3)
+        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6)
         self.assertEqual(PROJECT_MODEL_COUNT, 24, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.

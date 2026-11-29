@@ -20,7 +20,7 @@ answer to the three questions a restore actually raises: **is this the right arc
 it, and which database does it go into?**
 [ADR 0232](ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md) records what this document says and
 what it measures. It is not a backup service, not a recovery objective, not a custody arrangement and
-not an approved procedure.
+not an approved procedure. The service around the archive — a schedule, a destination, a ledger, retention, recovery objectives, key custody and an owner — is measured, and left unimplemented, in [the operating backup service plan](BACKUP_OPERATING_SERVICE_PLAN.md) ([ADR 0241](ARCHITECTURE_DECISIONS/0241-backup-operating-service-plan.md)).
 
 This document is a **proposal**. It has no owner and no approval, so it must not be read as a
 decision, and it must not treat a synthetic drill that restores into a fresh database as a recovery

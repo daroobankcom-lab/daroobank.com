@@ -57,11 +57,11 @@ Every number in this section came from one of three places, and each is named so
 tell a repository fact from a machine fact.
 
 * **The tree.** Counts of files, lines, records, tests and words are over `git ls-files` after this
-  delivery lands: 766 tracked paths, of which 282 end in `.md` and 484 do not. Of those 484, 194 are
+  delivery lands: 769 tracked paths, of which 284 end in `.md` and 485 do not. Of those 485, 194 are
   non-test code, configuration or template files (`.py`, `.cjs`, `.js`, `.yaml`, `.yml`, `.toml`,
   `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration), and 128 are
   non-test Python modules; this lane adds a test module, so neither of those two populations moves.
-  Every count phrased as *"N documents"* runs over 270 documents — the 282 tracked ones minus the
+  Every count phrased as *"N documents"* runs over 272 documents — the 284 tracked ones minus the
   twelve this delivery writes or edits: this plan, its record, the record index, the release-evidence
   table, the changelog and the testing strategy, plus the six neighbours that gain one line each —
   [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md),
@@ -129,7 +129,7 @@ The gate asks for *"scheduled isolated restore drills"*. Nothing in this reposit
   prefix `daroobank-synthetic-restore-`, assert its mode is `0o700`, create the archive with
   `os.open(..., os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)` and assert the resulting mode is
   `0o600`; the directory and everything in it are gone when the test ends. Nothing ages an archive
-  because nothing keeps one. Retention language is abundant — 80 of the 270 documents use a retention
+  because nothing keeps one. Retention language is abundant — 82 of the 272 documents use a retention
   word, and 10 of those pair one with an archive word inside a single line, 11 lines in all — and
   every one of those lines asks a human to decide something. Retention that is implemented in code exists for application data:
   `staff_security/management/commands/cleanup_staff_login_windows.py` is a cleanup command, and

@@ -95,6 +95,8 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'BACKUP_OPERATING_SERVICE_PLAN.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0241-backup-operating-service-plan.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0242-price-observation-publication.md',
+    ROOT / 'docs' / 'CI_SUPPLY_CHAIN_PLAN.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-ci-supply-chain-plan.md',
 )
 
 
@@ -258,7 +260,7 @@ DOC_TOKEN_COUNTS = {'statement_timeout': 6, 'replica': 13, 'superuser': 23, 'VAC
                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 3}
 ABSENT_DOC_TOKENS = ('max_connections', 'autovacuum', 'pooler', 'read replica')
 ABSENT_TREE_TOKENS = ('pgbouncer', 'pgpool', 'psycopg_pool', 'HAProxy', 'pg_stat_statements')
-TREE_FILE_COUNT = 763
+TREE_FILE_COUNT = 766
 PROJECT_MODULE_COUNT = 121
 SET_LOCAL_MODULES = {'daroobank/health.py': 1,
                      'staff_security/management/commands/cleanup_staff_login_windows.py': 2,

@@ -90,7 +90,7 @@ RECORDS_WITHOUT_A_STATUS_LINE = 1
 # Measured at `1867af4`, before this delivery's own record existed, which is what the plan quotes.
 ACCEPTED_RECORDS = 31
 FIRST_ACCEPTED_RECORD = 210
-ACCEPTED_PLANS = 13
+ACCEPTED_PLANS = 14
 RECORDS_NAMING_ARCHITECTURE_OR_HOSTING = 78
 # And after it: ADR 0240 is itself accepted, is itself a plan, and does name architecture and
 # hosting, so the four counts the plan states over the record set each move by exactly one; the
@@ -98,12 +98,12 @@ RECORDS_NAMING_ARCHITECTURE_OR_HOSTING = 78
 # carries the word) but is not a plan, so the accepted and naming counts move a second time
 # while the plan count does not. The
 # suite holds both halves — the measurement the plan quotes and the tree the record leaves behind.
-ACCEPTED_RECORDS_AFTER = ACCEPTED_RECORDS + 2
+ACCEPTED_RECORDS_AFTER = ACCEPTED_RECORDS + 3
 ACCEPTED_PLANS_AFTER = ACCEPTED_PLANS + 1
-# Three later records name this vocabulary, not one: ADR 0240 itself; ADR 0241, which prices an
+# Four later records name this vocabulary, not one: ADR 0240 itself; ADR 0241, which prices an
 # off-host destination and so names providers, regions and deployment; and ADR 0242, whose own
 # path carries the word and whose context says deployment.
-RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 3
+RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 4
 STATUS_LINES_SAYING_DEVELOPMENT = 200
 STATUS_LINES_DISCLAIMING_DEPLOYMENT = 23
 DIAGRAM_NODES = ['Browser / future mobile', 'SSR web / versioned REST API', 'PostgreSQL',
@@ -152,13 +152,13 @@ CLOUD_PROVIDERS = ('aws', 'amazon web services', 'ec2', 'ecs', 'eks', 's3', 'rds
                    'gcp', 'google cloud', 'azure', 'heroku', 'render.com', 'fly.io', 'railway',
                    'digitalocean', 'hetzner', 'ovh', 'linode', 'vultr', 'arvancloud', 'arvan',
                    'sotoon', 'parspack', 'vercel', 'netlify', 'kubernetes', 'openshift')
-DOCUMENTS_NAMING_OWNER = 58
-DOCUMENTS_SAYING_NO_OWNER = 31
-DOCUMENTS_NAMING_A_PLACE_QUESTION = 24
+DOCUMENTS_NAMING_OWNER = 60
+DOCUMENTS_SAYING_NO_OWNER = 33
+DOCUMENTS_NAMING_A_PLACE_QUESTION = 25
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
 DOCUMENTS_NAMING_IRAN = 16
 DOCUMENTS_NAMING_A_JURISDICTION = 1
-NON_DOCUMENT_TEXT_FILES = 482
+NON_DOCUMENT_TEXT_FILES = 483
 CODE_AND_CONFIG_FILES = 234
 PLACES_NAMED_IN_NON_TEST_CODE = 2
 QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
@@ -195,8 +195,8 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.19'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 766
-DOCUMENT_POPULATION = 276
+TRACKED_FILES_AFTER = 769
+DOCUMENT_POPULATION = 278
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
 RED_CHECK_COUNT = 54
@@ -263,8 +263,9 @@ LOGIN_ROUTE_TESTS = owner_constant(MFA_SUITE, 'LOGIN_ROUTE_TESTS')
 # Records added after this one was written. Naming them keeps the claim that 0240 took the next free
 # number true without claiming it is still the last record in the directory.
 RECORDS_AFTER_THIS_ONE = ('0241-backup-operating-service-plan.md',
-                         '0242-price-observation-publication.md')
-RECORDS_ADDED_SINCE_THE_PLAN = 3
+                         '0242-price-observation-publication.md',
+                         '0243-ci-supply-chain-plan.md')
+RECORDS_ADDED_SINCE_THE_PLAN = 4
 COMMAND_COUNT = owner_constant(BACKUP_SUITE, 'COMMAND_COUNT')
 PROJECT_MODEL_COUNT = owner_constant(BACKUP_SUITE, 'PROJECT_MODEL_COUNT')
 MIGRATION_MODULES = owner_constant(BACKUP_SUITE, 'MIGRATION_MODULES')
@@ -697,7 +698,7 @@ class DecisionRecordTests(SimpleTestCase):
         self.assertEqual(without, [FIRST_RECORD.name],
                          'a record gained or lost its Status line')
         self.assertEqual(len(without), RECORDS_WITHOUT_A_STATUS_LINE)
-        self.assertEqual(len(found) - len(without), 241,
+        self.assertEqual(len(found) - len(without), 242,
                          'the number of records with a line-level status moved')
         self.assertEqual(len(found) - len(without) - RECORDS_ADDED_SINCE_THE_PLAN, 238,
                          'the plan quotes the 238 measured before 0240 and 0241 gained their own')
@@ -712,7 +713,7 @@ class DecisionRecordTests(SimpleTestCase):
                          'the accepted records are no longer one contiguous block from 0210')
         plans = [path for path in accepted if 'plan' in path.name]
         self.assertEqual(len(plans), ACCEPTED_PLANS_AFTER, 'the number of accepted plans moved')
-        self.assertEqual(len(accepted) - 2, ACCEPTED_RECORDS,
+        self.assertEqual(len(accepted) - 3, ACCEPTED_RECORDS,
                          'the plan quotes the 30 accepted records measured before later records')
         self.assertEqual(len(plans) - 1, ACCEPTED_PLANS,
                          'the plan quotes the twelve accepted plans measured before this one')
@@ -1287,7 +1288,7 @@ class RelationTests(SimpleTestCase):
                          'the tracked markdown total is not the owner pin')
         self.assertEqual(ADR_COUNT, len(list(ADR_DIR.glob('[0-9][0-9][0-9][0-9]-*.md'))),
                          'the record total moved and its owner pin was not updated')
-        self.assertEqual(SUITE_LINE_COUNT, 32,
+        self.assertEqual(SUITE_LINE_COUNT, 33,
                          'the number of records naming a suite moved and its owner pin was not '
                          'updated')
         self.assertEqual(len(documents()), DOCUMENT_POPULATION,
@@ -1309,8 +1310,9 @@ class RelationTests(SimpleTestCase):
         # The price observation slice adds four tracked files beside its document, which is
         # named in the governance suite's DOCS_ADDED_SINCE_MEASUREMENT: pricing/approvals.py,
         # pricing/migrations/0003, daroobank/test_price_observation_publication.py and the
-        # record itself; the six before them are the architecture and backup deliveries.
-        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4)
+        # record itself; the six before them are the architecture and backup deliveries, and
+        # the CI and supply-chain delivery adds its plan, its record and its suite.
+        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 3)
         self.assertEqual(PROJECT_MODEL_COUNT, 26, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.

@@ -2,6 +2,26 @@
 
 Entries describe the state at each change; later entries can supersede earlier limitations.
 
+## 2026-11-29 — price the artifact gate over a workflow that produces no artifact
+
+**Changes:** `docs/CI_SUPPLY_CHAIN_PLAN.md` measures what one run of `.github/workflows/checks.yml`
+leaves behind and prices the artifact gate the CI and supply-chain row asks for: the 217-line
+workflow's real graph (2 jobs, 22 steps, 5 SHA-pinned actions, `contents: read`, 0 `needs:`,
+0 `environment:`, 0 `GITHUB_OUTPUT`), the six measured `django` jobs behind the budget (712 s,
+854 s, 707 s, 885 s, 742 s, and 916 s cancelled at the 900 s cap), the guarded softeners that leave
+0 steps failing open, the hash negative control re-run locally to exit 1 with its marker,
+`pip-audit --strict` re-run green and what it cannot see (OS packages, base-image layers, advisory
+freshness, its own unpinned installs), the absent supply-chain surface (0 SBOM, 0 signature,
+0 digest, 0 artifact, 0 registry, 0 protected environment, 0 dependency automation), the
+single-stage root-owned `runserver` image `.dockerignore` builds, and the four mutable base-image
+references at measured lines. Six options are priced — from keeping CI as development checks and
+documenting that no artifact exists, through digest pinning, an SBOM step and a signed artifact
+with a release gate, to declaring immutable artifacts out of Phase 1 scope — plus the
+`timeout-minutes` raise with the two pins it would move named; eight decisions have no owner.
+[ADR 0243](ARCHITECTURE_DECISIONS/0243-ci-supply-chain-plan.md) records it,
+`daroobank/test_ci_supply_chain_plan.py` (22 tests, no database) pins it, and **nothing is
+implemented**: the workflow, its locks and its timeouts are untouched.
+
 ## 2026-11-29 — measure the operating backup service that does not exist, and price ten options
 
 **Changes:** `docs/PHASE1_RELEASE_EVIDENCE.md` keeps this gate open. Its measured cell grows from 109

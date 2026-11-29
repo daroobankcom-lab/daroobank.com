@@ -176,9 +176,11 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/BACKUP_OPERATING_SERVICE_PLAN.md',
     'docs/ARCHITECTURE_DECISIONS/0241-backup-operating-service-plan.md',
     'docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md',
+    'docs/CI_SUPPLY_CHAIN_PLAN.md',
+    'docs/ARCHITECTURE_DECISIONS/0243-ci-supply-chain-plan.md',
 )
 # The suites those two deliveries wrote. Like the documents, they are files the plan could not count.
-SUITES_ADDED_SINCE_MEASUREMENT = 3
+SUITES_ADDED_SINCE_MEASUREMENT = 4
 
 
 def read(path):

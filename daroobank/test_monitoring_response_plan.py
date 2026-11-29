@@ -101,6 +101,8 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'BACKUP_OPERATING_SERVICE_PLAN.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0241-backup-operating-service-plan.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0242-price-observation-publication.md',
+    ROOT / 'docs' / 'CI_SUPPLY_CHAIN_PLAN.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-ci-supply-chain-plan.md',
 )
 
 

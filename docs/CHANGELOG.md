@@ -2,6 +2,107 @@
 
 Entries describe the state at each change; later entries can supersede earlier limitations.
 
+## 2026-11-29 — measure the operating backup service that does not exist, and price ten options
+
+**Changes:** `docs/PHASE1_RELEASE_EVIDENCE.md` keeps this gate open. Its measured cell grows from 109
+characters — the shortest of the ten rows, against 341 for the next — to 3751, and its open cell grows
+from 597 to 2224 while keeping every sentence `daroobank/test_backup_recovery_plan.py` quotes,
+including the requirement itself and *"The synthetic test is not an operating backup service."*, and
+naming the nine decisions and ten options this delivery leaves open. `docs/BACKUP_OPERATING_SERVICE_PLAN.md`
+([ADR 0241](ARCHITECTURE_DECISIONS/0241-backup-operating-service-plan.md)) now measures what
+[ADR 0232](ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md) could not: the service around the
+archive rather than the archive. Six neighbouring documents gain one line each — the backup and
+recovery plan, its record, the operations runbook, the deployment guide, the security policy and the
+development guide — and none of them is rewrapped, so every line count those documents are pinned at
+is unchanged.
+
+`docs/BACKUP_OPERATING_SERVICE_PLAN.md` measures before it prices, and it extends ADR 0232 rather
+than repeating it: the replay, the envelope, the table-of-contents counts and the guide's six steps
+are quoted, as are ADR 0233's 50,000-row dump and restore timings, ADR 0226's artifact rule and ADR
+0240's absent provider.
+
+- **Nothing is scheduled, and nowhere may keep an archive.** The 217-line workflow has `push` and
+  `pull_request` triggers and 0 `schedule:`, 0 `cron` and 0 `workflow_dispatch:`; both drills run on
+  every push, at lines 89 and 115. No scheduler appears among the 6 direct dependencies or the 193
+  non-test code files. The workflow holds 0 `actions/upload-artifact`, 0 `actions/download-artifact`,
+  0 `retention-days`, 0 `actions/cache` and 0 `secrets.`, and `daroobank/test_ci_artifact_gate.py`
+  (242 lines, 9 tests) pins those zeros, so an off-host copy would contradict an accepted record
+  before it cost any code. `.gitignore` forbids `/backups/`, `*.dump` and `*.backup`; 0 tracked files
+  carry an archive extension and 0 inventory, index or ledger files exist.
+- **The archive describes itself and no code reads it.** Its 15 comment lines carry
+  `Archive created at 2026-11-29 09:50:00 UTC`, `dbname: daroobank`, `TOC Entries: 291`,
+  `Compression: gzip`, `Dump Version: 1.15-0`, `Format: CUSTOM` and `Integer: 4 bytes` above 287
+  listed entries — 33 `TABLE`, 33 `TABLE DATA`, 60 `INDEX`, 51 `CONSTRAINT`, 50 `FK CONSTRAINT`,
+  30 `SEQUENCE` and 30 `SEQUENCE SET`, reproducing ADR 0232's counts on the current tree. The
+  documented listing step at line 308 of the development guide sends that header to `/dev/null`; the
+  drill lists at line 122 and asserts only `listed.returncode == 0` at line 123; `created at`,
+  `listed.stdout`, `listing.stdout`, `time.time()` and `utcnow` appear 0 times in the four drill
+  files.
+- **A digest cannot be recomputed, only recorded.** Three dumps of one unchanged database, 1.4 s
+  apart, are each 130496 bytes with three different sha256 digests — `2f0ec39c`, `f319864f`,
+  `55f099a0` — first differing at offset 13, where the archive's own creation time lives. The archive
+  is 1.4 per cent of the 9396 kB database. `archive digest`, `dump digest`, `backup digest`,
+  `sha256 of the archive`, `recorded digest` and `digest at creation` appear in 0 tracked files
+  outside the documents reporting the absence, while the fixture takes 15 payload hashes and no
+  archive hash.
+- **Ownership follows whoever restores, and no privilege is ever granted.** The one login role is
+  `superuser=true createdb=true createrole=true canlogin=true`. A `--no-owner --no-acl` restore exits
+  0 in 0.102 s leaving 33 relations with 0 explicit ACLs, one owner, no schema grant, 124 rows, 32
+  migration rows and 27 of 30 sequences unset. A role without `createdb` gets
+  `ERROR:  permission denied to create database`; when a superuser creates a database and hands it
+  over, the same restore exits 0 in 0.124 s and makes the restoring role the owner of all 33
+  relations, still with 0 ACLs — and Django then serves `GET /` with 200 under either role.
+- **The drill proves the database, and the service is never asked.** `Client(`, `RequestFactory`,
+  `runserver` and `LiveServerTestCase` appear 0 times in the four drill files, although against a
+  restored database `manage.py check` exits 0 in 0.386 s, `migrate --check` in 0.402 s,
+  `inspect_postgresql_schema` in 0.432 s, an ORM read in 0.333 s and one served request returns 200 in
+  0.425 s. The gap is coverage, not capability.
+- **Recovery objectives are named in ten files and quantified in none.** The two
+  recovery-objective abbreviations appear in ten tracked files, in none of them next to a number;
+  `recovery point objective` and `recovery time objective` appear in no file outside the documents
+  reporting the absence. The runbook asks an operator to define them at line 17 and
+  says *"no values have been approved"*; the deployment guide lists *"off-host encrypted retention"*
+  as a release gate at line 71.
+- **Custody is the test itself.** The encrypted drill's 9 `openssl` invocations mint a self-signed
+  certificate with `-days 1` inside the temporary directory destroyed with it; 0 key files are written
+  outside the test and `custodian`, `key custody`, `HSM`, `KMS` and `escrow` appear in 0 non-test code
+  files. `docs/SECURITY.md` names a `Database administrator` role at line 12 whose phrase appears in 0
+  non-document files, and no non-test module creates an authentication group at all.
+- **One accepted record governs backups, and the readiness gate opts out.** Of 241 records, 209 are
+  legacy (`# ADR 00NN:`, to 0209) and 32 current (`# 0NNN —`, from 0210); 31 carry `Status: accepted`,
+  contiguous from 0210 to 0241; 41 legacy records mention a backup term and the nine backup-specific
+  ones are all development-only, opt-in or superseded, `0007-backup-policy.md` among them by ADR 0009.
+  The 189-line `check_deployment_readiness` names backups twice, both times to exclude them, and
+  never mentions a restore, a recovery, an archive, a retention rule, a custodian, an off-host
+  copy or either recovery objective.
+
+`daroobank/test_backup_operating_service_plan.py` (83 tests, ~1.4 s, all of them database-free) pins
+the plan, the record and the tree they describe. On the documents it checks that the plan keeps its six
+sections and nine measured subsections, quotes both gate cells as the row carried them before this
+delivery, names the environment behind every number including the absence of a container runtime,
+lists seven questions, nine decisions, ten priced options and nine required behaviors, cites the ten
+records it quotes, and ends with its own limits; that the record is accepted, keeps the house six
+sections, names this suite and its test count, and agrees with the plan on every fact from the one
+measured run; and that the ten neighbouring documents name the delivery while six of them keep the
+line counts they are pinned at. On the tree it re-derives the 762 tracked files, 281 documents, the
+269-document population its counts run over, 193 non-test code files and 127 non-test modules, and it
+re-counts every absence the plan reports, so that adding a scheduler, a transfer tool, an artifact, an
+archive, a ledger, a recorded digest, a clock read in a drill, a served request in a drill, a
+quantified objective, a custodian, a role or a backup command fails here. Counts owned by another suite
+are read out of the owner's file: the drill line and test counts, the opt-in switches, the workflow
+facts and the requirements length from `daroobank/test_backup_recovery_plan.py`; the artifact tokens
+from `daroobank/test_ci_artifact_gate.py`; the document, record, link and suite-line totals from
+`daroobank/test_document_links.py`; the accepted-record block, the tracked total and the non-document
+population from `daroobank/test_architecture_hosting_plan.py`; and the retention lines from
+`daroobank/test_data_governance_plan.py`, a count that moves by exactly the two clauses this delivery
+appends while the retention periods that suite says no document states stay at 0.
+
+Nothing is implemented. No schedule, destination, ledger, freshness rule, retention rule, objective,
+custodian or owner was added; no drill, fixture, workflow, lock file, migration or management command
+was changed; no archive was kept — the three this delivery dumped to measure digest stability live
+under `.cache` and are not part of the repository; and no option was chosen. The gate stays open, and
+its seven missing properties now have numbers behind them.
+
 ## 2026-11-28 — measure the architecture and hosting surface, and price eleven options
 
 **Changes:** `docs/PHASE1_RELEASE_EVIDENCE.md` leaves this gate open in one cell, *"**Open:** owners approve architecture, data classification, provider/region, legal and operational responsibilities; assess connectivity, vendor and data-residency constraints. Document decisions and exceptions."*, and the cell beside it was the shortest measured cell in the table at 52 characters: *"ADRs and a modular Django/PostgreSQL skeleton exist."* `docs/SYSTEM_ARCHITECTURE.md` draws ten nodes and separates them from what exists — *"There are no workers, schedulers or production services yet. **Target architecture below is proposed:**"* — and ends by requiring that *"Actual implementation must make architectural deviations explicit through ADRs."* `docs/TECH_STACK_DECISIONS.md:33` declines to choose a host, ending *"No chosen cloud vendor or deployed environment yet."*, `docs/DEPLOYMENT.md:3` says *"there is no production deployment configuration or infrastructure"*, `docs/OPERATIONS_RUNBOOK.md:3` calls itself *"mostly a prospective checklist"*, and the two hosting files say it in their own first lines: *"Development image; not a hardened production deployment."* and *"Local development only."* Nothing had measured the distance between those sentences and a deployment.

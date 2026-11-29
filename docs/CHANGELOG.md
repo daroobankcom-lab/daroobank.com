@@ -6,6 +6,25 @@ Entries describe the state at each change; later entries can supersede earlier l
 
 **Changes:** Extended the synthetic `clinical/` slice into an end-to-end development editorial publication lifecycle ([ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md)): added optional `interaction_status` (`not_assessed`, `unknown`, `incomplete_evidence`, `verified_no_interaction`, `known_interaction`) on `ClinicalDraft` (backward-compatible 11-or-12-field draft snapshot digests), `'approve'` review decision on `ClinicalDraftReview` (requiring at least one `'supports'` supplementary assertion for `verified_no_interaction`), and `clinical.publish_clinicaldraft`; added `clinical/migrations/0003_editorial_publication_lifecycle.py` creating `ClinicalPublication`, `ClinicalPublicationWithdrawal`, and `ClinicalPeriodicReview` (`default_permissions = ()`, DB `CHECK` constraints, B-tree indexes); implemented `clinical/publications.py` with PostgreSQL `pg_advisory_xact_lock` serialization per `(subject_normalized, audience)`, strict separation of duties across author/reference-recorders/approving-reviewer/publisher/periodic-reviewer, linear supersession (`version_number`, `supersedes`), immediate non-destructive withdrawal, periodic re-review (`reaffirmed`, `revision_needed`, `withdraw_recommended`) with overdue detection, and decoupled public read verification (`check_editorial_chain=False`, bounded `search_text` deferred via `materialize_publication_text`) so public reads never touch draft, review, or user tables; added five staff routes (`staff_clinical_publications`, `staff_clinical_publish`, `staff_clinical_publication_detail`, `staff_clinical_publication_rereview`, `staff_clinical_publication_withdraw`), three public routes (`clinical_monograph_detail`, `clinical_search_api`, `clinical_monograph_api`), combined `/search/` publication integration alongside `ProductPresentation`, and updated `docs/openapi.json`, templates, stylesheets, privacy/authorization matrices, rollback/restore fixtures, `daroobank/test_browser.py` + `tests/browser/smoke.cjs` (updating lines 826–827 from 23 scanned / 22 available to 24 scanned / 23 available after adding the browser publication draft), and `clinical/test_publications.py` + `daroobank/test_staff_inflight_clinical_writes.py`.
 
+## 2026-11-29 — raise both CI job timeouts from 15 minutes to 30
+
+**Changes:** `.github/workflows/checks.yml` keeps its 217 lines, its two jobs, its 22 steps and every
+zero `daroobank/test_ci_artifact_gate.py` pins, and changes two values: `timeout-minutes` on `django`
+and on `compose` moves from 15 to 30. The gate suite pins that pair, so its assertion moves with it and
+the suite stays at 242 lines and 9 tests; ADR 0226 keeps the value it measured and gains a dated clause
+naming this one. Read back from the workflow's own history, eleven `django` job runs span 11m47s and
+15m16s: the ten that finished ran between 11m47s and 14m45s with a mean of 13m07s, so the slowest
+cleared the 15m00s cap by 15 seconds and `main` at `d87d251f` by 46, and the eleventh — a push run at
+`e6bb7ef0` — was cancelled at 15m16s with the annotation *"The job has exceeded the maximum execution
+time of 15m0s"*, leaving a red check on green work. Two deliveries are in flight behind that cap.
+
+**Limits:** A longer timeout makes nothing faster and adds no gate: it buys headroom for a suite that
+grows with every lane, and it doubles the cost of a hung job, from 15 minutes of runner time to 30. No
+step is added, removed, renamed or reordered, no artifact, secret, environment, job dependency or
+exported value appears, the four base-image references stay mutable tags, and no test changes except
+the one assertion that pins the pair. The CI and supply-chain lane still measures this workflow and
+prices the options, and it still may not edit it.
+
 ## 2026-11-29 — measure the operating backup service that does not exist, and price ten options
 
 **Changes:** `docs/PHASE1_RELEASE_EVIDENCE.md` keeps this gate open. Its measured cell grows from 109

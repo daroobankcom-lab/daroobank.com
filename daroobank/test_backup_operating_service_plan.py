@@ -125,6 +125,7 @@ WRITTEN_FILES = NEW_FILES + tuple(path.relative_to(ROOT).as_posix()
                                   for path in OWN_DOCUMENTS if path not in (PLAN, ADR))
 DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
+    'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
 )
 
 SECTIONS = ['What is true today, measured',
@@ -193,28 +194,28 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
                  '0238-secrets-access-plan.md']
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
-TRACKED_FILES_AT_MEASUREMENT = 766
-TRACKED_FILES = 775
-DOCUMENT_TOTAL_AT_MEASUREMENT = 282
-DOCUMENT_TOTAL = 283
-NON_DOCUMENT_TOTAL = 492
-DOCUMENT_POPULATION = 270
+TRACKED_FILES_AT_MEASUREMENT = 778
+TRACKED_FILES = 778
+DOCUMENT_TOTAL_AT_MEASUREMENT = 285
+DOCUMENT_TOTAL = 285
+NON_DOCUMENT_TOTAL = 493
+DOCUMENT_POPULATION = 271
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 NON_TEST_CODE_FILES_AT_MEASUREMENT = 193
 NON_TEST_CODE_FILES = 200
 NON_TEST_PYTHON_MODULES = 130
-DOCUMENTS_WITH_A_BACKUP_TERM = 88
-DOCUMENTS_WITH_A_RETENTION_WORD = 80
-DOCUMENTS_WITH_AN_OWNER_WORD = 46
-DOCUMENTS_WITH_A_CUSTODY_WORD = 6
+DOCUMENTS_WITH_A_BACKUP_TERM = 89
+DOCUMENTS_WITH_A_RETENTION_WORD = 81
+DOCUMENTS_WITH_AN_OWNER_WORD = 47
+DOCUMENTS_WITH_A_CUSTODY_WORD = 7
 DOCUMENTS_WITH_A_SCHEDULER_WORD = 2
 RETENTION_AND_ARCHIVE = (10, 11)
 OWNER_AND_ARCHIVE = (8, 9)
 FRESHNESS_AND_ARCHIVE = (6, 7)
 CUSTODY_SUITES = ('daroobank/test_backup_recovery_plan.py', 'daroobank/test_secret_rotation_plan.py',
                   'daroobank/test_secrets_access_plan.py')
-NON_DOCUMENT_TOTAL_MINUS_DOCS = 480
+NON_DOCUMENT_TOTAL_MINUS_DOCS = 481
 RPO_RTO_FILES = ('daroobank/test_backup_recovery_plan.py', 'daroobank/test_secrets_access_plan.py',
                  'docs/ARCHITECTURE_DECISIONS/0043-synthetic-postgresql-restore-drill.md',
                  'docs/ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md',
@@ -422,7 +423,7 @@ LINK_COUNT = owner_constant(LINKS_SUITE, 'LINK_COUNT')
 LINK_COUNT_BEFORE = 1409
 LINKS_THIS_DELIVERY_ADDS = 42
 LINKS_AFTER_THIS_DELIVERY = 17
-LINKS_ADDED_SINCE_MEASUREMENT = 26
+LINKS_ADDED_SINCE_MEASUREMENT = 40
 ADR_COUNT = owner_constant(LINKS_SUITE, 'ADR_COUNT')
 SUITE_LINE_COUNT = owner_constant(LINKS_SUITE, 'SUITE_LINE_COUNT')
 DOCS_MARKDOWN_COUNT = owner_constant(MIGRATION_SUITE, 'DOCS_MARKDOWN_COUNT')
@@ -722,7 +723,8 @@ class RecordTests(SimpleTestCase):
                          'the record count moved')
         self.assertEqual([path.name for path in all_records if path.name > ADR.name],
                          ['0242-price-observation-publication.md',
-                          '0243-clinical-editorial-publication-lifecycle.md'],
+                          '0243-clinical-editorial-publication-lifecycle.md',
+                         '0244-ci-supply-chain-plan.md'],
                          'a record appeared after this one that is not accounted for')
         self.assertEqual(ADR_COUNT, RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the record total moved and its owner pin was not updated')
@@ -1437,8 +1439,8 @@ class PinRecountTests(SimpleTestCase):
                          'the number of records naming a suite moved and its owner pin was not '
                          'updated')
         # The price observation slice added 17 links, clinical editorial publication added 24,
-        # and the API permission plan's recount of `auth_permission` rows and `CHECK`
-        # constraints added the 2 links that name those two records.
+        # the CI and supply-chain plan and its record added 14, and the API permission plan's
+        # recount of `auth_permission` rows and `CHECK` constraints added the 2 that name them.
         self.assertEqual(LINK_COUNT,
                          LINK_COUNT_BEFORE + LINKS_THIS_DELIVERY_ADDS
                          + LINKS_AFTER_THIS_DELIVERY + LINKS_ADDED_SINCE_MEASUREMENT,
@@ -1468,7 +1470,7 @@ class PinRecountTests(SimpleTestCase):
     def test_the_neighbouring_tree_pins_are_recounted(self):
         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
                          'the hosting suite still pins the tracked total from before this delivery')
-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 490,
+        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 491,
                          'the non-document population this suite joins was not recounted')
         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),
@@ -1523,14 +1525,16 @@ class PinRecountTests(SimpleTestCase):
                               'the corpus this delivery joins does not exclude the price record')
                 self.assertIn('0243-clinical-editorial-publication-lifecycle.md', names,
                               'the corpus does not exclude ADR 0243')
-                self.assertEqual(len(names), 6,
+                self.assertIn('0244-ci-supply-chain-plan.md', names,
+                              'the corpus does not exclude ADR 0244')
+                self.assertEqual(len(names), 8,
                                  'the documents added since that measurement moved')
         markdown = len(list((ROOT / 'docs').rglob('*.md')))
         self.assertEqual(markdown, DOCS_MARKDOWN_COUNT,
                          'the markdown total under docs/ is not the owner pin')
-        self.assertEqual(CONNECTION_CORPUS_COUNT, markdown - 11 - 6,
+        self.assertEqual(CONNECTION_CORPUS_COUNT, markdown - 11 - 8,
                          'the connection corpus is not docs/ minus the documents it excludes')
-        self.assertEqual(MONITORING_CORPUS_COUNT, markdown + 1 - 9 - 6,
+        self.assertEqual(MONITORING_CORPUS_COUNT, markdown + 1 - 9 - 8,
                          'the monitoring corpus is not the documents minus the ones it excludes')
         # The governance suite counts retention lines over every document but its own and the four
         # named above. Two clauses this delivery appends use the word "retention" to say that no

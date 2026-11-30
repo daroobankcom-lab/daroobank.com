@@ -6,26 +6,29 @@ measuring everything outside the parity suites. This suite keeps twelve database
 (`SimpleTestCase`) invariant checks and two live PostgreSQL 16.2 (`TransactionTestCase`)
 tests pinning the plan to the live tree:
 
-* 55 named routes (43 `staff_*` under `STAFF_PORTAL_ENABLED = DEBUG`, 12 non-staff including
-  3 `/api/v1/*` and 2 `health_*`), with **0** `@permission_required` or `@staff_member_required`
-  decorators (`36` inline, `2` `scan_response`-delegated, `3` downstream-service `inspect_lineage`/
+* 63 named routes (48 `staff_*` under `STAFF_PORTAL_ENABLED = DEBUG`, 15 non-staff including
+  5 `/api/v1/*` and 2 `health_*`), with **0** `@permission_required` or `@staff_member_required`
+  decorators (`41` inline, `2` `scan_response`-delegated, `3` downstream-service `inspect_lineage`/
   `inspect_manifest` guards, `2` decorator-free auth CBVs, `2` decorator-free health probes);
-* 36 `all of`, 4 `any of` and 1 `is_staff`-only matrix route using 16 of 71 `auth_permission` rows,
+* 41 `all of`, 4 `any of` and 1 `is_staff`-only matrix route using 17 of 72 `auth_permission` rows,
   `StaffLoginView` accepting `PUT` (HTTP 200, unauthenticated) and overriding `LOGIN_REDIRECT_URL`;
-* closed parity, CSRF, method-sweep, header and cursor/token inventories (`23` `OBJECT_ROUTES`, `13`
+* closed parity, CSRF, method-sweep, header and cursor/token inventories (`27` `OBJECT_ROUTES`, `13`
   identifier shapes, `9` caller query shapes with `KIND_FILTER_ROUTE = 'staff_import_receipts'`,
-  `5` CSRF failure shapes separating `27` safe-only / `9` dual / `5` POST-only routes, `5`
-  `EXPECTED_ALLOW` strings across `1,204` responses with `7` pinned and `9` variable headers,
-  `4` `loads_nonfuture` signed cursors + `1` repair token + `0` API tokens);
-* `docs/openapi.json` (3 paths, 0 headers, 0 `securitySchemes`, missing parameter bounds and error
-  code enum) vs `docs/API_DESIGN.md`'s 11 unbuilt paths and live HTTP drift (`8` headers, HTML
-  405/403/429, 120-char `q` slicing before `\x00` validation, `4,300`/`4,301`-digit JSON/HTML split);
-* active superusers bypassing 41/41 routes, sequential `Group` equivalence with no exclusivity or
-  lock protection, 16-permission accumulation, 0 of 45 `CHECK` constraints enforcing SoD,
-  cross-revision self-review in `clinical` and `catalog.identity`, 15 of 16 `lock=False`
+  `29` safe-only / `9` dual / `8` POST-only matrix routes, CSRF bodies set by `DEBUG` and the CSRF
+  cookie alone (`3,174`/`2,504` and `1,709`/`1,040` bytes), `5` `EXPECTED_ALLOW` strings across
+  `1,344` responses with `7` pinned and `9` variable headers, `4` `loads_nonfuture` signed cursors
+  + `1` repair token + `0` API tokens);
+* `docs/openapi.json` (5 paths, 0 headers, 0 `securitySchemes`, missing parameter bounds and error
+  code enum) vs `docs/API_DESIGN.md`'s 11 unbuilt paths and live HTTP drift (`8` undocumented live
+  `200` headers, HTML 405/403/429, 120-char `q` slicing before `\x00` validation, and the
+  `4,300`/`4,301`-digit JSON/HTML split);
+* active superusers bypassing 46/46 routes, sequential `Group` equivalence with no exclusivity or
+  lock protection, 17-permission accumulation, 0 of 56 `CHECK` constraints enforcing SoD,
+  cross-revision self-review in `clinical` and `catalog.identity`, 18 of 19 `lock=False`
   `recheck_actor` calls (`sources.review_claim` committing after deactivation + password rotation),
   ADR 0191 residual blockers and `5,000`-row session caps, `0` non-test `HTTP_X_FORWARDED_FOR`
-  readers referencing lane 2 (`docs/NETWORK_TLS_PLAN.md`), 6 non-debug CLI commands and `LOGGING == {}`.
+  readers referencing lane 2 (`docs/NETWORK_TLS_PLAN.md`), 6 of 12 non-debug CLI commands and
+  `LOGGING == {}`.
 
 All checks are synthetic measurements; nothing here approves endpoints or replaces an owner's
 decision in `docs/AUTHORIZATION_REVIEW.md`.
@@ -129,7 +132,7 @@ SUBSECTIONS = [
 ]
 DECISIONS = [
     'Expose more of the sketched API or keep the five read endpoints — and what replaces `STAFF_PORTAL_ENABLED = DEBUG`?',
-    'Enforce endpoint/object permissions for future API endpoints, and approve the current 46-route matrix and 47 unreferenced permissions?',
+    'Enforce endpoint/object permissions for future API endpoints, and approve the current 46-route matrix and 55 unreferenced permissions?',
     'Settle whether `is_superuser` keeps its staff bypass, or must clinical, source and catalog review deny superusers without explicit scoped grants?',
     'May one account accumulate author and reviewer permissions (directly or via groups), or must mutually exclusive roles be enforced at grant time and in the database?',
     'Should separation of duties extend across revision lineages and into PostgreSQL constraints, or stay bound to immediate drafts and graphs?',
@@ -290,8 +293,8 @@ class PlanStructureTests(SimpleTestCase):
         flat_plan = flat(text)
         for token in ('63 named routes', '48 `staff_*` routes', '15 non-staff routes',
                       '41 staff routes require `all of`', '4 routes require `any of`',
-                      '17 permissions', '64 rows', '47 rows',
-                      '46/46', '48 `CHECK` constraints', '18 of 19 `recheck_actor` sites',
+                      '17 permissions', '72 rows', '55 rows',
+                      '46/46', '56 `CHECK` constraints', '18 of 19 `recheck_actor` sites',
                       '5,000', '6 of 12 management commands', '120', '4,300', '4,301',
                       '179', '27,656', '1,709', 'Retry-After: 60', 'LOGGING == {}',
                       '`27` `OBJECT_ROUTES`', '`1,344` responses', 'HTTP_X_FORWARDED_FOR'):
@@ -526,7 +529,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
 class NothingImplementedTests(SimpleTestCase):
     def test_no_api_token_role_sod_or_audit_control_exists_while_the_plan_says_so(self):
         flat_plan = flat(read(PLAN))
-        for phrase in ('**Nothing is implemented.**', '**0** `securitySchemes`', '0 of 48'):
+        for phrase in ('**Nothing is implemented.**', '**0** `securitySchemes`', '0 of 56'):
             self.assertIn(phrase, flat_plan)
         req_in = read(REQUIREMENTS_IN)
         req_txt = read(REQUIREMENTS)
@@ -761,7 +764,8 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
 
     def test_live_sod_lineage_recheck_races_dormant_sessions_and_cli_boundary(self):
         User = get_user_model()
-        self.assertEqual(Permission.objects.count(), 72)
+        permission_rows = Permission.objects.count()
+        self.assertEqual(permission_rows, 72)
 
         # 1. 0 of 56 PostgreSQL CHECK constraints reference user/actor/reviewer columns.
         with connection.cursor() as cursor:
@@ -777,6 +781,13 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
         self.assertEqual([name for name, definition in checks
                           if any(tok in definition for tok in ('user', 'author', 'reviewer', 'recorded_by', 'staged_by'))],
                          [])
+        # The plan quotes both counts, so a model or a constraint added later fails here with the
+        # document named instead of leaving the plan measuring an older tree.
+        measured_plan = flat(read(PLAN))
+        self.assertIn(f'{permission_rows} rows', measured_plan,
+                      'the plan quotes a permission row count that is not the measured one')
+        self.assertIn(f'{len(checks)} `CHECK` constraints', measured_plan,
+                      'the plan quotes a `CHECK` constraint count that is not the measured one')
 
         super_staff = User.objects.create_user('api-plan-sod-super', password='synthetic-password-1234',
                                                is_staff=True, is_superuser=True)

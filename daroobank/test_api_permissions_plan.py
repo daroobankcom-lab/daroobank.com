@@ -198,6 +198,9 @@ NON_DEBUG_COMMANDS_REFUSED = frozenset({
     'revoke_staff_sessions',
 })
 HELPER_DELEGATED_ROUTES = frozenset({'staff_product_review_inspection', 'staff_price_review_inspection'})
+# The `CHECK` constraint count in schema `public`, measured live below and quoted by the plan.
+# Other lanes read this constant out of this file instead of pinning a second copy of the number.
+CHECK_CONSTRAINTS = 56
 SERVICE_DELEGATED_ROUTES = frozenset({
     'staff_clinical_lineage',
     'staff_identity_lineage',
@@ -777,7 +780,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
                 WHERE n.nspname = 'public' AND con.contype = 'c'
             """)
             checks = cursor.fetchall()
-        self.assertEqual(len(checks), 56)
+        self.assertEqual(len(checks), CHECK_CONSTRAINTS)
         self.assertEqual([name for name, definition in checks
                           if any(tok in definition for tok in ('user', 'author', 'reviewer', 'recorded_by', 'staged_by'))],
                          [])

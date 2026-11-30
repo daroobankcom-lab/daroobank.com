@@ -9,6 +9,15 @@ elsewhere, or ADRs that were never written.
 
 It also pins the honest parts: that the document states what it does not establish, and
 that the sign-off table is empty rather than filled in with an invented owner or date.
+
+The generated block is derived, but the prose around it was typed by hand and quotes the
+same counts, so the prose is pinned here as well: the route counts against the live
+resolver and the matrix suite, and the bullet that cites `docs/API_PERMISSIONS_PLAN.md`
+against that plan's own measured numbers. A quotation that disagrees with the document it
+names is exactly the drift this suite exists to catch, and until these assertions existed
+the review said 36 inline checks, 41 matrix permissions, 16 permissions, 0 of 37 `CHECK`
+constraints and 15 of 16 `recheck_actor` sites while the plan it cites said 41, 46, 17,
+0 of 56 and 18 of 19.
 """
 import re
 from pathlib import Path
@@ -38,6 +47,26 @@ def plain(cell):
 
 def document():
     return REVIEW.read_text(encoding='utf-8')
+
+
+def flat(text):
+    """Collapse the document's hard wrap, so a pinned phrase may span two lines."""
+    return re.sub(r'\s+', ' ', text)
+
+
+def plan_groups(plan, pattern, label):
+    """The numbers of one measured sentence in the plan, or a failure naming the sentence."""
+    match = re.search(pattern, plan)
+    assert match is not None, f'docs/API_PERMISSIONS_PLAN.md no longer states {label}'
+    return match.groups()
+
+
+def owner_int(relative_path, name):
+    """Read a pinned count out of the suite that owns it instead of keeping a second copy."""
+    match = re.search(r'(?m)^%s = (\d+)' % re.escape(name),
+                      (ROOT / relative_path).read_text(encoding='utf-8'))
+    assert match is not None, f'{relative_path} no longer pins {name}'
+    return int(match.group(1))
 
 
 def table(document, heading):
@@ -85,12 +114,26 @@ class AuthorizationReviewDriftTests(SimpleTestCase):
         names = route_names()
         staff = {name for name in names if name.startswith('staff_')}
         public = {name for name in names if not name.startswith('staff_')}
-        block = generated_block(document())
+        text = document()
+        block = generated_block(text)
         header = block.splitlines()[1]
         self.assertIn(f'**{len(staff)} staff routes**', header)
         self.assertIn(f'**{len(public)} non-staff routes**', header)
         self.assertEqual(len(list(staff_rows())), len(staff))
         self.assertEqual(len(list(public_rows())), len(public))
+        # The tables are derived; the sentences around them were typed by hand and quoted
+        # the same counts. Pin the prose to the resolver too, so a route anyone adds moves
+        # the sentences and not only the block. `len(ROUTES)` is the matrix the ADR 0213
+        # guard measures, which is every staff route except the two authentication ones.
+        from .test_staff_authorization_matrix import ROUTES
+        for phrase in (f'So the {len(staff)} routes above are a development-only portal',
+                       f'The {len(public)} non-staff routes are the public surface',
+                       f'Which of the {len(public)} public routes may be exposed',
+                       f'measures the other {len(ROUTES)} routes plus the session binding'):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, flat(text),
+                              'the review states a route count in prose that the resolver '
+                              'and the matrix do not serve')
 
     def test_the_generated_block_is_stable_across_interpreters(self):
         # `AUTH_ROUTES` is a frozenset, whose iteration order follows the hash seed. Two
@@ -195,6 +238,50 @@ class AuthorizationReviewDriftTests(SimpleTestCase):
                        'runs to completion', 'synthetic', 'fabrication'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, text, 'the review dropped a statement of its own limits')
+        self.assert_the_quotation_of_the_api_permissions_plan_is_the_plan(text)
+
+    def assert_the_quotation_of_the_api_permissions_plan_is_the_plan(self, text):
+        """Pin the review's summary of `docs/API_PERMISSIONS_PLAN.md` to that plan.
+
+        Not a test method: `docs/TESTING_STRATEGY.md` states how many tests this suite has
+        and another lane is repairing that row, so the assertions live inside the test
+        above. The plan's numbers are measured live by `test_api_permissions_plan.py`, so
+        reading them out of the plan keeps this quotation from aging the way a literal
+        would — the review said 36, 41, 16, 37 and 15 of 16 while the plan it cites said
+        41, 46, 17, 56 and 18 of 19, and nothing failed.
+        """
+        from .test_api_permissions_plan import HELPER_DELEGATED_ROUTES, SERVICE_DELEGATED_ROUTES
+        from .test_staff_authorization_matrix import ALL_PERMISSIONS, ROUTES
+        plan = (ROOT / 'docs' / 'API_PERMISSIONS_PLAN.md').read_text(encoding='utf-8')
+        inline = plan_groups(plan, r'view permission decorators \(`(\d+)` inline',
+                             'how many view permission decorators are inline')[0]
+        unlocked, sites = plan_groups(plan,
+                                      r'\*\*(\d+) of (\d+) `recheck_actor` sites run `lock=False`',
+                                      'how many actor rechecks skip the row lock')
+        commands = plan_groups(plan,
+                               r'\*\*(\d+) of \d+ management commands operate with `DEBUG=False`',
+                               'how many management commands work with debugging off')[0]
+        cursors, _repair, _unsigned, tokens = plan_groups(
+            plan,
+            r'\*\*Cursor and token shapes: (\d+) signed cursors, (\d+) repair token, '
+            r'(\d+) unsigned cursors, (\d+) API tokens\.\*\*',
+            'how many cursors and tokens exist')
+        checks = owner_int('daroobank/test_api_permissions_plan.py', 'CHECK_CONSTRAINTS')
+        quoted = (f'`{inline}` inline',
+                  f'`{len(HELPER_DELEGATED_ROUTES)}` `scan_response`-delegated',
+                  f'`{len(SERVICE_DELEGATED_ROUTES)}` downstream-service',
+                  f'`{len(AUTH_ORDER)}` decorator-free auth CBVs',
+                  f'bypass all {len(ROUTES)} matrix permissions',
+                  f'accumulate all {len(ALL_PERMISSIONS)} permissions',
+                  f'`0` of {checks} PostgreSQL `CHECK` constraints',
+                  f'{unlocked} of {sites} `recheck_actor` sites run `lock=False`',
+                  f'{commands} management commands run under `DEBUG=False`',
+                  f'`{cursors}` signed cursors exist alongside `{tokens}` API tokens')
+        for phrase in quoted:
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, flat(text),
+                              'the review quotes the API and permissions plan with a number '
+                              'that is not the measured one')
 
     def test_the_sign_off_table_is_empty_rather_than_invented(self):
         text = document()

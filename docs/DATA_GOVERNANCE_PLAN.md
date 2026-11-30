@@ -274,8 +274,8 @@ attempt's own transaction so that a refusal could not remove the state the next 
 
 Nothing on the database side objects to any of it. The synthetic cluster holds 0 non-internal
 triggers, 0 event triggers, 0 rules, 0 row-level security policies, 0 tables with row-level
-security enabled and 0 grants to a role other than the owner. It holds 37 CHECK constraints and 50
-foreign keys, and all 50 foreign keys are `NO ACTION`, deferrable, and deferred at session start —
+security enabled and 0 grants to a role other than the owner. It holds 56 CHECK constraints and 64
+foreign keys, and all 64 foreign keys are `NO ACTION`, deferrable, and deferred at session start —
 which is why the last row of the table above works: `PROTECT` is a Django collector behaviour
 sitting on a deferrable constraint.
 
@@ -310,7 +310,7 @@ deletes nothing.)
 | commands that prune candidates, reviews, claims, receipts or presentations | 0 of the 12 |
 | scheduled jobs of any kind | 0 — no line in project code names cron, celery, APScheduler or a periodic task, and the two `interval` lines are `tools/wait_for_database.py` waiting for a server to start |
 | `on_delete` strategies in the models | 38 occurrences, all `PROTECT` |
-| foreign keys in the database with an `ON DELETE` action | 0 of 50 — all are `NO ACTION` |
+| foreign keys in the database with an `ON DELETE` action | 0 of 64 — all are `NO ACTION` |
 | document lines that mention retention or retaining, over the 271 documents this delivery does not write | 175 |
 | of those, lines stating a period for a governance record | 0 |
 

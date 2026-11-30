@@ -11,9 +11,9 @@ both the plan and the document it came from.
 Three rules this suite follows because breaking them has already cost a lane:
 
 * counts owned by another suite are not counted a second time here. Where the plan quotes such a
-  number — the 55 routes, the 12 commands, the 24 project models, the 50 foreign keys, the 17
-  migration modules, the document and record totals — this suite reads the owner's constant out of
-  the owner's file and asserts the relation instead of pinning a second copy.
+  number — the routes, the commands, the project models, the foreign keys, the `CHECK` constraints,
+  the migration modules, the document and record totals — this suite reads the owner's constant out
+  of the owner's file and asserts the relation instead of pinning a second copy.
 * comparisons of prose are made against whitespace-normalised text, because the documents are
   hard-wrapped to 98 columns and a phrase routinely sits across two lines.
 * a quotation is asserted in the document it is quoted from as well as in the plan, so a reworded
@@ -108,7 +108,9 @@ DATABASE_EVENT_TRIGGERS = 0
 DATABASE_RULES = 0
 DATABASE_RLS_POLICIES = 0
 DATABASE_NON_OWNER_GRANTS = 0
-CHECK_CONSTRAINTS = 37
+# The record states the count it measured on 2026-11-28; the plan states today's, which the
+# API and permissions suite measures live and owns.
+CHECK_CONSTRAINTS_AT_MEASUREMENT = 37
 DEFERRABLE_FOREIGN_KEYS = 64
 ON_DELETE_ACTIONS = 0
 DIGEST_FIELDS = 31
@@ -237,6 +239,7 @@ COMMAND_COUNT = owner_constant('daroobank/test_backup_recovery_plan.py', 'COMMAN
 PROJECT_MODEL_COUNT = owner_constant('daroobank/test_backup_recovery_plan.py', 'PROJECT_MODEL_COUNT')
 MIGRATION_MODULES = owner_constant('daroobank/test_backup_recovery_plan.py', 'MIGRATION_MODULES')
 FOREIGN_KEYS = owner_constant('daroobank/test_database_connection_plan.py', 'FOREIGN_KEYS')
+CHECK_CONSTRAINTS = owner_constant('daroobank/test_api_permissions_plan.py', 'CHECK_CONSTRAINTS')
 DOCUMENT_COUNT = owner_constant('daroobank/test_document_links.py', 'DOCUMENT_COUNT')
 ADR_COUNT = owner_constant('daroobank/test_document_links.py', 'ADR_COUNT')
 SUITE_LINE_COUNT = owner_constant('daroobank/test_document_links.py', 'SUITE_LINE_COUNT')
@@ -778,13 +781,15 @@ class DataGovernancePlanTests(SimpleTestCase):
         section = self.plan.split('### Protected audit: fourteen models refuse')[1].split('###')[0]
         for phrase in ('0 non-internal triggers', '0 event triggers', '0 rules',
                        '0 row-level security policies', '0 grants to a role other than the owner',
-                       '37 CHECK constraints', '50 foreign keys'):
+                       f'{CHECK_CONSTRAINTS} CHECK constraints',
+                       f'{FOREIGN_KEYS} foreign keys'):
             with self.subTest(phrase=phrase):
                 self.assertIn(flat(phrase), flat(section), 'the database-side counts were rewritten')
         self.assertIn('`PROTECT` is a Django collector behaviour sitting on a deferrable constraint',
                       flat(section))
         for count in (DATABASE_TRIGGERS, DATABASE_EVENT_TRIGGERS, DATABASE_RULES,
-                      DATABASE_RLS_POLICIES, DATABASE_NON_OWNER_GRANTS, CHECK_CONSTRAINTS):
+                      DATABASE_RLS_POLICIES, DATABASE_NON_OWNER_GRANTS,
+                      CHECK_CONSTRAINTS_AT_MEASUREMENT):
             self.assertIn(str(count), flat(self.record), 'the record lost a database count')
 
     def test_every_foreign_key_is_protect_and_deferrable(self):
@@ -802,12 +807,15 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'the owner of the foreign-key count and this lane disagree')
         self.assertEqual(ON_DELETE_ACTIONS, 0)
         section = self.plan.split('### Retention: one constant')[1].split('###')[0]
-        for phrase in ('38 occurrences, all `PROTECT`', '0 of 50 — all are `NO ACTION`'):
+        for phrase in ('38 occurrences, all `PROTECT`',
+                       f'0 of {FOREIGN_KEYS} — all are `NO ACTION`'):
             with self.subTest(phrase=phrase):
                 self.assertIn(flat(phrase), flat(section), 'the retention table was rewritten')
+        # The record is dated, so it keeps the total it measured; the plan is not, so it carries
+        # the owner's.
         self.assertIn('50 foreign keys of which 50 are `NO ACTION`, 50 deferrable and 50 deferred',
                       flat(self.record))
-        self.assertIn('and 50 foreign keys', loose(self.plan),
+        self.assertIn(f'and {FOREIGN_KEYS} foreign keys', loose(self.plan),
                       'the plan stopped counting the foreign keys it measured')
 
     def test_digests_are_compared_on_read_and_never_recomputed(self):

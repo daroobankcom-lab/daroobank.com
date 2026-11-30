@@ -81,6 +81,7 @@ OWN_DOCUMENTS = (PLAN, ADR, ADR_INDEX, EVIDENCE, CHANGELOG, TESTING)
 # record-set and document-corpus populations stay what this delivery measured.
 DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
+    'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
 )
 
 # Counts this lane measured on 2026-11-28 against `origin/main` at `1867af4`. Each one is
@@ -157,13 +158,13 @@ CLOUD_PROVIDERS = ('aws', 'amazon web services', 'ec2', 'ecs', 'eks', 's3', 'rds
                    'gcp', 'google cloud', 'azure', 'heroku', 'render.com', 'fly.io', 'railway',
                    'digitalocean', 'hetzner', 'ovh', 'linode', 'vultr', 'arvancloud', 'arvan',
                    'sotoon', 'parspack', 'vercel', 'netlify', 'kubernetes', 'openshift')
-DOCUMENTS_NAMING_OWNER = 58
-DOCUMENTS_SAYING_NO_OWNER = 31
+DOCUMENTS_NAMING_OWNER = 59
+DOCUMENTS_SAYING_NO_OWNER = 32
 DOCUMENTS_NAMING_A_PLACE_QUESTION = 24
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
 DOCUMENTS_NAMING_IRAN = 16
 DOCUMENTS_NAMING_A_JURISDICTION = 1
-NON_DOCUMENT_TEXT_FILES = 490
+NON_DOCUMENT_TEXT_FILES = 491
 CODE_AND_CONFIG_FILES = 241
 PLACES_NAMED_IN_NON_TEST_CODE = 2
 QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
@@ -200,8 +201,8 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.19'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 775
-DOCUMENT_POPULATION = 276
+TRACKED_FILES_AFTER = 778
+DOCUMENT_POPULATION = 277
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
 RED_CHECK_COUNT = 54
@@ -271,6 +272,7 @@ RECORDS_AFTER_THIS_ONE = (
     '0241-backup-operating-service-plan.md',
     '0242-price-observation-publication.md',
     '0243-clinical-editorial-publication-lifecycle.md',
+    '0244-ci-supply-chain-plan.md',
 )
 RECORDS_ADDED_SINCE_THE_PLAN = 3
 COMMAND_COUNT = owner_constant(BACKUP_SUITE, 'COMMAND_COUNT')
@@ -1321,7 +1323,7 @@ class RelationTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
-        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9)
+        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3)
         self.assertEqual(PROJECT_MODEL_COUNT, 29, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.

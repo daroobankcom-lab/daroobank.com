@@ -1,6 +1,6 @@
 # Endpoint-by-endpoint authorization review
 
-Generated 2026-11-26 from the live URL resolver and the pinned staff suites.
+Generated 2026-11-26 from the live resolver and the pinned staff suites; prose pinned 2026-11-30.
 
 **Status: the inventory is derived and drift-checked; the judgement is unsigned.** This
 document is not an approval, not a threat model, not a percentage complete, and not
@@ -30,10 +30,10 @@ re-renders it and fails when the document disagrees with the code.
 ## How to regenerate
 
 ```
-. .cache/pg-local.env && .venv/bin/python -c "import os, django; \
-    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'daroobank.synthetic_test_settings'); \
-    django.setup(); from daroobank.authorization_review import write_review; \
-    print(write_review())"
+. .cache/pg-local.env
+DJANGO_SETTINGS_MODULE=daroobank.settings \
+    .venv/bin/python -m daroobank.authorization_review
+git diff --exit-code docs/AUTHORIZATION_REVIEW.md
 ```
 
 `write_review()` replaces everything between the two `GENERATED` markers in this file and
@@ -57,10 +57,10 @@ Evidence entries are ADR numbers, not coverage percentages and not sign-offs.
 `0200, 0209` means those suites send requests to this route and assert the statuses
 recorded in them; it does not mean a person reviewed the route. The ADR 0200 matrix
 deliberately excludes the two authentication endpoints, and the ADR 0213 guard's suite
-measures the other 41 routes plus the session binding that happens at login, which is why
+measures the other 46 routes plus the session binding that happens at login, which is why
 those two rows carry an explicit evidence list of their own.
 
-<!-- GENERATED BEGIN: python -m daroobank.authorization_review -->
+<!-- GENERATED BEGIN: DJANGO_SETTINGS_MODULE=daroobank.settings python -m daroobank.authorization_review -->
 Counts derived from the live resolver: **48 staff routes** and **15 non-staff routes**, 27 public probe rows.
 
 ## Staff routes
@@ -145,12 +145,12 @@ Every one of these is probed anonymously and as a fully permitted staff account 
 
 `STAFF_PORTAL_ENABLED = DEBUG` (`daroobank/settings.py`), and
 `StaffPrivacyHeadersMiddleware` answers every `/staff/…` request with a 404 when that flag
-is off. So the 43 routes above are a development-only portal: under default settings they
+is off. So the 48 routes above are a development-only portal: under default settings they
 are unreachable, and this review describes code that is not exposed. The two `health_*`
 routes are likewise behind `DAROOBANK_HEALTH_PROBES_ENABLED` and answer 404 without it,
 which is why their expected status is 404 rather than 200.
 
-The 12 non-staff routes are the public surface and carry no authorization at all by
+The 15 non-staff routes are the public surface and carry no authorization at all by
 design; ADR 0202 probes each of them for private-data leakage rather than for
 permissions, and every one of them is probed both anonymously and as a fully permitted
 staff account.
@@ -186,12 +186,12 @@ staff account.
   signals and background jobs are not routes and do not appear.
 - **Boundaries outside the parity suites.** [API_PERMISSIONS_PLAN.md](API_PERMISSIONS_PLAN.md)
   ([ADR 0235](ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md)) measures what route parity
-  does not: **0** view permission decorators (`36` inline, `2` `scan_response`-delegated, `3`
+  does not: **0** view permission decorators (`41` inline, `2` `scan_response`-delegated, `3`
   downstream-service `inspect_lineage`/`inspect_manifest` guards, `2` decorator-free auth CBVs),
-  active superusers bypass all 41 matrix permissions (`0` explicit grants required), users or
-  `Group` grants can accumulate all 16 permissions, `0` of 37 PostgreSQL `CHECK` constraints
+  active superusers bypass all 46 matrix permissions (`0` explicit grants required), users or
+  `Group` grants can accumulate all 17 permissions, `0` of 56 PostgreSQL `CHECK` constraints
   enforce actor separation, cross-revision self-review succeeds in `clinical/services.py` and
-  `catalog/identity.py`, 15 of 16 `recheck_actor` sites run `lock=False`, ADR 0191 residual blockers
+  `catalog/identity.py`, 18 of 19 `recheck_actor` sites run `lock=False`, ADR 0191 residual blockers
   and session inventory/revocation commands stop at 5,000 rows, `4` signed cursors exist alongside
   `0` API tokens, `0` non-test `HTTP_X_FORWARDED_FOR` readers exist (proxy trust belongs to
   [NETWORK_TLS_PLAN.md](NETWORK_TLS_PLAN.md)), 6 management commands run under `DEBUG=False`,
@@ -208,7 +208,7 @@ staff account.
 | Is the requirement per route the intended one, including `is_staff` with no specific permission for the workspace index and `any of` for the import-receipt and ingestion-window inspection routes? | | | |
 | Should review stay separable from add on every domain, as it does today? | | | |
 | Is a DEBUG-only portal the intended production shape? If not, what replaces `STAFF_PORTAL_ENABLED`, and what gates these routes then? | | | |
-| Which of the 12 public routes may be exposed, and with what caching, indexing and referrer policy? | | | |
+| Which of the 15 public routes may be exposed, and with what caching, indexing and referrer policy? | | | |
 | Is the dormant-session residual of ADR 0213 acceptable, or does it require a written counter or database trigger plus an incident procedure? | | | |
 | What is the production session revocation and inventory procedure, who may run it, and what is audited and retained? | | | |
 | Is MFA in scope for Phase 1, and which option in the unreviewed plan is chosen? | | | |

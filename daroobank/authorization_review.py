@@ -17,17 +17,33 @@ and an inventory typed by hand goes stale. So the two tables in
 `daroobank/test_authorization_review_drift.py` re-renders these tables and compares them
 with the document, so the review cannot drift from what the resolver serves.
 
-Regenerate with:
+Regenerate with the command the document's marker names:
 
-    . .cache/pg-local.env && .venv/bin/python -c "import os, django; \\
-        os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'daroobank.synthetic_test_settings'); \\
-        django.setup(); from daroobank.authorization_review import render_review; \\
-        print(render_review())"
+    . .cache/pg-local.env
+    DJANGO_SETTINGS_MODULE=daroobank.settings .venv/bin/python -m daroobank.authorization_review
+
+It rewrites only the generated block, leaving the prose and the sign-off table alone, and
+prints how many characters it wrote. This module defaults no environment variable:
+`daroobank/test_environment_documentation.py` pins the complete set of modules that default
+`DJANGO_SETTINGS_MODULE` and `docs/DEPLOYMENT.md` names them in prose, so the caller supplies
+the settings module and the environment file supplies the key.
 
 This is an inventory of what is enforced and where it is measured. It is not a review,
 not a threat model and not an approval: nothing here establishes that a requirement is
 the right one, that the routes are the right routes, or that the surface may be exposed.
 """
+if __name__ == '__main__':  # pragma: no cover — bootstrap, before the imports below
+    # `-m daroobank.authorization_review` is the command this module's BEGIN constant and the
+    # marker in `docs/AUTHORIZATION_REVIEW.md` both name, and it used to die with
+    # `AppRegistryNotReady`: the imports below read models and the URL resolver, so Django has
+    # to be configured before they run rather than at the bottom of this file. The caller
+    # supplies DJANGO_SETTINGS_MODULE instead of this module defaulting it, because the set of
+    # modules that default it is pinned by `test_environment_documentation.py` and named in
+    # the deployment guide.
+    import django
+
+    django.setup()
+
 from collections import Counter
 
 from django.urls import get_resolver
@@ -38,7 +54,7 @@ from .test_staff_csrf_gate import DUAL_METHOD_ROUTES, POST_ONLY_ROUTES
 from .test_staff_method_sweep import EXPECTED_ALLOW
 from .test_staff_write_route_inventory import COVERED_WRITE_ROUTES, NON_WRITE_ROUTES
 
-BEGIN = '<!-- GENERATED BEGIN: python -m daroobank.authorization_review -->'
+BEGIN = '<!-- GENERATED BEGIN: DJANGO_SETTINGS_MODULE=daroobank.settings python -m daroobank.authorization_review -->'
 END = '<!-- GENERATED END -->'
 
 AUTH_REQUIREMENT = {
@@ -46,7 +62,7 @@ AUTH_REQUIREMENT = {
     'staff_logout': 'an authenticated session; POST only',
 }
 # The ADR 0200 matrix deliberately excludes the two authentication endpoints, and the
-# ADR 0213 guard measures the other 41 routes plus the binding that happens at login, so
+# ADR 0213 guard measures the other 46 routes plus the binding that happens at login, so
 # the evidence for these two is listed explicitly rather than inherited.
 # `AUTH_ROUTES` is a frozenset, and set iteration order depends on the interpreter's
 # hash seed, so the generated block would render these two rows in either order between
@@ -227,3 +243,8 @@ def generated_block(document):
     if BEGIN not in document or END not in document:
         return None
     return document[document.index(BEGIN):document.index(END) + len(END)]
+
+
+if __name__ == '__main__':  # pragma: no cover — the command the document's marker names
+    characters = write_review()
+    print(f'wrote {characters} characters of generated block into {REVIEW_PATH}')

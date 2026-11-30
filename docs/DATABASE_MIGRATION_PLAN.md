@@ -20,7 +20,7 @@ migrations"* in Phase 1, and `docs/PHASE1_RELEASE_EVIDENCE.md` carries the subje
 *"a staging upgrade and rollback **plan** — environment, order, backup and restore step, owner and
 authorization for a destructive operation."*
 
-So the repository has 17 migration modules across six apps, two drills that measure the rollback
+So the repository has 19 migration modules across six apps, two drills that measure the rollback
 direction on synthetic databases, and one deployment paragraph about lock timeouts — and no answer to
 the four questions a staging migration actually raises: **which environment, in which order, with
 what copied beforehand, and who says go?**
@@ -58,7 +58,7 @@ throwaway databases that each experiment created and dropped. Durations and byte
   holds. The schema they produce is 38 tables, 355 columns, 137 indexes, 180 constraints and 64
   foreign keys.
 * **Every migration is atomic, so none of them can hold a concurrent index build.** The string
-  `atomic = False` appears in **zero** of the 17 modules, and `CREATE INDEX CONCURRENTLY` inside a
+  `atomic = False` appears in **zero** of the 19 modules, and `CREATE INDEX CONCURRENTLY` inside a
   transaction is refused by PostgreSQL itself — measured as
   `ActiveSqlTransaction: CREATE INDEX CONCURRENTLY cannot run inside a transaction block`. Run
   outside a transaction on the same 2-row table it took 0.003 s and blocked no writer.
@@ -278,8 +278,8 @@ The gate says no copy of the tables a cascade will drop exists. What one costs, 
 ## Candidate approach and decisions required
 
 The measured starting point is a forward direction that is atomic and cheap, a backward direction
-that is equally cheap and destroys rows without slowing down, one command that can remove 24 project
-migrations by name of a Django app, a half-undone state that only `migrate --check` and one readiness
+that is equally cheap and destroys rows without slowing down, one command that can remove 14 project
+migrations (a 28-migration cascade today; 24 project migrations of 26 in the 2026-11-28 drill) by name of a Django app, a half-undone state that only `migrate --check` and one readiness
 line notice, no timeout on any migration connection, no copy step and no staging environment. Every
 option below is contingent on the decisions it names, and none of them is answered here.
 
@@ -288,7 +288,7 @@ option below is contingent on the decisions it names, and none of them is answer
    only databases this repository creates are the test database and throwaways. A plan that names an
    environment names something that does not exist yet.
 2. **In which order, and may a rollback touch Django's own apps at all?** `migrate contenttypes zero`
-   is a 26-migration cascade that takes 24 project migrations with it; `migrate sessions zero` is one
+   is a 28-migration cascade that takes 14 project migrations with it (26 and 24 in the 2026-11-28 drill); `migrate sessions zero` is one
    migration that costs every live session. The order the six project apps are rolled back in is
    derived from the graph, not chosen by anyone.
 3. **Where is the copy step, and what shape does it take?** A whole-database custom-format dump of
@@ -296,7 +296,7 @@ option below is contingent on the decisions it names, and none of them is answer
    copy of only the tables a cascade will drop is what `docs/DEPLOYMENT.md` asks for and is what ADR
    0225 showed needs `setval` to replay.
 4. **Who authorizes a destructive migration, and how is that recorded?** `LOGGING` is `{}`, no model
-   among the 24 can hold a migration record, and ADR 0232 measured that nothing records a dump or a
+   among the 29 can hold a migration record, and ADR 0232 measured that nothing records a dump or a
    restore either. The gate asks for an owner and an authorization; this document names neither.
 5. **What is the acceptable lock wait, and what happens to requests during it?** A metadata change
    under 195 writes a second waited 0.001 s, a 500,000-row rewrite waited 2.726 s and stalled one
@@ -310,7 +310,7 @@ option below is contingent on the decisions it names, and none of them is answer
 7. **What is the recovery objective for a failed migration — repair forward, or restore back?** Repair
    forward took 0.198 s and returned an identical schema with 29 of 31 rows; restoring back is the
    0.327 s restore above, into a database whose target shape no document names.
-8. **Which migrations may never be rolled back in place?** All 17 modules are atomic, so none can host
+8. **Which migrations may never be rolled back in place?** All 19 modules are atomic, so none can host
    a `CREATE INDEX CONCURRENTLY`; two data operations reverse to no-ops, so their rollback is a silent
    loss of normalized data; and one validated constraint migration refuses to apply while a single
    violating row exists, which is a forward failure an operator has to fix in data, not in schema.
@@ -322,9 +322,9 @@ Prices are counted from the pins and files above, not prototyped.
 | Option | What changes | Price, counted | What it still does not answer |
 | --- | --- | --- | --- |
 | **A. Leave the migration path as it is** | nothing | 0 code files, 0 commands, 0 settings, 0 migration modules and 0 schema pins move; `db_options` stays `{'connect_timeout': 5}` and the two drills stay the only measurements | whether a release told to *"run tests/migrations on staging"* has a staging to run them on, and who authorizes a rollback that costs 0.096 s and 50,000 rows |
-| **B. Write the staging sequence down as an ordered procedure** | a numbered sequence — environment, order, copy step, verification, rollback, authorization gate — added to `docs/DEPLOYMENT.md` or `docs/OPERATIONS_RUNBOOK.md` and linked from the evidence row | 2 documents reworded, `daroobank/test_document_links.py` re-pins its 265 documents and its link and anchor counts, `daroobank/test_environment_documentation.py` re-pins any variable the procedure names, the runbook's *"never restore into the running database"* has to be squared with a rollback step, and this plan's own quotation pins move | decisions 1, 3, 4 and 7: a written sequence with no environment, no owner and no objective is the same gap in prose |
+| **B. Write the staging sequence down as an ordered procedure** | a numbered sequence — environment, order, copy step, verification, rollback, authorization gate — added to `docs/DEPLOYMENT.md` or `docs/OPERATIONS_RUNBOOK.md` and linked from the evidence row | 2 documents reworded, `daroobank/test_document_links.py` re-pins its 285 documents and its link and anchor counts, `daroobank/test_environment_documentation.py` re-pins any variable the procedure names, the runbook's *"never restore into the running database"* has to be squared with a rollback step, and this plan's own quotation pins move | decisions 1, 3, 4 and 7: a written sequence with no environment, no owner and no objective is the same gap in prose |
 | **C. Bound the migration session with a timeout** | `lock_timeout` and `statement_timeout` set for the connection `manage.py migrate` uses, in `db_options` or in a wrapper the procedure names | `daroobank/settings.py`'s `db_options = {'connect_timeout': 5}` moves against the pins that read it, a new variable name lands in `docs/DEPLOYMENT.md`'s table and in `daroobank/test_environment_documentation.py`'s switch inventory, `compose.yaml`'s 12 environment names and `LOCK_FACTS` in `daroobank/test_secret_rotation_plan.py` move if it is delivered by environment, and the drills' explicit `SET lock_timeout = '2s'` stops being the only timeout in the tree | decision 5's second half: a cancelled migration is the half-undone state measured above, so a timeout converts a stall into a repair unless the order is also decided |
-| **D. Move index builds out of atomic migrations** | a migration marked `atomic = False`, or a separate non-migration step, so an index can be built `CONCURRENTLY` | the reversibility suite's requirement that each app is one linear chain and that every data operation declares an explicit reverse has to cover a new kind of step, `MIGRATION_COUNTS` and the 17-module count move, the 111-index inventory gains an index whose creation is not recorded in `django_migrations`, and `daroobank/test_populated_rollback_drill.py`'s reapply-equality assertion has to tolerate an index that no migration owns | decision 8: a concurrent build is not atomic, so a failure leaves an `INVALID` index that nothing in the tree counts or removes |
+| **D. Move index builds out of atomic migrations** | a migration marked `atomic = False`, or a separate non-migration step, so an index can be built `CONCURRENTLY` | the reversibility suite's requirement that each app is one linear chain and that every data operation declares an explicit reverse has to cover a new kind of step, `MIGRATION_COUNTS` and the 19-module count move, the 137-index inventory gains an index whose creation is not recorded in `django_migrations`, and `daroobank/test_populated_rollback_drill.py`'s reapply-equality assertion has to tolerate an index that no migration owns | decision 8: a concurrent build is not atomic, so a failure leaves an `INVALID` index that nothing in the tree counts or removes |
 | **E. Take a copy before every destructive migration and drill restoring it** | the copy step the deployment guide already asks for, plus a drill of the restore into a database in use | the whole of [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md) option E, whose price is counted there: the runbook's prohibition, the drill's *"never an existing database"* policy and `test_target_name_collision_is_not_dropped` are contradicted, `daroobank/test_backup_guide.py`'s six-step trace is re-pinned, and 1,186,535 bytes per 50,031 rows becomes a recurring artifact with the custody question ADR 0232 leaves open | decisions 3, 4 and 7: a copy nobody is authorized to restore, into a target shape no document names |
 | **F. Make a half-undone schema detectable** | `inspect_postgresql_schema` takes `--database`, or a pre- and post-migration schema assertion is added to the procedure, so the state measured above is reported rather than inferred from one unapplied migration | `catalog/management/commands/inspect_postgresql_schema.py` (28 lines, no `add_arguments`, bound to `django.db.connection`) and its test module move, the readiness command's ten required checks gain or reuse one, `daroobank/test_populated_rollback_drill.py`'s `inspect()` helper is affected, and the 12-command count in `daroobank/test_secret_rotation_plan.py` moves if a command is added rather than extended | decision 6's second half: a detector says a schema is half undone, and the answer to that is a decision about repair forward versus restore back |
 | **G. Declare staging migration and rollback out of Phase 1 scope** | `docs/DEPLOYMENT.md`, `docs/OPERATIONS_RUNBOOK.md`, `docs/TESTING_STRATEGY.md` and `docs/PHASE1_RELEASE_EVIDENCE.md` stop asking for a staging migration and say what is accepted instead | 4 documents reworded, this plan's quotation pins and `daroobank/test_document_links.py` re-pin the wording they quote, ADR 0225's consequences stay as the only measured statement, and the evidence row's *"run tests/migrations on staging and validate rollback compatibility"* becomes a sentence about a local development stack | whether an operator told to *"rerun in staging, then explicitly resume from a safe checkpoint"* may do it at all, which is a decision for an owner and not for this file |
@@ -336,9 +336,9 @@ Prices are counted from the pins and files above, not prototyped.
    the repository creates is a test database or a throwaway.
 2. **Assume the rollback direction is fast and destructive, and gate it on rows rather than
    seconds.** 0.096 s and 6,680 bytes of WAL removed 50,000 rows; 0.156 s removed every session;
-   1.241 s removed 24 project migrations by way of `contenttypes`.
+   1.241 s removed 24 project migrations in that run by way of `contenttypes`.
 3. **Treat `migrate contenttypes zero` and `migrate auth zero` as destructive of project schema.** The
-   cascade is derived from the graph, is 26 and 24 migrations long, and leaves five tables.
+   cascade is derived from the graph — 28 and 26 migrations long today (26 and 24 in the 2026-11-28 run) — leaving six tables before `django_session` is removed and five once it is.
 4. **Decide the timeout before the incident, and decide what a cancelled migration means.** With no
    timeout a rewrite over 500,000 rows holds `AccessExclusiveLock` for 2.726 s while writers queue;
    with a 2 s timeout the same class of statement is cancelled and, in the rollback direction, leaves

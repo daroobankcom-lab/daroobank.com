@@ -202,7 +202,7 @@ NON_DOCUMENT_TOTAL = 493
 DOCUMENT_POPULATION = 271
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
-NON_TEST_CODE_FILES_AT_MEASUREMENT = 193
+NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
 NON_TEST_CODE_FILES = 200
 NON_TEST_PYTHON_MODULES = 130
 DOCUMENTS_WITH_A_BACKUP_TERM = 89
@@ -302,7 +302,7 @@ EVIDENCE_ROW_LINE = 15
 MEASURED_CELL_BEFORE = 109
 OPEN_CELL_BEFORE = 597
 # And the lengths this delivery leaves behind, which the changelog and the record both state.
-MEASURED_CELL_AFTER = 3751
+MEASURED_CELL_AFTER = 4205
 OPEN_CELL_AFTER = 2224
 NEXT_SHORTEST_CELL = 341
 READINESS_LINES = 189
@@ -564,7 +564,7 @@ class PlanStructureTests(SimpleTestCase):
                 'the %d tracked ones minus the' % DOCUMENT_TOTAL_AT_MEASUREMENT,
                 'is %d lines and declares exactly two triggers' % WORKFLOW_LINES,
                 '**offset %d**' % DIGEST_OFFSET,
-                'is %d bytes against' % ARCHIVE_BYTES,
+                'was %d bytes against' % ARCHIVE_BYTES,
                 'in %s' % SERVED_REQUEST_SECONDS,
                 'PostgreSQL %s' % POSTGRESQL_VERSION,
                 '%d of the %d documents use a retention' % (DOCUMENTS_WITH_A_RETENTION_WORD,
@@ -1002,6 +1002,15 @@ class ArchiveHeaderTests(SimpleTestCase):
                               'the plan stopped reporting a table-of-contents fact')
                 self.assertIn(loose(fact), record,
                               'the record stopped reporting a table-of-contents fact')
+        for current in ('347 selected entries', 'TOC Entries: 351', '38 `TABLE`',
+                        '38 `TABLE DATA`', '77 `INDEX`', '60 `CONSTRAINT`', '64 `FK CONSTRAINT`',
+                        '35 `SEQUENCE`', '35 `SEQUENCE SET`', '38 relations',
+                        '140 empty-migration baseline rows'):
+            with self.subTest(current=current):
+                self.assertIn(loose(current), plan,
+                              'the plan stopped reporting the current 38-table archive shape')
+        self.assertNotIn('reproduces every one of them', plan,
+                         'the plan claimed re-listing reproduces 291/287 on the 38-table schema')
 
 
 class DigestTests(SimpleTestCase):

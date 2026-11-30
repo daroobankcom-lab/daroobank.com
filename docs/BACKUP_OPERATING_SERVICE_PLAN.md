@@ -56,11 +56,11 @@ database. The two opt-in drills that do need one are cited, not re-run: they bel
 Every number in this section came from one of three places, and each is named so that a reader can
 tell a repository fact from a machine fact.
 
-* **The tree.** Counts of files, lines, records, tests and words are over `git ls-files` after this
-  delivery lands: 778 tracked paths, of which 285 end in `.md` and 493 do not. Of those 493, 194 are
+* **The tree.** Counts of files, lines, records, tests and words are over `git ls-files` after ADRs 0242–0243:
+  778 tracked paths, of which 285 end in `.md` and 493 do not. Of those 493, 200 are
   non-test code, configuration or template files (`.py`, `.cjs`, `.js`, `.yaml`, `.yml`, `.toml`,
-  `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration), and 128 are
-  non-test Python modules; this lane adds a test module, so neither of those two populations moves.
+  `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration; 193 at ADR 0241 measurement), and 130 are
+  non-test Python modules (127 at ADR 0241 measurement); adding only a test module leaves both populations unchanged.
   Every count phrased as *"N documents"* runs over 271 documents — the 285 tracked ones minus the
   twelve this delivery writes or edits: this plan, its record, the record index, the release-evidence
   table, the changelog and the testing strategy, plus the six neighbours that gain one line each —
@@ -74,9 +74,10 @@ tell a repository fact from a machine fact.
   authentication for six rules, exactly one login role named `daroobank`, and `max_connections` at
   its boot value of 100 — no capacity or connection setting was tuned, because
   `daroobank/test_database_connection_plan.py` pins that every such setting equals its boot value.
-  The `daroobank` database in that cluster is migrated to 32 applied migrations and holds 33 tables
+  In that 2026-11-29 measurement cluster, the `daroobank` database held 32 applied migrations and 33 tables
   with exactly 124 rows: 63 in `auth_permission`, 29 in `django_content_type` and 32 in
-  `django_migrations`. `pg_database_size` reports 9396 kB. `pg_dump` and `pg_restore` come from the
+  `django_migrations`, with `pg_database_size` at 9396 kB (on the current 38-table schema after ADRs 0242–0243:
+  34 applied migrations and 140 empty-migration baseline rows — 72 in `auth_permission`, 34 in `django_content_type` and 34 in `django_migrations`). `pg_dump` and `pg_restore` come from the
   same install, so client and server are both 16.2, which is what
   `docs/DEVELOPMENT_GUIDE.md` asks for with *"Use a client version at least as new as the server"*.
 * **The application.** Django 5.2.19 with psycopg 3.3.9, installed from `requirements.txt` with
@@ -108,10 +109,10 @@ The gate asks for *"scheduled isolated restore drills"*. Nothing in this reposit
 * Of the six direct packages in `requirements.txt` — `Django`, `asgiref`, `sqlparse`,
   `psycopg-binary`, `typing-extensions`, `tzdata` — none is a scheduler, and no scheduler word
   (`cron`, `crontab`, `systemd` timer, `APScheduler`, `celery beat`, `schedule.every`, `timer`)
-  appears in any of the 193 non-test code, configuration or template files, and two of the 269
+  appears in any of the 200 non-test code, configuration or template files (193 at ADR 0241 measurement), and two of the 269
   documents mention one.
 * The gate also asks for *"encrypted off-site backups"*, and there is no off-site anywhere: 0
-  occurrences of `rclone`, `aws`, `s3`, `gsutil`, `azcopy`, `rsync` or `scp` in those 193 files and
+  occurrences of `rclone`, `aws`, `s3`, `gsutil`, `azcopy`, `rsync` or `scp` in those 200 files (193 at ADR 0241 measurement) and
   0 in the workflow, which contains 0 `actions/upload-artifact`, 0 `actions/download-artifact`,
   0 `retention-days`, 0 `actions/cache` and 0 `secrets.` references.
 * That last zero is not an oversight to be corrected in passing. `daroobank/test_ci_artifact_gate.py`
@@ -138,8 +139,8 @@ The gate asks for *"scheduled isolated restore drills"*. Nothing in this reposit
 
 ### The archive states its own creation time, database and shape, and no code reads any of it
 
-`pg_restore --list` on a current-format archive prints 15 comment lines before 287 table-of-contents
-entries. The first six, from an archive of the database above:
+`pg_restore --list` on the 2026-11-29 archive printed 15 comment lines before 287 table-of-contents
+entries (on the current 38-table schema it prints 15 comment lines before 347 selected entries and `TOC Entries: 351`). The first six, from that 2026-11-29 archive:
 
 ```
 ;
@@ -150,11 +151,10 @@ entries. The first six, from an archive of the database above:
 ;     Dump Version: 1.15-0
 ```
 
-with `Format: CUSTOM` and `Integer: 4 bytes` among the rest. The 287 entries divide into 33 `TABLE`,
+with `Format: CUSTOM` and `Integer: 4 bytes` among the rest. In that 2026-11-29 run, the 287 entries divided into 33 `TABLE`,
 33 `TABLE DATA`, 60 `INDEX`, 51 `CONSTRAINT`, 50 `FK CONSTRAINT`, 30 `SEQUENCE` and 30
-`SEQUENCE SET`, and the header claims `TOC Entries: 291`. Those are the counts ADR 0232 pinned from
-its own replay; re-listing an archive on the current tree reproduces every one of them, so the
-archive's shape has not moved since that record was written.
+`SEQUENCE SET`, and the header claimed `TOC Entries: 291`, matching ADR 0232's 33-table baseline at the time.
+Re-listing a custom-format archive on the current tree (after ADRs 0242–0243) reflects the five added tables and produces `TOC Entries: 351` and 347 selected entries: 38 `TABLE`, 38 `TABLE DATA`, 77 `INDEX`, 60 `CONSTRAINT`, 64 `FK CONSTRAINT`, 35 `SEQUENCE` and 35 `SEQUENCE SET`.
 
 What has never been measured is whether anything reads the header. It does not.
 
@@ -204,13 +204,13 @@ current, because a second dump of the same database does not match it. And no di
 anywhere today: the phrases `archive digest`, `dump digest`, `backup digest`, `sha256 of the
 archive`, `recorded digest` and `digest at creation` each occur in 0 tracked files outside the
 documents that report the absence. The hashing that
-does exist is of application payloads — `daroobank/synthetic_restore_fixture.py` is 230 lines and
-mentions `sha256` 15 times, all of them `payload_sha256`, `graph_sha256`, `draft_payload_sha256` or
+does exist is of application payloads — `daroobank/synthetic_restore_fixture.py` is 273 lines (230 at ADR 0241 measurement) and
+mentions `sha256` 20 times (15 at ADR 0241 measurement), all of them `payload_sha256`, `graph_sha256`, `draft_payload_sha256` or
 a receipt fingerprint — so the repository can prove a row is unchanged and cannot prove an archive
 is.
 
-For scale, the archive of this migrated database is 130496 bytes against a `pg_database_size` of
-9396 kB, which is 1.4 per cent. ADR 0233 measured the cost of dumping and restoring 50,000 rows —
+For scale, the archive of that 2026-11-29 migrated database was 130496 bytes against a `pg_database_size` of
+9396 kB, which is 1.4 per cent (an archive of the current empty migrated 38-table schema is 163,471 bytes). ADR 0233 measured the cost of dumping and restoring 50,000 rows —
 0.154 s for `pg_dump -Fc` and 0.327 s for `pg_restore --single-transaction` — and those numbers are
 quoted here rather than re-taken, because this cluster holds 124 rows and a timing from it would
 describe nothing.
@@ -218,7 +218,7 @@ describe nothing.
 ### Ownership follows whoever restores, and no privilege is ever granted
 
 Both drills dump with `--no-owner --no-acl`; those two flags occur six times each across the four
-drill files. ADR 0232 measured the result on the archive side — 0 ACL entries and 33 public tables —
+drill files. ADR 0232 measured the result on its 2026-11-26 archive side — 0 ACL entries and 33 public tables (38 public tables on the current schema) —
 and named the decision it leaves open: *"Who re-grants privileges after a `--no-owner --no-acl`
 restore, and how is that verified?"* The role side was not measured. It is measured here, in three
 experiments on the synthetic cluster, each of which dropped everything it created.
@@ -227,31 +227,31 @@ experiments on the synthetic cluster, each of which dropped everything it create
   rolcreaterole, rolcanlogin from pg_roles where rolcanlogin` returns exactly one row in this
   cluster: `daroobank superuser=true createdb=true createrole=true canlogin=true`. A drill that
   restores as that role cannot fail on a privilege, so it cannot detect a privilege failure.
-* **A restore produces owned objects and no grants.** Restoring the archive into a fresh database
+* **A restore produces owned objects and no grants.** In the 2026-11-29 cluster run, restoring the archive into a fresh database
   with `pg_restore --exit-on-error --single-transaction --no-owner --no-acl` exited 0 in 0.102 s and
   produced 33 relations, of which **0 carry an explicit ACL**, all owned by one role, with no
   schema-level grant recorded in `information_schema.role_usage_grants` for schema `public`;
   `has_schema_privilege('daroobank', 'public', 'CREATE')` returns true because the role is a
   superuser, not because anything was granted. The 124 rows and 32 `django_migrations` rows came
   back, and 27 of the 30 sequences have a null `last_value` while 3 do not — the three belonging to
-  the three tables that hold rows. A restore of a database with no application data therefore cannot
+  the three tables that hold rows (on the current 38-table schema: 38 relations, 35 sequences — 32 with null `last_value` and 3 non-null — and 140 empty-migration baseline rows). A restore of a database with no application data therefore cannot
   demonstrate sequence state at all, which is why the drill needs the fixture ADR 0079 and ADR 0090
   built.
 * **A least-privilege restore cannot even start here, and when it is started it changes the owner.**
   A new login role created without `createdb` fails at the first step of the documented sequence:
   `createdb` returns `ERROR:  permission denied to create database`. When a superuser creates the
   target database and gives that role ownership of it, `pg_restore --no-owner --no-acl` as the
-  least-privilege role exits 0 in 0.124 s, produces all 33 relations, still with 0 explicit ACLs,
+  least-privilege role exits 0 in 0.124 s, produces all 33 relations (38 on the current schema), still with 0 explicit ACLs,
   and every one of them is now owned by **the restoring role**. Both roles can then read the 32
-  migration rows and write new ones, and Django serves `GET /` with status 200 under either role.
+  migration rows (34 today) and write new ones, and Django serves `GET /` with status 200 under either role.
 
 The measurable statement is narrow and does not generalise: with `--no-owner --no-acl`, ownership
 follows whoever runs the restore and no grant is ever created, so whether the application's own role
 can use the result depends entirely on who restored it and on that role's attributes. Nothing in the
 repository checks either. `docs/SECURITY.md` is 149 lines and at line 12 assigns *"Operate backups
-and database"* to a `Database administrator` role; that phrase appears in 0 of the 194 non-test code,
-configuration and template files, 0 of the 127 non-test Python modules define such a role, and 0
-non-test modules create or import `auth.Group` at all, while 19 read `has_perm` or `is_superuser`.
+and database"* to a `Database administrator` role; that phrase appears in 0 of the 200 non-test code,
+configuration and template files (194 at ADR 0241 measurement), 0 of the 130 non-test Python modules (127 at ADR 0241 measurement) define such a role, and 0
+non-test modules create or import `auth.Group` at all, while 20 read `has_perm` or `is_superuser` (19 at ADR 0241 measurement).
 The role exists in one table in one document.
 
 ### The drill proves the database, and a restored database can serve a request nobody asks it to
@@ -287,7 +287,7 @@ So the gap is coverage, not capability: a restored database in this repository c
 and no test asks it to. Of the family's 23 drill and guide tests — 5 restore, 2 encrypted, 9 guard,
 7 guide — ADR 0232 counts 16 as the ones that need a cluster and records that they pass locally in
 23.8 s; the guide's 7 are database-free. `daroobank/test_backup_recovery_plan.py` adds 24 more tests
-in 1009 lines, all database-free, which is the pattern this plan's own suite follows.
+in 1020 lines (1009 at ADR 0241 measurement), all database-free, which is the pattern this plan's own suite follows.
 
 ### Recovery objectives are named in ten files and quantified in none
 
@@ -323,8 +323,8 @@ and its key is not independent of anything: `daroobank/test_synthetic_encrypted_
 -days 1 -subj /CN=synthetic-only`, writes the key material inside the same `TemporaryDirectory` as
 the archive, and destroys both when the test ends. The lifetime flag is `-days 1`; 0 key files are
 written to any path outside the test; the words `custodian`, `key custody`, `HSM`, `KMS` and
-`escrow` occur in 0 of the 193 non-test code, configuration and template files, and in 3 of the 480
-non-document files, all of them test suites reporting the same absence. Six of the 269 documents use
+`escrow` occur in 0 of the 200 non-test code, configuration and template files (193 at ADR 0241 measurement), and in 3 of the 493
+non-document files (480 at ADR 0241 measurement), all of them test suites reporting the same absence. Six of the 269 documents use
 a custody word, and `docs/SECURITY.md` line 12 already carries the measured conclusion:
 *"Measured today: no custodian, cadence, off-host copy or owner exists, and what a local drill proves
 is measured in [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md)."*
@@ -336,12 +336,11 @@ not custody. ADR 0232 named this as a decision — *"Who holds the envelope key 
 
 ### One accepted record governs backups, nine older ones do not, and the readiness gate opts out
 
-`docs/ARCHITECTURE_DECISIONS/` holds 241 records in two formats once this one is counted. 209 of them
-are legacy: their title line begins `# ADR 00NN:` and their numbers run up to 0209. 32 are current:
-their title line begins `# 0NNN —` and their numbers start at 0210. Exactly 31 records carry
-`Status: accepted` — 30 before this one — and one more carries a status that begins
-`accepted; closes the revival`, so 32 records are accepted in that wider sense and their numbers are
-contiguous from 0210 to 0241.
+At ADR 0241 measurement, `docs/ARCHITECTURE_DECISIONS/` held 241 records in two formats (244 today): 209 of them
+are legacy (their title line begins `# ADR 00NN:` and their numbers run up to 0209) and 35 today are current
+(32 at ADR 0241; their title line begins `# 0NNN —` and their numbers start at 0210). Today 34 records carry
+exact `Status: accepted` (31 at ADR 0241) and one more carries a status that begins
+`accepted; closes the revival`, making 35 accepted records contiguous from 0210 to 0244 (32 from 0210 to 0241 at ADR 0241).
 
 Forty-one of the 209 legacy records mention a backup term. Nine of them are about backups, and none
 is accepted:
@@ -399,7 +398,7 @@ answer is a sentence somebody can be held to:
 3. **Who holds the envelope key and the decryption key, and where?** The drill's answer is a
    self-signed certificate with `-days 1` inside a temporary directory. An operating answer is a
    custodian, a rotation interval and a recovery path for a lost key, none of which exists in any of
-   the 193 non-test code files.
+   the 200 non-test code files (193 at ADR 0241 measurement).
 4. **Who re-grants privileges after a `--no-owner --no-acl` restore, and how is that verified?**
    Measured: ownership follows the restoring role, 0 ACLs are created, and the only reason a restore
    works here is that the restoring role is a superuser. A least-privilege restore makes the
@@ -480,7 +479,7 @@ no price includes a provider, a licence or a person.
   that writes to a temporary directory is a drill that runs more often and proves the same thing.
 * **H. Drill a least-privilege restore.** One more opt-in test of roughly 80 lines: create a role
   without `createdb`, have a superuser create and hand over the target database, restore as that
-  role, and assert which role ends up owning the 33 relations and whether the application's role can
+  role, and assert which role ends up owning the 38 relations (33 at ADR 0241 measurement) and whether the application's role can
   still read them. Measured cost: 0.124 s for the restore itself. It is the only option that would
   detect a privilege failure, and today none can.
 * **I. Quantify the objectives and record the approval.** No code. Two numbers, one signature, and
@@ -561,7 +560,7 @@ Each item is a check that can be run, with the population it runs over.
 * **It does not establish a recovery capability.** A restore into a fresh database on one machine, by
   a superuser, with no objective and no custodian, is a drill. `docs/OPERATIONS_RUNBOOK.md` says
   *"never restore into the running database"*, and nothing here does.
-* **It does not measure a production database.** This cluster holds 124 rows across 33 tables, all of
+* **It does not measure a production database.** The 2026-11-29 measurement cluster held 124 rows across 33 tables (140 empty-migration baseline rows across 38 tables on the current schema), all of
   them framework rows: `auth_user`, `django_session` and `staff_security_staffloginwindow` are empty.
   What a populated archive carries is ADR 0232's measurement and is quoted, not repeated.
 * **It does not re-measure ADR 0233's timings.** 0.154 s to dump and 0.327 s to restore 50,000 rows

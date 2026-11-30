@@ -697,8 +697,14 @@ class MeasuredNumberTests(SimpleTestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, flat(open_cell),
                               'the open cell stopped saying what the plan does not settle')
+        plan = flat(read(PLAN))
+        for phrase in ('38 tables (33 in the 2026-11-28 measurement)',
+                       'All 64 foreign keys are indexed today (50 in the 2026-11-28 measurement)',
+                       're-pins its 285 documents'):
+            with self.subTest(phrase=phrase):
+                self.assertIn(phrase, plan, 'the plan dropped a reconciled live count')
         # The sentences ADR 0233 put in this row are pinned by its own suite and must survive.
-        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '26 migrations', '1,186,535',
+        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '28 migrations', '26 migrations', '1,186,535',
                        'DATABASE_MIGRATION_PLAN.md', '0233-database-migration-plan.md'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, measured + open_cell,

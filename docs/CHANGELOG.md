@@ -23,7 +23,7 @@ documenting that no artifact exists, through digest pinning, an SBOM step and a 
 with a release gate, to declaring immutable artifacts out of Phase 1 scope — plus the
 `timeout-minutes` raise with the two pins it would move named, which landed separately as PR #21
 while this was in flight; eight decisions still have no owner.
-[ADR 0243](ARCHITECTURE_DECISIONS/0243-ci-supply-chain-plan.md) records it,
+[ADR 0244](ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md) records it,
 `daroobank/test_ci_supply_chain_plan.py` (22 tests, no database) pins it, and **this delivery
 implements nothing**: the workflow, its locks and its timeouts are untouched by it.
 ## 2026-11-29 — raise both CI job timeouts from 15 minutes to 30

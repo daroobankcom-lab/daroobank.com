@@ -22,7 +22,7 @@ from django.test import SimpleTestCase
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / 'docs' / 'CI_SUPPLY_CHAIN_PLAN.md'
-ADR = ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-ci-supply-chain-plan.md'
+ADR = ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0244-ci-supply-chain-plan.md'
 ADR_DIR = ROOT / 'docs' / 'ARCHITECTURE_DECISIONS'
 ADR_INDEX = ADR_DIR / 'README.md'
 CHANGELOG = ROOT / 'docs' / 'CHANGELOG.md'
@@ -48,7 +48,7 @@ PRICE_SUITE = 'daroobank/test_price_observation_publication.py'
 
 # Measured on this delivery: the plan and record as written, and the red checks the record lists.
 PLAN_LINES = 347
-ADR_TITLE = '# 0243 — price the immutable-artifact gate over a workflow that produces no artifact'
+ADR_TITLE = '# 0244 — price the immutable-artifact gate over a workflow that produces no artifact'
 ADR_DATE = '2026-11-29'
 CHANGELOG_HEADING = ('## 2026-11-29 — price the artifact gate over a workflow that produces no '
                      'artifact')
@@ -197,7 +197,7 @@ class PlanDocumentTests(SimpleTestCase):
         self.assertTrue(text.startswith('# The CI and supply-chain plan:'), 'the plan lost its title')
         self.assertIn('This document is a **proposal**', text)
         self.assertIn('**Nothing is implemented.**', text)
-        self.assertIn('[ADR 0243](ARCHITECTURE_DECISIONS/0243-ci-supply-chain-plan.md)', text)
+        self.assertIn('[ADR 0244](ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md)', text)
 
     def test_the_plan_states_the_measured_run(self):
         text = read(PLAN)
@@ -429,12 +429,14 @@ class ImageTests(SimpleTestCase):
 
 
 class DocumentTests(SimpleTestCase):
-    def test_the_changelog_entry_is_first_with_one_changes(self):
+    def test_the_changelog_entry_has_one_changes_paragraph_directly_under_it(self):
         lines = read(CHANGELOG).splitlines()
         headings = [index for index, line in enumerate(lines) if line.startswith('## ')]
         mine = CHANGELOG_HEADING
         self.assertIn(mine, [lines[index] for index in headings], 'the entry lost its heading')
-        self.assertEqual(headings[0], lines.index(mine), 'the entry is not the newest')
+        # The clinical delivery pins headings[0]; this entry sits directly beneath it.
+        self.assertEqual(headings[1], lines.index(mine),
+                         'the entry must sit directly under the clinical entry')
         at = lines.index(mine)
         following = next((index for index in headings if index > at), len(lines))
         body = lines[at + 1:following]
@@ -444,9 +446,9 @@ class DocumentTests(SimpleTestCase):
 
     def test_the_record_is_listed_in_the_index(self):
         index = read(ADR_INDEX)
-        entry = [line for line in index.splitlines() if line.startswith('- [0243:')]
+        entry = [line for line in index.splitlines() if line.startswith('- [0244:')]
         self.assertEqual(len(entry), 1, 'the index has no unique entry for this record')
-        self.assertIn('0243-ci-supply-chain-plan.md', entry[0])
+        self.assertIn('0244-ci-supply-chain-plan.md', entry[0])
         numbers = [int(match.group(1)) for match in
                    re.finditer(r'(?m)^- \[(\d{4}):', index)]
         self.assertEqual(numbers, sorted(numbers), 'the index is not in number order')
@@ -476,7 +478,7 @@ class DocumentTests(SimpleTestCase):
                  if line.startswith(TESTING_LINE_PREFIX)]
         self.assertEqual(len(lines), 1, 'the testing strategy does not name the suite exactly once')
         test_count = len(re.findall(r'(?m)^    def test_', read(Path(__file__))))
-        for phrase in ('%d tests' % test_count, 'CI_SUPPLY_CHAIN_PLAN.md', 'ADR 0243',
+        for phrase in ('%d tests' % test_count, 'CI_SUPPLY_CHAIN_PLAN.md', 'ADR 0244',
                        'no database'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, lines[0], 'the suite line lost a fact: ' + phrase)
@@ -510,15 +512,15 @@ class PinReadingTests(SimpleTestCase):
             block = source.split('DOCS_ADDED_SINCE_MEASUREMENT = (', 1)[1].split(')', 1)[0]
             self.assertIn('CI_SUPPLY_CHAIN_PLAN.md', block,
                           module + ' does not exclude the new plan')
-            self.assertIn('0243-ci-supply-chain-plan.md', block,
+            self.assertIn('0244-ci-supply-chain-plan.md', block,
                           module + ' does not exclude the new record')
         joined = ' '.join(str(item) for item in governance.DOCS_ADDED_SINCE_MEASUREMENT)
         self.assertIn('CI_SUPPLY_CHAIN_PLAN.md', joined)
-        self.assertEqual(governance.SUITES_ADDED_SINCE_MEASUREMENT, 4,
+        self.assertEqual(governance.SUITES_ADDED_SINCE_MEASUREMENT, 5,
                          'the governance suite count moved with this delivery')
-        # The record number queue: 0242 is taken by the price record, 0243 is this delivery.
+        # The record number queue: 0243 is the clinical record, 0244 is this delivery.
         numbers = [int(match.group(1)) for match in re.finditer(
             r'(?m)^- \[(\d{4}):', read(ADR_INDEX))]
         self.assertEqual(numbers, list(range(1, len(numbers) + 1)),
                          'the record numbers are not contiguous')
-        self.assertEqual(numbers[-1], 243, 'this delivery is not the highest record')
+        self.assertEqual(numbers[-1], 244, 'this delivery is not the highest record')

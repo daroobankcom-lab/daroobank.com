@@ -67,6 +67,7 @@ LINKS_SUITE = 'daroobank/test_document_links.py'
 MIGRATION_SUITE = 'daroobank/test_database_migration_plan.py'
 MFA_SUITE = 'daroobank/test_mfa_implementation_plan.py'
 BACKUP_SUITE = 'daroobank/test_backup_recovery_plan.py'
+CONNECTION_SUITE = 'daroobank/test_database_connection_plan.py'
 CI_SUITE = 'daroobank/test_ci_artifact_gate.py'
 
 # The seven packages whose modules form the boundary population. `tools/` and `manage.py` sit
@@ -76,6 +77,12 @@ APPS = PACKAGES[:-1]
 
 # The plan, the record and the four neighbours this delivery edits.
 OWN_DOCUMENTS = (PLAN, ADR, ADR_INDEX, EVIDENCE, CHANGELOG, TESTING)
+# Documents added by a later delivery after this plan's measurement, excluded so the historical
+# record-set and document-corpus populations stay what this delivery measured.
+DOCS_ADDED_SINCE_MEASUREMENT = (
+    'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
+    'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
+)
 
 # Counts this lane measured on 2026-11-28 against `origin/main` at `1867af4`. Each one is
 # re-derived from the tree by the test that uses it; the constant exists so that the plan and the
@@ -90,7 +97,7 @@ RECORDS_WITHOUT_A_STATUS_LINE = 1
 # Measured at `1867af4`, before this delivery's own record existed, which is what the plan quotes.
 ACCEPTED_RECORDS = 31
 FIRST_ACCEPTED_RECORD = 210
-ACCEPTED_PLANS = 14
+ACCEPTED_PLANS = 13
 RECORDS_NAMING_ARCHITECTURE_OR_HOSTING = 78
 # And after it: ADR 0240 is itself accepted, is itself a plan, and does name architecture and
 # hosting, so the four counts the plan states over the record set each move by exactly one; the
@@ -98,12 +105,12 @@ RECORDS_NAMING_ARCHITECTURE_OR_HOSTING = 78
 # carries the word) but is not a plan, so the accepted and naming counts move a second time
 # while the plan count does not. The
 # suite holds both halves — the measurement the plan quotes and the tree the record leaves behind.
-ACCEPTED_RECORDS_AFTER = ACCEPTED_RECORDS + 3
+ACCEPTED_RECORDS_AFTER = ACCEPTED_RECORDS + 2
 ACCEPTED_PLANS_AFTER = ACCEPTED_PLANS + 1
-# Four later records name this vocabulary, not one: ADR 0240 itself; ADR 0241, which prices an
+# Three later records name this vocabulary, not one: ADR 0240 itself; ADR 0241, which prices an
 # off-host destination and so names providers, regions and deployment; and ADR 0242, whose own
 # path carries the word and whose context says deployment.
-RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 4
+RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 3
 STATUS_LINES_SAYING_DEVELOPMENT = 200
 STATUS_LINES_DISCLAIMING_DEPLOYMENT = 23
 DIAGRAM_NODES = ['Browser / future mobile', 'SSR web / versioned REST API', 'PostgreSQL',
@@ -115,22 +122,21 @@ NODES_WITH_NO_CODE = 5
 ARCHITECTURE_DOCUMENT_LINES = {'docs/SYSTEM_ARCHITECTURE.md': 31,
                                'docs/CRAWLER_ARCHITECTURE.md': 33,
                                'docs/PROJECT_OVERVIEW.md': 18,
-                               'docs/API_DESIGN.md': 32,
+                               'docs/API_DESIGN.md': 36,
                                'docs/TECH_STACK_DECISIONS.md': 34,
                                'docs/DESIGN_SYSTEM.md': 21,
                                'docs/DEPLOYMENT.md': 81,
                                'docs/OPERATIONS_RUNBOOK.md': 38}
 DAROObank_MODULES = 40
-IMPORT_EDGES = 24
-TWO_WAY_PAIRS = 10
-ONE_WAY_PAIRS = 4
-CROSSING_MODULES = 49
-TWO_WAY_PAIR_LIST = ['catalog|daroobank', 'catalog|ingestion', 'catalog|pricing',
-                     'catalog|sources',
-                     'clinical|daroobank', 'daroobank|ingestion', 'daroobank|pricing',
-                     'daroobank|sources', 'daroobank|staff_security', 'ingestion|pricing']
-ONE_WAY_PAIR_LIST = ['catalog|clinical', 'clinical|sources', 'pricing|sources',
-                     'pricing|staff_security']
+IMPORT_EDGES = 25
+TWO_WAY_PAIRS = 11
+ONE_WAY_PAIRS = 3
+CROSSING_MODULES = 51
+TWO_WAY_PAIR_LIST = ['catalog|clinical', 'catalog|daroobank', 'catalog|ingestion',
+                     'catalog|pricing', 'catalog|sources', 'clinical|daroobank',
+                     'daroobank|ingestion', 'daroobank|pricing', 'daroobank|sources',
+                     'daroobank|staff_security', 'ingestion|pricing']
+ONE_WAY_PAIR_LIST = ['clinical|sources', 'pricing|sources', 'pricing|staff_security']
 HOSTING_FILES = 2
 DOCKERFILE_LINES = 10
 COMPOSE_LINES = 44
@@ -152,14 +158,14 @@ CLOUD_PROVIDERS = ('aws', 'amazon web services', 'ec2', 'ecs', 'eks', 's3', 'rds
                    'gcp', 'google cloud', 'azure', 'heroku', 'render.com', 'fly.io', 'railway',
                    'digitalocean', 'hetzner', 'ovh', 'linode', 'vultr', 'arvancloud', 'arvan',
                    'sotoon', 'parspack', 'vercel', 'netlify', 'kubernetes', 'openshift')
-DOCUMENTS_NAMING_OWNER = 60
-DOCUMENTS_SAYING_NO_OWNER = 33
-DOCUMENTS_NAMING_A_PLACE_QUESTION = 25
+DOCUMENTS_NAMING_OWNER = 59
+DOCUMENTS_SAYING_NO_OWNER = 32
+DOCUMENTS_NAMING_A_PLACE_QUESTION = 24
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
 DOCUMENTS_NAMING_IRAN = 16
 DOCUMENTS_NAMING_A_JURISDICTION = 1
-NON_DOCUMENT_TEXT_FILES = 483
-CODE_AND_CONFIG_FILES = 234
+NON_DOCUMENT_TEXT_FILES = 491
+CODE_AND_CONFIG_FILES = 241
 PLACES_NAMED_IN_NON_TEST_CODE = 2
 QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
                       'daphne', 'whitenoise', 'boto', 'boto3', 'rabbitmq', 'kombu')
@@ -195,8 +201,8 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.19'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 769
-DOCUMENT_POPULATION = 278
+TRACKED_FILES_AFTER = 778
+DOCUMENT_POPULATION = 277
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
 RED_CHECK_COUNT = 54
@@ -262,10 +268,13 @@ MFA_TEST_MODULE_COUNT = owner_constant(MFA_SUITE, 'TEST_MODULE_COUNT')
 LOGIN_ROUTE_TESTS = owner_constant(MFA_SUITE, 'LOGIN_ROUTE_TESTS')
 # Records added after this one was written. Naming them keeps the claim that 0240 took the next free
 # number true without claiming it is still the last record in the directory.
-RECORDS_AFTER_THIS_ONE = ('0241-backup-operating-service-plan.md',
-                         '0242-price-observation-publication.md',
-                         '0243-ci-supply-chain-plan.md')
-RECORDS_ADDED_SINCE_THE_PLAN = 4
+RECORDS_AFTER_THIS_ONE = (
+    '0241-backup-operating-service-plan.md',
+    '0242-price-observation-publication.md',
+    '0243-clinical-editorial-publication-lifecycle.md',
+    '0244-ci-supply-chain-plan.md',
+)
+RECORDS_ADDED_SINCE_THE_PLAN = 3
 COMMAND_COUNT = owner_constant(BACKUP_SUITE, 'COMMAND_COUNT')
 PROJECT_MODEL_COUNT = owner_constant(BACKUP_SUITE, 'PROJECT_MODEL_COUNT')
 MIGRATION_MODULES = owner_constant(BACKUP_SUITE, 'MIGRATION_MODULES')
@@ -273,10 +282,13 @@ CI_ABSENT_TOKENS = owner_value(CI_SUITE, 'ABSENT_TOKENS')
 
 
 def documents(include_own=False):
-    """Every tracked markdown document, optionally excluding the six this delivery writes."""
-    own = {path.relative_to(ROOT).as_posix() for path in OWN_DOCUMENTS}
+    """Every tracked markdown document, optionally excluding the six this delivery writes and later
+    added records."""
+    excluded = {path.relative_to(ROOT).as_posix() for path in OWN_DOCUMENTS}
+    if not include_own:
+        excluded |= set(DOCS_ADDED_SINCE_MEASUREMENT)
     return [path for path in tracked_files()
-            if path.endswith('.md') and (include_own or path not in own)]
+            if path.endswith('.md') and (include_own or path not in excluded)]
 
 
 def text_files():
@@ -668,18 +680,23 @@ class RecordTests(SimpleTestCase):
 class DecisionRecordTests(SimpleTestCase):
     """What the repository's own records say about the architecture's status."""
 
-    def records(self):
-        return sorted(ADR_DIR.glob('[0-9][0-9][0-9][0-9]-*.md'))
+    def records(self, include_later=False):
+        added = {Path(path).name for path in DOCS_ADDED_SINCE_MEASUREMENT}
+        found = sorted(ADR_DIR.glob('[0-9][0-9][0-9][0-9]-*.md'))
+        if include_later:
+            return found
+        return [path for path in found if path.name not in added]
 
     def test_the_record_total_is_the_owner_pin(self):
-        found = self.records()
-        self.assertEqual(len(found), ADR_COUNT, 'the record total moved')
-        numbers = [int(path.name[:4]) for path in found]
+        all_records = self.records(include_later=True)
+        self.assertEqual(len(all_records), ADR_COUNT, 'the record total moved')
+        numbers = [int(path.name[:4]) for path in all_records]
         self.assertEqual(numbers, list(range(1, ADR_COUNT + 1)),
                          'a record number is missing or duplicated')
-        self.assertEqual(len(found), ADR_COUNT - 1 + 1,
-                         'this delivery adds exactly one record, 0240')
-        self.assertEqual(ADR_COUNT - RECORDS_ADDED_SINCE_THE_PLAN, 239,
+        found = self.records()
+        self.assertEqual(len(found), ADR_COUNT - len(DOCS_ADDED_SINCE_MEASUREMENT),
+                         'the record population excluding 0242 moved')
+        self.assertEqual(len(found) - RECORDS_ADDED_SINCE_THE_PLAN, 239,
                          'the plan quotes the 239 records measured before 0240 and 0241')
         naming = [path for path in found if re.search(
         r'(?i)architect|modular|module boundary|app boundary|hosting|'
@@ -698,7 +715,7 @@ class DecisionRecordTests(SimpleTestCase):
         self.assertEqual(without, [FIRST_RECORD.name],
                          'a record gained or lost its Status line')
         self.assertEqual(len(without), RECORDS_WITHOUT_A_STATUS_LINE)
-        self.assertEqual(len(found) - len(without), 242,
+        self.assertEqual(len(found) - len(without), 241,
                          'the number of records with a line-level status moved')
         self.assertEqual(len(found) - len(without) - RECORDS_ADDED_SINCE_THE_PLAN, 238,
                          'the plan quotes the 238 measured before 0240 and 0241 gained their own')
@@ -713,7 +730,7 @@ class DecisionRecordTests(SimpleTestCase):
                          'the accepted records are no longer one contiguous block from 0210')
         plans = [path for path in accepted if 'plan' in path.name]
         self.assertEqual(len(plans), ACCEPTED_PLANS_AFTER, 'the number of accepted plans moved')
-        self.assertEqual(len(accepted) - 3, ACCEPTED_RECORDS,
+        self.assertEqual(len(accepted) - 2, ACCEPTED_RECORDS,
                          'the plan quotes the 30 accepted records measured before later records')
         self.assertEqual(len(plans) - 1, ACCEPTED_PLANS,
                          'the plan quotes the twelve accepted plans measured before this one')
@@ -784,7 +801,7 @@ class DiagramTests(SimpleTestCase):
                                  '%s changed length' % relative)
         self.assertFalse((ROOT / 'ARCHITECTURE.md').exists(),
                          'an ARCHITECTURE.md appeared beside the plan')
-        self.assertEqual(sum(ARCHITECTURE_DOCUMENT_LINES.values()), 288,
+        self.assertEqual(sum(ARCHITECTURE_DOCUMENT_LINES.values()), 292,
                          'the architecture documents total a different number of lines')
 
     def test_the_five_empty_nodes_are_still_empty(self):
@@ -877,8 +894,6 @@ class BoundaryTests(SimpleTestCase):
         crossing = {module for modules in edges.values() for module in modules}
         self.assertEqual(len(crossing), CROSSING_MODULES,
                          'the number of modules that cross a package line moved')
-        self.assertEqual(len(edges), 24,
-                         'the plan says 23 edges; catalog.views now reads pricing too')
         biggest = sorted(edges.items(), key=lambda item: (-len(item[1]), item[0]))[0]
         self.assertEqual(biggest[0], ('catalog', 'daroobank'),
                          'the busiest boundary line is no longer catalog into the project package')
@@ -1144,9 +1159,7 @@ class RouteCensusTests(SimpleTestCase):
                          STAFF_ROUTE_COUNT, 'the staff route count moved')
         self.assertEqual(HEALTH_ROUTE_COUNT + API_ROUTE_COUNT + PUBLIC_ROUTE_COUNT,
                          ROUTE_COUNT - STAFF_ROUTE_COUNT,
-                         'the owner\'s route classes no longer add up to the 12 public routes')
-        self.assertEqual(HEALTH_ROUTE_COUNT + API_ROUTE_COUNT + PUBLIC_ROUTE_COUNT, 12,
-                         'the plan says 12 public routes')
+                         'the owner\'s route classes no longer add up to the public routes')
         self.assertIn('12 public and 43 staff', read(PLAN),
                       'the plan stopped stating the route split it measured')
 
@@ -1288,7 +1301,7 @@ class RelationTests(SimpleTestCase):
                          'the tracked markdown total is not the owner pin')
         self.assertEqual(ADR_COUNT, len(list(ADR_DIR.glob('[0-9][0-9][0-9][0-9]-*.md'))),
                          'the record total moved and its owner pin was not updated')
-        self.assertEqual(SUITE_LINE_COUNT, 33,
+        self.assertEqual(SUITE_LINE_COUNT, 32 + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the number of records naming a suite moved and its owner pin was not '
                          'updated')
         self.assertEqual(len(documents()), DOCUMENT_POPULATION,
@@ -1305,19 +1318,17 @@ class RelationTests(SimpleTestCase):
         self.assertEqual(len(found), TEST_MODULE_COUNT,
                          'the test-module count moved and its owner pin was not updated')
         self.assertIn(THIS_SUITE, found, 'this suite is not tracked, so every count here is stale')
+        tree_files = owner_constant(CONNECTION_SUITE, 'TREE_FILE_COUNT')
+        self.assertEqual(len(tracked_files()), tree_files + 3,
+                         'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
-                         'this delivery added more than the plan, the record and the suite')
-        # The price observation slice adds four tracked files beside its document, which is
-        # named in the governance suite's DOCS_ADDED_SINCE_MEASUREMENT: pricing/approvals.py,
-        # pricing/migrations/0003, daroobank/test_price_observation_publication.py and the
-        # record itself; the six before them are the architecture and backup deliveries, and
-        # the CI and supply-chain delivery adds its plan, its record and its suite.
-        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 3)
-        self.assertEqual(PROJECT_MODEL_COUNT, 26, 'the model count moved')
+                         'tracked files moved away from TRACKED_FILES_AFTER')
+        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3)
+        self.assertEqual(PROJECT_MODEL_COUNT, 29, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.
         self.assertEqual(COMMAND_COUNT, 12, 'the command count moved')
-        self.assertEqual(MIGRATION_MODULES, 18, 'the migration-module count moved')
+        self.assertEqual(MIGRATION_MODULES, 19, 'the migration-module count moved')
         login_tokens = 'staff' + '_login|Staff' + 'LoginView|staff' + '/login'
         self.assertNotRegex(read(Path(__file__)), login_tokens,
                             'this suite named the login route, which moves the MFA suite\'s pin '

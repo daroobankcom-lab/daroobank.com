@@ -1,4 +1,4 @@
-# 0243 — price the immutable-artifact gate over a workflow that produces no artifact
+# 0244 — price the immutable-artifact gate over a workflow that produces no artifact
 
 Date: 2026-11-29
 Status: accepted
@@ -96,7 +96,7 @@ Nineteen, each applied alone and restored from a backup; the catching test is na
 13. The plan stops stating the 854-second job — `test_the_plan_states_the_measured_run`.
 14. The record is renumbered — `test_the_record_is_numbered_and_dated`.
 15. The changelog entry gains a second `**Changes:**` —
-    `test_the_changelog_entry_is_first_with_one_changes`.
+    `test_the_changelog_entry_has_one_changes_paragraph_directly_under_it`.
 16. The record leaves the index — `test_the_record_is_listed_in_the_index`.
 17. The evidence row loses a requirement phrase —
     `test_the_open_cell_quotes_and_the_deployment_gate_are_pinned`.

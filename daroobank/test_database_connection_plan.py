@@ -82,21 +82,19 @@ OWN_FILES = (PLAN, ADR, Path(__file__).resolve())
 # counts over.
 ITEM_DOCS = (PLAN, ADR, ADR_INDEX, CHANGELOG, EVIDENCE, DEPLOYMENT, RUNBOOK, SECURITY, TESTING,
              GUIDE, SCHEMA_DOC)
-
-# Four documents two later deliveries added: the architecture and hosting plan and its
-# record, ADR 0240, then the operating backup service plan and its record, ADR 0241.
-# They stay outside the corpus for the reason the documents this delivery edits do — both name the
-# vocabulary whose absence this plan measures — so that a number stated in the plan stays the number
-# that was measured before the plan existed. The tree totals below are held to relations instead, so
-# the tree itself is still counted whole.
+# Documents added by later deliveries after this plan's measurement, excluded so the corpus stays
+# the documents that existed before it. They stay outside the corpus for the reason the documents
+# this delivery edits do — naming the vocabulary whose absence this plan measures — so that a
+# number stated in the plan stays the number that was measured before the plan existed.
 DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_HOSTING_PLAN.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0240-architecture-hosting-plan.md',
     ROOT / 'docs' / 'BACKUP_OPERATING_SERVICE_PLAN.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0241-backup-operating-service-plan.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0242-price-observation-publication.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-clinical-editorial-publication-lifecycle.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0244-ci-supply-chain-plan.md',
     ROOT / 'docs' / 'CI_SUPPLY_CHAIN_PLAN.md',
-    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-ci-supply-chain-plan.md',
 )
 
 
@@ -224,7 +222,7 @@ MEASURED = [
     '(7 tests)', '**145,667** bytes', '<insufficient privilege>', 'pg_signal_backend',
     '9,312 kB', '9,320 kB', '4,664 kB', '**25 ms**', '**48 ms**', '400–440 ms', '13–14 ms',
     '**65 s**', '10,050 dead tuples', '`vacuum_threshold` 50 + `vacuum_scale_factor` 0.2 × 50,000',
-    '**0** unindexed foreign keys', 'all **50** of them', 'Execution Time 2.666 ms',
+    '**0** unindexed foreign keys', 'all **58** of them', 'Execution Time 2.666 ms',
     'shared hit=319', 'Rows Removed by Filter: 49990', 'wall 3.14 ms', 'Execution Time 0.068 ms',
     'shared hit=13 read=2', 'wall 0.48 ms', '**3.51 ms**', '**0.77 ms**', '**17–18 ms**',
     '**480 kB**', '39× on execution time', '4.6× for one cascading delete', '2,619,752 bytes',
@@ -236,8 +234,8 @@ MEASURED = [
     '151 commits, 0 rollbacks, 579 blocks read against 746,888 buffer hits',
     'pg_is_in_recovery()` is **false**', 'archive_mode` is **off**', '(disabled)',
     'max_wal_senders` 10', '1,214 ms', '8,058,024 bytes',
-    '`backup_manifest`, `base.tar.gz` and `pg_wal.tar.gz`', '**259** documents in `docs/`',
-    '**744** files of the tree', '`statement_timeout` is named in **5**', '`replica` in **9**',
+    '`backup_manifest`, `base.tar.gz` and `pg_wal.tar.gz`', '**260** documents in `docs/`',
+    '**753** files of the tree', '`statement_timeout` is named in **5**', '`replica` in **9**',
     '`superuser` in **17**', '`VACUUM` in **3**', '`standby` in **3**', '`connect_timeout` in **3**',
     '`least privilege` in **2**', '`CONN_MAX_AGE` in **2**', 'in **1** each',
     '`max_connections`, `autovacuum`, `pooler` and `read replica` appear in **0** of them',
@@ -256,12 +254,12 @@ PLAN_DEPENDENCIES = ['ADR 0217', 'ADR 0222', 'ADR 0233', 'ADR 0236', 'BACKUP_REC
 # neither writes nor edits.
 CORPUS_COUNT = 265
 DOC_TOKEN_COUNTS = {'statement_timeout': 6, 'replica': 13, 'superuser': 23, 'VACUUM': 3,
-                        'standby': 3, 'connect_timeout': 3, 'least privilege': 4, 'CONN_MAX_AGE': 2,
+                    'standby': 3, 'connect_timeout': 3, 'least privilege': 4, 'CONN_MAX_AGE': 2,
                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 3}
 ABSENT_DOC_TOKENS = ('max_connections', 'autovacuum', 'pooler', 'read replica')
 ABSENT_TREE_TOKENS = ('pgbouncer', 'pgpool', 'psycopg_pool', 'HAProxy', 'pg_stat_statements')
-TREE_FILE_COUNT = 766
-PROJECT_MODULE_COUNT = 121
+TREE_FILE_COUNT = 775
+PROJECT_MODULE_COUNT = 123
 SET_LOCAL_MODULES = {'daroobank/health.py': 1,
                      'staff_security/management/commands/cleanup_staff_login_windows.py': 2,
                      'staff_security/read_limit.py': 2,
@@ -286,9 +284,9 @@ SETTINGS_ENVIRONMENT = ('DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG',
                         'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_SSLMODE')
 SETTINGS_ENVIRONMENT_READS = 15
 COMMAND_COUNT = 12
-PROJECT_MODEL_COUNT = 26
+PROJECT_MODEL_COUNT = 29
 DATABASE_ALIASES = ('default',)
-FOREIGN_KEYS = 56
+FOREIGN_KEYS = 64
 UNINDEXED_FOREIGN_KEYS = 0
 EXTENSIONS_FORBIDDEN = ('pg_stat_statements', 'pgcrypto', 'pg_trgm', 'btree_gin', 'pg_buffercache')
 
@@ -590,8 +588,10 @@ class MeasuredNumberTests(SimpleTestCase):
                          'the command modules in the tree moved')
         models = [model for model in apps.get_models()
                   if model._meta.app_label in PROJECT_APPS]
-        self.assertEqual(len(models), PROJECT_MODEL_COUNT,
+        self.assertEqual(len(models), pin(read(BACKUP_SUITE), 'PROJECT_MODEL_COUNT'),
                          'a model appeared, which no connection option may do silently')
+        self.assertEqual(PROJECT_MODEL_COUNT, pin(read(BACKUP_SUITE), 'PROJECT_MODEL_COUNT'),
+                         'the local model pin disagrees with its owner')
         for name, lines in sorted(REQUIREMENTS_LINES.items()):
             with self.subTest(requirement=name):
                 self.assertEqual(len(read(ROOT / name).splitlines()), lines,
@@ -671,7 +671,7 @@ class MeasuredNumberTests(SimpleTestCase):
         self.assertGreater(migration_modules, 200,
                            'the test-module pin is small enough that the relation proves nothing')
         self.assertIn('LOGIN_ROUTE_TESTS = 47', read(MFA_SUITE),
-                       'the login-route pin moved again, and ADR 0238 recounts it')
+                      'the login-route pin moved again, and ADR 0238 recounts it')
 
     def test_the_neighbour_documents_and_the_evidence_row_link_the_plan(self):
         for path in (DEPLOYMENT, RUNBOOK, SECURITY, TESTING, GUIDE, SCHEMA_DOC, CHANGELOG):

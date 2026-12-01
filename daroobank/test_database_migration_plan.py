@@ -1,4 +1,4 @@
-"""Seventeen migrations, two directions, and four questions no document in this tree answers.
+"""Nineteen project migrations, two directions, and four questions no document in this tree answers.
 
 `docs/DATABASE_MIGRATION_PLAN.md` exists because seven documents ask for a staging migration and
 rollback procedure and the repository answers with two drills that roll a throwaway database back.
@@ -30,13 +30,14 @@ What is measured here, and what the plan says because of it:
 * under a writer committing every 5 ms, about 195 writes a second, that rewrite waited 2.726 s and
   blocked exactly one insert for 2.703 s, a blocking `CREATE INDEX` took 0.102 s and stalled one
   writer for 0.094 s, the metadata-only column blocked nobody, and `CREATE INDEX CONCURRENTLY` —
-  which no atomic migration can hold, because `atomic = False` appears in none of the 17 modules —
+  which no atomic migration can hold, because `atomic = False` appears in none of the 19 modules —
   took 0.003 s outside a transaction;
 * one session that is only reading stops a migration. An uncommitted `UPDATE` and a `SELECT count(*)`
   followed by `pg_sleep(4)` each cancelled a metadata `ALTER TABLE` after 2.001 s at the drill's 2 s
   `lock_timeout`, and the same reader cancelled `migrate catalog zero` after 2.551 s, leaving 32
-  tables, 31 of 32 applied migrations and 29 rows — the cascade's first migration is `ingestion
-  0002`, not a `catalog` one, and it had already committed;
+  tables, 31 of 32 applied migrations and 29 rows in the 2026-11-28 ADR 0233 drill (36 tables, 33
+  of 34 applied migrations and 34 of 36 rows on the current tree) — the cascade's first migration is
+  `ingestion 0002`, not a `catalog` one, and it had already committed;
 * no migration connection carries a timeout. `db_options` is `{'connect_timeout': 5}` while the
   request path bounds itself with `SET LOCAL lock_timeout = '1s'` in three project modules and
   `SET LOCAL statement_timeout` in four places;
@@ -46,15 +47,17 @@ What is measured here, and what the plan says because of it:
   row it failed after 0.052 s writing 0 bytes, leaving the constraint absent and the migration
   unrecorded — a forward failure restores the schema it found, while a blocked rollback does not;
 * rolling back Django's own apps is the most destructive command in the tree. `migrate sessions zero`
-  is one migration and costs `django_session`; `migrate contenttypes zero` derives a cascade of 26
-  migrations, 24 of them project migrations, and leaves five tables and six rows; `migrate auth zero`
+  is one migration and costs `django_session`; `migrate contenttypes zero` derives a cascade of 28
+  migrations today (14 project migrations plus `auth` and `contenttypes`, leaving six tables — five
+  once `django_session` is removed; 26 and 24 in the 2026-11-28 run); `migrate auth zero`
   afterwards finds nothing left to take, and an ORM read still returns rows from a schema that is
   mostly gone;
 * almost nothing notices a half-undone schema. `check`, `makemigrations --check --dry-run` and
   `showmigrations` all exit 0 on one; `migrate --check` exits 1 and readiness reports one unapplied
   migration, which is what an unmigrated database reports too; the model-derived inspection counts the
   damage but `inspect_postgresql_schema` takes no `--database` and reads `django.db.connection`; and
-  repairing forward took 0.198 s, returned an identical inventory and left 29 of 31 rows;
+  repairing forward took 0.198 s, returned an identical inventory and left 29 of 31 rows in the
+  ADR 0233 drill (34 of 36 on the current tree);
 * a copy at that volume is small, fast and carries its sequences. `pg_dump --format=custom
   --no-owner --no-acl` of the 50,031-row database took 0.154 s and produced 1,186,535 bytes against
   the 136,001-byte fixture archive ADR 0232 measured, `pg_restore` into a database that did not exist
@@ -228,6 +231,7 @@ SCHEMA_SUITES = (MFA_PLAN, READ_AUDIT_PLAN, BACKUP_SUITE)
 DJANGO_MIGRATIONS = {'auth': 12, 'contenttypes': 2, 'sessions': 1}
 CONTENTTYPES_CASCADE = {'auth': 12, 'contenttypes': 2, 'catalog': 6, 'clinical': 3, 'ingestion': 2,
                         'pricing': 2, 'sources': 1}
+CONTENTTYPES_CASCADE_COUNT = sum(CONTENTTYPES_CASCADE.values())
 AUTH_CASCADE_PROJECT = {'catalog': 6, 'clinical': 3, 'ingestion': 2, 'pricing': 2, 'sources': 1}
 # What survives `migrate contenttypes zero`, and what survives rolling all six project apps back.
 SURVIVORS = ['catalog_productpresentation', 'django_migrations', 'pricing_pricecandidate',
@@ -458,7 +462,7 @@ class RecordStructureTests(SimpleTestCase):
 
 
 class MigrationInventoryTests(SimpleTestCase):
-    def test_the_tree_has_seventeen_atomic_project_migration_modules(self):
+    def test_the_tree_has_nineteen_atomic_project_migration_modules(self):
         modules = migration_modules()
         counts = {app: len(paths) for app, paths in modules.items()}
         self.assertEqual(counts, dict(MIGRATION_COUNTS),
@@ -574,6 +578,9 @@ class PinnedInventoryTests(SimpleTestCase):
                       '64 foreign keys'):
             with self.subTest(value=value):
                 self.assertIn(value, flat(read(PLAN)), 'the plan dropped a schema count it quotes')
+                self.assertIn(value, flat(read(SCHEMA_DOC)), 'the schema doc dropped a live count')
+        self.assertIn('19 project migration modules', flat(read(SCHEMA_DOC)))
+        self.assertIn(f'{CONTENTTYPES_CASCADE_COUNT} migrations', flat(read(SCHEMA_DOC)))
 
     def test_the_pins_that_count_the_tree_moved_with_this_plan(self):
         links = read(DOCUMENT_LINKS)
@@ -622,9 +629,14 @@ class PlanConsequenceTests(SimpleTestCase):
         self.assertIn('DATABASE_MIGRATION_PLAN.md', measured)
         self.assertIn('0233-database-migration-plan.md', measured)
         self.assertIn('**Open:**', open_cell, 'the row stopped being open')
-        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '26 migrations', '1,186,535'):
+        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '1,186,535'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, measured, 'the row stopped quoting a measured number')
+        self.assertIn(f'{CONTENTTYPES_CASCADE_COUNT} migrations', measured,
+                      'the row stopped quoting the current contenttypes cascade')
+        self.assertIn('26 migrations and 24 project migrations leaving five tables and six rows in '
+                      'the 2026-11-28 ADR 0233 run', measured,
+                      'the row stopped attributing the historical contenttypes cascade')
         for phrase in ('no owner', 'not a staging environment'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, flat(open_cell),
@@ -699,7 +711,7 @@ class DerivedCascadeTests(TransactionTestCase):
             counts[app] = counts.get(app, 0) + 1
         self.assertEqual(counts, CONTENTTYPES_CASCADE,
                          'the contenttypes cascade the plan quotes moved')
-        self.assertEqual(len(contenttypes), 28)
+        self.assertEqual(len(contenttypes), CONTENTTYPES_CASCADE_COUNT)
         self.assertEqual(len(contenttypes) - counts['contenttypes'], 26,
                          'rolling contenttypes back no longer takes 26 migrations with it')
         self.assertGreater(len(contenttypes), len(catalog),

@@ -60,25 +60,25 @@ and `createdb` clients the `pgserver` wheel bundles. They are pinned by
   target is refused rather than replaced. The runbook states the rule as *"never restore into the
   running database"*.
 * **No live-database recovery shape is written down anywhere.** The guide's script contains no
-  `--clean`, no `--if-exists`, no `--create`, no `dropdb` and no `DROP DATABASE`, and of the 264
+  `--clean`, no `--if-exists`, no `--create`, no `dropdb` and no `DROP DATABASE`, and of the 284
   markdown documents in `docs/` the only two that name any of them are this plan and
   [its decision record](ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md).
-* **The dump is taken with `--no-owner --no-acl`.** The archive's header counts `TOC Entries: 291`
-  and its listing prints 287 selected entries — 33 `TABLE`, 33 `TABLE DATA`, 60 `INDEX`,
-  30 `SEQUENCE` and 30 `SEQUENCE SET`, 51 `CONSTRAINT` and 50 `FK CONSTRAINT` — and among them
-  **zero** carry an ACL, an OWNER or a GRANT: a restore brings back 33 tables and no privileges, and
-  nothing in the guide, the runbook or the drill says who re-grants them. The 50 foreign-key
-  constraints match the 50 foreign keys `manage.py inspect_postgresql_schema` counts.
-* **A dump is a credential store.** Four of those 33 `TABLE DATA` entries are `auth_user`,
-  `auth_user_groups`, `auth_user_user_permissions` and `django_session`, so one 136,001-byte file
+* **The dump is taken with `--no-owner --no-acl`.** On the current 38-table schema, the header counts `TOC Entries: 351`
+  and its listing prints 347 selected entries — 38 `TABLE`, 38 `TABLE DATA`, 77 `INDEX`,
+  35 `SEQUENCE` and 35 `SEQUENCE SET`, 60 `CONSTRAINT` and 64 `FK CONSTRAINT` (291 / 287 with 33 tables, 30 sequences, 60 indexes, 51 constraints and 50 FKs in the 2026-11-26 replay) — and among them
+  **zero** carry an ACL, an OWNER or a GRANT: a restore brings back 38 tables (33 in the replay) and no privileges, and
+  nothing in the guide, the runbook or the drill says who re-grants them. The 64 foreign-key
+  constraints match the 64 foreign keys `manage.py inspect_postgresql_schema` counts.
+* **A dump is a credential store.** Four of those 38 `TABLE DATA` entries are `auth_user`,
+  `auth_user_groups`, `auth_user_user_permissions` and `django_session`, so one archive (136,001 bytes in the 2026-11-26 replay)
   holds every password hash and every live session row. The guide's protections are `umask 077`, an
   absolute-path requirement and `set -C`, which refuses to overwrite an existing archive; the drill's
   measured file mode is `0600` inside a `0700` directory.
 
 ### The replay, measured on synthetic databases
 
-One synthetic identity fixture (2 accounts, 1 package, 1 review, a cross-domain fixture across the
-24 project models) was dumped, one later business fact was written, the database was dumped again,
+One synthetic 2026-11-26 identity fixture (2 accounts, 1 package, 1 review, across the then
+24 project models; 29 project models today) was dumped, one later business fact was written, the database was dumped again,
 and the **older** archive was restored into a fresh database. Then every check the drill runs was run
 against it.
 
@@ -105,9 +105,9 @@ against it.
   tables, 1 package, 1 review, 2 accounts and 32 applied migrations, and `manage.py check` (0.337 s)
   and `manage.py migrate --check` (0.370 s) both passed — so the mechanical shape of a
   live-database recovery works and is named in no document.
-* **These are the only restore durations the repository has.** For a 33-table, 32-migration,
-  two-account synthetic fixture: dump 0.071 s, listing 0.003 s, restore 0.163 s, and 1.673 s for the
-  four verification commands. The runbook asks for *"actual restore duration and recovery point"*;
+* **These are the only restore durations the repository has.** In that 2026-11-26 33-table, 32-migration,
+  two-account replay: dump 0.071 s, listing 0.003 s, restore 0.163 s, and 1.673 s for the
+  four verification commands (today's schema holds 38 tables and 34 migrations). The runbook asks for *"actual restore duration and recovery point"*;
   no other number exists, and a fixture is not a volume.
 
 ### The envelope, the clients and the custody
@@ -146,7 +146,7 @@ against it.
 * **Nothing records a dump or a restore.** `LOGGING` is `{}`, no application module imports
   `logging` — the only importer in the tree is `daroobank/test_secret_rotation_plan.py`, which
   measures the absence of handlers — no
-  model among the 24 is named like a backup, dump, archive, restore or recovery record, `pg_restore`
+  model among the 29 is named like a backup, dump, archive, restore or recovery record, `pg_restore`
   printed 0 bytes, and the runbook's instruction is that a human *"Record the outcome without
   sensitive details"*. [ADR 0221](ARCHITECTURE_DECISIONS/0221-no-read-audit.md) measured the same
   absence for reads.
@@ -167,8 +167,8 @@ against it.
 ## Candidate approach and decisions required
 
 The measured starting point is a six-step drill into a fresh database, an archive that names its own
-creation time and source in a header both the guide and the drill discard, 287 table-of-contents
-entries with no privilege among them, an envelope whose keys are minted and destroyed by the test
+creation time and source in a header both the guide and the drill discard, 347 table-of-contents
+entries (287 in the 2026-11-26 replay) with no privilege among them, an envelope whose keys are minted and destroyed by the test
 that uses them, client tools that come from a mutable image tag, and no record of any of it.
 Everything below is contingent on the decisions it names, and none of them is answered here.
 
@@ -186,7 +186,7 @@ Everything below is contingent on the decisions it names, and none of them is an
    database fails on the first existing relation unless `--clean --if-exists` is added, which no
    document names.
 5. **Who re-grants privileges after a `--no-owner --no-acl` restore, and how is that verified?** Zero
-   of the 287 TOC entries carry an ACL, an owner or a grant, and the drill's post-restore checks are
+   of the 347 TOC entries (287 in the 2026-11-26 replay) carry an ACL, an owner or a grant, and the drill's post-restore checks are
    `manage.py check`, `migrate --check`, a schema inspection and an ORM fixture verification — none of
    which tests a privilege.
 6. **What is recorded about a dump and a restore?** The application records nothing, the restore
@@ -222,8 +222,8 @@ Prices are counted from the pins and files above, not prototyped.
    fifteen-line comment header whose ten field lines cost 0.003 s to print and whose stamp has
    one-second resolution.
 3. **Expect no privileges to come back.** `--no-owner --no-acl` leaves 0 ACL, OWNER or GRANT entries
-   among 287, so name who re-grants access to the restored database and how that is checked; the
-   runbook already asks for *"authorized objects together, permissions"* and nothing tests either.
+   among 347 selected entries, so name who re-grants access to the restored database and
+   how that is checked; the runbook already asks for *"authorized objects together, permissions"* and nothing tests either.
 4. **Treat the archive as a credential store.** It holds `auth_user` and `django_session` table data —
    every password hash and every live session row — in one file whose only measured protections are
    mode `0600`, a `0700` directory and `set -C`.

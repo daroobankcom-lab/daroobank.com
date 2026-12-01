@@ -223,7 +223,7 @@ is 1.1 MB of private memory plus a slot that no other worker can use.
 
 The cluster has exactly **one** non-system role: `postgres`, with `rolsuper`, `rolinherit`,
 `rolcreaterole`, `rolcreatedb`, `rolreplication` and `rolbypassrls` all true and `rolconnlimit` −1.
-It owns every one of the 33 tables in `public`; **0** grants exist to `PUBLIC`; the `public`
+It owns every one of the 33 tables in `public` (38 tables on the current schema); **0** grants exist to `PUBLIC`; the `public`
 schema is owned by `pg_database_owner`. This is the role the application connects as, in
 development, in `compose.yaml`, in the CI workflow (which creates a per-run `POSTGRES_USER` that
 the official image makes a superuser) and in the test runner.
@@ -404,7 +404,7 @@ front of it, a single superuser role that owns the schema and can read every cre
 cluster, no index gap in the 64 foreign keys that exist, and neither a standby nor an archive. Every
 option below is contingent on the decisions it names, and none of them is answered here.
 
-1. **Which role connects, and who owns the schema?** One superuser role owns all 33 tables and can
+1. **Which role connects, and who owns the schema?** One superuser role owns all 38 tables (33 in the 2026-11-28 measurement) and can
    read `pg_authid`, drop a table, create a database and install an extension. A runtime role with
    `SELECT, INSERT, UPDATE, DELETE` cannot migrate, cannot create an index, cannot `TRUNCATE`, and its
    `VACUUM` and `GRANT` report success while doing nothing — so whoever answers this also answers who
@@ -440,8 +440,8 @@ option below is contingent on the decisions it names, and none of them is answer
    cadence and objective questions belong to
    [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md); what is missing there and measured here is
    that this environment has no WAL archive and no replica at all.
-8. **Which query plans may be sequential, and who decides an index is worth its write cost?** All 50
-   foreign keys are indexed today, so no gap exists to close; the synthetic measurement prices the
+8. **Which query plans may be sequential, and who decides an index is worth its write cost?** All 64
+   foreign keys are indexed today (50 in the 2026-11-28 measurement), so no gap exists to close; the synthetic measurement prices the
    next one at 480 kB and 17–18 ms to build against a 39× execution-time difference on one lookup.
    Nothing in the tree asserts that a new referencing column gets an index, and no write-amplification
    measurement exists to price it against.
@@ -453,7 +453,7 @@ Prices are counted from the pins and files above, not prototyped.
 | Option | What changes | Price, counted | What it still does not answer |
 | --- | --- | --- | --- |
 | **A. Leave the connection path as it is** | nothing | 0 code files, 0 settings, 0 environment variables, 0 roles, 0 indexes and 0 schema pins move; `db_options` stays `{'connect_timeout': 5}`, `POSTGRES_CONN_MAX_AGE` stays `0`, and every request keeps paying 2.42 ms of a 4.10 ms cycle for a connection that lives for one request | decisions 1 through 8: a request path with no bound on its statements, one superuser role and 100 slots is a measured configuration, not a reviewed one |
-| **B. Write the connection and capacity numbers into documents only** | the measured ceiling, per-request cost, timeout inventory and privilege boundary added to `docs/DEPLOYMENT.md` and `docs/OPERATIONS_RUNBOOK.md` and linked from the evidence row | 2 documents reworded, `daroobank/test_document_links.py` re-pins its 267 documents and its link and anchor counts, `daroobank/test_environment_documentation.py` re-pins any variable the prose names, and this plan's own quotation pins move | decisions 2, 3 and 4: a documented ceiling that nothing enforces is the same ceiling |
+| **B. Write the connection and capacity numbers into documents only** | the measured ceiling, per-request cost, timeout inventory and privilege boundary added to `docs/DEPLOYMENT.md` and `docs/OPERATIONS_RUNBOOK.md` and linked from the evidence row | 2 documents reworded, `daroobank/test_document_links.py` re-pins its 285 documents and its link and anchor counts, `daroobank/test_environment_documentation.py` re-pins any variable the prose names, and this plan's own quotation pins move | decisions 2, 3 and 4: a documented ceiling that nothing enforces is the same ceiling |
 | **C. Pin the connection shape in a suite of its own** | what this delivery does: a suite that re-reads the settings shape, the timeout inventory, the absence of any pooler and the measured numbers, and holds the plan to being a proposal | 1 test module (the three test-module counts move), 2 documents, 1 record, 1 index bullet, 1 changelog entry, 2 evidence cells, 6 neighbour sentences and the five document-and-link counts in `daroobank/test_document_links.py`; no runtime file changes | whether the pinned shape is the wanted shape: a suite reports drift, it does not choose a lifetime, a ceiling or a role |
 | **D. Raise `POSTGRES_CONN_MAX_AGE` above 0** | one integer in the environment, which `settings.py` already accepts up to 31,536,000 | 0 code lines: the variable, its validation and its documentation already exist; the measured saving is 2.42 ms per request and 19 of 20 connections, and the measured cost is one slot held per worker for the lifetime, `CONN_HEALTH_CHECKS`' 0.11 ms per reuse, and a connection that survives a fork, a database restart or a failover only as long as the health check notices | decision 2's second half and decision 3: a lifetime is a per-worker slot reservation, so without a worker count and a ceiling there is no number to choose |
 | **E. Put a pooler in front** | PgBouncer, pgpool-II or `psycopg_pool` between the application and the server | a new dependency in `requirements.in` (4 lines) and `requirements.txt` (94 lines with hashes) or a new service in `compose.yaml` (44 lines, 2 services, 15 environment assignments, no resource limit), a new host and port pair in `docs/DEPLOYMENT.md`'s variable table and in `daroobank/test_environment_documentation.py`'s inventory, `POSTGRES_HOST`'s meaning changes for every suite that builds a throwaway database — `daroobank/isolated_test_runner.py`, the restore drill's `docker run --network host` client step in the workflow, and `tools/wait_for_database.py` — and transaction-pooling mode forbids the session-level `SET LOCAL` statements the four modules rely on unless prepared statements and session state are handled | decisions 3 and 4: a pooler moves the ceiling without bounding a statement, and the tree's own per-transaction timeouts are what a transaction-mode pooler has to carry |

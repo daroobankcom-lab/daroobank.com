@@ -7,7 +7,7 @@ which means the question an operator actually has before a destructive step is s
 happens to the rows?
 
 This drill answers it on a throwaway PostgreSQL database that the test populates itself, one row
-or more in each of the 26 project tables plus one staff account, and then rolls back:
+or more in each of the 29 project tables plus one staff account, and then rolls back:
 
 * rolling one app back destroys the rows of every table the cascade removes, and leaves a receipt
   whose items are gone — a history that is internally inconsistent rather than merely shorter;

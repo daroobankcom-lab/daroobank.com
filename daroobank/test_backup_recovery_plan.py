@@ -24,18 +24,20 @@ What is measured here, and what the plan says because of it:
 * one replay, performed on synthetic data in throwaway databases, shows what that leaves unproven. Two
   dumps of one database taken 0.071 s and 0.053 s apart carry the same one-second stamp, so the older
   archive is distinguishable only by its bytes; restoring it exits 0 in 0.163 s printing 0 bytes; the
-  target comes back with 33 tables, 32 applied migrations, 2 accounts, 0 sessions, 1 package and
-  1 review while the source holds 2 and 2; and `manage.py check`, `migrate --check`,
-  `inspect_postgresql_schema` and the drill's own ORM verification all exit 0 in 1.673 s, because they
-  verify a fixture the dumping process wrote;
-* a restore brings back no privileges and every credential. Of 287 selected TOC entries — 33 `TABLE`,
-  33 `TABLE DATA`, 60 `INDEX`, 30 `SEQUENCE` and 30 `SEQUENCE SET`, 51 `CONSTRAINT` and 50
-  `FK CONSTRAINT` — none is an ACL, an OWNER or a GRANT, because the dump is taken with
+  target comes back with 38 tables and 34 applied migrations on the current schema (33 and 32 in the
+  2026-11-26 ADR 0232 replay), 2 accounts, 0 sessions, 1 package and 1 review while the source holds 2
+  and 2; and `manage.py check`, `migrate --check`, `inspect_postgresql_schema` and the drill's own
+  ORM verification all exit 0 in 1.673 s in that replay, because they verify a fixture the dumping
+  process wrote;
+* a restore brings back no privileges and every credential. On the current 38-table schema, a dump
+  carries `TOC Entries: 351` and 347 selected entries — 38 `TABLE`, 38 `TABLE DATA`, 77 `INDEX`,
+  35 `SEQUENCE` and 35 `SEQUENCE SET`, 60 `CONSTRAINT` and 64 `FK CONSTRAINT` (291 / 287 in the
+  2026-11-26 replay) — none is an ACL, an OWNER or a GRANT, because the dump is taken with
   `--no-owner --no-acl`, and four of the `TABLE DATA` entries are
   `auth_user`, `auth_user_groups`, `auth_user_user_permissions` and `django_session`;
 * restoring over a populated database fails and its fix is written down nowhere. A second restore of
   the same archive exits 1 in 0.006 s on `ERROR:  relation "auth_group" already exists`; adding
-  `--clean --if-exists` makes it exit 0 in 0.209 s, and of the 264 markdown documents in `docs/` only
+  `--clean --if-exists` makes it exit 0 in 0.209 s, and of the 284 markdown documents in `docs/` only
   the plan and its decision record name either flag;
 * the envelope drill mints its own keys and destroys them. `openssl req -x509 -newkey rsa:2048 -nodes
   -days 1 -subj /CN=synthetic-only`, files `O_EXCL` at `0600` inside a `0700` temporary directory that
@@ -47,7 +49,7 @@ What is measured here, and what the plan says because of it:
   `docker run --rm --network host … postgres:16 … pg_dump`, one of the four mutable base-image
   references ADR 0226 counted;
 * nothing records a dump or a restore. `LOGGING` is `{}`, no application module imports `logging`,
-  `pg_restore` printed 0 bytes, none of the 24 project models is named like a backup record, and the
+  `pg_restore` printed 0 bytes, none of the 29 project models is named like a backup record, and the
   runbook's instruction is that a human *"Record the outcome without sensitive details"*.
 
 The prices in the plan are counted from these measurements, not prototyped: no backup control was built
@@ -525,8 +527,12 @@ class ArchiveContentsTests(SimpleTestCase):
                          'the dump or the restore stopped dropping owners and privileges')
         self.assertIn('--format=custom', script)
         flat_plan = flat(read(PLAN))
-        for phrase in ('**zero** carry an ACL, an OWNER or a GRANT', '33 `TABLE DATA`',
-                       '`TOC Entries: 291`', 'who re-grants them'):
+        for phrase in ('**zero** carry an ACL, an OWNER or a GRANT',
+                       f"{REPLAY_LIVE_SHAPE['table data']} `TABLE DATA`",
+                       f"`TOC Entries: {REPLAY_LIVE_SHAPE['header toc entries']}`",
+                       f"{REPLAY_LIVE_SHAPE['toc entries']} selected entries",
+                       f"{REPLAY_LIVE_SHAPE['foreign key constraints']} `FK CONSTRAINT`",
+                       '291 / 287', 'who re-grants them'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, flat_plan)
         for table in CREDENTIAL_TABLE_DATA:
@@ -536,7 +542,7 @@ class ArchiveContentsTests(SimpleTestCase):
 
     def test_the_archive_is_a_credential_store_and_the_plan_prices_it(self):
         flat_plan = flat(read(PLAN))
-        self.assertIn(f"{REPLAY['stale bytes']:,}-byte file", flat_plan)
+        self.assertIn(f"{REPLAY['stale bytes']:,} bytes", flat_plan)
         for phrase in ('every password hash and every live session row', 'umask 077', 'set -C'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, flat_plan)
@@ -888,6 +894,8 @@ class StaleArchiveReplayTests(TransactionTestCase):
             created = True
             with tempfile.TemporaryDirectory(prefix='daroobank-stale-replay-') as directory:
                 self.assertEqual(stat.S_IMODE(os.stat(directory).st_mode), 0o700)
+                if time.time() % 1 > 0.35:
+                    time.sleep(1.01 - (time.time() % 1))
                 stale = Path(directory) / 'stale.dump'
                 os.close(os.open(stale, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
                 dumped, _seconds = run(['pg_dump', '--no-password', '--format=custom', '--no-owner',

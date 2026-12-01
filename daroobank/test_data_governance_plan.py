@@ -68,7 +68,7 @@ APPS = ('catalog', 'clinical', 'pricing', 'ingestion', 'sources', 'staff_securit
 # Counts this lane measured on 2026-11-28. Each one is re-derived from the tree by the test that uses
 # it; the constant exists so that the plan and the tree cannot drift apart quietly.
 WORKFLOW_STEPS = 6
-STEPS_WITH_ROUTES = 3
+STEPS_WITH_ROUTES = 5
 DRAFT_ROUTES = 7
 EVIDENCE_ROUTES = 1
 REVIEW_ROUTES = 5
@@ -82,7 +82,7 @@ QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profess
 QUALIFICATION_LINES = 30
 QUALIFICATION_DISCLAIMERS = 2
 CUSTOM_REVIEW_PERMISSIONS = 5
-PERMISSION_ROWS_IN_A_FRESH_DATABASE = 63
+PERMISSION_ROWS_IN_A_FRESH_DATABASE = 72
 GROUPS_IN_A_FRESH_DATABASE = 0
 SEPARATION_GUARDS = 8
 SEPARATION_DOMAINS = 4
@@ -151,7 +151,7 @@ DOCUMENTS_SAYING_PUBLICATION_APPROVAL = 3
 DOCUMENTS_SAYING_SOURCE_RIGHTS = 65
 DOCUMENTS_SAYING_GDPR = 0
 DOCUMENTS_SAYING_TERMS_OF_USE = 0
-DATABASE_TABLES = 33
+DATABASE_TABLES = 38
 TRACKED_FILES_AT_MEASUREMENT = 753
 TRACKED_FILES_AFTER = 756
 POSTGRESQL_VERSION = '16.2'
@@ -449,7 +449,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                      'examples/price_candidates.synthetic.csv', 'not a reconstruction',
                      str(TRACKED_FILES_AT_MEASUREMENT), str(TRACKED_FILES_AFTER),
                      str(DATABASE_TABLES), 'creates and destroys per run',
-                     'this delivery leaves behind'):
+                     'that delivery left behind'):
             with self.subTest(fact=fact):
                 self.assertIn(flat(fact), flat(section), 'the environment stopped being described')
         self.assertIn('16.2', flat(self.record), 'the record stopped naming the server version')
@@ -468,9 +468,11 @@ class DataGovernancePlanTests(SimpleTestCase):
                                                      'test_monitoring_response_plan.py')
         self.assertEqual(len([item for item in routes() if 'staff' in item[0]]), STAFF_ROUTES)
         section = self.plan.split('### The standard\'s own sentence, clause by clause')[1].split('###')[0]
-        for phrase in ('three have routes', 'draft (7 routes)', 'evidence attachment (1)',
-                       'review (5)', 'Editorial approval has 0', 'publication has 0',
-                       'scheduled re-review has 0', 'not one of them asks a qualification'):
+        for phrase in ('three had routes at ADR 0239 measurement', 'draft (7 routes)',
+                       'evidence attachment (1)', 'review (5)', 'editorial approval, publication',
+                       'scheduled re-review had 0', 'staff/clinical/<int:pk>/publish/',
+                       'staff/clinical/publications/<int:pk>/withdraw/',
+                       'not one of them asks a qualification'):
             with self.subTest(phrase=phrase):
                 self.assertIn(flat(phrase), flat(section), 'the step counts no longer match the tree')
         self.assertIn('3 of 6', flat(self.record), 'the record stopped counting the steps')
@@ -499,7 +501,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                       'the one `verified_at =` is no longer the field declaration')
         self.assertIn('published=True, verified_at__isnull=False', writers[1][1],
                       'the one `published=True` is no longer the public read filter')
-        self.assertIn('no route publishes and no route withdraws', loose(self.plan))
+        self.assertIn('for legacy catalog presentations, no route publishes and no route withdraws', loose(self.plan))
         self.assertIn('0 routes publish or withdraw', loose(self.record))
 
     # --- qualification -----------------------------------------------------------------------
@@ -525,8 +527,8 @@ class DataGovernancePlanTests(SimpleTestCase):
                       if re.search(r'auth\.models import.*\bGroup\b|Group\.objects', project_text(path))]
         self.assertEqual(group_uses, [], 'project code began assigning groups: %s' % group_uses)
         section = self.plan.split('### A qualification cannot be written down')[1].split('###')[0]
-        for phrase in ('Twenty-five project lines', 'fields on the user model beyond Django\'s own',
-                       'groups in a freshly migrated database', 'every one says *"preliminary"*',
+        for phrase in ('Thirty project lines', 'fields on the user model beyond Django\'s own',
+                       'groups in a freshly migrated database', 'the other 4 say *"preliminary"*',
                        '`django.contrib.admin`', 'not installed'):
             with self.subTest(phrase=phrase):
                 self.assertIn(flat(phrase), flat(section), 'the qualification table stopped matching')
@@ -561,8 +563,10 @@ class DataGovernancePlanTests(SimpleTestCase):
             self.assertIn(name, flat(self.plan), 'the plan stopped listing %s' % name)
         self.assertIn(str(PERMISSION_ROWS_IN_A_FRESH_DATABASE), flat(self.plan))
         self.assertIn('0 groups', flat(self.plan).lower())
-        self.assertIn('every one says *"preliminary"*', loose(self.plan),
-                      'the plan stopped saying that all five help texts stay preliminary')
+        self.assertIn('review_clinicaldraft says *"editorial"* under adr 0243', loose(self.plan),
+                      'the plan stopped naming the editorial review permission label')
+        self.assertIn('the other 4 say *"preliminary"*', loose(self.plan),
+                      'the plan stopped counting the preliminary review permissions')
 
     def test_separation_of_duties_is_six_guards_in_four_apps(self):
         found = separation_guards()
@@ -574,7 +578,8 @@ class DataGovernancePlanTests(SimpleTestCase):
                           'clinical/services.py', 'pricing/reviews.py', 'sources/services.py'])
         section = self.plan.split('### Separation of duties is the one control')[1].split('###')[0]
         for site in ('catalog/intake.py:191-192', 'catalog/identity.py:560',
-                     'clinical/services.py:214-215', 'clinical/services.py:225-226',
+                     'clinical/services.py:234', 'clinical/services.py:245',
+                     'clinical/publications.py:432', 'clinical/publications.py:440',
                      'pricing/reviews.py:106-107', 'sources/services.py:156-157'):
             with self.subTest(site=site):
                 self.assertIn(site, flat(section), 'the guard table lost a site')
@@ -732,10 +737,12 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(len(edits), IMMUTABLE_MODELS, 'a model stopped refusing an edit')
         self.assertEqual(len(deletes), IMMUTABLE_MODELS, 'a model stopped refusing a delete')
         section = self.plan.split('### Protected audit: fourteen models refuse')[1].split('###')[0]
-        for phrase in ('Fourteen models refuse an in-place edit and a delete at the model layer, with '
-                       '28 guard messages', 'Review records cannot be edited; add a new review instead.',
-                       'Source claims cannot be deleted through this model.',
-                       'Import receipts cannot be edited through this model.'):
+        for phrase in ('Eighteen models refuse an in-place edit and a delete at the model layer, '
+                       'with 36 guard messages', 'Review records cannot be edited; add a new review '
+                       'instead.', 'Source claims cannot be deleted through this model.',
+                       'Import receipts cannot be edited through this model.',
+                       'PriceObservationDecision', 'ClinicalPublication',
+                       'ClinicalPublicationWithdrawal', 'ClinicalPeriodicReview'):
             with self.subTest(phrase=phrase[:40]):
                 self.assertIn(flat(phrase), flat(section), 'the guard inventory was rewritten')
         historical_models = [
@@ -807,7 +814,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'the owner of the foreign-key count and this lane disagree')
         self.assertEqual(ON_DELETE_ACTIONS, 0)
         section = self.plan.split('### Retention: one constant')[1].split('###')[0]
-        for phrase in ('38 occurrences, all `PROTECT`',
+        for phrase in (f'{PROTECT_OCCURRENCES} occurrences, all `PROTECT`',
                        f'0 of {FOREIGN_KEYS} — all are `NO ACTION`'):
             with self.subTest(phrase=phrase):
                 self.assertIn(flat(phrase), flat(section), 'the retention table was rewritten')
@@ -841,7 +848,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                                 re.I)]
         self.assertEqual(len(chained), CHAINED_RECORDS, 'a record began chaining: %s' % chained)
         section = self.plan.split('### Protected audit: fourteen models refuse')[1].split('###')[0]
-        for phrase in ('Twenty-four model fields hold a digest', 'Fifteen project lines compare one',
+        for phrase in ('Thirty-one model fields hold a digest', 'Fifteen project lines compare one',
                        '11 of them outside', 'four `review_inspection` modules',
                        'decide whether a candidate still matches', 'None recomputes, repairs or refuses',
                        'No record chains to the one before it'):
@@ -904,7 +911,7 @@ class DataGovernancePlanTests(SimpleTestCase):
         # counted, because they are the documents stating the measurement.
         self.assertEqual(len(saying), DOCUMENTS_SAYING_RETENTION_PERIOD, saying)
         section = self.plan.split('### Retention: one constant')[1].split('###')[0]
-        for phrase in ('| 175 |', 'of those, lines stating a period for a governance record | 0',
+        for phrase in ('| %d' % RETENTION_DOCUMENT_LINES, 'of those, lines stating a period for a governance record | 0',
                        'both describe the same 24-hour window constant',
                        'Five documents outside this delivery'):
             with self.subTest(phrase=phrase[:40]):
@@ -1096,9 +1103,9 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertIn('[data and clinical governance plan](DATA_GOVERNANCE_PLAN.md)', flat(cell))
         self.assertIn('ADR 0239', flat(cell))
         self.assertIn('`daroobank/test_data_governance_plan.py`', flat(cell))
-        for phrase in ('three have routes', 'editorial approval, publication and scheduled re-review '
-                       'have none', 'not representable', '6 guards in 4 apps', 'gates nothing',
-                       'a non-null `verified_at`', '14 models refuse an edit and a delete at the model layer',
+        for phrase in ('three had routes', 'editorial approval, publication and scheduled re-review '
+                       'had none', 'not representable', '8 guards in 4 apps today', 'gates nothing',
+                       'a non-null `verified_at`', '18 models refuse an edit and a delete at the model layer',
                        '`timedelta(hours=24)`', 'Ten options are costed with no owner'):
             with self.subTest(phrase=phrase[:40]):
                 self.assertIn(flat(phrase), flat(cell), 'the gate row lost part of the measurement')

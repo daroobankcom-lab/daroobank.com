@@ -287,7 +287,7 @@ So the gap is coverage, not capability: a restored database in this repository c
 and no test asks it to. Of the family's 23 drill and guide tests — 5 restore, 2 encrypted, 9 guard,
 7 guide — ADR 0232 counts 16 as the ones that need a cluster and records that they pass locally in
 23.8 s; the guide's 7 are database-free. `daroobank/test_backup_recovery_plan.py` adds 24 more tests
-in 1020 lines (1009 at ADR 0241 measurement), all database-free, which is the pattern this plan's own suite follows.
+in 1023 lines (1009 at ADR 0241 measurement), all database-free, which is the pattern this plan's own suite follows.
 
 ### Recovery objectives are named in ten files and quantified in none
 

@@ -349,9 +349,9 @@ Prices are counted from the pins and files above, not prototyped.
    no `setval` in the measured run; a replayed copy of rows does not, and the guide's instruction to
    *"treat `setval` on the identity sequences as part of any restore"* is true of the second shape
    only.
-7. **Verify against the schema, not the migration table.** After a repair forward the schema inventory
-   was identical, readiness reported `32 migrations applied, none pending`, and 2 of 31 rows were still
-   gone — so every verification that reads `django_migrations` passes on a database that lost data.
+7. **Verify against the schema, not the migration table.** In the 2026-11-28 run, after a repair
+   forward the schema inventory was identical, readiness reported `32 migrations applied, none pending`,
+   and 2 of 31 rows were still gone — so `django_migrations` checks pass on a database that lost data.
 
 ## Verification before any enablement
 
@@ -361,8 +361,9 @@ Prices are counted from the pins and files above, not prototyped.
   statement, the writer stall under load, the validated constraint migration at 200,000 rows and its
   refusal against one violating row, the three Django-app cascades, the half-undone command table and
   the dump and restore at volume.
-- Confirm that a blocked rollback still leaves 31 of 32 migrations applied with the first migration of
-  the cascade — `ingestion 0002` — already committed, that `check`, `makemigrations --check` and
+- Confirm that a blocked rollback still leaves 33 of 34 migrations applied and 34 of 36 rows across
+  36 tables (31 of 32 migrations and 29 rows in the 2026-11-28 ADR 0233 run) with the first migration
+  of the cascade — `ingestion 0002` — already committed, that `check`, `makemigrations --check` and
   `showmigrations` still exit 0 on it, and that repairing forward still restores the schema without
   restoring a row.
 - Confirm that no migration module has gained `atomic = False`, that the two `RunPython` reverses are

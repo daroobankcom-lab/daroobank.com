@@ -41,6 +41,8 @@ from pathlib import Path
 
 from django.test import SimpleTestCase
 
+from .test_backup_recovery_plan import REPLAY_LIVE_SHAPE
+
 ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / 'docs' / 'BACKUP_OPERATING_SERVICE_PLAN.md'
 ADR = ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0241-backup-operating-service-plan.md'
@@ -1002,9 +1004,16 @@ class ArchiveHeaderTests(SimpleTestCase):
                               'the plan stopped reporting a table-of-contents fact')
                 self.assertIn(loose(fact), record,
                               'the record stopped reporting a table-of-contents fact')
-        for current in ('347 selected entries', 'TOC Entries: 351', '38 `TABLE`',
-                        '38 `TABLE DATA`', '77 `INDEX`', '60 `CONSTRAINT`', '64 `FK CONSTRAINT`',
-                        '35 `SEQUENCE`', '35 `SEQUENCE SET`', '38 relations',
+        for current in (f"{REPLAY_LIVE_SHAPE['toc entries']} selected entries",
+                        f"TOC Entries: {REPLAY_LIVE_SHAPE['header toc entries']}",
+                        f"{REPLAY_LIVE_SHAPE['tables']} `TABLE`",
+                        f"{REPLAY_LIVE_SHAPE['table data']} `TABLE DATA`",
+                        f"{REPLAY_LIVE_SHAPE['indexes']} `INDEX`",
+                        f"{REPLAY_LIVE_SHAPE['constraints']} `CONSTRAINT`",
+                        f"{REPLAY_LIVE_SHAPE['foreign key constraints']} `FK CONSTRAINT`",
+                        f"{REPLAY_LIVE_SHAPE['sequences']} `SEQUENCE`",
+                        f"{REPLAY_LIVE_SHAPE['sequence sets']} `SEQUENCE SET`",
+                        f"{REPLAY_LIVE_SHAPE['public tables']} relations",
                         '140 empty-migration baseline rows'):
             with self.subTest(current=current):
                 self.assertIn(loose(current), plan,

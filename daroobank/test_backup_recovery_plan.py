@@ -527,8 +527,11 @@ class ArchiveContentsTests(SimpleTestCase):
                          'the dump or the restore stopped dropping owners and privileges')
         self.assertIn('--format=custom', script)
         flat_plan = flat(read(PLAN))
-        for phrase in ('**zero** carry an ACL, an OWNER or a GRANT', '38 `TABLE DATA`',
-                       '`TOC Entries: 351`', '347 selected entries', '64 `FK CONSTRAINT`',
+        for phrase in ('**zero** carry an ACL, an OWNER or a GRANT',
+                       f"{REPLAY_LIVE_SHAPE['table data']} `TABLE DATA`",
+                       f"`TOC Entries: {REPLAY_LIVE_SHAPE['header toc entries']}`",
+                       f"{REPLAY_LIVE_SHAPE['toc entries']} selected entries",
+                       f"{REPLAY_LIVE_SHAPE['foreign key constraints']} `FK CONSTRAINT`",
                        '291 / 287', 'who re-grants them'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, flat_plan)

@@ -231,6 +231,7 @@ SCHEMA_SUITES = (MFA_PLAN, READ_AUDIT_PLAN, BACKUP_SUITE)
 DJANGO_MIGRATIONS = {'auth': 12, 'contenttypes': 2, 'sessions': 1}
 CONTENTTYPES_CASCADE = {'auth': 12, 'contenttypes': 2, 'catalog': 6, 'clinical': 3, 'ingestion': 2,
                         'pricing': 2, 'sources': 1}
+CONTENTTYPES_CASCADE_COUNT = sum(CONTENTTYPES_CASCADE.values())
 AUTH_CASCADE_PROJECT = {'catalog': 6, 'clinical': 3, 'ingestion': 2, 'pricing': 2, 'sources': 1}
 # What survives `migrate contenttypes zero`, and what survives rolling all six project apps back.
 SURVIVORS = ['catalog_productpresentation', 'django_migrations', 'pricing_pricecandidate',
@@ -579,7 +580,7 @@ class PinnedInventoryTests(SimpleTestCase):
                 self.assertIn(value, flat(read(PLAN)), 'the plan dropped a schema count it quotes')
                 self.assertIn(value, flat(read(SCHEMA_DOC)), 'the schema doc dropped a live count')
         self.assertIn('19 project migration modules', flat(read(SCHEMA_DOC)))
-        self.assertIn('28 migrations', flat(read(SCHEMA_DOC)))
+        self.assertIn(f'{CONTENTTYPES_CASCADE_COUNT} migrations', flat(read(SCHEMA_DOC)))
 
     def test_the_pins_that_count_the_tree_moved_with_this_plan(self):
         links = read(DOCUMENT_LINKS)
@@ -628,9 +629,14 @@ class PlanConsequenceTests(SimpleTestCase):
         self.assertIn('DATABASE_MIGRATION_PLAN.md', measured)
         self.assertIn('0233-database-migration-plan.md', measured)
         self.assertIn('**Open:**', open_cell, 'the row stopped being open')
-        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '28 migrations', '26 migrations', '1,186,535'):
+        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '1,186,535'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, measured, 'the row stopped quoting a measured number')
+        self.assertIn(f'{CONTENTTYPES_CASCADE_COUNT} migrations', measured,
+                      'the row stopped quoting the current contenttypes cascade')
+        self.assertIn('26 migrations and 24 project migrations leaving five tables and six rows in '
+                      'the 2026-11-28 ADR 0233 run', measured,
+                      'the row stopped attributing the historical contenttypes cascade')
         for phrase in ('no owner', 'not a staging environment'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, flat(open_cell),
@@ -705,7 +711,7 @@ class DerivedCascadeTests(TransactionTestCase):
             counts[app] = counts.get(app, 0) + 1
         self.assertEqual(counts, CONTENTTYPES_CASCADE,
                          'the contenttypes cascade the plan quotes moved')
-        self.assertEqual(len(contenttypes), 28)
+        self.assertEqual(len(contenttypes), CONTENTTYPES_CASCADE_COUNT)
         self.assertEqual(len(contenttypes) - counts['contenttypes'], 26,
                          'rolling contenttypes back no longer takes 26 migrations with it')
         self.assertGreater(len(contenttypes), len(catalog),

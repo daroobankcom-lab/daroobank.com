@@ -222,8 +222,8 @@ Prices are counted from the pins and files above, not prototyped.
    fifteen-line comment header whose ten field lines cost 0.003 s to print and whose stamp has
    one-second resolution.
 3. **Expect no privileges to come back.** `--no-owner --no-acl` leaves 0 ACL, OWNER or GRANT entries
-   among 287, so name who re-grants access to the restored database and how that is checked; the
-   runbook already asks for *"authorized objects together, permissions"* and nothing tests either.
+   among 347 selected entries, so name who re-grants access to the restored database and
+   how that is checked; the runbook already asks for *"authorized objects together, permissions"* and nothing tests either.
 4. **Treat the archive as a credential store.** It holds `auth_user` and `django_session` table data —
    every password hash and every live session row — in one file whose only measured protections are
    mode `0600`, a `0700` directory and `set -C`.

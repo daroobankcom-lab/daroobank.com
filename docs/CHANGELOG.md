@@ -2,6 +2,22 @@
 
 Entries describe the state at each change; later entries can supersede earlier limitations.
 
+## 2026-12-22 — AI-01: normalized IRC lookup copy on the catalog identity package draft
+
+**Changes:** `catalog/migrations/0009_identitypackage_irc_normalized.py` adds `irc_normalized`
+(blank, indexed, non-editable) to `IdentityPackageDraft`, mirroring `ProductPresentation.irc_normalized`
+and `ProductCandidate.irc_normalized`. `IdentityPackageDraft.save()` derives it from the raw `irc`,
+which remains the asserted string exactly as recorded, leading zeros included, and fails closed to
+`''` when normalization would exceed 80 characters instead of truncating into a false identifier
+match. The column is not part of `PACKAGE_FIELDS`, the package graph snapshot or any payload digest,
+so existing reviews and revision links verify unchanged; the migration backfills existing rows in
+500-row chunks with an inline normalization and a no-op reverse for its data operation, and rolling
+it back drops the column. The migrated schema is now 38 tables, 356 columns, 139 indexes, 180
+constraints and 64 foreign keys across 20 project migrations (35 applied), and a live dump carries
+353 header TOC entries with 349 selected (79 `INDEX`). No table, model, route or permission is
+added; bulk creates and raw SQL bypass `save()`, as they bypass the presentation projection. See the
+implemented identity-package IRC projection section in `docs/DATABASE_SCHEMA.md`.
+
 ## 2026-11-29 — development-only clinical editorial approval, publication, supersession, withdrawal, and periodic re-review lifecycle
 
 **Changes:** Extended the synthetic `clinical/` slice into an end-to-end development editorial publication lifecycle ([ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md)): added optional `interaction_status` (`not_assessed`, `unknown`, `incomplete_evidence`, `verified_no_interaction`, `known_interaction`) on `ClinicalDraft` (backward-compatible 11-or-12-field draft snapshot digests), `'approve'` review decision on `ClinicalDraftReview` (requiring at least one `'supports'` supplementary assertion for `verified_no_interaction`), and `clinical.publish_clinicaldraft`; added `clinical/migrations/0003_editorial_publication_lifecycle.py` creating `ClinicalPublication`, `ClinicalPublicationWithdrawal`, and `ClinicalPeriodicReview` (`default_permissions = ()`, DB `CHECK` constraints, B-tree indexes); implemented `clinical/publications.py` with PostgreSQL `pg_advisory_xact_lock` serialization per `(subject_normalized, audience)`, strict separation of duties across author/reference-recorders/approving-reviewer/publisher/periodic-reviewer, linear supersession (`version_number`, `supersedes`), immediate non-destructive withdrawal, periodic re-review (`reaffirmed`, `revision_needed`, `withdraw_recommended`) with overdue detection, and decoupled public read verification (`check_editorial_chain=False`, bounded `search_text` deferred via `materialize_publication_text`) so public reads never touch draft, review, or user tables; added five staff routes (`staff_clinical_publications`, `staff_clinical_publish`, `staff_clinical_publication_detail`, `staff_clinical_publication_rereview`, `staff_clinical_publication_withdraw`), three public routes (`clinical_monograph_detail`, `clinical_search_api`, `clinical_monograph_api`), combined `/search/` publication integration alongside `ProductPresentation`, and updated `docs/openapi.json`, templates, stylesheets, privacy/authorization matrices, rollback/restore fixtures, `daroobank/test_browser.py` + `tests/browser/smoke.cjs` (updating lines 826–827 from 23 scanned / 22 available to 24 scanned / 23 available after adding the browser publication draft), and `clinical/test_publications.py` + `daroobank/test_staff_inflight_clinical_writes.py`.

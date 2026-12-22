@@ -244,12 +244,26 @@ class IdentityPackageDraft(PrivateIdentityRecord):
     description = models.CharField(max_length=200)
     quantity = models.DecimalField(max_digits=12, decimal_places=4)
     quantity_unit = models.CharField(max_length=50)
+    # The raw IRC stays a string exactly as asserted, leading zeros included;
+    # this indexed copy is only the lookup projection, mirroring
+    # ProductPresentation.irc_normalized and ProductCandidate.irc_normalized.
+    # It is never part of the package graph snapshot or its digest.
     irc = models.CharField(max_length=80, blank=True)
+    irc_normalized = models.CharField(max_length=80, blank=True, default='', db_index=True, editable=False)
 
     class Meta:
         default_permissions = ()
         ordering = ['-pk']
         constraints = [models.CheckConstraint(condition=models.Q(quantity__gt=0), name='identity_package_quantity_positive')]
+
+    def save(self, *args, **kwargs):
+        if not self.pk:
+            # Overlong normalization is never truncated into a false identifier
+            # match. Bulk and raw SQL writes bypass this, as they bypass the
+            # presentation search projection; the raw IRC remains the record.
+            normalized = normalize_search(self.irc)
+            self.irc_normalized = normalized if len(normalized) <= 80 else ''
+        return super().save(*args, **kwargs)
 
 
 class IdentityPackageReview(models.Model):

@@ -77,7 +77,7 @@ tell a repository fact from a machine fact.
   In that 2026-11-29 measurement cluster, the `daroobank` database held 32 applied migrations and 33 tables
   with exactly 124 rows: 63 in `auth_permission`, 29 in `django_content_type` and 32 in
   `django_migrations`, with `pg_database_size` at 9396 kB (on the current 38-table schema after ADRs 0242–0243:
-  34 applied migrations and 140 empty-migration baseline rows — 72 in `auth_permission`, 34 in `django_content_type` and 34 in `django_migrations`). `pg_dump` and `pg_restore` come from the
+  35 applied migrations and 141 empty-migration baseline rows — 72 in `auth_permission`, 34 in `django_content_type` and 35 in `django_migrations`). `pg_dump` and `pg_restore` come from the
   same install, so client and server are both 16.2, which is what
   `docs/DEVELOPMENT_GUIDE.md` asks for with *"Use a client version at least as new as the server"*.
 * **The application.** Django 5.2.19 with psycopg 3.3.9, installed from `requirements.txt` with
@@ -140,7 +140,7 @@ The gate asks for *"scheduled isolated restore drills"*. Nothing in this reposit
 ### The archive states its own creation time, database and shape, and no code reads any of it
 
 `pg_restore --list` on the 2026-11-29 archive printed 15 comment lines before 287 table-of-contents
-entries (on the current 38-table schema it prints 15 comment lines before 347 selected entries and `TOC Entries: 351`). The first six, from that 2026-11-29 archive:
+entries (on the current 38-table schema it prints 15 comment lines before 349 selected entries and `TOC Entries: 353`). The first six, from that 2026-11-29 archive:
 
 ```
 ;
@@ -154,7 +154,7 @@ entries (on the current 38-table schema it prints 15 comment lines before 347 se
 with `Format: CUSTOM` and `Integer: 4 bytes` among the rest. In that 2026-11-29 run, the 287 entries divided into 33 `TABLE`,
 33 `TABLE DATA`, 60 `INDEX`, 51 `CONSTRAINT`, 50 `FK CONSTRAINT`, 30 `SEQUENCE` and 30
 `SEQUENCE SET`, and the header claimed `TOC Entries: 291`, matching ADR 0232's 33-table baseline at the time.
-Re-listing a custom-format archive on the current tree (after ADRs 0242–0243) reflects the five added tables and produces `TOC Entries: 351` and 347 selected entries: 38 `TABLE`, 38 `TABLE DATA`, 77 `INDEX`, 60 `CONSTRAINT`, 64 `FK CONSTRAINT`, 35 `SEQUENCE` and 35 `SEQUENCE SET`.
+Re-listing a custom-format archive on the current tree (after ADRs 0242–0243) reflects the five added tables and produces `TOC Entries: 353` and 349 selected entries: 38 `TABLE`, 38 `TABLE DATA`, 79 `INDEX`, 60 `CONSTRAINT`, 64 `FK CONSTRAINT`, 35 `SEQUENCE` and 35 `SEQUENCE SET`.
 
 What has never been measured is whether anything reads the header. It does not.
 
@@ -234,7 +234,7 @@ experiments on the synthetic cluster, each of which dropped everything it create
   `has_schema_privilege('daroobank', 'public', 'CREATE')` returns true because the role is a
   superuser, not because anything was granted. The 124 rows and 32 `django_migrations` rows came
   back, and 27 of the 30 sequences have a null `last_value` while 3 do not — the three belonging to
-  the three tables that hold rows (on the current 38-table schema: 38 relations, 35 sequences — 32 with null `last_value` and 3 non-null — and 140 empty-migration baseline rows). A restore of a database with no application data therefore cannot
+  the three tables that hold rows (on the current 38-table schema: 38 relations, 35 sequences — 32 with null `last_value` and 3 non-null — and 141 empty-migration baseline rows). A restore of a database with no application data therefore cannot
   demonstrate sequence state at all, which is why the drill needs the fixture ADR 0079 and ADR 0090
   built.
 * **A least-privilege restore cannot even start here, and when it is started it changes the owner.**
@@ -560,7 +560,7 @@ Each item is a check that can be run, with the population it runs over.
 * **It does not establish a recovery capability.** A restore into a fresh database on one machine, by
   a superuser, with no objective and no custodian, is a drill. `docs/OPERATIONS_RUNBOOK.md` says
   *"never restore into the running database"*, and nothing here does.
-* **It does not measure a production database.** The 2026-11-29 measurement cluster held 124 rows across 33 tables (140 empty-migration baseline rows across 38 tables on the current schema), all of
+* **It does not measure a production database.** The 2026-11-29 measurement cluster held 124 rows across 33 tables (141 empty-migration baseline rows across 38 tables on the current schema), all of
   them framework rows: `auth_user`, `django_session` and `staff_security_staffloginwindow` are empty.
   What a populated archive carries is ADR 0232's measurement and is quoted, not repeated.
 * **It does not re-measure ADR 0233's timings.** 0.154 s to dump and 0.327 s to restore 50,000 rows

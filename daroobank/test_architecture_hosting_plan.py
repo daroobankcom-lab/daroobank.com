@@ -164,8 +164,8 @@ DOCUMENTS_NAMING_A_PLACE_QUESTION = 24
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
 DOCUMENTS_NAMING_IRAN = 16
 DOCUMENTS_NAMING_A_JURISDICTION = 1
-NON_DOCUMENT_TEXT_FILES = 491
-CODE_AND_CONFIG_FILES = 241
+NON_DOCUMENT_TEXT_FILES = 492
+CODE_AND_CONFIG_FILES = 242
 PLACES_NAMED_IN_NON_TEST_CODE = 2
 QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
                       'daphne', 'whitenoise', 'boto', 'boto3', 'rabbitmq', 'kombu')
@@ -201,7 +201,7 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.19'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 778
+TRACKED_FILES_AFTER = 779
 DOCUMENT_POPULATION = 277
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
@@ -1323,12 +1323,12 @@ class RelationTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
-        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3)
+        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 10 + 3)
         self.assertEqual(PROJECT_MODEL_COUNT, 29, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.
         self.assertEqual(COMMAND_COUNT, 12, 'the command count moved')
-        self.assertEqual(MIGRATION_MODULES, 19, 'the migration-module count moved')
+        self.assertEqual(MIGRATION_MODULES, 20, 'the migration-module count moved')
         login_tokens = 'staff' + '_login|Staff' + 'LoginView|staff' + '/login'
         self.assertNotRegex(read(Path(__file__)), login_tokens,
                             'this suite named the login route, which moves the MFA suite\'s pin '

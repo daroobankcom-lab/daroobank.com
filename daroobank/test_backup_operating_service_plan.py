@@ -197,10 +197,10 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 778
+TRACKED_FILES = 779
 DOCUMENT_TOTAL_AT_MEASUREMENT = 285
 DOCUMENT_TOTAL = 285
-NON_DOCUMENT_TOTAL = 493
+NON_DOCUMENT_TOTAL = 494
 DOCUMENT_POPULATION = 271
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
@@ -217,7 +217,7 @@ OWNER_AND_ARCHIVE = (8, 9)
 FRESHNESS_AND_ARCHIVE = (6, 7)
 CUSTODY_SUITES = ('daroobank/test_backup_recovery_plan.py', 'daroobank/test_secret_rotation_plan.py',
                   'daroobank/test_secrets_access_plan.py')
-NON_DOCUMENT_TOTAL_MINUS_DOCS = 481
+NON_DOCUMENT_TOTAL_MINUS_DOCS = 482
 RPO_RTO_FILES = ('daroobank/test_backup_recovery_plan.py', 'daroobank/test_secrets_access_plan.py',
                  'docs/ARCHITECTURE_DECISIONS/0043-synthetic-postgresql-restore-drill.md',
                  'docs/ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md',
@@ -1014,7 +1014,7 @@ class ArchiveHeaderTests(SimpleTestCase):
                         f"{REPLAY_LIVE_SHAPE['sequences']} `SEQUENCE`",
                         f"{REPLAY_LIVE_SHAPE['sequence sets']} `SEQUENCE SET`",
                         f"{REPLAY_LIVE_SHAPE['public tables']} relations",
-                        '140 empty-migration baseline rows'):
+                        '141 empty-migration baseline rows'):
             with self.subTest(current=current):
                 self.assertIn(loose(current), plan,
                               'the plan stopped reporting the current 38-table archive shape')
@@ -1488,7 +1488,7 @@ class PinRecountTests(SimpleTestCase):
     def test_the_neighbouring_tree_pins_are_recounted(self):
         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
                          'the hosting suite still pins the tracked total from before this delivery')
-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 491,
+        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 492,
                          'the non-document population this suite joins was not recounted')
         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),

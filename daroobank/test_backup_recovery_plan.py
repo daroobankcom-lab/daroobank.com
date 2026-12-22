@@ -24,13 +24,13 @@ What is measured here, and what the plan says because of it:
 * one replay, performed on synthetic data in throwaway databases, shows what that leaves unproven. Two
   dumps of one database taken 0.071 s and 0.053 s apart carry the same one-second stamp, so the older
   archive is distinguishable only by its bytes; restoring it exits 0 in 0.163 s printing 0 bytes; the
-  target comes back with 38 tables and 34 applied migrations on the current schema (33 and 32 in the
+  target comes back with 38 tables and 35 applied migrations on the current schema (33 and 32 in the
   2026-11-26 ADR 0232 replay), 2 accounts, 0 sessions, 1 package and 1 review while the source holds 2
   and 2; and `manage.py check`, `migrate --check`, `inspect_postgresql_schema` and the drill's own
   ORM verification all exit 0 in 1.673 s in that replay, because they verify a fixture the dumping
   process wrote;
 * a restore brings back no privileges and every credential. On the current 38-table schema, a dump
-  carries `TOC Entries: 351` and 347 selected entries — 38 `TABLE`, 38 `TABLE DATA`, 77 `INDEX`,
+  carries `TOC Entries: 353` and 349 selected entries — 38 `TABLE`, 38 `TABLE DATA`, 79 `INDEX`,
   35 `SEQUENCE` and 35 `SEQUENCE SET`, 60 `CONSTRAINT` and 64 `FK CONSTRAINT` (291 / 287 in the
   2026-11-26 replay) — none is an ACL, an OWNER or a GRANT, because the dump is taken with
   `--no-owner --no-acl`, and four of the `TABLE DATA` entries are
@@ -174,11 +174,12 @@ REPLAY = {'stale bytes': 136001, 'fresh bytes': 136541, 'stale dump seconds': 0.
           'acl entries': 0, 'public tables': 33, 'applied migrations': 32, 'accounts': 2,
           'sessions': 0, 'stale packages': 1, 'stale reviews': 1, 'source packages': 2,
           'source reviews': 2}
-# Current live-schema expectations for StaleArchiveReplayTests after ADRs 0242 and 0243.
-REPLAY_LIVE_SHAPE = {'toc entries': 347, 'header toc entries': 351, 'table data': 38, 'tables': 38,
-                     'sequences': 35, 'sequence sets': 35, 'indexes': 77, 'constraints': 60,
+# Current live-schema expectations for StaleArchiveReplayTests after ADRs 0242 and 0243 and the
+# catalog 0009 identity-package IRC projection (one column, its index and that index's LIKE partner).
+REPLAY_LIVE_SHAPE = {'toc entries': 349, 'header toc entries': 353, 'table data': 38, 'tables': 38,
+                     'sequences': 35, 'sequence sets': 35, 'indexes': 79, 'constraints': 60,
                      'foreign key constraints': 64, 'acl entries': 0, 'public tables': 38,
-                     'applied migrations': 34, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
+                     'applied migrations': 35, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
                      'stale reviews': 1, 'source packages': 2, 'source reviews': 2}
 REPLAY_STAMP = '; Archive created at 2026-11-26 23:37:44 UTC'
 SECOND_RESTORE_ERROR = 'ERROR:  relation "auth_group" already exists'
@@ -237,8 +238,8 @@ IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'Dockerfile': {'python:3.11-slim': 1}}
 CI_GATE_FACTS = {'STEP_COUNT': 22, 'RUN_STEP_COUNT': 17, 'USES_COUNT': 5, 'ERROR_ANNOTATIONS': 10,
                  'RUNNER_TEMP_REFERENCES': 35}
-CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, 'constraints': 180,
-                  'foreign keys': 64, 'applied migrations': 34}
+CURRENT_SCHEMA = {'tables': 38, 'columns': 356, 'indexes': 139, 'constraints': 180,
+                  'foreign keys': 64, 'applied migrations': 35}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
 SCHEMA_TABLE_COUNT = 38
 UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.FormulationComponent',
@@ -248,8 +249,8 @@ PROJECT_MODEL_COUNT = 29
 ATTRIBUTED_MODEL_COUNT = 24
 POPULATED_TABLES = 29
 POPULATED_ROWS = 36
-MIGRATION_MODULES = 19
-APPLIED_MIGRATIONS = 34
+MIGRATION_MODULES = 20
+APPLIED_MIGRATIONS = 35
 COMMAND_COUNT = 12
 REQUIREMENTS_LINES = 94
 DIRECT_REQUIREMENTS = ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
@@ -652,9 +653,9 @@ class PinnedInventoryTests(SimpleTestCase):
         audit = read(READ_AUDIT_PLAN)
         for path, text in ((MFA_PLAN, mfa), (READ_AUDIT_PLAN, audit)):
             with self.subTest(suite=path.name):
-                self.assertIn("CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, "
+                self.assertIn("CURRENT_SCHEMA = {'tables': 38, 'columns': 356, 'indexes': 139, "
                               "'constraints': 180,\n                  'foreign keys': 64, "
-                              "'applied migrations': 34}", text,
+                              "'applied migrations': 35}", text,
                               'the measured schema a new table would move changed on its own')
         self.assertIn("'tables': 33, 'columns': 283, 'indexes': 113", audit,
                       'the read-audit prototype measurement the plan prices option C against moved')
@@ -666,7 +667,7 @@ class PinnedInventoryTests(SimpleTestCase):
                               if re.search(r'(?i)backup|dump|archive|recover', name)]), 0)
         flat_plan = flat(read(PLAN))
         self.assertIn('38 tables', flat_plan)
-        self.assertIn('355', flat_plan)
+        self.assertIn('356', flat_plan)
         self.assertIn('283 columns and 113 indexes', flat_plan)
 
     def test_the_attribution_and_rollback_pins_a_backup_record_would_move(self):

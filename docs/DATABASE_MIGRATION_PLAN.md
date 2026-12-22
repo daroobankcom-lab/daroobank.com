@@ -51,21 +51,22 @@ throwaway databases that each experiment created and dropped. Durations and byte
 
 ### What the tree migrates
 
-* **19 project migration modules in six linear chains, and 15 more from Django.** `catalog` 8,
+* **20 project migration modules in six linear chains, and 15 more from Django.** `catalog` 9,
   `clinical` 3, `ingestion` 2, `pricing` 3, `sources` 1, `staff_security` 2 — the counts
   `daroobank/test_migration_reversibility.py` pins as `MIGRATION_COUNTS` — plus `auth` 12,
-  `contenttypes` 2 and `sessions` 1, which is the 34 rows a freshly migrated `django_migrations`
-  holds. The schema they produce is 38 tables, 355 columns, 137 indexes, 180 constraints and 64
+  `contenttypes` 2 and `sessions` 1, which is the 35 rows a freshly migrated `django_migrations`
+  holds. The schema they produce is 38 tables, 356 columns, 139 indexes, 180 constraints and 64
   foreign keys.
 * **Every migration is atomic, so none of them can hold a concurrent index build.** The string
-  `atomic = False` appears in **zero** of the 19 modules, and `CREATE INDEX CONCURRENTLY` inside a
+  `atomic = False` appears in **zero** of the 20 modules, and `CREATE INDEX CONCURRENTLY` inside a
   transaction is refused by PostgreSQL itself — measured as
   `ActiveSqlTransaction: CREATE INDEX CONCURRENTLY cannot run inside a transaction block`. Run
   outside a transaction on the same 2-row table it took 0.003 s and blocked no writer.
-* **Two data operations exist and both reverse to nothing.** `catalog 0002` and `catalog 0004` are
-  the only `RunPython` modules in the tree, and both pass `migrations.RunPython.noop` as their
-  reverse, which the reversibility suite names explicitly: rolling them back keeps the column and
-  loses the normalization it wrote.
+* **Three data operations exist and all reverse to nothing.** `catalog 0002`, `catalog 0004` and
+  `catalog 0009` are the only `RunPython` modules in the tree, and all three pass
+  `migrations.RunPython.noop` as their reverse, which the reversibility suite names explicitly:
+  rolling 0002 or 0004 back keeps its column and loses the normalization it wrote, while 0009's
+  column is removed with the field its own reverse drops.
 * **One migration reads data, and it is the one the guide warns about.** `catalog 0008` is a single
   `AddConstraint` for `catalog_published_requires_verified`; PostgreSQL validates a check constraint
   against every existing row while holding `AccessExclusiveLock`.

@@ -68,6 +68,18 @@ class IdentityTests(TestCase):
         with self.assertRaises(ValidationError): self.ingredient.save()
         with self.assertRaises(ValidationError): event.delete()
         self.assertEqual(ProductPresentation.objects.count(), 0)
+        # The raw IRC stays exactly as asserted (leading zeros and Persian
+        # digits included); only the indexed lookup copy is normalized, and
+        # it never enters the graph snapshot the digest is taken over.
+        self.assertEqual(self.package.irc_normalized, '')
+        coded = create_package(actor=self.author,
+                               data={**PACKAGE, 'description': 'بسته فرضی با IRC', 'irc': '۰۰۱۲۳'},
+                               product_id=self.product.pk)
+        self.assertEqual((coded.irc, coded.irc_normalized), ('۰۰۱۲۳', '00123'))
+        self.assertEqual(list(IdentityPackageDraft.objects.filter(irc_normalized='00123')), [coded])
+        coded_graph = package_snapshot(coded)
+        self.assertEqual(coded_graph['irc'], '۰۰۱۲۳')
+        self.assertNotIn('irc_normalized', coded_graph)
 
     def test_validation_permissions_and_atomicity(self):
         with self.assertRaises(PermissionDenied): create_ingredient(actor=self.viewer, data=INGREDIENT)

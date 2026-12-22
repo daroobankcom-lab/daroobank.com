@@ -428,8 +428,8 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
 
     def test_denial_parity_csrf_method_sweep_and_header_inventory_shapes(self):
         self.assertEqual(len(OBJECT_ROUTES), 29)
-        self.assertEqual(len(ID_DUAL_ROUTES), 4)
-        self.assertEqual(len(OBJECT_ROUTES) - len(ID_DUAL_ROUTES), 25)
+        self.assertEqual(len(ID_DUAL_ROUTES), 5)
+        self.assertEqual(len(OBJECT_ROUTES) - len(ID_DUAL_ROUTES), 24)
         self.assertEqual((len(RESOLVING), len(NON_MATCHING)), (4, 9))
         self.assertEqual(len(QUERY_VARIANTS), 9)
         self.assertEqual(KIND_FILTER_ROUTE, 'staff_import_receipts')

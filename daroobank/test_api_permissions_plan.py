@@ -779,7 +779,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
                 FROM pg_constraint con
                 JOIN pg_class c ON c.oid = con.conrelid
                 JOIN pg_namespace n ON n.oid = c.relnamespace
-                WHERE n.nspname = 'public' AND con.contype = 'c'
+                WHERE n.nspname = 'public' AND con.contype = 'c' ORDER BY con.conname
             """)
             checks = cursor.fetchall()
         self.assertEqual(len(checks), CHECK_CONSTRAINTS)

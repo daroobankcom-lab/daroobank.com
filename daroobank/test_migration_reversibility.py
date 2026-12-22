@@ -32,13 +32,13 @@ from django.test import TransactionTestCase
 from . import postgresql_inspection
 
 PROJECT_APPS = ('catalog', 'clinical', 'ingestion', 'pricing', 'sources', 'staff_security')
-MIGRATION_COUNTS = {'catalog': 8, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1, 'staff_security': 2}
+MIGRATION_COUNTS = {'catalog': 8, 'clinical': 3, 'ingestion': 2, 'pricing': 4, 'sources': 1, 'staff_security': 2}
 # Data migrations whose declared reverse is a no-op: Django will not raise on rollback,
 # but the rows the forward direction wrote are not removed by it.
 NOOP_REVERSES = {('catalog', '0002_productpresentation_irc_normalized'),
                  ('catalog', '0004_productcandidate_irc_normalized')}
 # Rolling one app back is not confined to that app; this is the measured cascade.
-CATALOG_CASCADE = {'catalog': 8, 'pricing': 3, 'ingestion': 1}
+CATALOG_CASCADE = {'catalog': 8, 'pricing': 4, 'ingestion': 1}
 PROBE_PREFIX = 'daroobank_migration_probe_'
 
 
@@ -190,7 +190,7 @@ class MigrationReversibilityTests(TransactionTestCase):
             self.assertEqual({app: len(names) for app, names in per_app.items()},
                              {'catalog': 13, 'clinical': 6, 'ingestion': 2, 'pricing': 4,
                               'sources': 2, 'staff_security': 2})
-            self.assertEqual(len(applied(alias)), 34, 'the applied migration count changed')
+            self.assertEqual(len(applied(alias)), 35, 'the applied migration count changed')
             self.assertEqual(len(foreign_keys(alias)), 64, 'the foreign key count changed')
             self.assertEqual(len(tables(alias)), 38)
             self.assertEqual({kind: len(value) for kind, value in inventory(alias).items()},

@@ -386,10 +386,11 @@ class ComparisonTests(ObservationFixtureMixin, TestCase):
                 self.assertIsNone(observation.previous_observation_id,
                                   f'a {label} difference must block comparison')
                 self.assertIsNone(observation.change_percent)
-        other_package = self.build_package(irc='0000999')
-        other = self.stage_candidate('cmp-3-package', amount='۱۵۰', effective='2026-02-02')
-        PriceCandidate.objects.filter(pk=other.pk).update(suggested_product=other_package)
-        other.refresh_from_db()
+        self.build_package(irc='0000999')
+        # Stage against the second package itself: create_draft re-verifies
+        # the exact match, so a bypass-written suggestion no longer binds.
+        other = self.stage_candidate('cmp-3-package', amount='۱۵۰',
+                                     effective='2026-02-02', irc='0000999')
         observation = self.approved(other)
         self.assertIsNone(observation.previous_observation_id)
 

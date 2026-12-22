@@ -282,7 +282,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
             destroyed = sum(count for table, count in before.items()
                             if table.startswith(CATALOG_CASCADE_TABLES))
-            self.assertEqual(len(applied(alias)), 34)
+            self.assertEqual(len(applied(alias)), 35)
 
             migrate(alias, 'catalog', 'zero')
 
@@ -400,7 +400,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
             schema_before = inventory(alias)
             plan = rollback_plan(alias, 'catalog')
-            self.assertEqual(len(plan), 12, 'the cascade ADR 0216 measured changed length')
+            self.assertEqual(len(plan), 13, 'the cascade ADR 0216 measured changed length')
             # The plan is not ordered by app: pricing's observation tables go first, then
             # ingestion, then the rest of pricing and catalog.
             self.assertEqual(plan[:3], [('pricing', '0003_priceobservation_'
@@ -482,7 +482,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             migrate(alias)
 
-            self.assertEqual(len(applied(alias)), 34)
+            self.assertEqual(len(applied(alias)), 35)
             self.assertEqual(inventory(alias), schema_before, 'forward migrate did not restore the schema')
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues')
             after = row_counts(alias)

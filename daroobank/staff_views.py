@@ -19,6 +19,7 @@ def workspace(request):
     destinations = [
         ('catalog.view_productcandidate', 'staff_products', 'نامزدهای فرآورده', 'داده‌های مرحله‌ای برای بررسی اولیه.'),
         ('pricing.view_pricecandidate', 'staff_prices', 'نامزدهای قیمت', 'داده‌های مرحله‌ای قیمت، بدون انتشار.'),
+        ('pricing.view_pricecandidate', 'staff_price_observations', 'صف به‌روزرسانی قیمت', 'مشاهده‌های در انتظار تصمیم و تطبیق‌های ردشده.'),
         ('sources.view_sourceclaim', 'staff_sources', 'ادعاهای منبع', 'ادعاهای داخلی درباره منابع و مجوزها.'),
         ('clinical.view_clinicaldraft', 'staff_clinical_drafts', 'پیش‌نویس‌های علمی', 'گزاره‌های ساختگی و بررسی مقدماتی.'),
         ('catalog.view_identityworkspace', 'staff_identity_list', 'هویت ساختگی کاتالوگ', 'ساختار آزمایشی ماده، فرآورده و بسته.'),

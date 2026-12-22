@@ -163,6 +163,11 @@ class PriceObservation(models.Model):
     previous_amount = models.PositiveBigIntegerField(null=True, blank=True)
     change_percent = models.DecimalField(max_digits=25, decimal_places=2, null=True, blank=True)
     anomaly_flagged = models.BooleanField(default=False)
+    # Machine-readable exception codes recorded at approval (see
+    # ``pricing.anomalies``). An empty list means approval found no exception;
+    # a non-empty list always has ``anomaly_flagged`` set, so a flagged
+    # observation can only be published with a recorded reason.
+    anomaly_reasons = models.JSONField(default=list, blank=True)
 
     class Meta:
         constraints = [

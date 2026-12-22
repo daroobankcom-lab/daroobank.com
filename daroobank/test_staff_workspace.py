@@ -85,7 +85,7 @@ class StaffWorkspaceTests(TestCase):
     def test_each_permission_exposes_only_authorized_destinations(self):
         cases = [
             ('catalog', 'view_productcandidate', {'staff_products', 'staff_import_receipts', 'staff_ingestion_window'}),
-            ('pricing', 'view_pricecandidate', {'staff_prices', 'staff_import_receipts', 'staff_ingestion_window'}),
+            ('pricing', 'view_pricecandidate', {'staff_prices', 'staff_price_observations', 'staff_import_receipts', 'staff_ingestion_window'}),
             ('sources', 'view_sourceclaim', {'staff_sources', 'staff_ingestion_window'}),
             ('clinical', 'view_clinicaldraft', {'staff_clinical_drafts'}),
             ('catalog', 'view_identityworkspace', {'staff_identity_list'}),
@@ -204,7 +204,7 @@ class StaffWorkspaceTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(user)
         response = client.get(reverse('staff_workspace'))
-        self.assertEqual(len(response.context['links']), 9)
+        self.assertEqual(len(response.context['links']), 10)
         self.assertEqual(client.post(reverse('staff_logout')).status_code, 403)
         token = client.cookies['csrftoken'].value
         self.assertRedirects(client.post(reverse('staff_logout'), {'csrfmiddlewaretoken': token}), reverse('home'))

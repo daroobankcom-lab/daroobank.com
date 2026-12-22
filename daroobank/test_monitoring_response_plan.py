@@ -301,15 +301,15 @@ ABSENT_DIRECTORIES = ['ops', 'operations', 'runbooks', 'oncall', 'incidents', 'a
                       'dashboards', 'terraform', 'ansible', 'k8s', 'helm', 'deploy']
 CONFIG_TOKENS = ['alert', 'monitor', 'sentry', 'datadog', 'prometheus', 'grafana', 'opentelemetry',
                  'logzio', 'papertrail', 'slack', 'pagerduty']
-ROUTE_COUNT = 63
-STAFF_ROUTE_COUNT = 48
+ROUTE_COUNT = 67
+STAFF_ROUTE_COUNT = 52
 HEALTH_ROUTE_COUNT = 2
 API_ROUTE_COUNT = 5
 PUBLIC_ROUTE_COUNT = 8
 URLS_LINES = 74
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
-PROJECT_MODULE_COUNT = 123
+PROJECT_MODULE_COUNT = 125
 MIDDLEWARE_COUNT = 13
 PROJECT_MIDDLEWARE_COUNT = 8
 PROJECT_MODEL_COUNT = 29

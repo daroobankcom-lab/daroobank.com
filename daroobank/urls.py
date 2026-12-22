@@ -69,6 +69,10 @@ urlpatterns = [
     path('staff/prices/<int:pk>/reviews/inspection/', staff_views.review_inspection, name='staff_price_review_inspection'),
     path('staff/prices/<int:pk>/review/', staff_views.price_review, name='staff_price_review'),
     path('staff/prices/<int:pk>/', staff_views.price_candidate_detail, name='staff_price_detail'),
+    path('staff/prices/observations/', staff_views.price_observations, name='staff_price_observations'),
+    path('staff/prices/observations/<int:pk>/', staff_views.price_observation_detail, name='staff_price_observation_detail'),
+    path('staff/prices/observations/<int:pk>/action/', staff_views.price_observation_action, name='staff_price_observation_action'),
+    path('staff/prices/<int:pk>/promote/', staff_views.price_promote, name='staff_price_promote'),
     path('robots.txt', views.robots, name='robots'),
     path('sitemap.xml', views.sitemap, name='sitemap'),
 ]

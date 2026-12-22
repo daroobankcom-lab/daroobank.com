@@ -320,10 +320,10 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         names = {name for name, _pat, _cb in entries}
         staff_names = {name for name in names if name.startswith('staff_')}
         public_names = {name for name in names if not name.startswith('staff_')}
-        self.assertEqual(len(entries), 63)
-        self.assertEqual(len(staff_names), 48)
+        self.assertEqual(len(entries), 67)
+        self.assertEqual(len(staff_names), 52)
         self.assertEqual(len(public_names), 15)
-        self.assertEqual(len(ROUTES), 46)
+        self.assertEqual(len(ROUTES), 50)
         self.assertEqual(len(ALL_PERMISSIONS), 17)
         self.assertEqual(len(VIEW_PERMISSIONS), 6)
 
@@ -370,13 +370,13 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
             elif 'inspect_lineage' in src or 'inspect_manifest' in src:
                 service_routes.add(name)
 
-        self.assertEqual(by_app, {'daroobank': 3, 'catalog': 25, 'pricing': 8, 'ingestion': 4, 'clinical': 17, 'sources': 6})
+        self.assertEqual(by_app, {'daroobank': 3, 'catalog': 25, 'pricing': 12, 'ingestion': 4, 'clinical': 17, 'sources': 6})
         self.assertEqual(perm_decorators, [])
-        self.assertEqual(login_required_count, 46)
-        self.assertEqual((safe_count, dual_count, post_count), (42, 9, 8))
+        self.assertEqual(login_required_count, 50)
+        self.assertEqual((safe_count, dual_count, post_count), (44, 9, 10))
         self.assertEqual(cbv_names, {'staff_login', 'staff_logout'})
         self.assertEqual(health_names, {'health_live', 'health_ready'})
-        self.assertEqual(len(inline_routes), 41)
+        self.assertEqual(len(inline_routes), 45)
         self.assertEqual(helper_routes, HELPER_DELEGATED_ROUTES)
         self.assertEqual(service_routes, SERVICE_DELEGATED_ROUTES)
 
@@ -388,7 +388,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         counts = {'all': 0, 'any': 0, 'staff': 0}
         for _name, _kwargs, _method, req in ROUTES:
             counts[req[0]] += 1
-        self.assertEqual(counts, {'all': 41, 'any': 4, 'staff': 1})
+        self.assertEqual(counts, {'all': 45, 'any': 4, 'staff': 1})
         self.assertEqual([row['name'] for row in authorization_review.public_rows()
                           if row['pattern'].startswith('api/v1/')],
                          ['search_api', 'openapi_document', 'presentation_api',
@@ -427,14 +427,14 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
                 self.assertIn(path, api_design)
 
     def test_denial_parity_csrf_method_sweep_and_header_inventory_shapes(self):
-        self.assertEqual(len(OBJECT_ROUTES), 27)
+        self.assertEqual(len(OBJECT_ROUTES), 30)
         self.assertEqual(len(ID_DUAL_ROUTES), 4)
-        self.assertEqual(len(OBJECT_ROUTES) - len(ID_DUAL_ROUTES), 23)
+        self.assertEqual(len(OBJECT_ROUTES) - len(ID_DUAL_ROUTES), 26)
         self.assertEqual((len(RESOLVING), len(NON_MATCHING)), (4, 9))
         self.assertEqual(len(QUERY_VARIANTS), 9)
         self.assertEqual(KIND_FILTER_ROUTE, 'staff_import_receipts')
-        self.assertEqual((len(POST_ONLY_ROUTES), len(DUAL_METHOD_ROUTES)), (8, 9))
-        self.assertEqual(len(ROUTES) - len(POST_ONLY_ROUTES) - len(DUAL_METHOD_ROUTES), 29)
+        self.assertEqual((len(POST_ONLY_ROUTES), len(DUAL_METHOD_ROUTES)), (10, 9))
+        self.assertEqual(len(ROUTES) - len(POST_ONLY_ROUTES) - len(DUAL_METHOD_ROUTES), 31)
         self.assertEqual(METHODS, ('GET', 'HEAD', 'OPTIONS', 'PUT', 'PATCH', 'DELETE'))
         self.assertEqual(DESTRUCTIVE, ('PUT', 'PATCH', 'DELETE'))
         self.assertEqual(sorted(ALLOW_VALUES), [
@@ -445,7 +445,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         self.assertEqual(len(VARIABLE_HEADERS), 9)
         self.assertEqual(len(VOLATILE_HEADERS), 3)
         self.assertEqual(sorted(SAMPLE_ROUTES), ['staff_price_sample', 'staff_product_sample'])
-        self.assertEqual(48 * (len(METHODS) + 1) * 4, 1344)
+        self.assertEqual(52 * (len(METHODS) + 1) * 4, 1456)
         self.assertEqual(len(PUBLIC_ROUTES), 27)
         self.assertEqual(len(PUBLIC_HEADER_ROUTES), 8)
         self.assertIn('XFrameOptionsMiddleware', read(SETTINGS))
@@ -509,7 +509,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
                     lock_val = any(kw.arg == 'lock' and isinstance(kw.value, ast.Constant) and kw.value.value is True
                                    for kw in node.keywords)
                     recheck_sites.append((rel, node.lineno, lock_val))
-        self.assertEqual(len(recheck_sites), 19)
+        self.assertEqual(len(recheck_sites), 25)
         self.assertEqual(sum(1 for _f, _l, lock in recheck_sites if lock), 1)
         self.assertEqual([(f, l) for f, l, lock in recheck_sites if lock], [('sources/services.py', 113)])
         self.assertEqual(logging_imports, [])
@@ -545,7 +545,7 @@ class NothingImplementedTests(SimpleTestCase):
         self.assertEqual(len(models), 29)
         self.assertEqual([m.__name__ for m in models
                           if re.search(r'(?i)(ApiToken|ApiKey|RoleAssignment|PermissionAudit)', m.__name__)], [])
-        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 19)
+        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 20)
         self.assertNotIn('AUTHENTICATION_BACKENDS', read(SETTINGS))
         self.assertEqual(settings.SECRET_KEY_FALLBACKS, [])
 
@@ -646,7 +646,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
                 r_4301_true = client.get(f"/api/v1/products/{'9' * 4301}/")
                 self.assertEqual(r_4301_true.status_code, 404)
                 self.assertEqual(r_4301_true.headers['Content-Type'], 'text/html; charset=utf-8')
-                self.assertEqual(len(r_4301_true.content), 27656)
+                self.assertEqual(len(r_4301_true.content), 28518)
                 self.assertIn(b'daroobank.urls', r_4301_true.content)
 
         r_spec = client.get('/api/v1/openapi.json')

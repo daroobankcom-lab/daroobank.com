@@ -76,7 +76,7 @@ APPROVAL_ROUTES = 0
 PUBLICATION_ROUTES = 1
 RE_REVIEW_ROUTES = 1
 WITHDRAW_ROUTES = 1
-STAFF_ROUTES = 48
+STAFF_ROUTES = 52
 QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profession', 'licence',
                             'license', 'credential', 'certif')
 QUALIFICATION_LINES = 30
@@ -494,7 +494,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                     writers.append(('%s:%d' % (path, number), line.strip()))
         self.assertEqual([site for site, _ in writers], ['catalog/models.py:24',
                                                          'catalog/services.py:67',
-                                                         'pricing/approvals.py:186',
+                                                         'pricing/approvals.py:227',
                                                          'pricing/models.py:146'],
                          'project code began writing the publication state: %s' % writers)
         self.assertIn('verified_at = models.DateTimeField(null=True, blank=True)', writers[0][1],

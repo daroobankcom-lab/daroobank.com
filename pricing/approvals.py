@@ -7,18 +7,32 @@ the previous amount and percentage change — is computed only against an alread
 approved observation for the same package, category, unit and currency with a
 strictly earlier effective date; without one the three columns stay NULL, which
 is what the page renders as "no comparable observation".
+
+Every transition is serialized on the observation row (``SELECT ... FOR
+UPDATE``) inside one transaction that also writes the decision row, and the
+actor is re-verified against the database after the lock is taken, so two
+concurrent decisions on the same observation cannot both succeed and a
+decision cannot commit for an account revoked while it was in flight. The
+same lock discipline applies when a candidate becomes a draft: the candidate
+row is locked, its exact match is recomputed, and the duplicate check is
+re-run inside the lock, so a safe retry creates one draft and a package
+identity that has drifted since staging is refused instead of being bound.
 """
 from decimal import ROUND_HALF_UP, Decimal
 import unicodedata
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.utils import timezone
 
+from daroobank.actor_recheck import recheck_actor
 from daroobank.candidate_content_bounds import bounded_candidates, materialize_candidate
 from daroobank.validation import valid_review_reason
+from daroobank.write_conflict_boundary import write_conflict_boundary
 
-from .importer import AMOUNT_DIGITS, CATEGORIES, UNITS, amount_to_rial
+from .anomalies import detect_anomalies, latest_approved_for_package
+from .importer import AMOUNT_DIGITS, CATEGORIES, UNITS, amount_to_rial, suggest_product
 from .models import PriceCandidate, PriceObservation, PriceObservationDecision
 from .reviews import ensure_candidate_integrity
 
@@ -45,6 +59,13 @@ def _original_decimal(text):
     normalized = unicodedata.normalize('NFKC', text)
     number = normalized.translate(AMOUNT_DIGITS).replace('٫', '.').strip()
     return Decimal(number)
+
+
+def _adopt(passed, locked):
+    """Copy the locked row's values onto the caller's instance, then return it."""
+    for field in PriceObservation._meta.concrete_fields:
+        setattr(passed, field.attname, getattr(locked, field.attname))
+    return passed
 
 
 def verification_problems(observation):
@@ -76,7 +97,7 @@ def verification_problems(observation):
     return problems
 
 
-def create_draft(*, candidate, author):
+def create_draft(*, candidate, author, session_auth_hash=None):
     """Stage a reviewed candidate as a draft observation of its package."""
     _account(author)
     if not isinstance(candidate, PriceCandidate):
@@ -88,45 +109,56 @@ def create_draft(*, candidate, author):
         raise ObservationConflict('این رکورد فاقد ثبت‌کننده یا اظهار مجوز است؛ ثبت متوقف شد.')
     if candidate.source_published_date is None:
         raise ObservationConflict('منبع تاریخ انتشار اعلام نکرده است؛ مشاهده قابل ثبت نیست.')
-    # Reload through the bounded queryset the annotation materialize needs.
-    candidate = bounded_candidates(PriceCandidate.objects.filter(pk=candidate.pk)).get()
-    materialize_candidate(candidate)
-    if candidate.content_oversized:
-        raise ObservationConflict('داده نامزد بیش از حد بررسی است؛ ثبت متوقف شد.')
-    try:
-        ensure_candidate_integrity(candidate)
-        converted = amount_to_rial(candidate.original_amount, candidate.original_currency)
-    except ValueError as exc:
-        raise ObservationConflict('اطلاعات منبع قابل اعتبارسنجی نیست؛ ثبت متوقف شد.') from exc
-    if converted != candidate.amount_rial:
-        raise ObservationConflict('مبلغ ذخیره‌شده با نرخ تبدیل منبع نمی‌خواند؛ ثبت متوقف شد.')
-    if candidate.price_category not in CATEGORIES or candidate.unit not in UNITS:
-        raise ObservationConflict('دسته یا واحد قیمت خارج از فهرست کنترل‌شده است؛ ثبت متوقف شد.')
-    duplicate = PriceObservation.objects.filter(
-        package_id=candidate.suggested_product_id,
-        source_record_id=candidate.source_record_id,
-        source_revision=candidate.payload_sha256,
-    ).exists()
-    if duplicate:
-        raise ObservationConflict('این روایت منبع پیش‌تر به مشاهده تبدیل شده است؛ ثبت متوقف شد.')
-    # Draft only: the author still has to submit it, so every observation
-    # passes through an explicit submit decision before any reviewer sees it.
-    return PriceObservation.objects.create(
-        package_id=candidate.suggested_product_id,
-        candidate=candidate,
-        source_name=candidate.source_name,
-        source_url=candidate.source_url,
-        source_record_id=candidate.source_record_id,
-        source_revision=candidate.payload_sha256,
-        original_amount=_original_decimal(candidate.original_amount),
-        declared_currency=candidate.original_currency,
-        amount_rial=candidate.amount_rial,
-        price_category=candidate.price_category,
-        unit=candidate.unit,
-        source_effective_date=candidate.effective_date,
-        source_published_date=candidate.source_published_date,
-        author=author,
-    )
+    with write_conflict_boundary(ObservationConflict):
+        # Lock the candidate row first: concurrent drafts of the same
+        # candidate serialize here, and the duplicate check below is then
+        # authoritative. The bounded reload materializes source_fields.
+        candidate = bounded_candidates(
+            PriceCandidate.objects.select_for_update().filter(pk=candidate.pk)).get()
+        materialize_candidate(candidate)
+        if candidate.content_oversized:
+            raise ObservationConflict('داده نامزد بیش از حد بررسی است؛ ثبت متوقف شد.')
+        recheck_actor(author, (), session_auth_hash=session_auth_hash)
+        try:
+            ensure_candidate_integrity(candidate)
+            converted = amount_to_rial(candidate.original_amount, candidate.original_currency)
+        except ValueError as exc:
+            raise ObservationConflict('اطلاعات منبع قابل اعتبارسنجی نیست؛ ثبت متوقف شد.') from exc
+        if converted != candidate.amount_rial:
+            raise ObservationConflict('مبلغ ذخیره‌شده با نرخ تبدیل منبع نمی‌خواند؛ ثبت متوقف شد.')
+        if candidate.price_category not in CATEGORIES or candidate.unit not in UNITS:
+            raise ObservationConflict('دسته یا واحد قیمت خارج از فهرست کنترل‌شده است؛ ثبت متوقف شد.')
+        # Recompute the exact match under lock: a package whose identity
+        # drifted since staging must not be bound to this candidate.
+        status, product = suggest_product(candidate.source_fields, lock=True)
+        if (status != PriceCandidate.MATCH_SUGGESTED or product is None
+                or product.pk != candidate.suggested_product_id):
+            raise ObservationConflict('تطبیق فعلی بسته‌بندی یکتا نیست؛ ثبت متوقف شد.')
+        duplicate = PriceObservation.objects.filter(
+            package_id=candidate.suggested_product_id,
+            source_record_id=candidate.source_record_id,
+            source_revision=candidate.payload_sha256,
+        ).exists()
+        if duplicate:
+            raise ObservationConflict('این روایت منبع پیش‌تر به مشاهده تبدیل شده است؛ ثبت متوقف شد.')
+        # Draft only: the author still has to submit it, so every observation
+        # passes through an explicit submit decision before any reviewer sees it.
+        return PriceObservation.objects.create(
+            package_id=candidate.suggested_product_id,
+            candidate=candidate,
+            source_name=candidate.source_name,
+            source_url=candidate.source_url,
+            source_record_id=candidate.source_record_id,
+            source_revision=candidate.payload_sha256,
+            original_amount=_original_decimal(candidate.original_amount),
+            declared_currency=candidate.original_currency,
+            amount_rial=candidate.amount_rial,
+            price_category=candidate.price_category,
+            unit=candidate.unit,
+            source_effective_date=candidate.effective_date,
+            source_published_date=candidate.source_published_date,
+            author=author,
+        )
 
 
 def comparable_predecessor(observation):
@@ -155,95 +187,119 @@ def _anomaly_threshold():
     return getattr(settings, 'PRICE_ANOMALY_THRESHOLD', None)
 
 
-def approve(observation, *, reviewer, reason=''):
+def approve(observation, *, reviewer, reason='', session_auth_hash=None):
     """Approve a submitted observation and measure it against its predecessor."""
     _account(reviewer, 'pricing.review_pricecandidate')
     if reviewer.pk == observation.author_id:
         raise PermissionDenied
-    if observation.status != PriceObservation.STATUS_SUBMITTED:
-        raise ObservationConflict('فقط نامزد ارسال‌شده قابل تأیید است؛ تأیید متوقف شد.')
-    problems = verification_problems(observation)
-    if problems:
-        raise ObservationConflict('اعتبارسنجی ارز/واحد/زمان شکست خورد: ' + '; '.join(problems))
-    predecessor = comparable_predecessor(observation)
-    if predecessor is None:
-        observation.previous_observation = None
-        observation.previous_amount = None
-        observation.change_percent = None
-        observation.anomaly_flagged = False
-    else:
-        difference = observation.amount_rial - predecessor.amount_rial
-        percent = (Decimal(100) * Decimal(difference)
-                   / Decimal(predecessor.amount_rial)).quantize(PERCENT_QUANTUM,
-                                                                rounding=ROUND_HALF_UP)
-        observation.previous_observation = predecessor
-        observation.previous_amount = predecessor.amount_rial
-        observation.change_percent = percent
-        threshold = _anomaly_threshold()
-        observation.anomaly_flagged = (
-            threshold is not None and abs(percent) > Decimal(str(threshold)))
-    observation.status = PriceObservation.STATUS_APPROVED
-    observation.verified_at = timezone.now()
-    observation.save(update_fields=['status', 'previous_observation', 'previous_amount',
-                                    'change_percent', 'anomaly_flagged', 'verified_at'])
-    PriceObservationDecision.objects.create(
-        observation=observation, actor=reviewer,
-        action=PriceObservationDecision.APPROVE, reason=reason.strip(),
-    )
-    return observation
+    with write_conflict_boundary(ObservationConflict):
+        locked = PriceObservation.objects.select_for_update().get(pk=observation.pk)
+        recheck_actor(reviewer, ('pricing.review_pricecandidate',),
+                      session_auth_hash=session_auth_hash)
+        if reviewer.pk == locked.author_id:
+            raise PermissionDenied
+        if locked.status != PriceObservation.STATUS_SUBMITTED:
+            raise ObservationConflict('فقط نامزد ارسال‌شده قابل تأیید است؛ تأیید متوقف شد.')
+        problems = verification_problems(locked)
+        if problems:
+            raise ObservationConflict('اعتبارسنجی ارز/واحد/زمان شکست خورد: ' + '; '.join(problems))
+        predecessor = comparable_predecessor(locked)
+        if predecessor is None:
+            locked.previous_observation = None
+            locked.previous_amount = None
+            locked.change_percent = None
+            percent = None
+        else:
+            difference = locked.amount_rial - predecessor.amount_rial
+            percent = (Decimal(100) * Decimal(difference)
+                       / Decimal(predecessor.amount_rial)).quantize(PERCENT_QUANTUM,
+                                                                    rounding=ROUND_HALF_UP)
+            locked.previous_observation = predecessor
+            locked.previous_amount = predecessor.amount_rial
+            locked.change_percent = percent
+        reasons = detect_anomalies(
+            locked, comparable_predecessor=predecessor,
+            latest_package_predecessor=latest_approved_for_package(locked),
+            change_percent=percent, threshold=_anomaly_threshold())
+        locked.anomaly_reasons = reasons
+        locked.anomaly_flagged = bool(reasons)
+        locked.status = PriceObservation.STATUS_APPROVED
+        locked.verified_at = timezone.now()
+        locked.save(update_fields=['status', 'previous_observation', 'previous_amount',
+                                   'change_percent', 'anomaly_flagged', 'anomaly_reasons',
+                                   'verified_at'])
+        PriceObservationDecision.objects.create(
+            observation=locked, actor=reviewer,
+            action=PriceObservationDecision.APPROVE, reason=(reason or '').strip(),
+        )
+        return _adopt(observation, locked)
 
 
-def reject(observation, *, reviewer, reason):
+def reject(observation, *, reviewer, reason, session_auth_hash=None):
     """Reject a submitted observation; it returns to draft, never to approved."""
     _account(reviewer, 'pricing.review_pricecandidate')
     if reviewer.pk == observation.author_id:
         raise PermissionDenied
-    if observation.status != PriceObservation.STATUS_SUBMITTED:
-        raise ObservationConflict('فقط نامزد ارسال‌شده قابل رد است؛ رد متوقف شد.')
     if not valid_review_reason(reason):
         raise ObservationConflict('دلیل رد باید بین ۱۲ تا ۱۰۰۰ نویسه باشد.')
-    observation.status = PriceObservation.STATUS_DRAFT
-    observation.save(update_fields=['status'])
-    PriceObservationDecision.objects.create(
-        observation=observation, actor=reviewer,
-        action=PriceObservationDecision.REJECT, reason=reason.strip(),
-    )
-    return observation
+    with write_conflict_boundary(ObservationConflict):
+        locked = PriceObservation.objects.select_for_update().get(pk=observation.pk)
+        recheck_actor(reviewer, ('pricing.review_pricecandidate',),
+                      session_auth_hash=session_auth_hash)
+        if reviewer.pk == locked.author_id:
+            raise PermissionDenied
+        if locked.status != PriceObservation.STATUS_SUBMITTED:
+            raise ObservationConflict('فقط نامزد ارسال‌شده قابل رد است؛ رد متوقف شد.')
+        locked.status = PriceObservation.STATUS_DRAFT
+        locked.save(update_fields=['status'])
+        PriceObservationDecision.objects.create(
+            observation=locked, actor=reviewer,
+            action=PriceObservationDecision.REJECT, reason=reason.strip(),
+        )
+        return _adopt(observation, locked)
 
 
-def submit_for_review(observation, *, actor):
+def submit_for_review(observation, *, actor, session_auth_hash=None):
     """The author moves a (re)drafted observation back into review."""
     _account(actor)
     if actor.pk != observation.author_id:
         raise PermissionDenied
-    if observation.status != PriceObservation.STATUS_DRAFT:
-        raise ObservationConflict('فقط پیش‌نویس قابل ارسال است؛ ارسال متوقف شد.')
-    observation.status = PriceObservation.STATUS_SUBMITTED
-    observation.save(update_fields=['status'])
-    PriceObservationDecision.objects.create(
-        observation=observation, actor=actor,
-        action=PriceObservationDecision.SUBMIT,
-    )
-    return observation
+    with write_conflict_boundary(ObservationConflict):
+        locked = PriceObservation.objects.select_for_update().get(pk=observation.pk)
+        recheck_actor(actor, (), session_auth_hash=session_auth_hash)
+        if actor.pk != locked.author_id:
+            raise PermissionDenied
+        if locked.status != PriceObservation.STATUS_DRAFT:
+            raise ObservationConflict('فقط پیش‌نویس قابل ارسال است؛ ارسال متوقف شد.')
+        locked.status = PriceObservation.STATUS_SUBMITTED
+        locked.save(update_fields=['status'])
+        PriceObservationDecision.objects.create(
+            observation=locked, actor=actor,
+            action=PriceObservationDecision.SUBMIT,
+        )
+        return _adopt(observation, locked)
 
 
-def publish(observation, *, actor, reason=''):
+def publish(observation, *, actor, reason='', session_auth_hash=None):
     """The approving reviewer publishes an approved observation."""
     _account(actor)
-    if observation.status != PriceObservation.STATUS_APPROVED:
-        raise ObservationConflict('فقط نامزد تأییدشده قابل انتشار است؛ انتشار متوقف شد.')
-    approver = (observation.decisions
-                .filter(action=PriceObservationDecision.APPROVE)
-                .order_by('-pk').first())
-    if approver is None or approver.actor_id != actor.pk:
-        raise PermissionDenied
-    if observation.anomaly_flagged and not reason.strip():
-        raise ObservationConflict('تغییر آستانه‌ای علامت‌خورده برای انتشار به دلیل نیاز دارد.')
-    observation.status = PriceObservation.STATUS_PUBLISHED
-    observation.published_at = timezone.now()
-    observation.save(update_fields=['status', 'published_at'])
-    PriceObservationDecision.objects.create(
-        observation=observation, actor=actor,
-        action=PriceObservationDecision.PUBLISH, reason=reason.strip(),
-    )
-    return observation
+    with write_conflict_boundary(ObservationConflict):
+        locked = PriceObservation.objects.select_for_update().get(pk=observation.pk)
+        recheck_actor(actor, (), session_auth_hash=session_auth_hash)
+        if locked.status != PriceObservation.STATUS_APPROVED:
+            raise ObservationConflict('فقط نامزد تأییدشده قابل انتشار است؛ انتشار متوقف شد.')
+        approver = (locked.decisions
+                    .filter(action=PriceObservationDecision.APPROVE)
+                    .order_by('-pk').first())
+        if approver is None or approver.actor_id != actor.pk:
+            raise PermissionDenied
+        if locked.anomaly_flagged and not (reason or '').strip():
+            raise ObservationConflict('تغییر آستانه‌ای علامت‌خورده برای انتشار به دلیل نیاز دارد.')
+        locked.status = PriceObservation.STATUS_PUBLISHED
+        locked.published_at = timezone.now()
+        locked.save(update_fields=['status', 'published_at'])
+        PriceObservationDecision.objects.create(
+            observation=locked, actor=actor,
+            action=PriceObservationDecision.PUBLISH, reason=(reason or '').strip(),
+        )
+        return _adopt(observation, locked)

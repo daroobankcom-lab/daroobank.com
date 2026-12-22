@@ -250,7 +250,7 @@ PROJECT_MODEL_COUNT = 29
 REQUIREMENTS_LINES = 94
 SETTINGS_MODULES = 4
 DOCS_MARKDOWN_COUNT = 284
-TEST_MODULE_COUNT = 251
+TEST_MODULE_COUNT = 255
 WORKFLOW_MIGRATE_STEPS = ['python manage.py migrate --noinput', 'python manage.py check',
                           'python manage.py makemigrations --check --dry-run',
                           'python manage.py inspect_postgresql_schema']
@@ -467,7 +467,7 @@ class MigrationInventoryTests(SimpleTestCase):
         counts = {app: len(paths) for app, paths in modules.items()}
         self.assertEqual(counts, dict(MIGRATION_COUNTS),
                          'the per-app migration counts the plan quotes moved')
-        self.assertEqual(sum(counts.values()), 19, 'the project migration module count moved')
+        self.assertEqual(sum(counts.values()), 20, 'the project migration module count moved')
         non_atomic = [path.name for paths in modules.values() for path in paths
                       if 'atomic = False' in read(path)]
         self.assertEqual(non_atomic, [], 'a migration stopped being atomic, which is option D')
@@ -826,7 +826,7 @@ class HalfUndoneDetectionTests(TransactionTestCase):
                 applied_ok, applied_detail = readiness.migrations_applied()
                 history_ok, history_detail = readiness.migration_history_consistent()
             self.assertFalse(applied_ok, 'readiness stopped seeing the unapplied migration')
-            self.assertIn('1 migrations are not applied', applied_detail)
+            self.assertIn('2 migrations are not applied', applied_detail)
             self.assertIn('pricing.0003', applied_detail)
             self.assertTrue(history_ok, 'a half-undone schema started looking like a stale release')
             self.assertEqual(history_detail, 'every applied migration has a file in this release')
@@ -834,13 +834,13 @@ class HalfUndoneDetectionTests(TransactionTestCase):
             migrate(alias)
             self.assertEqual(inventory(alias), schema_before,
                              'repairing forward no longer returns an identical schema')
-            self.assertEqual(len(applied(alias)), 34)
+            self.assertEqual(len(applied(alias)), 35)
             self.assertEqual(total(alias), HALF_UNDONE['rows'],
                              'repairing forward started restoring rows, which nothing claims it does')
             with mock.patch.object(readiness, 'connection', connections[alias]):
                 applied_ok, applied_detail = readiness.migrations_applied()
             self.assertTrue(applied_ok)
-            self.assertEqual(applied_detail, '34 migrations applied, none pending')
+            self.assertEqual(applied_detail, '35 migrations applied, none pending')
 
     def test_no_standby_and_no_replication_exists_to_measure(self):
         with throwaway_database() as alias:

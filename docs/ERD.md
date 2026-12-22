@@ -2,6 +2,8 @@
 
 Illustrative conceptual ERD, not an implemented schema. Junctions represent many-to-many, not copies of entities. See [schema](DATABASE_SCHEMA.md) for optional fields and constraints. The development schema now contains `PRICE_OBSERVATION` and `PRICE_DECISION` as `pricing.PriceObservation` and `pricing.PriceObservationDecision`; `PRICE_PUBLICATION` and every other entity here remain proposed ([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)).
 
+The implemented source-intelligence tables are separate from `CRAWL_RUN`, `RAW_RECORD` and `CANDIDATE` below, which remain proposed: `MonitoredSource` has many `SourceAuthorization`, `SourceCheck`, `ExternalRecord`, `SourceFinding` and `SourceRegistryChange` rows; a check has many staged rows and findings; a finding has many reviews ([ADR 0245](ARCHITECTURE_DECISIONS/0245-official-source-intelligence.md)).
+
 ```mermaid
 erDiagram
   INGREDIENT ||--o{ GENERIC_INGREDIENT : contains

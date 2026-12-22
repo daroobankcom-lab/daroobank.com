@@ -61,7 +61,7 @@ measures the other 46 routes plus the session binding that happens at login, whi
 those two rows carry an explicit evidence list of their own.
 
 <!-- GENERATED BEGIN: DJANGO_SETTINGS_MODULE=daroobank.settings python -m daroobank.authorization_review -->
-Counts derived from the live resolver: **48 staff routes** and **15 non-staff routes**, 27 public probe rows.
+Counts derived from the live resolver: **58 staff routes** and **15 non-staff routes**, 27 public probe rows.
 
 ## Staff routes
 
@@ -76,6 +76,16 @@ Requirement columns are what the route declares; the evidence columns are the AD
 | `staff_source_review_inspection` | `staff/sources/<int:pk>/reviews/inspection/` | `GET, HEAD` | all of `sources.view_sourceclaim` | no — read-only inspection | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
 | `staff_source_create` | `staff/sources/new/` | `GET, POST` | all of `sources.view_sourceclaim`, `sources.add_sourceclaim` | yes — `daroobank/test_staff_inflight_write.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0192–0199 |
 | `staff_source_review` | `staff/sources/<int:pk>/review/` | `POST` | all of `sources.view_sourceclaim`, `sources.review_sourceclaim` | yes — `daroobank/test_staff_inflight_write.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_intelligence` | `staff/intelligence/` | `GET, HEAD` | all of `sources.view_sourceintelligence` | no — read-only findings and source list | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
+| `staff_intelligence_source` | `staff/intelligence/sources/<int:pk>/` | `GET, HEAD` | all of `sources.view_sourceintelligence` | no — read-only source detail | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
+| `staff_intelligence_check` | `staff/intelligence/checks/<int:pk>/` | `GET, HEAD` | all of `sources.view_sourceintelligence` | no — read-only check detail | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
+| `staff_intelligence_finding` | `staff/intelligence/findings/<int:pk>/` | `GET, HEAD` | all of `sources.view_sourceintelligence` | no — read-only finding detail | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
+| `staff_intelligence_source_create` | `staff/intelligence/sources/new/` | `GET, POST` | all of `sources.view_sourceintelligence`, `sources.manage_sourceintelligence` | yes — `daroobank/test_staff_inflight_intelligence_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0192–0199 |
+| `staff_intelligence_source_edit` | `staff/intelligence/sources/<int:pk>/edit/` | `GET, POST` | all of `sources.view_sourceintelligence`, `sources.manage_sourceintelligence` | yes — `daroobank/test_staff_inflight_intelligence_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_intelligence_source_authorize` | `staff/intelligence/sources/<int:pk>/authorize/` | `GET, POST` | all of `sources.view_sourceintelligence`, `sources.authorize_sourceintelligence` | yes — `daroobank/test_staff_inflight_intelligence_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_intelligence_source_check` | `staff/intelligence/sources/<int:pk>/check/` | `POST` | all of `sources.view_sourceintelligence`, `sources.run_sourceintelligence` | yes — `daroobank/test_staff_inflight_intelligence_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_intelligence_check_decide` | `staff/intelligence/checks/<int:pk>/decide/` | `POST` | all of `sources.view_sourceintelligence`, `sources.review_sourceintelligence` | yes — `daroobank/test_staff_inflight_intelligence_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_intelligence_finding_review` | `staff/intelligence/findings/<int:pk>/review/` | `POST` | all of `sources.view_sourceintelligence`, `sources.review_sourceintelligence` | yes — `daroobank/test_staff_inflight_intelligence_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
 | `staff_products` | `staff/products/` | `GET, HEAD` | all of `catalog.view_productcandidate` | no — read-only list | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
 | `staff_product_detail` | `staff/products/<int:pk>/` | `GET, HEAD` | all of `catalog.view_productcandidate` | no — read-only detail | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
 | `staff_product_review_inspection` | `staff/products/<int:pk>/reviews/inspection/` | `GET, HEAD` | all of `catalog.view_productcandidate` | no — read-only inspection | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |

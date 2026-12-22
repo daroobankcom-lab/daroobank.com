@@ -43,7 +43,7 @@ The Django test runner creates and destroys a separate `test_` database; the con
 - `daroobank/`: Django settings, URL configuration and WSGI entrypoint.
 - `catalog/`: narrow presentation model, public search and detail, and development-only private product candidate intake/review.
 - `pricing/`: local CSV candidate staging, inspection and preliminary independent review; no public prices or network crawler.
-- `sources/`: development-only source-rights assertion and preliminary review ledger, not an authorization gate.
+- `sources/`: development-only source-rights assertion and preliminary review ledger, not an authorization gate; `sources/intelligence/` adds a private source registry, explicit authorization and advisory findings.
 - `ingestion/`: offline time-window inspection and development-only web intake receipts; no scheduler, source worker or network adapter.
 - `clinical/`: private synthetic statement drafts, reference assertions, preliminary triage, editorial approval reviews, and development-only publications/withdrawal/re-review; no production content.
 - `templates/`, `static/`: server-rendered Persian pages, shared tokens and locally hosted OFL-licensed Vazirmatn font.
@@ -205,6 +205,18 @@ The linked `/staff/sources/dates/` inspection is a separate read-only scan for u
 A separate reviewer records further-review referral, rejection or deferral with reason and a snapshot; there is no approval decision. The queue is paginated by 20 and may be filtered by the latest review. Detail shows at most 25 recent reviews. Product and price candidate details show at most five newest claims for an **exact source URL** only to users with the separate source view permission; an invalid URL or no result is not evidence of no permission. These hints are not captured in candidate review snapshots and do not gate staging or review. Recording, reviewing or finding a claim never authorizes source use, collection, storage or publication and causes no network request or public write.
 
 The workflow is not a tamper-proof audit: model `save()`/`delete()` guards do not stop bulk ORM or direct SQL. PostgreSQL locks only rows actually selected. Sequential stale-form and fingerprint checks are not a concurrency guarantee. Production needs independently verified evidence and legal decisions, revocation enforcement, access control, durable audit, retention and tested database concurrency before any real source use. The existing CSV attestation is independent of this ledger and remains an operator assertion, not proof of rights.
+
+
+## Development-only official source intelligence
+
+`/staff/intelligence/` needs `sources.view_sourceintelligence`; registering, authorizing, uploading and reviewing each need their own permission. The [guide](SOURCE_INTELLIGENCE.md) explains the workflow and its limits. Use synthetic files only until a source owner has given written permission.
+
+```bash
+python manage.py check_official_sources                     # read-only: lists due API sources
+python manage.py check_official_sources --source CODE --apply
+```
+
+Without `--apply` the command is read-only. With it, authorized and due API sources are contacted; `--source` limits the run to one registered code. It never writes the medicine catalog.
 
 
 ## Offline ingestion-window inspection

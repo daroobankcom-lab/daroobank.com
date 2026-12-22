@@ -65,6 +65,11 @@ ACTORS = {
     'pricing.PriceObservationDecision': 'actor',
     'sources.SourceClaim': 'recorded_by',
     'sources.SourceClaimReview': 'reviewer',
+    'sources.MonitoredSource': 'registered_by',
+    'sources.SourceAuthorization': 'decided_by',
+    'sources.SourceCheck': 'started_by',
+    'sources.SourceFindingReview': 'reviewer',
+    'sources.SourceRegistryChange': 'changed_by',
     'ingestion.ImportReceipt': 'actor',
     'clinical.ClinicalDraft': 'author',
     'clinical.ClinicalDraftReview': 'reviewer',
@@ -92,6 +97,11 @@ CREATED = {
     'pricing.PriceObservationDecision': 'created_at',
     'sources.SourceClaim': 'recorded_at',
     'sources.SourceClaimReview': 'created_at',
+    'sources.MonitoredSource': 'registered_at',
+    'sources.SourceAuthorization': 'decided_at',
+    'sources.SourceCheck': 'started_at',
+    'sources.SourceFindingReview': 'created_at',
+    'sources.SourceRegistryChange': 'created_at',
     'ingestion.ImportReceipt': 'created_at',
     'clinical.ClinicalDraft': 'created_at',
     'clinical.ClinicalDraftReview': 'created_at',
@@ -104,14 +114,21 @@ UNATTRIBUTED = {
     'catalog.ProductPresentation': 'the published catalog record; no application code creates one',
     'catalog.FormulationComponent': 'a child of FormulationDraft, attributed through its parent',
     'ingestion.ImportReceiptItem': 'a child of ImportReceipt, attributed through its parent',
+    'sources.SourceCheckRow': 'staging of a SourceCheck, attributed through its parent',
+    'sources.ExternalRecord': 'compared state of a MonitoredSource, attributed through its parent and checks',
+    'sources.SourceFinding': 'a machine notification from a SourceCheck, attributed through its parent',
     'staff_security.StaffLoginWindow': 'a synthetic throttle row keyed by an address digest',
     'staff_security.PublicReadWindow': 'a synthetic read-counter row keyed by an address digest',
 }
 PARENTS = {'catalog.FormulationComponent': ('formulation', 'catalog.FormulationDraft'),
-           'ingestion.ImportReceiptItem': ('receipt', 'ingestion.ImportReceipt')}
+           'ingestion.ImportReceiptItem': ('receipt', 'ingestion.ImportReceipt'),
+           'sources.SourceCheckRow': ('source_check', 'sources.SourceCheck'),
+           'sources.ExternalRecord': ('source', 'sources.MonitoredSource'),
+           'sources.SourceFinding': ('source_check', 'sources.SourceCheck')}
 PRESENTATION_MODULES = frozenset({'catalog/models.py', 'catalog/services.py', 'catalog/quality.py',
                                   'catalog/quality_irc.py', 'catalog/projection_repair.py',
-                                  'pricing/models.py', 'pricing/importer.py'})
+                                  'pricing/models.py', 'pricing/importer.py',
+                                  'sources/intelligence/catalog_match.py'})
 
 
 def project_models():
@@ -156,7 +173,7 @@ def modules_naming(model_name):
 class ActorInventoryTests(SimpleTestCase):
     def test_the_actor_inventory_is_pinned(self):
         models_by_label = project_models()
-        self.assertEqual(len(models_by_label), 29, 'the project model count changed')
+        self.assertEqual(len(models_by_label), 37, 'the project model count changed')
         attributed = {label for label, model in models_by_label.items() if user_fields(model)}
         self.assertEqual(attributed, set(ACTORS))
         self.assertEqual(set(models_by_label) - attributed, set(UNATTRIBUTED))
@@ -173,7 +190,7 @@ class ActorInventoryTests(SimpleTestCase):
                               'deleting an account must not be able to erase who wrote a row')
                 if field.null:
                     nullable.append(label)
-        self.assertEqual(nullable, ['pricing.PriceCandidate'],
+        self.assertEqual(nullable, ['pricing.PriceCandidate', 'sources.SourceCheck'],
                          'the set of actor columns that may hold no account changed')
 
     def test_every_attributed_model_records_when_its_row_was_created(self):

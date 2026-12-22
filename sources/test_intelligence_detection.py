@@ -1,16 +1,33 @@
 """What a delivery may and may not be reported as; every row is synthetic."""
 import io
+import re
+from pathlib import Path
 
-from django.test import TestCase
+from django.test import SimpleTestCase, TestCase
 
 from catalog.models import ProductPresentation
 
 from .intelligence.checks import CheckConflict, decide_held
 from .intelligence.models import ExternalRecord, SourceCheck, SourceCheckRow, SourceFinding
 from .intelligence.runner import run_file_check
-from .intelligence_fixtures import REASON, IntelligenceFixture, entries, entry, json_file
+from .test_intelligence_support import REASON, IntelligenceFixture, entries, entry, json_file
 
 CATALOG_SOURCE = {'source_name': 'ثبت دستی ساختگی', 'source_url': 'https://catalog.example.test/'}
+
+
+class AdvisoryBoundaryTests(SimpleTestCase):
+    def test_only_the_match_module_reads_the_catalog_and_nothing_writes_it(self):
+        modules = {path.name: path.read_text(encoding='utf-8')
+                   for path in (Path(__file__).parent / 'intelligence').glob('*.py')}
+        self.assertIn('checks.py', modules)
+        for name, text in modules.items():
+            with self.subTest(module=name):
+                imports = re.findall(r'(?:from|import) (?:catalog|pricing|clinical)[^\n]*', text)
+                allowed = {'from catalog.normalization import normalize_search'}
+                if name == 'catalog_match.py':
+                    allowed = {'from catalog.models import ProductPresentation'}
+                    self.assertNotRegex(text, r'\.(save|create|update|delete|bulk_\w+|get_or_create|update_or_create)\(')
+                self.assertLessEqual(set(imports), allowed)
 
 
 class DetectionTests(IntelligenceFixture, TestCase):

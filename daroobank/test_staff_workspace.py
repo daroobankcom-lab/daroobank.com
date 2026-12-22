@@ -87,6 +87,7 @@ class StaffWorkspaceTests(TestCase):
             ('catalog', 'view_productcandidate', {'staff_products', 'staff_import_receipts', 'staff_ingestion_window'}),
             ('pricing', 'view_pricecandidate', {'staff_prices', 'staff_import_receipts', 'staff_ingestion_window'}),
             ('sources', 'view_sourceclaim', {'staff_sources', 'staff_ingestion_window'}),
+            ('sources', 'view_sourceintelligence', {'staff_intelligence'}),
             ('clinical', 'view_clinicaldraft', {'staff_clinical_drafts'}),
             ('catalog', 'view_identityworkspace', {'staff_identity_list'}),
             ('catalog', 'view_productpresentation', {'staff_catalog_quality'}),

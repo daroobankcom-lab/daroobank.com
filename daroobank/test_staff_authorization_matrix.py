@@ -28,6 +28,9 @@ ALL_PERMISSIONS = (
     ('pricing', 'view_pricecandidate'), ('pricing', 'add_pricecandidate'),
     ('pricing', 'review_pricecandidate'),
     ('sources', 'view_sourceclaim'), ('sources', 'add_sourceclaim'), ('sources', 'review_sourceclaim'),
+    ('sources', 'view_sourceintelligence'), ('sources', 'manage_sourceintelligence'),
+    ('sources', 'authorize_sourceintelligence'), ('sources', 'run_sourceintelligence'),
+    ('sources', 'review_sourceintelligence'),
     ('clinical', 'view_clinicaldraft'), ('clinical', 'add_clinicaldraft'), ('clinical', 'review_clinicaldraft'),
     ('clinical', 'publish_clinicaldraft'),
 )
@@ -37,6 +40,7 @@ STAFF_ONLY = ('staff',)
 PRODUCT = 'catalog.view_productcandidate'
 PRICE = 'pricing.view_pricecandidate'
 CLAIM = 'sources.view_sourceclaim'
+INTELLIGENCE = 'sources.view_sourceintelligence'
 DRAFT = 'clinical.view_clinicaldraft'
 IDENTITY = 'catalog.view_identityworkspace'
 PRESENTATION = 'catalog.view_productpresentation'
@@ -50,6 +54,21 @@ ROUTES = (
     ('staff_source_review_inspection', {'pk': 1}, 'GET', ('all', CLAIM)),
     ('staff_source_create', {}, 'GET', ('all', CLAIM, 'sources.add_sourceclaim')),
     ('staff_source_review', {'pk': 1}, 'POST', ('all', CLAIM, 'sources.review_sourceclaim')),
+    ('staff_intelligence', {}, 'GET', ('all', INTELLIGENCE)),
+    ('staff_intelligence_source', {'pk': 1}, 'GET', ('all', INTELLIGENCE)),
+    ('staff_intelligence_check', {'pk': 1}, 'GET', ('all', INTELLIGENCE)),
+    ('staff_intelligence_finding', {'pk': 1}, 'GET', ('all', INTELLIGENCE)),
+    ('staff_intelligence_source_create', {}, 'GET', ('all', INTELLIGENCE, 'sources.manage_sourceintelligence')),
+    ('staff_intelligence_source_edit', {'pk': 1}, 'GET',
+     ('all', INTELLIGENCE, 'sources.manage_sourceintelligence')),
+    ('staff_intelligence_source_authorize', {'pk': 1}, 'GET',
+     ('all', INTELLIGENCE, 'sources.authorize_sourceintelligence')),
+    ('staff_intelligence_source_check', {'pk': 1}, 'POST',
+     ('all', INTELLIGENCE, 'sources.run_sourceintelligence')),
+    ('staff_intelligence_check_decide', {'pk': 1}, 'POST',
+     ('all', INTELLIGENCE, 'sources.review_sourceintelligence')),
+    ('staff_intelligence_finding_review', {'pk': 1}, 'POST',
+     ('all', INTELLIGENCE, 'sources.review_sourceintelligence')),
     ('staff_products', {}, 'GET', ('all', PRODUCT)),
     ('staff_product_detail', {'pk': 1}, 'GET', ('all', PRODUCT)),
     ('staff_product_review_inspection', {'pk': 1}, 'GET', ('all', PRODUCT)),
@@ -136,13 +155,13 @@ class StaffAuthorizationMatrixTests(TestCase):
     def test_matrix_shape_is_not_vacuous(self):
         # Exact counts keep the matrix honest: if a requirement is weakened or a
         # route is dropped, one of these numbers moves and must be reviewed.
-        self.assertEqual(len(ROUTES), 46)
+        self.assertEqual(len(ROUTES), 56)
         self.assertEqual(sum(1 for row in ROUTES if satisfies(self.bare, row[3])), 1)
-        self.assertEqual(sum(1 for row in ROUTES if satisfies(self.viewer, row[3])), 27)
+        self.assertEqual(sum(1 for row in ROUTES if satisfies(self.viewer, row[3])), 31)
         self.assertEqual(sum(1 for row in ROUTES if satisfies(self.full, row[3])), len(ROUTES))
         self.assertEqual(sum(1 for row in ROUTES if row[3][0] == 'any'), 4)
-        self.assertEqual(sum(1 for row in ROUTES if row[2] == 'POST'), 8)
-        self.assertEqual(sum(1 for row in ROUTES if row[1]), 28)
+        self.assertEqual(sum(1 for row in ROUTES if row[2] == 'POST'), 11)
+        self.assertEqual(sum(1 for row in ROUTES if row[1]), 36)
 
     def test_anonymous_requests_are_redirected_to_the_staff_login(self):
         login = reverse('staff_login')

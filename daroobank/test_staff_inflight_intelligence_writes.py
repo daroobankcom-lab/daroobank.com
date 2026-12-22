@@ -15,7 +15,7 @@ from sources.intelligence import checks, findings, registry
 from sources.intelligence.models import (MonitoredSource, SourceAuthorization, SourceCheck, SourceFindingReview,
                                          SourceRegistryChange)
 from sources.intelligence.runner import run_file_check
-from sources.intelligence_fixtures import REASON, IntelligenceFixture, entries, entry, json_file
+from sources.test_intelligence_support import REASON, IntelligenceFixture, entries, entry, json_file
 
 
 @override_settings(STAFF_PORTAL_ENABLED=True,

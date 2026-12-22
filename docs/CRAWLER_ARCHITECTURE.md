@@ -2,6 +2,8 @@
 
 The system includes local CSV candidate staging with development-only successful web intake summaries, and an offline, non-persistent window inspection utility, but no network source adapter, crawler, scheduler, credentials, source permissions or inspected Iranian source API exists. Apart from the explicitly described window inspection and web-intake receipt utilities, the crawler architecture below is design only. Do not operate an adapter or republish data until permission, permitted rate, scope, retention and terms are recorded and validated.
 
+Since [ADR 0245](ARCHITECTURE_DECISIONS/0245-official-source-intelligence.md), `sources/intelligence/` implements a development-only subset for medicine lists: a source registry, an authorization gate, a lease, checkpoints, bounded HTTPS JSON reads and fail-closed comparison. It produces findings for a person and publishes nothing. No real source is registered or authorized, and no scheduler or worker runs it. The rest of this document is still design ([guide](SOURCE_INTELLIGENCE.md)).
+
 ## Source discovery gate
 
 For each source record owner/contact, rights/licence, approved fields, access method, availability, robots/terms, rate policy, auth, data use, export and change notice, permitted raw retention and verification date. With owner approval inspect public pages, page navigation, documented endpoints, response formats and pagination in a controlled browser/network session. Do not bypass login, rate limits, CAPTCHA or access controls. Capture sanitized versioned fixtures only where allowed. If discovery is blocked, use a properly authorized signed import or pursue a partnership; never infer undocumented endpoints.

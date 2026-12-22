@@ -289,7 +289,7 @@ def _finding_response(request, finding, *, form=None, status=200):
         'finding': finding, 'source': finding.source, 'reviews': reviews, 'form': form,
         'changes': [(label(labels.FIELDS, name), _value(name, pair[0]), _value(name, pair[1]))
                     for name, pair in (evidence.get('changes') or {}).items()],
-        'record': [(label(labels.FIELDS, name), _value(name, value)) for name, value in record.items() if value],
+        'record': [(text, _value(name, record[name])) for name, text in labels.FIELDS.items() if record.get(name)],
         'failure_label': label(labels.CODES, detail.pop('failure_code')) if 'failure_code' in detail else '',
         'detail': detail, 'match_label': label(labels.MATCHES, catalog['category']) if catalog else '',
         'match_counts': [(label(labels.MATCHES, name), total) for name, total in (evidence.get('matches') or {}).items()],

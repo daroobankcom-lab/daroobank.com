@@ -94,6 +94,14 @@ class StaffIdentifierParityTests(TestCase):
             'staff_catalog_quality_irc': (rows.presentation.pk, {}),
             'staff_import_receipt_detail': (rows.receipt.pk, {}),
             'staff_import_manifest_inspection': (rows.receipt.pk, {}),
+            'staff_intelligence_source': (rows.intelligence_source.pk, {}),
+            'staff_intelligence_source_edit': (rows.intelligence_source.pk, {}),
+            'staff_intelligence_source_authorize': (rows.intelligence_source.pk, {}),
+            'staff_intelligence_source_check': (rows.intelligence_source.pk, {}),
+            'staff_intelligence_check': (rows.intelligence_check.pk, {}),
+            'staff_intelligence_check_decide': (rows.intelligence_check.pk, {}),
+            'staff_intelligence_finding': (rows.intelligence_finding.pk, {}),
+            'staff_intelligence_finding_review': (rows.intelligence_finding.pk, {}),
         }
         return table[name]
 
@@ -113,8 +121,8 @@ class StaffIdentifierParityTests(TestCase):
         return {model: model.objects.count() for model in COUNTED_MODELS}
 
     def test_the_variant_lists_are_what_the_pins_describe(self):
-        self.assertEqual(len(OBJECT_ROUTES), 27)
-        self.assertEqual(len(self.object_routes()), 27)
+        self.assertEqual(len(OBJECT_ROUTES), 35)
+        self.assertEqual(len(self.object_routes()), 35)
         self.assertEqual(len(RESOLVING), 4)
         self.assertEqual(len(NON_MATCHING), 9)
         self.assertEqual(len(ALL_INVALID), 13)

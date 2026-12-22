@@ -21,7 +21,7 @@ from .intelligence.models import MonitoredSource, SourceAuthorization, SourceChe
 from .intelligence.parsing import Delivery
 from .intelligence.registry import RegistryConflict, RegistryError, check_access, configure_source, register_source
 from .intelligence.runner import run_api_check, run_file_check
-from .intelligence_fixtures import (PERMISSIONS, REASON, IntelligenceFixture, config, entries, json_file,
+from .test_intelligence_support import (PERMISSIONS, REASON, IntelligenceFixture, config, entries, json_file,
                                     reviewed_claim, staff)
 from .services import review_claim
 

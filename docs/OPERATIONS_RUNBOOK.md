@@ -6,7 +6,7 @@ This is mostly a prospective checklist; a local development web process and Post
 
 1. Confirm source health and rights/expiry, inspect run status, counts, pagination coverage, checkpoints and sanitized errors. Distinguish partial, failed and complete runs.
 2. Pause the affected source and disable automated publication on schema drift, unexpected empty data, price/currency anomalies or permission uncertainty. Do not delete products or change approved prices due to absent records. Keep last verified data with freshness warning.
-3. Escalate to data steward/source owner. Fix adapter against authorized fixtures, rerun in staging, then explicitly resume from a safe checkpoint. Verify idempotency, complete coverage and candidate review. Record incident, remediation and approvals.
+3. Escalate to data steward/source owner. Fix adapter against authorized fixtures, rerun in staging, then explicitly resume from a safe checkpoint. Verify idempotency, complete coverage and candidate review. Record incident, remediation and approvals. For the development-only official-source checks, use the failure table in [source intelligence](SOURCE_INTELLIGENCE.md#failure-and-recovery); withdrawing the authorization or disabling the source stops it.
 
 ## Bad price or clinical claim
 

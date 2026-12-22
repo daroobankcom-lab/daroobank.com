@@ -10,11 +10,14 @@ reviewer will ask about:
 * `catalog.ProductPresentation` — the published catalog the public reads — has no actor column
   and no creation timestamp, and no code path in the project creates one. The single write to
   it is the projection repair, which changes two derived search fields and records nothing.
-* `pricing.PriceCandidate.staged_by` is the one nullable actor column. Staging through the
+* `pricing.PriceCandidate.staged_by` is a nullable actor column. Staging through the
   staff route names the session account; staging through `manage.py stage_price_csv` names
   nobody (ADR 0195 records the choice), and because rows are reused on an identical payload, a
   candidate first staged from the command line never acquires an actor — and can never be
   reviewed in the portal, which requires a known stager.
+* `sources.SourceCheck.started_by` is the other nullable actor column: a check started by
+  `manage.py check_official_sources` names nobody, and one started on the staff page names the
+  session account (ADR 0245).
 
 These are measurements of what the schema records. They are not an audit log: nothing here is
 tamper-resistant, nothing is retained on a policy, and no row records a change to another row.

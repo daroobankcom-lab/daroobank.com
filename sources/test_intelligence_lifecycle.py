@@ -9,7 +9,7 @@ from unittest import mock
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import CommandError, call_command
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.utils import timezone
 
 from .intelligence import fetch
@@ -68,8 +68,8 @@ class RegistryTests(IntelligenceFixture, TestCase):
         review_claim(actor=self.claim_reviewer, claim_id=self.claim.pk, decision='reject', reason=REASON,
                      expected_review=self.claim.reviews.get().pk, expected_hash=self.claim.payload_sha256)
         self.assertEqual(check_access(self.source)[1], 'claim_not_supported')
-        self.authorize(self.source, decision='revoke')
-        self.assertEqual(check_access(self.source)[1], 'authorization_revoked')
+        self.authorize(self.source, decision='withdraw')
+        self.assertEqual(check_access(self.source)[1], 'authorization_withdrawn')
 
     def test_authorization_needs_a_suitable_claim_and_a_different_person(self):
         source = self.make_source('second', authorized=False)
@@ -84,7 +84,7 @@ class RegistryTests(IntelligenceFixture, TestCase):
         for changes in ({'claim_id': no_storage.pk}, {'claim_id': elsewhere.pk}, {'claim_id': ending.pk},
                         {'claim_id': 10 ** 6}, {'expires_on': today + timedelta(days=400)},
                         {'expires_on': today - timedelta(days=1)}, {'expires_on': None}, {'min_interval_minutes': 5},
-                        {'reason': 'کوتاه'}, {'decision': 'revoke'}):
+                        {'reason': 'کوتاه'}, {'decision': 'withdraw'}):
             with self.subTest(changes=changes), self.assertRaises(RegistryError):
                 self.authorize(source, **changes)
         with self.assertRaises(RegistryConflict):
@@ -212,10 +212,10 @@ class ApiCheckTests(IntelligenceFixture, TestCase):
 
         def revoked(url, cursor=''):
             if cursor:
-                self.authorize(self.api, decision='revoke')
+                self.authorize(self.api, decision='withdraw')
             return serve(url, cursor)
         check = run_api_check(source_id=self.api.pk, fetch=revoked)
-        self.assertEqual((check.failure_code, check.rows_seen), ('authorization_revoked', 5))
+        self.assertEqual((check.failure_code, check.rows_seen), ('authorization_withdrawn', 5))
         self.assertFalse(self.api.records.exists())
 
     def test_one_writer_per_source_and_a_lost_lease_cannot_write(self):
@@ -253,6 +253,13 @@ class ApiCheckTests(IntelligenceFixture, TestCase):
         self.assertEqual(run_api_check(source_id=self.api.pk, fetch=pages(entries(4))).state, 'applied')
         self.assertEqual(self.api.findings.filter(kind='baseline').count(), 1)
 
+    def test_command_refuses_to_run_outside_debug(self):
+        with mock.patch('sources.intelligence.fetch.fetch_page', side_effect=AssertionError):
+            with self.assertRaisesMessage(CommandError, 'Only synthetic development environments'):
+                call_command('check_official_sources', '--apply', stdout=StringIO())
+        self.assertFalse(SourceCheck.objects.exists())
+
+    @override_settings(DEBUG=True)
     def test_command_lists_by_default_and_runs_only_due_sources(self):
         self.make_source('never-authorized', authorized=False, **API)
         out = StringIO()

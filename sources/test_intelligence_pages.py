@@ -52,7 +52,7 @@ class IntelligencePageTests(IntelligenceFixture, TestCase):
         self.assertEqual(self.client.post(edit, conflicting).status_code, 400)
         page = self.client.get(reverse('staff_intelligence_source_authorize', args=[source.pk]))
         self.assertContains(page, 'name="attestation"')
-        payload = {'decision': 'authorize', 'claim_id': self.claim.pk, 'starts_on': '2026-01-01', 'expires_on': '2030-01-01',
+        payload = {'decision': 'allow', 'claim_id': self.claim.pk, 'starts_on': '2026-01-01', 'expires_on': '2030-01-01',
                    'min_interval_minutes': '60', 'reason': REASON, 'attestation': 'on', 'expected_authorization': '0',
                    'expected_version': '2'}
         self.assertEqual(self.client.post(reverse('staff_intelligence_source_authorize', args=[source.pk]),
@@ -76,7 +76,7 @@ class IntelligencePageTests(IntelligenceFixture, TestCase):
         upload = SimpleUploadedFile('list.json', json_file(entries(2)).getvalue())
         self.assertEqual(self.client.post(url, {'file': upload}).status_code, 400)
         self.assertFalse(SourceCheck.objects.exists())
-        self.authorize(self.source, decision='revoke')
+        self.authorize(self.source, decision='withdraw')
         self.assertNotContains(self.client.get(reverse('staff_intelligence_source', args=[self.source.pk])), 'type="file"')
 
     def test_held_check_shows_a_sample_and_takes_a_decision(self):

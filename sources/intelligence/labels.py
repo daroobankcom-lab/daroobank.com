@@ -24,7 +24,7 @@ ACTIONS = {
 }
 CODES = {
     'access_undetermined': 'روش دسترسی مجاز مشخص نشده', 'source_disabled': 'منبع غیرفعال است',
-    'authorization_missing': 'مجوزی ثبت نشده', 'authorization_revoked': 'مجوز لغو شده',
+    'authorization_missing': 'مجوزی ثبت نشده', 'authorization_withdrawn': 'مجوز لغو شده',
     'authorization_not_started': 'مجوز هنوز شروع نشده', 'authorization_expired': 'مجوز پایان یافته',
     'authorization_scope_changed': 'مسیر یا فیلدهای مجاز تغییر کرده؛ مجوز جدید لازم است',
     'claim_invalid': 'ادعای حقوقی پشتیبان ناسازگار است', 'claim_scope_missing': 'ادعا دامنه جمع‌آوری و ذخیره ندارد',
@@ -56,7 +56,7 @@ HEALTH = {
 METHODS = {'undetermined': 'نامشخص؛ بدون دسترسی', 'file_csv': 'فایل CSV مجاز', 'file_json': 'فایل JSON مجاز',
            'api_json': 'API مجاز (HTTPS/JSON)'}
 COVERAGE = {'full_snapshot': 'فهرست کامل در هر نوبت', 'incremental': 'فقط ورودی‌های تغییرکرده'}
-AUTHORIZATIONS = {'authorize': 'مجوز بررسی', 'revoke': 'لغو مجوز'}
+AUTHORIZATIONS = {'allow': 'مجوز بررسی', 'withdraw': 'لغو مجوز'}
 REVIEWS = {'acknowledge': 'دیده شد؛ همچنان باز', 'confirm': 'مرتبط؛ پیگیری دستی لازم است',
            'false_positive': 'هشدار نادرست', 'resolve': 'دستی رسیدگی شد'}
 CHANGES = {'registered': 'ثبت منبع', 'configured': 'تغییر پیکربندی', 'hold_released': 'آزاد کردن بررسی',

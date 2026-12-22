@@ -116,7 +116,7 @@ CURRENT_SCHEMA = {'tables': 46, 'columns': 448, 'indexes': 170, 'constraints': 2
                   'foreign keys': 83, 'applied migrations': 35}
 MIGRATION_COUNTS = {'catalog': 8, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 2,
                     'staff_security': 2}
-DIRECT_REQUIREMENTS = ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
+DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
 DIGEST_SURFACE = {'salted_hmac': 9, 'constant_time_compare': 7, r'^\s*import hashlib\b': 12,
                   r'^\s*import hmac\b': 1}

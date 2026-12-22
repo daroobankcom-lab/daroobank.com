@@ -230,9 +230,9 @@ CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, 'constraints': 1
 SCHEMA_SUITES = (MFA_PLAN, READ_AUDIT_PLAN, BACKUP_SUITE)
 DJANGO_MIGRATIONS = {'auth': 12, 'contenttypes': 2, 'sessions': 1}
 CONTENTTYPES_CASCADE = {'auth': 12, 'contenttypes': 2, 'catalog': 6, 'clinical': 3, 'ingestion': 2,
-                        'pricing': 2, 'sources': 1}
+                        'pricing': 3, 'sources': 1}
 CONTENTTYPES_CASCADE_COUNT = sum(CONTENTTYPES_CASCADE.values())
-AUTH_CASCADE_PROJECT = {'catalog': 6, 'clinical': 3, 'ingestion': 2, 'pricing': 2, 'sources': 1}
+AUTH_CASCADE_PROJECT = {'catalog': 6, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1}
 # What survives `migrate contenttypes zero`, and what survives rolling all six project apps back.
 SURVIVORS = ['catalog_productpresentation', 'django_migrations', 'pricing_pricecandidate',
              'staff_security_publicreadwindow', 'staff_security_staffloginwindow']
@@ -249,7 +249,7 @@ COMMAND_COUNT = 12
 PROJECT_MODEL_COUNT = 29
 REQUIREMENTS_LINES = 94
 SETTINGS_MODULES = 4
-DOCS_MARKDOWN_COUNT = 284
+DOCS_MARKDOWN_COUNT = 285
 TEST_MODULE_COUNT = 255
 WORKFLOW_MIGRATE_STEPS = ['python manage.py migrate --noinput', 'python manage.py check',
                           'python manage.py makemigrations --check --dry-run',
@@ -574,12 +574,12 @@ class PinnedInventoryTests(SimpleTestCase):
         self.assertEqual(sum(assignment(read(DRILL), 'POPULATED').values()), sum(POPULATED.values()),
                          'the drill fixture the plan quotes rows from moved')
         self.assertEqual(sum(POPULATED.values()), 36, 'the drill no longer fills 36 rows')
-        for value in ('38 tables', '355 columns', '137 indexes', '180 constraints',
+        for value in ('38 tables', '356 columns', '137 indexes', '180 constraints',
                       '64 foreign keys'):
             with self.subTest(value=value):
                 self.assertIn(value, flat(read(PLAN)), 'the plan dropped a schema count it quotes')
                 self.assertIn(value, flat(read(SCHEMA_DOC)), 'the schema doc dropped a live count')
-        self.assertIn('19 project migration modules', flat(read(SCHEMA_DOC)))
+        self.assertIn('20 project migration modules', flat(read(SCHEMA_DOC)))
         self.assertIn(f'{CONTENTTYPES_CASCADE_COUNT} migrations', flat(read(SCHEMA_DOC)))
 
     def test_the_pins_that_count_the_tree_moved_with_this_plan(self):
@@ -699,7 +699,7 @@ class DerivedCascadeTests(TransactionTestCase):
             per_app[app] = per_app.get(app, 0) + 1
         self.assertEqual(per_app, dict(CATALOG_CASCADE),
                          'the single-app cascade the plan and the reversibility suite pin moved')
-        self.assertEqual(len(catalog), 12, 'rolling catalog back is no longer 12 migrations')
+        self.assertEqual(len(catalog), 13, 'rolling catalog back is no longer 13 migrations')
 
         sessions = rollback_plan('default', 'sessions')
         self.assertEqual(len(sessions), 1, 'a session rollback stopped being one migration')
@@ -712,8 +712,8 @@ class DerivedCascadeTests(TransactionTestCase):
         self.assertEqual(counts, CONTENTTYPES_CASCADE,
                          'the contenttypes cascade the plan quotes moved')
         self.assertEqual(len(contenttypes), CONTENTTYPES_CASCADE_COUNT)
-        self.assertEqual(len(contenttypes) - counts['contenttypes'], 26,
-                         'rolling contenttypes back no longer takes 26 migrations with it')
+        self.assertEqual(len(contenttypes) - counts['contenttypes'], 27,
+                         'rolling contenttypes back no longer takes 27 migrations with it')
         self.assertGreater(len(contenttypes), len(catalog),
                            'the plan says a Django app rollback is wider than a catalog one')
 
@@ -724,7 +724,7 @@ class DerivedCascadeTests(TransactionTestCase):
         self.assertEqual(auth_counts['auth'], DJANGO_MIGRATIONS['auth'])
         self.assertEqual({app: count for app, count in auth_counts.items() if app != 'auth'},
                          AUTH_CASCADE_PROJECT, 'the auth cascade the plan quotes moved')
-        self.assertEqual(len(auth), 26)
+        self.assertEqual(len(auth), 27)
 
     def test_the_validated_constraint_migration_refuses_one_row_without_being_recorded(self):
         with throwaway_database() as alias:

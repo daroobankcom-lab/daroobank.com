@@ -57,10 +57,10 @@ Every number in this section came from one of three places, and each is named so
 tell a repository fact from a machine fact.
 
 * **The tree.** Counts of files, lines, records, tests and words are over `git ls-files` on 2026-12-22:
-  784 tracked paths (778 tracked paths after ADRs 0242–0243), of which 286 end in `.md` and 498
-  do not. Of those 498, 204 are
+  793 tracked paths (778 tracked paths after ADRs 0242–0243), of which 286 end in `.md` and 507
+  do not. Of those 507, 208 are
   non-test code, configuration or template files (`.py`, `.cjs`, `.js`, `.yaml`, `.yml`, `.toml`,
-  `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration; 193 at ADR 0241 measurement), and 131 are
+  `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration; 193 at ADR 0241 measurement), and 134 are
   non-test Python modules (127 at ADR 0241 measurement); adding only a test module leaves both populations unchanged.
   Every count phrased as *"N documents"* runs over 271 documents — the 286 tracked ones minus the
   twelve this delivery writes or edits: this plan, its record, the record index, the release-evidence
@@ -98,10 +98,10 @@ needed.
 
 The gate asks for *"scheduled isolated restore drills"*. Nothing in this repository is scheduled.
 
-* `.github/workflows/checks.yml` is 217 lines and declares exactly two triggers, `push:` and
+* `.github/workflows/checks.yml` is 219 lines and declares exactly two triggers, `push:` and
   `pull_request:`. It contains 0 occurrences of `schedule:`, 0 of `cron`, 0 of `workflow_dispatch:`
   and 0 of `release:`. Its permissions block is `contents: read`. It runs `manage.py test` four
-  times across 17 `run:` steps and 5 `uses:` steps.
+  times across 18 `run:` steps and 5 `uses:` steps.
 * The drills do run in continuous integration, on every push: `DAROOBANK_RESTORE_TESTS: '1'` at line
   89 and `DAROOBANK_ENCRYPTED_RESTORE_TESTS: '1'` at line 115, with the PostgreSQL client tools
   unpacked from a `postgres:16` image through a `docker run` shim at line 80 and their versions

@@ -2,7 +2,7 @@
 
 This document is a **proposal**, not an implemented or approved control. Nothing in this
 application records that a read happened: [ADR 0221](ARCHITECTURE_DECISIONS/0221-no-read-audit.md)
-measured that from four directions — `LOGGING` is `{}`, no project module imports `logging`, the
+measured that from four directions — `LOGGING` is `{}` in debug, no project module emits a log line, the
 middleware entries set headers, delete sessions and, since
 [ADR 0228](ARCHITECTURE_DECISIONS/0228-public-read-limit.md), count reads for an opt-in limiter,
 but write no record; the tables include no access-like table; and sweeping all 43 staff routes and

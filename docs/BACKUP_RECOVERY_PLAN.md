@@ -132,21 +132,21 @@ against it.
   outside the virtual environment: the only one is the `pgserver` wheel's bundled 16.2 binary at
   `.venv/lib/python3.11/site-packages/pgserver/pginstall/bin/pg_dump`, which matches the synthetic
   server's 16.2. CI does not install a client either — it writes two wrapper scripts that run
-  `docker run --rm --network host … postgres:16 … pg_dump`, and that tag is one of the four mutable
+  `docker run --rm --network host … postgres:16 … pg_dump`, and that tag is one of the five mutable
   base-image references [ADR 0226](ARCHITECTURE_DECISIONS/0226-ci-artifact-gate.md) measured, so the
   client version a drill uses can change without a commit. `postgres:16` is referenced three times —
   the workflow's service image, the client shim and compose — and `python:3.11-slim` once, which is
-  the four mutable references ADR 0226 counted.
+  the four mutable references ADR 0226 counted, plus `Dockerfile.production`.
 * **The drills do not run by default.** Four suites are gated on opt-in environment switches —
   `DAROOBANK_RESTORE_TESTS` (5 tests), `DAROOBANK_ENCRYPTED_RESTORE_TESTS` (2),
   `DAROOBANK_BROWSER_TESTS` (1) and `DAROOBANK_SEARCH_BENCHMARK` (1) — which is 9 of the 10 skips an
   ordinary run reports; the tenth is the replay test in this plan's own suite, gated on the same
   switch as the drill and on a `pg_dump` being on `PATH`. Put the bundled clients on `PATH` and set the two restore switches, and all 16 of
   those tests pass locally in 23.8 s against the synthetic server and leave no database behind. The CI restore-drill step also names the replay class, so CI runs it.
-* **Nothing records a dump or a restore.** `LOGGING` is `{}`, no application module imports
-  `logging` — the only importer in the tree is `daroobank/test_secret_rotation_plan.py`, which
-  measures the absence of handlers — no
-  model among the 29 is named like a backup, dump, archive, restore or recovery record, `pg_restore`
+* **Nothing records a dump or a restore.** `LOGGING` is `{}` in debug, and outside it
+  `daroobank/log_format.py` only formats failures; no application module emits a log line — no
+  model among the 29 is named like a backup, dump, archive, restore or recovery record,
+  `pg_restore`
   printed 0 bytes, and the runbook's instruction is that a human *"Record the outcome without
   sensitive details"*. [ADR 0221](ARCHITECTURE_DECISIONS/0221-no-read-audit.md) measured the same
   absence for reads.

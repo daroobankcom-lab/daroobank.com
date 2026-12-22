@@ -268,7 +268,7 @@ MEASURED = [
     '0 occurrences of `os.environ` in its 189 lines',
     '16 distinct settings it does read',
     'performs 15 `os.environ` reads naming 13 distinct variables',
-    '217 lines across two jobs',
+    '219 lines across two jobs',
     '`clinical lead`, `clinical owner`, `on-call chain`, `clinical incident protocol` and '
     '`escalation contact` each appear in 0 and `data steward` appears in 1',
     'the only two email-shaped strings in those 264 documents are `checkout@v7.0.1`',
@@ -276,7 +276,7 @@ MEASURED = [
     'over the 264 documents this delivery neither writes nor edits',
     'the word `alert` appears in 17 documents',
     '**0 have a name containing**',
-    'None of the thirteen directories',
+    'Twelve of the thirteen directories',
     'Of the 24 project models',
     '33 tables, 283 columns, 113 indexes, 139 constraints, 51 foreign keys and 32 applied migrations',
 ]
@@ -299,7 +299,9 @@ ROLE_TERMS = ['clinical lead', 'clinical owner', 'on-call chain', 'clinical inci
 NAME_TOKENS = ['alert', 'oncall', 'on-call', 'incident', 'postmortem', 'monitor', 'observab',
                'telemetry', 'paging', 'escalat']
 ABSENT_DIRECTORIES = ['ops', 'operations', 'runbooks', 'oncall', 'incidents', 'alerts', 'monitoring',
-                      'dashboards', 'terraform', 'ansible', 'k8s', 'helm', 'deploy']
+                      'dashboards', 'terraform', 'ansible', 'k8s', 'helm']
+# `deploy` holds the server image's files and nothing that watches or alerts.
+DEPLOY_FILES = ['check_image.sh', 'gunicorn.conf.py', 'healthcheck.py']
 CONFIG_TOKENS = ['alert', 'monitor', 'sentry', 'datadog', 'prometheus', 'grafana', 'opentelemetry',
                  'logzio', 'papertrail', 'slack', 'pagerduty']
 ROUTE_COUNT = 63
@@ -310,7 +312,7 @@ PUBLIC_ROUTE_COUNT = 8
 URLS_LINES = 79
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
-PROJECT_MODULE_COUNT = 124
+PROJECT_MODULE_COUNT = 125
 MIDDLEWARE_COUNT = 13
 PROJECT_MIDDLEWARE_COUNT = 8
 PROJECT_MODEL_COUNT = 29
@@ -354,7 +356,7 @@ ENVIRONMENT_NAMES = 16
 COMPOSE_LINES = 44
 COMPOSE_SERVICES = ['db', 'web']
 COMPOSE_HEALTHCHECKS = 1
-WORKFLOW_LINES = 217
+WORKFLOW_LINES = 219
 WORKFLOW_CURLS = 2
 DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')
@@ -798,8 +800,13 @@ class AbsenceOfLoggingTests(SimpleTestCase):
                     importing.append(relative)
             if emitters.search(text):
                 calling.append(relative)
-        self.assertEqual(sorted(set(importing)), [], 'a module imported `logging`')
-        self.assertEqual(sorted(set(calling)), [], 'a module gained an emitter call site')
+        # The formatter names `logging.Formatter` and `logging.LogRecord` types, never an emitter.
+        self.assertEqual(sorted(set(importing)), ['daroobank/log_format.py'],
+                         'a module imported `logging`')
+        self.assertEqual(sorted(set(calling)), ['daroobank/log_format.py'],
+                         'a module gained an emitter call site')
+        self.assertNotRegex(read(ROOT / 'daroobank' / 'log_format.py'),
+                            r'getLogger|\.(warning|error|exception|critical|info|debug)\(')
         # A positive control: the same scan must find an import that does exist, so that a scan
         # which silently finds nothing cannot pass for an absence.
         control = [relative for relative, path in modules
@@ -951,6 +958,8 @@ class DeploymentSurfaceTests(SimpleTestCase):
             with self.subTest(directory=directory):
                 self.assertFalse((ROOT / directory).exists(),
                                  f'an operational directory `{directory}` appeared')
+        self.assertEqual([path.name for path in tree_files() if path.parent.name == 'deploy'],
+                         DEPLOY_FILES, 'the image directory gained a file')
         for path in (COMPOSE, WORKFLOW, REQUIREMENTS_IN):
             body = read(path).lower()
             for token in CONFIG_TOKENS:

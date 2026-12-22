@@ -63,8 +63,8 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
 * **A pending challenge has nowhere obvious to live.** Sessions use the database engine, with
   `SESSION_COOKIE_AGE = 3600`, `SESSION_EXPIRE_AT_BROWSER_CLOSE = True`, HttpOnly, SameSite=Lax
   and Secure only outside debug. `CACHES` is not configured, so the default is a per-process
-  local-memory cache that another worker cannot read, and `LOGGING` is empty — no project module
-  imports `logging`, the absence ADR 0221 measured and `docs/READ_AUDIT_PLAN.md` priced.
+  local-memory cache that another worker cannot read, and no project module emits a log
+  line, the absence ADR 0221 measured and `docs/READ_AUDIT_PLAN.md` priced.
 * **The limiters are address-keyed, opt-in and not lockouts.** `staff_security/throttle.py` allows
   10 attempts per 60 seconds per HMAC of the peer address, fails open as `unavailable`, and is
   enabled only in debug with `STAFF_LOGIN_THROTTLE_ENABLED = DEBUG and ...`;
@@ -141,8 +141,8 @@ and none of them is answered here.
 5. **Who may recover a factor, on what proof, and how is that not a bypass?** Recovery is the
    weakest factor by construction, and there is no email infrastructure: `EMAIL_*` is unset, so the
    backend is in-memory.
-6. **What is recorded about an authentication event?** `LOGGING` is empty and no project module
-   imports `logging`; ADR 0221 measured that absence, `docs/READ_AUDIT_PLAN.md` priced it, and
+6. **What is recorded about an authentication event?** Nothing: no project module emits a
+   log line; ADR 0221 measured that absence, `docs/READ_AUDIT_PLAN.md` priced it, and
    `daroobank/actor_recheck.py` says an authentication event is "out of scope" for its window.
    Recording enrollment, factor use and failure needs a model, a retention rule and a privacy
    position.

@@ -29,7 +29,7 @@ file rather than copied.
 
 ### The workflow's shape
 
-* **`.github/workflows/checks.yml` is 217 lines: 2 jobs, 22 steps, 17 `run:` steps and 5 `uses:`
+* **`.github/workflows/checks.yml` is 219 lines: 2 jobs, 23 steps, 18 `run:` steps and 5 `uses:`
   references.** The jobs are `django` and `compose`; every step is one of `- name:`, `- uses:`,
   `- run:` or `- if:`, matched at its six-space indent; both jobs carry `timeout-minutes: 30`.
 * **Every action reference is pinned.** The five `uses:` lines resolve to three distinct actions —
@@ -64,7 +64,7 @@ file rather than copied.
   teardown 10 s. Its probe step writes 14 files into the workspace itself — `.env`, `.env.local`,
   `context-probe.dump`, and sentinel or example files under `.cache/`, `backups/`, `node_modules/`
   and `tests/browser/` — all inside the ephemeral checkout, none uploaded.
-* **The only image build is `docker compose up --build`**, which builds `compose.yaml`'s `web`
+* **The development image is built by `docker compose up --build`**, which builds `compose.yaml`'s `web`
   service from `build: .` with no `image:` key, so the image exists only under the compose
   project's default name on the runner. The last step runs `docker compose down -v` under
   `if: always()`, removing the containers, the network and the named `postgres_data` volume in
@@ -161,20 +161,20 @@ headroom for is unchanged: a slower runner still turns a green run red without t
 
 ### The supply-chain surface that does not exist
 
-* In the four files that decide what CI runs and what the image contains
-  (`.github/workflows/checks.yml`, `Dockerfile`, `compose.yaml`, `tools/*.py`): `sbom` 0,
+* In the files that decide what CI runs and what the images contain (`.github/workflows/checks.yml`,
+  both Dockerfiles, `deploy/check_image.sh`, `compose.yaml`, `tools/*.py`): `sbom` 0,
   `syft` 0, `cyclonedx` 0, `cosign` 0, `sigstore` 0, `attest` 0, `@sha256:` 0, `retention-days` 0,
   `id-token` 0, `ghcr` 0, `buildx` 0, `docker push` 0, `docker tag` 0, `upload-artifact` 0,
   `download-artifact` 0, `GITHUB_OUTPUT` 0, `packages:` 0, `image digest` 0.
 * **`.github/` holds exactly 1 file** — `.github/workflows/checks.yml` — and the repository
   contains 0 Dependabot or Renovate configuration files, so nothing proposes an update to the five
-  action SHAs or the four base-image tags.
+  action SHAs or the five base-image tags.
 * **No release surface anywhere.** The environments API reports `total_count: 0` (no protected
   environment, no required reviewers), the artifacts API reports `total_count: 0`, there is no
   `release:` trigger, no registry reference, no provenance attestation and no
   dependency-automation pull request.
 
-### The build context and the only image
+### The build context and the development image
 
 * **`.dockerignore` is 22 lines with 19 patterns.** Four environment patterns (`.env`, `.env.*`,
   `**/.env`, `**/.env.*`) with two template exceptions (`!.env.example`, `!**/.env.example`)
@@ -196,16 +196,16 @@ headroom for is unchanged: a slower runner still turns a green run red without t
   destroys it. Promotion would mean shipping this filesystem as production, which the first line
   of the file refuses.
 
-### The four base-image references, and what digest-pinning each requires
+### The five base-image references, and what digest-pinning each requires
 
 | Reference | Location | Count |
 | --- | --- | --- |
 | `postgres:16` | `.github/workflows/checks.yml` line 13 (service container) | 1 |
 | `postgres:16` | `.github/workflows/checks.yml` line 80 (`pg_dump`/`pg_restore` shim) | 1 |
 | `postgres:16` | `compose.yaml` line 6 (the `db` service) | 1 |
-| `python:3.11-slim` | `Dockerfile` line 2 (`FROM`) | 1 |
+| `python:3.11-slim` | `Dockerfile` line 2 and `Dockerfile.production` line 3 (`FROM`) | 2 |
 
-All four are mutable tags and 0 carry `@sha256:`, so two runs of the same commit can build
+All five are mutable tags and 0 carry `@sha256:`, so two runs of the same commit can build
 different images. Pinning each requires: a machine with registry access to resolve the tag once
 (`docker manifest inspect postgres:16`, which this sandbox cannot reach — outbound network here
 is limited to GitHub, PyPI and npm); writing the 64-hex digest into all four places; moving all
@@ -226,10 +226,10 @@ pins each sentence in this plan and in that row:
 2. *CI produces no artifact at all: nothing is uploaded, tagged, pushed, described by an SBOM or
    signed, no step exports a value a later gate could read, no job waits on another or runs in a
    protected environment*
-3. *all four base-image references (`postgres:16` three times, `python:3.11-slim` once) are
+3. *all five base-image references (`postgres:16` three times, `python:3.11-slim` twice) are
    mutable tags rather than digests, so the same commit can build a different image*
-4. *The only image the repository can build is a development image — untagged, root-owned,
-   serving through `runserver`, destroyed inside the run*
+4. *CI builds a development image and an undeployed production image, and destroys both inside
+   the run*
 5. *CI success is not a security certification.*
 
 The development cell of the same row already pins the half that exists, and this plan prices
@@ -250,9 +250,9 @@ then proved — that CI *outputs annotations and temporary files and nothing els
 
 ## Candidate approach and decisions required
 
-The measured starting point is a 217-line workflow of 2 jobs and 22 steps whose five action
+The measured starting point is a 219-line workflow of 2 jobs and 23 steps whose five action
 references are SHA-pinned, whose locks are hash-pinned and negatively controlled, and which
-produces 0 artifacts, 0 exports, 0 environment gates and 0 digests across 4 mutable base-image
+produces 0 artifacts, 0 exports, 0 environment gates and 0 digests across 5 mutable base-image
 references, at 707–885 s per `django` job against the cap then in force (900 s, now 1800 s).
 Everything below is contingent on the decisions it names, and none of them is answered here.
 
@@ -293,7 +293,7 @@ Prices are counted from the pins and files above, not prototyped.
 | Option | What changes | Price, counted | What it still does not answer |
 | --- | --- | --- | --- |
 | **A. Keep CI as development checks and document that no artifact exists** | nothing — this plan and [ADR 0244](ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md) are the documentation | 0 workflow lines, 0 actions, 0 environment keys and 0 dependencies move; the 217/22/17/5 inventory, `contents: read`, both audits and the negative control stay exactly as measured | all seven decisions above, and whether a pipeline that produces no artifact can satisfy a gate that asks for one |
-| **B. Pin the four base-image references by digest** | `checks.yml` lines 13 and 80, `compose.yaml` line 6 and `Dockerfile` line 2 each carry `@sha256:…` | the workflow is read by six suites, so each pin is recounted from its own assertion message: `MUTABLE_IMAGES` and the `@sha256:` absence in `test_ci_artifact_gate.py`, the image references in `test_backup_recovery_plan.py`, the switch documents in `test_environment_documentation.py`, plus this plan's suite; no lock, permission or trigger line moves | who refreshes the digests when upstream retags (decision 3), whether a digest-pinned *development* image changes anything for a release that does not exist, and this sandbox cannot resolve a digest without registry access |
+| **B. Pin the five base-image references by digest** | `checks.yml` lines 13 and 80, `compose.yaml` line 6, `Dockerfile` line 2 and `Dockerfile.production` line 3 each carry `@sha256:…` | the workflow is read by six suites, so each pin is recounted from its own assertion message: `MUTABLE_IMAGES` and the `@sha256:` absence in `test_ci_artifact_gate.py`, the image references in `test_backup_recovery_plan.py`, the switch documents in `test_environment_documentation.py`, plus this plan's suite; no lock, permission or trigger line moves | who refreshes the digests when upstream retags (decision 3), whether a digest-pinned *development* image changes anything for a release that does not exist, and this sandbox cannot resolve a digest without registry access |
 | **C. Add an SBOM step** | new step(s) in `checks.yml` generating an SBOM for the locks, the image or both | `STEP_COUNT` and `RUN_STEP_COUNT` move in `test_ci_artifact_gate.py`; `sbom`, `syft` and `cyclonedx` become failures that suite deliberately pins as absent; the step's output would need somewhere to live, and nothing uploads today | which tool, which scope, where the SBOM is stored, who reviews it, and whether a generated file nobody reads is the row's "where practical" |
 | **D. Add a signed artifact and a release gate** | build and push an image (or upload a wheel), sign it, export a digest, add a promoting job with `environment:` and `needs:`, and verify before deploy | moves nearly every absence this record prices: `upload-artifact`, `ghcr`, `docker push`, `cosign`, `sigstore`, `attest`, `id-token`, `packages:`, `environment:`, `needs:` and `GITHUB_OUTPUT` all leave 0, the `permissions` block widens beyond `contents: read`, and `USES_COUNT` gains the actions that do the work — plus a registry, key custody and reviewers that do not exist | what is signed with which key, which digest source is authoritative, who the reviewers are, what staging checks, and what rollback points at (decisions 1–6) |
 | **E. Declare immutable artifacts out of Phase 1 scope** | the evidence row stops asking for artifacts, digests, review, gates and rollback | the row's five requirement quotes — pinned by this suite — must be rewritten in place, `docs/DEPLOYMENT.md` drops the gate sentence quoted above, and ADR 0226's context sentence stops matching its source | who accepts a pipeline with no artifact, no digest and no gate, which is a decision for an owner and not for this file |
@@ -304,8 +304,8 @@ Prices are counted from the pins and files above, not prototyped.
 1. **The unit of promotion is defined** — a wheel, an image digest, or an explicit decision that
    neither exists — and it is produced by a step whose output later jobs read through
    `GITHUB_OUTPUT` or an uploaded artifact.
-2. **All four base-image references carry digests** — both `checks.yml` occurrences, the compose
-   `db` service and the Dockerfile `FROM` — refreshed by a documented process, so a run cannot
+2. **All five base-image references carry digests** — both `checks.yml` occurrences, the compose
+   `db` service and both Dockerfiles' `FROM` — refreshed by a documented process, so a run cannot
    resolve a different image than the one that was reviewed.
 3. **An SBOM exists for the reviewed scope** and a human has reviewed it; generation, storage and
    cadence are named, not assumed from the row's "where practical".
@@ -324,7 +324,7 @@ Prices are counted from the pins and files above, not prototyped.
 ## Verification before any enablement
 
 - Re-derive every count in this document from the checked-in files rather than trusting it: the
-  217-line workflow's 2 jobs, 22 steps, 17 `run:` steps, 5 SHA-pinned `uses:` references, the
+  219-line workflow's 2 jobs, 23 steps, 18 `run:` steps, 5 SHA-pinned `uses:` references, the
   single `contents: read` permission, the push/pull_request triggers, the one `if: always()`, both
   30-minute timeouts, 0 `environment:` keys, 0 `needs:`, 0 `GITHUB_OUTPUT`, 0 `GITHUB_ENV`, 1
   `GITHUB_PATH`, 10 annotations, 35 `RUNNER_TEMP` references and 15 `docker` invocations.
@@ -334,7 +334,7 @@ Prices are counted from the pins and files above, not prototyped.
   `found 0 vulnerabilities` from the npm audit.
 - Re-count the locks and the absences: 94 lines and 7 pins and 78 hashes in `requirements.txt`,
   4 lines in `requirements.in`, 9 lines and 4 hashes in `requirements-build.txt`, 298 lockfile
-  lines with 22 `sha512-` entries, 4 mutable base-image references with 0 digests, 1 file under
+  lines with 22 `sha512-` entries, 5 mutable base-image references with 0 digests, 1 file under
   `.github/`, 6 files under `tools/`, and 0 occurrences of every SBOM, signature, digest, push,
   retention and export token in the CI-deciding files.
 - Run `daroobank/test_ci_supply_chain_plan.py`, `daroobank/test_ci_artifact_gate.py`,

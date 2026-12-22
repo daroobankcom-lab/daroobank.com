@@ -77,10 +77,10 @@ OPEN_CELL_QUOTES = (
     'CI produces no artifact at all: nothing is uploaded, tagged, pushed, described by an SBOM or '
     'signed, no step exports a value a later gate could read, no job waits on another or runs in a '
     'protected environment',
-    'all four base-image references (`postgres:16` three times, `python:3.11-slim` once) are '
+    'all five base-image references (`postgres:16` three times, `python:3.11-slim` twice) are '
     'mutable tags rather than digests, so the same commit can build a different image',
-    'The only image the repository can build is a development image — untagged, root-owned, '
-    'serving through `runserver`, destroyed inside the run',
+    'CI builds a development image and an undeployed production image, and destroys both inside '
+    'the run',
     'CI success is not a security certification.',
     'Pin and scan dependencies and base images, generate SBOM where practical, run '
     'tests/migrations on staging and validate rollback compatibility.',
@@ -267,7 +267,7 @@ class RecordTests(SimpleTestCase):
 class WorkflowInventoryTests(SimpleTestCase):
     def test_the_workflow_inventory_is_pinned(self):
         text = read(WORKFLOW)
-        self.assertEqual(len(text.splitlines()), 217, 'the workflow line count moved')
+        self.assertEqual(len(text.splitlines()), 219, 'the workflow line count moved')
         self.assertEqual(re.search(r'^name: (.*)$', text, re.M).group(1), 'Development checks')
         triggers = text.split('\npermissions:')[0].partition('\non:\n')[2]
         self.assertEqual(tuple(re.findall(r'^  ([\w-]+):', triggers, re.M)),
@@ -322,7 +322,7 @@ class WorkflowInventoryTests(SimpleTestCase):
                     self.assertNotIn(token.lower(), text,
                                      'CI gained something the plan measures as absent')
 
-    def test_the_four_base_images_are_mutable_tags_at_measured_lines(self):
+    def test_the_base_images_are_mutable_tags_at_measured_lines(self):
         workflow_lines = read(WORKFLOW).splitlines()
         self.assertEqual(workflow_lines[12].strip(), 'image: postgres:16',
                          'the service image reference moved off line 13')
@@ -332,7 +332,8 @@ class WorkflowInventoryTests(SimpleTestCase):
                          'the compose db image reference moved off line 6')
         self.assertEqual(read(DOCKERFILE).splitlines()[1], 'FROM python:3.11-slim',
                          'the Dockerfile FROM line moved')
-        everything = read(WORKFLOW) + read(DOCKERFILE) + read(COMPOSE)
+        everything = read(WORKFLOW) + read(DOCKERFILE) + read(COMPOSE) \
+            + read(ROOT / 'Dockerfile.production')
         self.assertEqual(everything.count('@sha256:'), 0, 'a base image became digest-pinned')
         for image, count in owner_value(GATE_SUITE, 'MUTABLE_IMAGES').items():
             with self.subTest(image=image):
@@ -516,7 +517,7 @@ class PinReadingTests(SimpleTestCase):
                           module + ' does not exclude the new record')
         joined = ' '.join(str(item) for item in governance.DOCS_ADDED_SINCE_MEASUREMENT)
         self.assertIn('CI_SUPPLY_CHAIN_PLAN.md', joined)
-        self.assertEqual(governance.SUITES_ADDED_SINCE_MEASUREMENT, 6,
+        self.assertEqual(governance.SUITES_ADDED_SINCE_MEASUREMENT, 7,
                          'the governance suite count moved with this delivery')
         # The record number queue: 0243 is the clinical record, 0244 is this delivery.
         numbers = [int(match.group(1)) for match in re.finditer(

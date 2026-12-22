@@ -37,6 +37,8 @@ ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW_DIR = ROOT / '.github' / 'workflows'
 WORKFLOW = WORKFLOW_DIR / 'checks.yml'
 DOCKERFILE = ROOT / 'Dockerfile'
+PRODUCTION_DOCKERFILE = ROOT / 'Dockerfile.production'
+IMAGE_CHECK = ROOT / 'deploy' / 'check_image.sh'
 COMPOSE = ROOT / 'compose.yaml'
 REQUIREMENTS = ROOT / 'requirements.txt'
 REQUIREMENTS_BUILD = ROOT / 'requirements-build.txt'
@@ -55,14 +57,14 @@ ACTION_SHA = re.compile(r'^[0-9a-f]{40}$')
 WORKFLOW_NAME = 'Development checks'
 TRIGGERS = ('push', 'pull_request')
 JOBS = ('django', 'compose')
-STEP_COUNT = 22
-RUN_STEP_COUNT = 17
+STEP_COUNT = 23
+RUN_STEP_COUNT = 18
 USES_COUNT = 5
 DISTINCT_ACTIONS = ('actions/checkout', 'actions/setup-node', 'actions/setup-python')
 ERROR_ANNOTATIONS = 10
 RUNNER_TEMP_REFERENCES = 35
 # Every base image this repository references, by mutable tag, and how often.
-MUTABLE_IMAGES = {'postgres:16': 3, 'python:3.11-slim': 1}
+MUTABLE_IMAGES = {'postgres:16': 3, 'python:3.11-slim': 2}
 # Nothing that would build, publish, describe or sign an artifact appears anywhere in CI.
 ABSENT_TOKENS = ('upload-artifact', 'download-artifact', 'build-push-action', 'buildx',
                  'docker push', 'docker tag', 'sbom', 'syft', 'cyclonedx', 'cosign', 'sigstore',
@@ -75,8 +77,8 @@ def read(path):
 
 
 def ci_files():
-    """Every file that decides what CI runs or what the development image contains."""
-    return [WORKFLOW, DOCKERFILE, COMPOSE, *sorted((ROOT / 'tools').glob('*.py'))]
+    """Every file that decides what CI runs or what either image contains."""
+    return [WORKFLOW, DOCKERFILE, PRODUCTION_DOCKERFILE, IMAGE_CHECK, COMPOSE, *sorted((ROOT / 'tools').glob('*.py'))]
 
 
 def triggers(text):
@@ -181,12 +183,12 @@ class MissingArtifactGateTests(SimpleTestCase):
         self.assertIn("if: always()", workflow)
 
     def test_every_base_image_is_referenced_by_mutable_tag(self):
-        text = ''.join(read(path) for path in (WORKFLOW, DOCKERFILE, COMPOSE))
+        text = ''.join(read(path) for path in (WORKFLOW, DOCKERFILE, PRODUCTION_DOCKERFILE, COMPOSE))
         self.assertEqual(text.count('@sha256:'), 0, 'a base image became digest-pinned')
         for image, count in MUTABLE_IMAGES.items():
             self.assertEqual(text.count(image), count,
                              f'the number of references to {image} changed')
-        self.assertEqual(sum(MUTABLE_IMAGES.values()), 4)
+        self.assertEqual(sum(MUTABLE_IMAGES.values()), 5)
 
 
 class DependencyImmutabilityTests(SimpleTestCase):

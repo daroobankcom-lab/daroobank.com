@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 from .configuration import parse_hsts_seconds, require_nondebug_hosts, require_nondebug_secret, require_trusted_proxy_networks
+from .log_format import production_logging
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.environ.get('DAROOBANK_DEBUG') == '1'
@@ -122,6 +123,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 SECURE_REFERRER_POLICY = 'same-origin'
+# Debug keeps Django's own console output.
+LOGGING = {} if DEBUG else production_logging()
 
 # These safeguards do not replace MFA, throttling, monitoring or a deployment review.
 SESSION_COOKIE_HTTPONLY = True

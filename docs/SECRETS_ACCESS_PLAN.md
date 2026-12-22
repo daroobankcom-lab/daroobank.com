@@ -65,7 +65,7 @@ secrecy**, because the guessing space for a reader of the repository is one valu
 | Value | Where it comes from | Characters | Distinct | Bits/char | Bits | Shape check |
 | --- | --- | --- | --- | --- | --- | --- |
 | `synthetic-only-not-a-real-key-0123456789-abcdefghijklm` | a fixture in 4 tracked test modules | 54 | 30 | 4.617 | 249.3 | accepted |
-| `development-only-not-for-production` | `daroobank/settings.py:22`, the debug fallback | 35 | 16 | 3.729 | 130.5 | rejected (length) |
+| `development-only-not-for-production` | `daroobank/settings.py:23`, the debug fallback | 35 | 16 | 3.729 | 130.5 | rejected (length) |
 | `replace-with-a-long-random-secret` | `.env.example:4`, the operator template | 33 | 17 | 3.859 | 127.3 | rejected (length) |
 | `synthetic-projection-conflict-key` | one test module | 33 | 16 | 3.779 | 124.7 | rejected (length) |
 | `synthetic-bounded-projection-key` | one test module | 32 | 17 | 3.906 | 125.0 | rejected (length) |
@@ -79,10 +79,10 @@ Three consequences follow, and each is a measurement rather than an opinion.
 * The key every `DEBUG=1` process runs with is the second row: 130.5 bits of text that is
   committed to a public repository. Both CI jobs set `DAROOBANK_DEBUG: '1'`, the `django` job sets
   no `DAROOBANK_SECRET_KEY` at all, so all 1,828 tests and every check this repository runs sign
-  with a string a reader can copy out of `daroobank/settings.py:22`.
+  with a string a reader can copy out of `daroobank/settings.py:23`.
 * `compose.yaml` refuses to start without `DAROOBANK_SECRET_KEY` and supplies no value for it, and
   `.env.example` supplies a 33-character placeholder the shape check rejects. Nothing in the tree
-  produces a key: `get_random_secret_key`, `secrets.token_urlsafe` and `openssl rand` appear in
+  produces a key for an operator: `get_random_secret_key`, `secrets.token_urlsafe` and `openssl rand` appear in
   **0 tracked files**, and **0 of the 12 management commands** generate key material.
 * For scale, one call to Django's own `get_random_secret_key()` produced 50 characters drawn from
   a 50-character alphabet — 282.2 bits of key space, 243.9 bits of measured Shannon entropy in
@@ -140,13 +140,13 @@ measured at all — the first attempt at this measurement fetched 0 bytes and pr
 
 ### What one boolean decides
 
-Seven non-comment lines of `daroobank/settings.py` mention `DEBUG`, and they decide things that
-have nothing to do with each other: line 8 reads it, line 10 is `STAFF_PORTAL_ENABLED = DEBUG` —
-and the comment on line 9 states the intent that line reduces to a copy of one boolean, *"The
-staff portal is restricted to development until MFA, throttling and audit exist."* — line 14 gates
-the login throttle on it, line 20 opens the branch that skips `require_nondebug_secret`, line 34
-zeroes HSTS, line 37 gates proxy-header trust and line 63 opens the block that turns on
-`SECURE_SSL_REDIRECT` and the rest of the non-debug hardening. Measured consequences:
+Eight non-comment lines of `daroobank/settings.py` mention `DEBUG`, and they decide things that
+have nothing to do with each other: line 9 reads it, line 11 is `STAFF_PORTAL_ENABLED = DEBUG` —
+and the comment on line 10 states the intent that line reduces to a copy of one boolean, *"The
+staff portal is restricted to development until MFA, throttling and audit exist."* — line 15 gates
+the login throttle on it, line 21 opens the branch that skips `require_nondebug_secret`, line 35
+zeroes HSTS, line 38 gates proxy-header trust, line 64 opens the block that turns on
+`SECURE_SSL_REDIRECT` and the rest of the non-debug hardening, and line 127 selects the log format. Measured consequences:
 
 * 19 of the 29 argument-free routes answer differently between the two settings — all of them
   under `/staff/`, because the portal is enabled exactly when the shape check is skipped. Of the
@@ -348,9 +348,9 @@ Prices are counted from the files and pins above, not prototyped.
 | **B. Write the measured absence into the documents only** | this document, its record, and one sentence in each of seven neighbours, the changelog and the record index | 2 new documents, 8 edited, 1 suite, and the counting pins that move with them | why the key is weak, where it should live, or who holds it |
 | **C. Pin the entropy, secrecy and access surface in a suite of its own** | `daroobank/test_secrets_access_plan.py`, which this delivery adds | 1 suite; every number in it is derived from the tree or quoted from this document | nothing changes at runtime; a pin is not a control |
 | **D. Add a minimum-entropy floor to the shape check** | `daroobank/configuration.py`, 7 lines today, plus the two suites that call it | 0 of the 9 literals in the tree change verdict at 100, 150 or 200 bits, or at 3.0 or 3.5 bits per character; 6 + 20 tests may need a new fixture | where the value came from, or whether it is secret |
-| **E. Replace the debug fallback with a generated per-run key** | `daroobank/settings.py:19-22` and every test that asserts the constant | `daroobank/test_secret_rotation_plan.py` pins the constant as `DEBUG_SECRET`; 1,828 tests run in the branch that would change | production custody, which is a different branch of the same file |
+| **E. Replace the debug fallback with a generated per-run key** | `daroobank/settings.py:20-23` and every test that asserts the constant | `daroobank/test_secret_rotation_plan.py` pins the constant as `DEBUG_SECRET`; 1,828 tests run in the branch that would change | production custody, which is a different branch of the same file |
 | **F. Split the database account into an owner and a runtime role** | deployment configuration, `compose.yaml`, and the runner's database creation | 0 privileged statements in 17 migration modules; 24 `CreateModel` operations and 33 tables to grant; the measured refusals include `CREATE` on the schema and creating the test database | who creates the roles, who reviews them, or what a compromised runtime role can still read |
-| **G. Move CI credentials into a secret store** | `.github/workflows/checks.yml`, 11 interpolations of two public numbers | 0 `secrets.` references today; 2 jobs and 22 steps pinned by ADR 0226, which a change must keep pinned | whether 3 push-capable actors can still read them, which a store does not change |
+| **G. Move CI credentials into a secret store** | `.github/workflows/checks.yml`, 11 interpolations of two public numbers | 0 `secrets.` references today; 2 jobs and 23 steps pinned by ADR 0226, which a change must keep pinned | whether 3 push-capable actors can still read them, which a store does not change |
 | **H. Name a secret manager, a generation procedure and a review cadence** | an owner, a product choice and a schedule | 6 document lines ask for it and 0 name a mechanism; 0 commands can report who holds it | whether the choice is lawful, affordable or staffed |
 
 ## Required behavior before a key is called managed
@@ -386,7 +386,7 @@ Seven checks. Each one is runnable in this repository, or says explicitly what i
   the nine key literals with their lengths and verdicts, the entropy of each and of the four
   candidates the shape check judges against entropy, the floors that change 0 verdicts in the
   tree, the mask pattern and its 10 masked settings of 154, the two decorators used in 0 tracked
-  files, the seven `DEBUG` lines and the six commands that refuse to run outside it, the 0
+  files, the eight `DEBUG` lines and the six commands that refuse to run outside it, the 0
   privileged statements in the migration modules, the 0 `secrets.` references and the two
   interpolated expressions in the workflow, the compose default of `1` for `DAROOBANK_DEBUG`, the
   0 mentions of secrets in the authorization review, the 0 generation mechanisms in the tree, and

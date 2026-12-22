@@ -10,17 +10,33 @@ at a time, and adds the Iran hosting evaluation that none of them contains.
 | Order | Gap in this repository | Work needed | Done when |
 | --- | --- | --- | --- |
 | 1 | `Django==5.2.19` fails `pip-audit --strict` with seven CVEs | Merge the 5.2.20 update (PR #34) | The audit step is green on `main` |
-| 2 | The image runs `runserver` as root with no production server | Add a hash-locked WSGI server and a separate production image with a non-root user | The image starts with debug off and passes `check_deployment_readiness --strict` |
-| 3 | Static files are served only by the development server | Set `STATIC_ROOT`, run `collectstatic` in the build, serve files from the proxy | CSS, fonts and `js/site.js` load with debug off |
+| 2 | A [production image](#the-production-image) is built in CI but not published or deployed | Scan its OS packages, publish it by digest and rehearse a release | The deployed digest is the one CI tested |
+| 3 | The image collects static files, but no proxy serves them | Copy `/app/staticfiles` from the same image to the proxy and serve it at `/static/` | CSS, fonts and `js/site.js` load with debug off |
 | 4 | The staff portal exists only in debug, because there is no second factor or login audit, and the login limit is opt-in and counts addresses only | Build a second factor, an account-aware login limit and a security event log, then decouple the portal from debug | A password alone cannot open a staff session outside debug |
-| 5 | `LOGGING` is not configured | Write structured logs to stdout, without request bodies, search terms or addresses | A failed login, a denial and a 500 can each be found in the logs |
+| 5 | Failed requests are logged to stderr, but nothing keeps or watches the lines | Collect the container's stderr with a retention limit; log staff sign-ins with item 4 | A failed login, a denial and a 500 can each be found in the logs |
 | 6 | The application connects as a database superuser | Use separate owner, migration and runtime roles | The runtime role cannot create, alter or drop a table |
 | 7 | No scheduled or off-host backup exists | Take encrypted daily backups, keep a copy with a second provider, and rehearse restores | A restore on a clean host meets the agreed recovery targets |
 | 8 | No monitoring and no named responder | Watch the probes, 5xx rate, disk, backup age and certificate expiry | A test alert reaches a named person |
 
-Items 2, 3 and 5 are engineering work that can start once item 1 merges. A WSGI server changes the
-dependency lock, so starting earlier would conflict with that pull request. Items 4, 6, 7 and 8
-need the owner decisions listed at the end.
+What remains of items 2, 3 and 5 needs a host. Items 4, 6, 7 and 8 need the owner decisions listed
+at the end.
+
+## The production image
+
+`Dockerfile.production` is separate from the development image. CI builds it, runs it with debug off
+and a read-only filesystem, and probes it with `deploy/check_image.sh`. Nothing publishes it.
+
+- **Server.** Gunicorn, locked by hash in `requirements-production.txt`, runs as user 10001. The code
+  belongs to root. `WEB_CONCURRENCY` sets the worker count; each worker has four threads, and each
+  busy thread can hold one PostgreSQL connection.
+- **Release order.** The image never migrates. Run `python manage.py migrate` once per release with the
+  migration role, then replace the containers.
+- **Proxy.** Set `DAROOBANK_TRUST_PROXY_SSL_HEADER=1` and list the proxy's network in
+  `DAROOBANK_TRUSTED_PROXY_CIDRS`. Without both, every request is redirected to HTTPS forever.
+- **Health.** The container check proves that the process answers. It does not test the database.
+- **Logs.** Each failed request is one JSON line on stderr: time, status, method, route pattern, and
+  for an exception its type and code location. Paths, search terms, addresses, accounts and exception
+  messages are left out. Successful requests are not logged; the proxy owns any access log.
 
 ## Target shape
 

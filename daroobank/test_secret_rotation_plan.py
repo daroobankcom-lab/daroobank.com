@@ -144,8 +144,8 @@ SHAPE_FRAGMENTS = ['50 <= len(value) <= 512', 'len(set(value)) < 5',
                    'this cannot determine randomness or secrecy']
 # A shape-valid secret with no entropy at all: the shape check accepts it and says so.
 DICTIONARY_PHRASE = 'the-quick-brown-fox-jumps-over-the-lazy-dog-in-tehran'
-PROJECT_MODULE_COUNT = 131
-TEST_MODULE_COUNT = 251
+PROJECT_MODULE_COUNT = 134
+TEST_MODULE_COUNT = 252
 COMMAND_COUNT = 12
 READINESS_CHECKS = ['debug_disabled', 'staff_portal_disabled', 'secret_key_shape',
                     'allowed_hosts_explicit', 'cookies_secure', 'session_flags',
@@ -405,8 +405,8 @@ class MeasuredKeySurfaceTests(SimpleTestCase):
             self.assertEqual([record.getMessage() for record in caught.records],
                              ['Session data corrupted'])
         self.assertEqual(settings.LOGGING, {}, 'the application grew a logging configuration')
-        self.assertEqual(modules_matching(r'^\s*import logging\b', project_modules()), [],
-                         'a project module started importing logging, which the plan says none does')
+        self.assertEqual(modules_matching(r'^\s*import logging\b', project_modules()),
+                         ['daroobank/log_format.py'], 'only the event formatter may import logging, and it emits nothing')
         self.assertEqual(logging.getLogger('django.security.SuspiciousSession').handlers, [],
                          'the suspicious-session logger gained a handler')
 

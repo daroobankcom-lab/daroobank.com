@@ -75,7 +75,7 @@ measured by calling the project's own service functions with the repository's ow
 reconstruction of them. Tree facts at ADR 0239 measurement came from the 753 tracked files standing before that delivery,
 and from the 756 files that delivery left behind: 276 documents under `docs/`, 239 decision
 records, 246 test modules, 55 routes of which 43 were staff routes, 12 management commands and 33
-tables. On the current tree (2026-12-22): 784 tracked files, 285 documents under `docs/`,
+tables. On the current tree (2026-12-22): 793 tracked files, 285 documents under `docs/`,
 244 decision records, 252 test modules, 63 routes of which 48 are staff routes (and 15 non-staff),
 12 management commands, 29 project models and 38 tables. Phrase counts over documents are stated against the 271 this delivery does not write,
 because a sentence written here would otherwise move its own count.

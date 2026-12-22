@@ -103,8 +103,8 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
                 'daroobank/management/commands/check_deployment_readiness.py',
                 'daroobank/session_guard.py',
                 'daroobank/settings.py']
-PROJECT_MODULE_COUNT = 131
-TEST_MODULE_COUNT = 251
+PROJECT_MODULE_COUNT = 134
+TEST_MODULE_COUNT = 252
 LOGIN_ROUTE_TESTS = 47
 ROUTE_COUNT = 63
 STAFF_ROWS = 48
@@ -311,7 +311,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
     def test_the_account_model_is_stock_django_and_nineteen_models_point_at_it(self):
         settings_text = read(SETTINGS)
         for name in ('AUTH_USER_MODEL', 'AUTHENTICATION_BACKENDS', 'PASSWORD_HASHERS',
-                     'SESSION_ENGINE', 'CACHES', 'LOGGING'):
+                     'SESSION_ENGINE', 'CACHES'):
             with self.subTest(setting=name):
                 self.assertNotIn(name, settings_text,
                                  f'{name} became a project setting, which the plan says it is not')
@@ -354,8 +354,8 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
                          'django.core.cache.backends.locmem.LocMemCache',
                          'the cache became shared, which changes where a challenge can live')
         self.assertEqual(settings.LOGGING, {}, 'an application logging configuration appeared')
-        self.assertEqual(modules_matching(r'^\s*(import logging|from logging\b)', project), [],
-                         'a project module started importing logging')
+        self.assertEqual(modules_matching(r'^\s*(import logging|from logging\b)', project),
+                         ['daroobank/log_format.py'], 'only the event formatter may import logging, and it emits nothing')
 
     def test_a_copied_session_cookie_is_not_detectable(self):
         """The one request-time comparison binds account state, never the client presenting it."""

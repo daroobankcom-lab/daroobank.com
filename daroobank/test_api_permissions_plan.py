@@ -514,7 +514,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         self.assertEqual(len(recheck_sites), 19)
         self.assertEqual(sum(1 for _f, _l, lock in recheck_sites if lock), 1)
         self.assertEqual([(f, l) for f, l, lock in recheck_sites if lock], [('sources/services.py', 113)])
-        self.assertEqual(logging_imports, [])
+        self.assertEqual(logging_imports, ['daroobank/log_format.py'])
         self.assertEqual(settings.LOGGING, {})
 
         project_cmds = {name for name, app in get_commands().items()

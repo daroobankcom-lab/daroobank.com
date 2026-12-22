@@ -35,9 +35,9 @@ MODULE = re.compile(r'`([^`]+\.py)`')
 # Measured, so that a scan which silently finds nothing cannot pass.
 DOCUMENT_COUNT = 286
 ADR_COUNT = 244
-LINK_COUNT = 1518
+LINK_COUNT = 1520
 EXTERNAL_COUNT = 31
-ANCHOR_COUNT = 30
+ANCHOR_COUNT = 32
 SUITE_LINE_COUNT = 34
 
 

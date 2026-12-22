@@ -334,8 +334,8 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   `settings.DEBUG`. With `DEBUG=False`, `stage_price_csv --commit --attest-authorized` writes a
   `PriceCandidate` with `staged_by_id=None`, `0` `ImportReceipt` rows and `0` `ImportReceiptItem`
   rows, and `list_price_candidates` prints the full JSON payload to stdout.
-* **Authorization decisions leave 0 in-application audit records.** `settings.LOGGING == {}`, **0** of
-  the 124 non-test project modules import `logging`, `MIDDLEWARE` holds 13 entries in `DEBUG=True`
+* **Authorization decisions leave 0 in-application audit records.** `settings.LOGGING == {}` in debug, only the
+  event formatter among the 125 non-test project modules imports `logging`, `MIDDLEWARE` holds 13 entries in `DEBUG=True`
   (14 in `DEBUG=False` with `XFrameOptionsMiddleware` inserted), and neither HTTP 403 denials,
   superuser bypasses, permission grants/revocations nor non-review staff actions write an audit row.
 
@@ -377,7 +377,7 @@ lane 2 in `docs/NETWORK_TLS_PLAN.md`.)
 8. **How are ADR 0191's residual blockers (dormant sessions beyond 5,000 rows, unlocked in-flight
    rechecks), unauthenticated non-debug CLI commands and missing audit logs closed?** Today 18/19
    rechecks run unlocked, `django_session` scans stop at 5,000 rows, 6 commands run under
-   `DEBUG=False`, and `LOGGING` is `{}`.
+   `DEBUG=False`, and `LOGGING` records no decision.
 
 ## Options and what each costs
 
@@ -420,7 +420,7 @@ Prices are counted from the pins and files above, not prototyped.
    any production exposure with MFA and replay controls.
 7. **Gate CLI tools, record authorization audit events and pair with lane 2's proxy controls.**
    Reconcile the 6 management commands that operate under `DEBUG=False` without web RBAC or import
-   receipts, establish handler-backed audit logging (`LOGGING` is `{}` today) for grants,
+   receipts, establish handler-backed audit logging (`LOGGING` records none today) for grants,
    revocations, denials and superuser actions, and resolve `REMOTE_ADDR` reverse-proxy trust under
    [the network and TLS plan](NETWORK_TLS_PLAN.md) before enabling any rate-limited endpoint.
 

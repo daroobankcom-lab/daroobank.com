@@ -146,7 +146,7 @@ architecture anybody has approved:
 * `Redis` is named in seven documents and in **0** of the 232 code and configuration files, and
   `docs/SYSTEM_ARCHITECTURE.md:23` says so itself — *"Redis is an operational dependency only
   after queues are implemented."* Neither `requirements.txt` nor `requirements-build.txt` contains
-  `redis`, `celery`, `gunicorn`, `uwsgi`, `uvicorn`, `whitenoise` or `boto`, counted as 0 matches.
+  `redis`, `celery`, `gunicorn`, `uwsgi`, `uvicorn`, `whitenoise` or `boto`, counted as 0 matches; `gunicorn` has its own lock.
 * The worker and adapter node is disclaimed at `docs/CRAWLER_ARCHITECTURE.md:3`: *"no network
   source adapter, crawler, scheduler, credentials, source permissions or inspected Iranian source
   API exists"*, and again at line 30: *"There is no schedule persistence, rights check,
@@ -230,7 +230,7 @@ runserver 0.0.0.0:8000`. Counted against what a production image needs:
 | `USER` directive, so the process is not root | **0** — it runs as root |
 | `HEALTHCHECK` | **0** |
 | multi-stage build | **no**, one stage |
-| `collectstatic` | **0** occurrences, in this file or anywhere in the tree |
+| `collectstatic` | **0** occurrences in this file; `Dockerfile.production` runs it |
 | an application server in the `CMD` | **no** — `runserver`, Django's own development server |
 | the image migrates the database on every start | **yes**, `migrate --noinput` is in the `CMD` |
 
@@ -246,14 +246,14 @@ stack needs: **0** of `mem_limit`, `cpus`, `deploy:`, `replicas`, `read_only`, `
 `security_opt`, `user:` and `networks:`, and **0** healthchecks on `web`.
 
 `.dockerignore` exists, is 22 lines, and excludes both `.env` and `.git`, so the build context
-does not carry secrets or history into the image. `.github/workflows/checks.yml` is 217 lines with
+does not carry secrets or history into the image. `.github/workflows/checks.yml` is 219 lines with
 two jobs, `django` and `compose`, and **0** lines naming a registry, a tag, a push, a publish or a
 deploy target — CI builds the image and never publishes it, which is what
 [ADR 0226](ARCHITECTURE_DECISIONS/0226-ci-artifact-gate.md) measured from the artifact side and
 is not repeated here.
 
 The consequence is exact: **there is no path from this repository to a running production
-process.** The only executable hosting artifact starts Django's development server as root,
+process.** `Dockerfile.production`, added on 2026-12-22, is built in CI and never published. The development image starts Django's development server as root,
 migrates on start, serves no collected static files and publishes its port on every interface
 with debug on by default. Every one of those is deliberate and documented as such; the plan's
 job is to price what replacing them costs.
@@ -262,20 +262,20 @@ job is to price what replacing them costs.
 
 | a deployment needs | this tree |
 | --- | --- |
-| a production WSGI or ASGI server | **absent** — no gunicorn, uwsgi, uvicorn, hypercorn, waitress or daphne in either lock file |
+| a production WSGI or ASGI server | gunicorn, in `requirements-production.txt` and `Dockerfile.production` only |
 | `daroobank/asgi.py` | **absent** |
 | `daroobank/wsgi.py` | present, 4 lines |
 | `STATIC_ROOT` | present, `BASE_DIR / 'staticfiles'`, with `STATIC_URL = '/static/'` and `STATICFILES_DIRS = [BASE_DIR / 'static']` |
 | a backend that serves collected static files | **absent** — no `STORAGES`, no `STATICFILES_STORAGE`, no whitenoise |
-| `collectstatic` run anywhere | **absent** — not in the image, the compose file or the workflow |
-| `LOGGING` | **absent** from `daroobank/settings.py`; the process logs to stdout by Django's default |
+| `collectstatic` run anywhere | `Dockerfile.production` only |
+| `LOGGING` | outside debug, one JSON line per event on stderr; `{}` in debug |
 | `CSRF_TRUSTED_ORIGINS` | **absent** |
 | health endpoints | present, `/health/live/` and `/health/ready/`, behind `DAROOBANK_HEALTH_PROBES_ENABLED`, off by default |
 | a wait-for-database step | present, `tools/wait_for_database.py`, called by the image before migrating |
 | `SECURE_SSL_REDIRECT`, secure cookies, HSTS, a proxy-header switch, trusted proxy networks | present, all of them, all set only outside debug — [ADR 0234](ARCHITECTURE_DECISIONS/0234-network-tls-plan.md)'s territory |
 | a reverse proxy, TLS endpoint, scheduler, worker, queue or off-host backup | **absent**, 0 code or configuration files each |
 
-`daroobank/settings.py` is 137 lines, of which **7 are gated on `DEBUG`** and **5 differ between
+`daroobank/settings.py` is 145 lines, of which **8 are gated on `DEBUG`** and **5 differ between
 the two configurations**. `STAFF_PORTAL_ENABLED = DEBUG`, so the portal is not a deployment
 decision but a consequence of the debug switch; `SECURE_HSTS_SECONDS = 0 if DEBUG else …`; and in
 debug the secret falls back to the literal `'development-only-not-for-production'` while
@@ -410,7 +410,7 @@ searched for.
   subject outward: *"Professional verification, privacy, retention, hosting and telehealth
   regulation require qualified Iranian legal and professional review; do not assume compliance."*
 * **Region.** Two non-test modules name a place and both name the same one:
-  `daroobank/settings.py:114` sets `TIME_ZONE = 'Asia/Tehran'` and `ingestion/schedule.py:9` sets
+  `daroobank/settings.py:115` sets `TIME_ZONE = 'Asia/Tehran'` and `ingestion/schedule.py:9` sets
   `DEFAULT_ZONE = 'Asia/Tehran'`. Three test modules repeat it.
   `docs/CRAWLER_ARCHITECTURE.md:11` fixes an intended window of *"23:00–01:00 Asia/Tehran"* for a
   scheduler that does not exist. A timezone is not a datacentre. No document states where data
@@ -468,11 +468,10 @@ effect, *this record is not the decision you are looking for*.
    from debug mode"*, so the coupling is known and deliberate; what is missing is the decision
    that ends it, and [ADR 0235](ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md) priced the
    authorization half of it.
-6. **Decide what serves the application.** No production server is in either lock file, no ASGI
-   module exists, no static backend is configured and `collectstatic` is never run. Choosing a
-   server, a static strategy and a process manager is one record; adding them to the image is
-   another. Neither has been started, and the current `CMD` runs Django's development server as
-   root.
+6. **Decide what serves the application.** `Dockerfile.production` now runs gunicorn as a
+   non-root user and collects static files, which the proxy must serve. No host, process manager
+   or proxy is chosen, no ASGI module exists, and the development `CMD` still runs Django's
+   development server as root.
 7. **Decide whether the image is allowed to migrate on start.** `migrate --noinput` is in the
    `CMD`, so every container start mutates the schema, and
    [ADR 0233](ARCHITECTURE_DECISIONS/0233-database-migration-plan.md) measured that the rollback
@@ -520,8 +519,8 @@ sentence:
 3. that the cross-package import edges are still 23, the two-way pairs still 9 and the modules
    crossing a package line still 47 of 120, so that a new boundary crossing fails a test if
    option F is taken and is at least counted if it is not;
-4. that the two hosting files still say they are development-only in their first lines, that the
-   image still has 0 `USER`, 0 `HEALTHCHECK` and 0 `collectstatic`, and that the compose file
+4. that the two development hosting files still say they are development-only in their first lines, that the
+   development image still has 0 `USER`, 0 `HEALTHCHECK` and 0 `collectstatic`, and that the compose file
    still defaults the debug switch on — every one of which moves if option G or H is taken;
 5. that the route census still answers `{404: 47, 200: 8}` across 55 routes in the non-debug
    configuration and `{200: 8, 404: 4}` across the 12 public routes in both, so that decoupling

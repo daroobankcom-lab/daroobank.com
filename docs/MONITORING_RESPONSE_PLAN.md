@@ -89,8 +89,9 @@ by `daroobank/test_monitoring_response_plan.py`.
 
 ### The one signal that leaves the process
 
-`settings.LOGGING` is `{}` and `settings.LOGGING_CONFIG` is left at `'logging.config.dictConfig'`,
-so the configuration the project writes is empty and the handlers that exist are Django's own
+In debug, `settings.LOGGING` is `{}` and `settings.LOGGING_CONFIG` is left at
+`'logging.config.dictConfig'`, so the configuration the project writes is empty and the handlers
+that exist are Django's own
 defaults. Four loggers answer for this application: the root logger has no handler and level 30,
 `django` has `['StreamHandler', 'AdminEmailHandler']` at level 20 and propagates, `django.request`
 has no handler of its own at level 0 and propagates, and `django.server` has `['StreamHandler']`.
@@ -102,6 +103,9 @@ site: no `logger.`, no `logging.`, no `.warning(`, `.error(`, `.exception(`, `.c
 `.info(` or `.debug(`. The 13 middleware entries, of which eight are this project's own, set
 headers, redirect, count and delete sessions; none of them has a name that suggests recording and
 none of them writes a log record.
+
+*Since 2026-12-22, outside debug only,* `daroobank/log_format.py` writes one JSON line per failed
+request to stderr, without accounts, addresses, paths or search terms. Nothing collects it.
 
 What that leaves is the development server's own stderr, and the deployment runs the development
 server: `Dockerfile` line 10 is `CMD ["sh", "-c", "python -m tools.wait_for_database && python
@@ -194,7 +198,7 @@ Not one of the sixteen names a handler, a level, a sink, a recipient, a metric, 
 retention period, so there is no value an operator could set today that would make this
 application emit a signal it does not already emit.
 
-Nothing schedules it. `.github/workflows/checks.yml` is 217 lines across two jobs and contains the
+Nothing schedules it. `.github/workflows/checks.yml` is 219 lines across two jobs and contains the
 word `runserver` zero times and `alert` and `monitor` zero times; the closest thing to a liveness
 test anywhere in the repository is its compose job, which waits on `curl -fsS
 http://127.0.0.1:8000/` at line 184 and asserts the same URL at line 187 — the home page, not
@@ -230,10 +234,11 @@ documents reporting that the thing does not exist, and the count would be higher
 delivery's own documents were left in it. The absence that matters is the absence of artifacts,
 and it is total. Of the 747 files a tree scan counts, **0 have a name containing** any of `alert`,
 `oncall`, `on-call`, `incident`, `postmortem`, `monitor`, `observab`, `telemetry`, `paging` or
-`escalat`. None of the thirteen directories that would hold an operational artifact exists: `ops`,
-`operations`, `runbooks`, `oncall`, `incidents`, `alerts`, `monitoring`, `dashboards`,
-`terraform`, `ansible`, `k8s`, `helm` and `deploy` are all absent. `.github/workflows`,
-`compose.yaml` and `requirements.in` together contain 0 occurrences of `alert`, `monitor`,
+`escalat`. Twelve of the thirteen directories that would hold an operational artifact are absent:
+`ops`, `operations`, `runbooks`, `oncall`, `incidents`, `alerts`, `monitoring`, `dashboards`,
+`terraform`, `ansible`, `k8s` and `helm`. `deploy` holds only the server image's files.
+`.github/workflows`, `compose.yaml` and `requirements.in` together contain 0 occurrences of
+`alert`, `monitor`,
 `sentry`, `datadog`, `prometheus`, `grafana`, `opentelemetry`, `logzio`, `papertrail`, `slack` and
 `pagerduty`, and the corpus contains 0 documents naming any collector or vendor at all — `sentry`,
 `datadog`, `prometheus`, `grafana`, `newrelic`, `opentelemetry`, `logstash`, `fluentd` and

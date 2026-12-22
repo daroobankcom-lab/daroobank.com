@@ -295,7 +295,7 @@ option below is contingent on the decisions it names, and none of them is answer
    50,031 rows is 1,186,535 bytes and 0.154 s, and restores in 0.327 s with its sequences intact; a
    copy of only the tables a cascade will drop is what `docs/DEPLOYMENT.md` asks for and is what ADR
    0225 showed needs `setval` to replay.
-4. **Who authorizes a destructive migration, and how is that recorded?** `LOGGING` is `{}`, no model
+4. **Who authorizes a destructive migration, and how is that recorded?** No command logs who ran it, no model
    among the 29 can hold a migration record, and ADR 0232 measured that nothing records a dump or a
    restore either. The gate asks for an owner and an authorization; this document names neither.
 5. **What is the acceptable lock wait, and what happens to requests during it?** A metadata change

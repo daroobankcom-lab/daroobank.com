@@ -129,7 +129,7 @@ ARCHITECTURE_DOCUMENT_LINES = {'docs/SYSTEM_ARCHITECTURE.md': 31,
                                'docs/DESIGN_SYSTEM.md': 29,
                                'docs/DEPLOYMENT.md': 81,
                                'docs/OPERATIONS_RUNBOOK.md': 38}
-DAROObank_MODULES = 41
+DAROObank_MODULES = 42
 IMPORT_EDGES = 25
 TWO_WAY_PAIRS = 11
 ONE_WAY_PAIRS = 3
@@ -143,8 +143,8 @@ HOSTING_FILES = 2
 DOCKERFILE_LINES = 10
 COMPOSE_LINES = 44
 DOCKERIGNORE_LINES = 22
-SETTINGS_LINES = 142
-DEBUG_GATED_SETTINGS_LINES = 7
+SETTINGS_LINES = 145
+DEBUG_GATED_SETTINGS_LINES = 8
 READINESS_LINES = 189
 MEASURED_CELL = 'ADRs and a modular Django/PostgreSQL skeleton exist.'
 OPEN_CELL = ('**Open:** owners approve architecture, data classification, provider/region, legal '
@@ -166,8 +166,8 @@ DOCUMENTS_NAMING_A_PLACE_QUESTION = 24
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
 DOCUMENTS_NAMING_IRAN = 16
 DOCUMENTS_NAMING_A_JURISDICTION = 1
-NON_DOCUMENT_TEXT_FILES = 496
-CODE_AND_CONFIG_FILES = 245
+NON_DOCUMENT_TEXT_FILES = 505
+CODE_AND_CONFIG_FILES = 253
 PLACES_NAMED_IN_NON_TEST_CODE = 2
 QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
                       'daphne', 'whitenoise', 'boto', 'boto3', 'rabbitmq', 'kombu')
@@ -203,7 +203,7 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.19'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 784
+TRACKED_FILES_AFTER = 793
 DOCUMENT_POPULATION = 277
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
@@ -949,21 +949,24 @@ class BoundaryTests(SimpleTestCase):
 
 
 class HostingTests(SimpleTestCase):
-    """The two hosting files, and what a deployment needs that this tree does not have."""
+    """The hosting files, and what a deployment needs that this tree does not have."""
 
     def test_the_only_two_hosting_files_say_they_are_development(self):
         found = tracked_files()
         hosting = [path for path in found
-                   if Path(path).name in ('Dockerfile', 'compose.yaml', 'docker-compose.yml',
+                   if Path(path).name in ('Dockerfile', 'Dockerfile.production', 'compose.yaml',
+                                          'docker-compose.yml',
                                           'docker-compose.yaml', 'Procfile', 'fly.toml',
                                           'render.yaml', 'railway.json', 'app.yaml')
                    or path.startswith(('k8s/', 'kubernetes/', 'helm/', 'terraform/', 'ansible/',
                                        'deploy/', '.github/workflows/'))]
         self.assertEqual(len([path for path in hosting
                               if Path(path).name in ('Dockerfile', 'compose.yaml')]),
-                         HOSTING_FILES, 'the plan counts two hosting files')
+                         HOSTING_FILES, 'the plan counts two development hosting files')
         self.assertEqual(sorted(path for path in hosting if not path.endswith('.yml')),
-                         ['Dockerfile', 'compose.yaml'],
+                         ['Dockerfile', 'Dockerfile.production', 'compose.yaml',
+                          'deploy/check_image.sh', 'deploy/gunicorn.conf.py',
+                          'deploy/healthcheck.py'],
                          'a hosting artifact appeared that the plan does not describe')
         self.assertEqual(read(DOCKERFILE).splitlines()[0],
                          '# Development image; not a hardened production deployment.',
@@ -999,7 +1002,8 @@ class HostingTests(SimpleTestCase):
         self.assertEqual(text.count('HEALTHCHECK'), 0, 'the image gained a healthcheck')
         self.assertEqual(text.count('collectstatic'), 0, 'the image gained a collectstatic step')
         self.assertEqual([path for path in code_files() if 'collectstatic' in read(ROOT / path)],
-                         [], 'collectstatic appeared in the code or configuration')
+                         ['Dockerfile.production'],
+                         'only the production image collects static files')
         self.assertEqual([path for path in ('Dockerfile', 'compose.yaml',
                                             '.github/workflows/checks.yml')
                           if 'collectstatic' in read(ROOT / path)], [],
@@ -1058,11 +1062,10 @@ class HostingTests(SimpleTestCase):
                          'the number of DEBUG-gated settings lines moved')
         self.assertIn('STAFF_PORTAL_ENABLED = DEBUG', settings,
                       'the staff portal is no longer a consequence of the debug switch')
-        for name in ('STATIC_ROOT', 'WSGI_APPLICATION'):
+        for name in ('STATIC_ROOT', 'WSGI_APPLICATION', 'LOGGING'):
             with self.subTest(setting=name):
                 self.assertRegex(settings, r'(?m)^%s' % name, '%s disappeared' % name)
-        for name in ('ASGI_APPLICATION', 'LOGGING', 'CSRF_TRUSTED_ORIGINS', 'STORAGES',
-                     'STATICFILES_STORAGE'):
+        for name in ('ASGI_APPLICATION', 'CSRF_TRUSTED_ORIGINS', 'STORAGES', 'STATICFILES_STORAGE'):
             with self.subTest(setting=name):
                 self.assertNotRegex(settings, r'(?m)^%s' % name,
                                     '%s appeared, which the plan prices as absent' % name)
@@ -1325,7 +1328,7 @@ class RelationTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
-        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 5 + 1)
+        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 5 + 1 + 9)
         self.assertEqual(PROJECT_MODEL_COUNT, 29, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.

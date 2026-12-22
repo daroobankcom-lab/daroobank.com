@@ -232,11 +232,12 @@ WORKFLOW_SHIM = ('exec docker run --rm --network host -v /tmp:/tmp -v "$RUNNER_T
 WORKFLOW_FACTS = {'postgres:16': 2, 'python:3.11-slim': 0, '@sha256:': 0, 'secrets.': 0,
                   '::error::': 10, 'RUNNER_TEMP': 35, 'GITHUB_PATH': 1, 'GITHUB_OUTPUT': 0,
                   'needs:': 0, 'environment:': 0}
-# The four mutable base-image references ADR 0226 counted, by file.
+# The four mutable base-image references ADR 0226 counted and the production image's, by file.
 IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'compose.yaml': {'postgres:16': 1},
-                    'Dockerfile': {'python:3.11-slim': 1}}
-CI_GATE_FACTS = {'STEP_COUNT': 22, 'RUN_STEP_COUNT': 17, 'USES_COUNT': 5, 'ERROR_ANNOTATIONS': 10,
+                    'Dockerfile': {'python:3.11-slim': 1},
+                    'Dockerfile.production': {'python:3.11-slim': 1}}
+CI_GATE_FACTS = {'STEP_COUNT': 23, 'RUN_STEP_COUNT': 18, 'USES_COUNT': 5, 'ERROR_ANNOTATIONS': 10,
                  'RUNNER_TEMP_REFERENCES': 35}
 CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, 'constraints': 180,
                   'foreign keys': 64, 'applied migrations': 34}
@@ -615,16 +616,16 @@ class EnvelopeAndCustodyTests(SimpleTestCase):
                     self.assertEqual(text.count(image), count,
                                      'a mutable base-image reference moved')
                     total += count
-        self.assertEqual(total, 4, 'the four mutable references ADR 0226 counted changed')
+        self.assertEqual(total, 5, 'the mutable base-image references changed')
         self.assertEqual(read(ROOT / 'Dockerfile').count('@sha256:'), 0)
         gate = read(CI_GATE)
         self.assertEqual(constant(gate, 'STEP_COUNT'), CI_GATE_FACTS['STEP_COUNT'])
         self.assertEqual(constant(gate, 'RUN_STEP_COUNT'), CI_GATE_FACTS['RUN_STEP_COUNT'])
         self.assertEqual(constant(gate, 'USES_COUNT'), CI_GATE_FACTS['USES_COUNT'])
-        self.assertIn("MUTABLE_IMAGES = {'postgres:16': 3, 'python:3.11-slim': 1}", gate,
+        self.assertIn("MUTABLE_IMAGES = {'postgres:16': 3, 'python:3.11-slim': 2}", gate,
                       'the mutable base-image inventory the plan quotes moved')
         flat_plan = flat(read(PLAN))
-        self.assertIn('four mutable base-image references', flat_plan)
+        self.assertIn('five mutable base-image references', flat_plan)
         self.assertIn('not part of the repository', flat_plan)
 
 
@@ -633,7 +634,8 @@ class RecordedAbsenceTests(SimpleTestCase):
         self.assertEqual(settings.LOGGING, {}, 'a logging configuration appeared')
         importers = sorted(str(path.relative_to(ROOT)) for path in project_modules()
                            if re.search(r'^\s*(import logging|from logging)', read(path), re.M))
-        self.assertEqual(importers, [], 'an application module started logging')
+        self.assertEqual(importers, ['daroobank/log_format.py'],
+                         'only the event formatter may import logging, and it emits nothing')
         self.assertEqual(read(DRILL).count('listed.stdout'), 0)
         models = [model for model in apps.get_models() if model._meta.app_label in PROJECT_APPS]
         self.assertEqual(len(models), PROJECT_MODEL_COUNT, 'the project model count moved')
@@ -646,8 +648,8 @@ class RecordedAbsenceTests(SimpleTestCase):
                           if re.search(r'(?i)backup|dump|restore|recover|archive', name)], [],
                          'a backup or restore command appeared')
         flat_plan = flat(read(PLAN))
-        self.assertIn('`LOGGING` is `{}`', flat_plan)
-        self.assertIn('daroobank/test_secret_rotation_plan.py', flat_plan)
+        self.assertIn('`LOGGING` is `{}` in debug', flat_plan)
+        self.assertIn('daroobank/log_format.py', flat_plan)
 
 
 class PinnedInventoryTests(SimpleTestCase):

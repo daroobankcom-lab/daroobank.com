@@ -149,10 +149,10 @@ def read_paths(names):
 
 
 class ReadAuditAbsenceTests(SimpleTestCase):
-    def test_logging_is_not_configured_and_nothing_imports_it(self):
+    def test_debug_configures_no_logging_and_only_the_formatter_imports_it(self):
         self.assertEqual(settings.LOGGING, {}, 'an application logging configuration appeared')
-        self.assertEqual(modules_importing('logging'), [],
-                         'a project module now imports logging; where its output goes is a documented event')
+        self.assertEqual(modules_importing('logging'), ['daroobank/log_format.py'],
+                         'another project module imports logging; where its output goes is a documented event')
         # Positive control: the same scan does find a package the project really uses.
         self.assertIn('catalog/intake.py', modules_importing('json'))
 

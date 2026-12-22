@@ -125,7 +125,7 @@ QUOTED_REQUIREMENTS = [
                 'reports'),
 ]
 # The nine keyed digests, and the nine salts between them. None of them passes its own secret.
-KEYED_SITES = ['catalog/identity_lineage.py:48', 'catalog/projection_repair.py:61',
+KEYED_SITES = ['catalog/identity_lineage.py:48', 'catalog/projection_repair.py:63',
                'catalog/quality_irc.py:45', 'catalog/services.py:36', 'clinical/lineage.py:35',
                'daroobank/session_guard.py:66',
                'staff_security/management/commands/list_staff_sessions.py:32',
@@ -144,7 +144,7 @@ SHAPE_FRAGMENTS = ['50 <= len(value) <= 512', 'len(set(value)) < 5',
                    'this cannot determine randomness or secrecy']
 # A shape-valid secret with no entropy at all: the shape check accepts it and says so.
 DICTIONARY_PHRASE = 'the-quick-brown-fox-jumps-over-the-lazy-dog-in-tehran'
-PROJECT_MODULE_COUNT = 130
+PROJECT_MODULE_COUNT = 134
 TEST_MODULE_COUNT = 252
 COMMAND_COUNT = 12
 READINESS_CHECKS = ['debug_disabled', 'staff_portal_disabled', 'secret_key_shape',

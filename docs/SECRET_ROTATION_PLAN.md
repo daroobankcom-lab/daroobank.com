@@ -39,7 +39,7 @@ Counted on this tree with a live `django.setup()` under `daroobank.synthetic_tes
   secrecy"*.
 * **Every keyed digest in the project is keyed by that one secret.** Of the 127 non-test project
   modules, 9 call `django.utils.crypto.salted_hmac` — `catalog/identity_lineage.py:48`,
-  `catalog/projection_repair.py:61`, `catalog/quality_irc.py:45`, `catalog/services.py:36`,
+  `catalog/projection_repair.py:63`, `catalog/quality_irc.py:45`, `catalog/services.py:36`,
   `clinical/lineage.py:35`, `daroobank/session_guard.py:66`,
   `staff_security/management/commands/list_staff_sessions.py:32`, `staff_security/read_limit.py:42`
   and `staff_security/throttle.py:25` — and **none of the 9 passes an explicit `secret=`**, so all

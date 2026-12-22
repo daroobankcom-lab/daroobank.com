@@ -184,7 +184,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   `PATCH` or `DELETE` (empty `405`), `18` routes (`9` dual + `8` POST-only + `staff_logout`) answer
   `405` to `HEAD`, `StaffLoginView` routes `PUT` to `post`, and `Allow` takes values strictly from
   the `5` strings in `EXPECTED_ALLOW` (`GET, HEAD`, `GET, POST`, `POST`, `POST, OPTIONS`,
-  `GET, POST, PUT, HEAD, OPTIONS`). Across `1,344` responses (`48` routes × `7` methods × `4` accounts),
+  `GET, POST, PUT, HEAD, OPTIONS`). Across `1,512` responses (`54` routes × `7` methods × `4` accounts),
   only `ALLOWED_STATUSES = {200, 302, 400, 403, 404, 405, 409}` occur; every response emits all `7`
   `PINNED_HEADERS` (`cache-control: private, no-store, max-age=0`, `pragma: no-cache`,
   `x-robots-tag: noindex, nofollow`, `referrer-policy: same-origin`,
@@ -430,8 +430,8 @@ Prices are counted from the pins and files above, not prototyped.
   data in throwaway PostgreSQL 16.2 databases and verify every measured count in this plan: `63`
   routes (`48` staff, `15` non-staff), `0` view permission decorators (`47` inline, `2` `scan_response`
   helper, `3` downstream service), `46` matrix routes (`41` `all of`, `4` `any of`, `1` `is_staff`),
-  `72` `auth_permission` rows vs `17` `ALL_PERMISSIONS`, `27` `OBJECT_ROUTES`, `13` identifier shapes,
-  `9` query shapes, `1,344` closed-header responses, `4` `loads_nonfuture` signed cursors + `1` repair
+  `72` `auth_permission` rows vs `17` `ALL_PERMISSIONS`, `29` `OBJECT_ROUTES`, `13` identifier shapes,
+  `9` query shapes, `1,512` closed-header responses, `4` `loads_nonfuture` signed cursors + `1` repair
   token + `0` API tokens, `5` OpenAPI paths, `8` undocumented live `200` headers, HTML
   `405`/`403`/`429` bodies, `120`-character query truncation preceding `\x00` filtering, and JSON vs
   HTML split at `4,300` vs `4,301` digits on `/api/v1/products/{id}/`.

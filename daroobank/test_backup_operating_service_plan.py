@@ -197,16 +197,16 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 778
+TRACKED_FILES = 789
 DOCUMENT_TOTAL_AT_MEASUREMENT = 285
 DOCUMENT_TOTAL = 285
-NON_DOCUMENT_TOTAL = 493
+NON_DOCUMENT_TOTAL = 504
 DOCUMENT_POPULATION = 271
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
-NON_TEST_CODE_FILES = 200
-NON_TEST_PYTHON_MODULES = 130
+NON_TEST_CODE_FILES = 208
+NON_TEST_PYTHON_MODULES = 134
 DOCUMENTS_WITH_A_BACKUP_TERM = 89
 DOCUMENTS_WITH_A_RETENTION_WORD = 81
 DOCUMENTS_WITH_AN_OWNER_WORD = 47
@@ -331,7 +331,7 @@ ENCRYPTED_OPENSSL_INVOCATIONS = 9
 ENCRYPTED_KEY_LIFETIME_DAYS = '1'
 ENCRYPTED_SUBJECT = '/CN=synthetic-only'
 GUARD_CALL_COMMAND = 3
-MODULES_WITH_PERMISSION_READS = 20
+MODULES_WITH_PERMISSION_READS = 21
 
 # ── the record census ──
 RECORD_COUNT = 242
@@ -1488,7 +1488,7 @@ class PinRecountTests(SimpleTestCase):
     def test_the_neighbouring_tree_pins_are_recounted(self):
         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
                          'the hosting suite still pins the tracked total from before this delivery')
-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 491,
+        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 502,
                          'the non-document population this suite joins was not recounted')
         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),

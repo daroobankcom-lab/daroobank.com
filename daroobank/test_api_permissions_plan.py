@@ -300,7 +300,7 @@ class PlanStructureTests(SimpleTestCase):
                       '52/52', '58 `CHECK` constraints', '21 of 22 `recheck_actor` sites',
                       '5,000', '6 of 12 management commands', '120', '4,300', '4,301',
                       '179', '28,919', '1,709', 'Retry-After: 60', 'LOGGING == {}',
-                      '`27` `OBJECT_ROUTES`', '`1,344` responses', 'HTTP_X_FORWARDED_FOR'):
+                      '`29` `OBJECT_ROUTES`', '`1,512` responses', 'HTTP_X_FORWARDED_FOR'):
             with self.subTest(token=token):
                 self.assertIn(token, flat_plan)
         for name in set(re.findall(r'`([\w./-]+\.py)`', text)):
@@ -427,9 +427,9 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
                 self.assertIn(path, api_design)
 
     def test_denial_parity_csrf_method_sweep_and_header_inventory_shapes(self):
-        self.assertEqual(len(OBJECT_ROUTES), 27)
+        self.assertEqual(len(OBJECT_ROUTES), 29)
         self.assertEqual(len(ID_DUAL_ROUTES), 4)
-        self.assertEqual(len(OBJECT_ROUTES) - len(ID_DUAL_ROUTES), 23)
+        self.assertEqual(len(OBJECT_ROUTES) - len(ID_DUAL_ROUTES), 25)
         self.assertEqual((len(RESOLVING), len(NON_MATCHING)), (4, 9))
         self.assertEqual(len(QUERY_VARIANTS), 9)
         self.assertEqual(KIND_FILTER_ROUTE, 'staff_import_receipts')
@@ -445,7 +445,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         self.assertEqual(len(VARIABLE_HEADERS), 9)
         self.assertEqual(len(VOLATILE_HEADERS), 3)
         self.assertEqual(sorted(SAMPLE_ROUTES), ['staff_price_sample', 'staff_product_sample'])
-        self.assertEqual(48 * (len(METHODS) + 1) * 4, 1344)
+        self.assertEqual(54 * (len(METHODS) + 1) * 4, 1512)
         self.assertEqual(len(PUBLIC_ROUTES), 27)
         self.assertEqual(len(PUBLIC_HEADER_ROUTES), 8)
         self.assertIn('XFrameOptionsMiddleware', read(SETTINGS))

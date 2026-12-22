@@ -120,7 +120,7 @@ REVIEW_INSPECTION_MODULES = 4
 REVIEW_SERVICES = 5
 CHAINED_RECORDS = 0
 PROTECT_OCCURRENCES = 55
-DELETION_PATHS = 2
+DELETION_PATHS = 3
 DUE_DATE_FIELDS = 2
 SCHEDULERS = 0
 RETENTION_HOURS = 24
@@ -178,7 +178,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/CI_SUPPLY_CHAIN_PLAN.md',
 )
 # The suites those deliveries wrote. Like the documents, they are files the plan could not count.
-SUITES_ADDED_SINCE_MEASUREMENT = 5
+SUITES_ADDED_SINCE_MEASUREMENT = 7
 
 
 def read(path):
@@ -492,14 +492,15 @@ class DataGovernancePlanTests(SimpleTestCase):
             for number, line in enumerate(project_text(path).splitlines(), 1):
                 if re.search(r'published\s*=\s*True|verified_at\s*=', line):
                     writers.append(('%s:%d' % (path, number), line.strip()))
-        self.assertEqual([site for site, _ in writers], ['catalog/models.py:44',
+        self.assertEqual([site for site, _ in writers], ['catalog/manual_forms.py:39',
+                                                         'catalog/models.py:44',
                                                          'catalog/services.py:67',
                                                          'pricing/approvals.py:186',
                                                          'pricing/models.py:146'],
                          'project code began writing the publication state: %s' % writers)
-        self.assertIn('verified_at = models.DateTimeField(null=True, blank=True)', writers[0][1],
+        self.assertIn('verified_at = models.DateTimeField(null=True, blank=True)', writers[1][1],
                       'the one `verified_at =` is no longer the field declaration')
-        self.assertIn('published=True, verified_at__isnull=False', writers[1][1],
+        self.assertIn('published=True, verified_at__isnull=False', writers[2][1],
                       'the one `published=True` is no longer the public read filter')
         self.assertIn('for legacy catalog presentations, no route publishes and no route withdraws', loose(self.plan))
         self.assertIn('0 routes publish or withdraw', loose(self.record))
@@ -874,7 +875,8 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(len(deletions), DELETION_PATHS,
                          'the deletion paths changed: %s' % deletions)
         self.assertEqual(sorted({path for path, _, _ in deletions}),
-                         ['staff_security/management/commands/' + CLEANUP_FILENAME,
+                         ['catalog/manual_entry.py',
+                          'staff_security/management/commands/' + CLEANUP_FILENAME,
                           'staff_security/management/commands/revoke_staff_sessions.py'])
         due = [line for path in project_modules() for line in project_text(path).splitlines()
                if re.search(r'(due_date|next_review|re_review|review_due)\w* = models\.', line)]
@@ -1204,13 +1206,14 @@ class DataGovernancePlanTests(SimpleTestCase):
         # The tree now holds more than that, because the suite that pins the number is itself the
         # third file and was written after the plan counted, because later deliveries added
         # documents and suites — all six documents named above — and because the price and clinical
-        # publication slices add nine code/template files beside their documents.
+        # publication slices add nine code/template files beside their documents, and the
+        # manual catalog entry delivery (AI-02) adds nine more code/template/migration files.
         tree_files = owner_constant('daroobank/test_database_connection_plan.py', 'TREE_FILE_COUNT')
         self.assertEqual(len(tracked_files()), tree_files + 3,
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9,
                          'the tree moved by more than later deliveries added')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

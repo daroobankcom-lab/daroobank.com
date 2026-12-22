@@ -350,6 +350,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = frozenset({
     'docs/ARCHITECTURE_DECISIONS/0240-architecture-hosting-plan.md',
     'docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md',
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
+    'docs/PRODUCTION_DEPLOYMENT_PLAN.md',
 })
 AUTHORIZATION_REVIEW_ABSENT = ('SECRET_KEY', 'secret', 'PostgreSQL role', 'collaborator', 'GitHub')
 AUTHORIZATION_REVIEW_LINES = 215

@@ -1,0 +1,162 @@
+# Security and production deployment plan
+
+Status: proposal, 2026-12-22. Nothing here is deployed, bought or authorized. The development
+`Dockerfile` and `compose.yaml` run Django's development server and must not be used in
+production. This document orders the work that the measured plans linked below describe one topic
+at a time, and adds the Iran hosting evaluation that none of them contains.
+
+## What blocks a launch today
+
+| Order | Gap in this repository | Work needed | Done when |
+| --- | --- | --- | --- |
+| 1 | `Django==5.2.19` fails `pip-audit --strict` with seven CVEs | Merge the 5.2.20 update (PR #34) | The audit step is green on `main` |
+| 2 | The image runs `runserver` as root with no production server | Add a hash-locked WSGI server and a separate production image with a non-root user | The image starts with debug off and passes `check_deployment_readiness --strict` |
+| 3 | Static files are served only by the development server | Set `STATIC_ROOT`, run `collectstatic` in the build, serve files from the proxy | CSS, fonts and `js/site.js` load with debug off |
+| 4 | The staff portal exists only in debug, because there is no second factor or login audit, and the login limit is opt-in and counts addresses only | Build a second factor, an account-aware login limit and a security event log, then decouple the portal from debug | A password alone cannot open a staff session outside debug |
+| 5 | `LOGGING` is not configured | Write structured logs to stdout, without request bodies, search terms or addresses | A failed login, a denial and a 500 can each be found in the logs |
+| 6 | The application connects as a database superuser | Use separate owner, migration and runtime roles | The runtime role cannot create, alter or drop a table |
+| 7 | No scheduled or off-host backup exists | Take encrypted daily backups, keep a copy with a second provider, and rehearse restores | A restore on a clean host meets the agreed recovery targets |
+| 8 | No monitoring and no named responder | Watch the probes, 5xx rate, disk, backup age and certificate expiry | A test alert reaches a named person |
+
+Items 2, 3 and 5 are engineering work that can start once item 1 merges. A WSGI server changes the
+dependency lock, so starting earlier would conflict with that pull request. Items 4, 6, 7 and 8
+need the owner decisions listed at the end.
+
+## Target shape
+
+```text
+visitor -> TLS proxy (limits, static files) -> Django (WSGI, non-root) -> PostgreSQL 16 (private)
+                                                                             |
+                                             encrypted backups -> second provider, separate account
+```
+
+- The proxy terminates TLS, removes any forwarded headers it receives, refuses oversized bodies
+  before buffering them, and limits requests per client. The application limiters stay on as a
+  second layer: they are opt-in, and the public one allows reads when its own window fails.
+- Only the proxy is reachable from the internet. PostgreSQL has no public address.
+- Start with a single web host. PostgreSQL connections, not CPU, are the first limit: the
+  [connection plan](DATABASE_CONNECTION_PLAN.md) measured refusal at the 98th ordinary connection.
+- Images are built and scanned in CI, tagged by commit and deployed by digest. The host never builds
+  an image and never needs a package index.
+
+## Control review
+
+| Area | Works today | Still needed | Detail |
+| --- | --- | --- | --- |
+| Sign-in and sessions | CSRF, one-hour sessions, HttpOnly cookies, secure cookies outside debug, sessions ended when access changes | Second factor, recovery path, account-aware limit | [MFA](MFA_IMPLEMENTATION_PLAN.md) |
+| Roles | Permission checks, denials that reveal nothing, author never reviews own work | Owner sign-off, periodic access review, limits on superuser use | [Permissions](API_PERMISSIONS_PLAN.md) |
+| Secrets | A weak or missing key stops startup outside debug | Secret store, named holders, a rehearsed rotation using fallback keys | [Rotation](SECRET_ROTATION_PLAN.md) |
+| Abuse | Bounded queries, opt-in limiters | Proxy limits and a load test | [Deployment](DEPLOYMENT.md) |
+| Audit | Append-only review and decision records | Login, denial and read events with a retention rule | [Read audit](READ_AUDIT_PLAN.md) |
+| Supply chain | Hash-locked packages, commit-pinned actions, audits in CI | Base images by digest, SBOM, image signature | [Supply chain](CI_SUPPLY_CHAIN_PLAN.md) |
+| Backup | Synthetic restore and encrypted-copy drills in CI | Schedule, off-host copy, key custody, recovery targets | [Backup service](BACKUP_OPERATING_SERVICE_PLAN.md) |
+| Monitoring | Opt-in live and ready probes | External checks, alert routing, incident owner | [Monitoring](MONITORING_RESPONSE_PLAN.md) |
+
+## Hosting in Iran
+
+The owner prefers hosting in Iran. The evidence below was gathered on 2026-12-22 from public
+sources. It is not legal advice, and no provider was contacted.
+
+**For.** Domestic hosting is the option most likely to stay reachable for the intended audience.
+International access was cut from 28 February 2026 for 88 days, while the domestic network stayed
+active ([Filterwatch][filterwatch], [RFE/RL][restore]). Connectivity was reported as still degraded
+in December 2026 ([State of Surveillance][degraded]).
+
+**Against.** Being in Iran did not guarantee availability: the January 2026 shutdown also disrupted
+domestic infrastructure, and access was controlled by allow-lists at data-centre level
+([Foreign Policy][fp]). Rationed power cuts of up to two hours a day were announced for November
+2026 ([State of Surveillance][degraded]). The domestic network is reported to be monitored by the
+government ([The Guardian][guardian]).
+
+**Sanctions.**
+
+- ArvanCloud, a well-known domestic provider, was designated by the United States in June 2023
+  ([US Treasury][arvan]). As of April 2024 the United Kingdom still listed it and the European Union
+  had removed it ([RFE/RL][arvan-eu]). Check every provider and its parent company against current
+  lists before any contact or payment.
+- US rules allow many internet communication services to Iran, but exclude web hosting for websites
+  of commercial entities located in Iran ([31 CFR 560.540(b)(3)][cfr]). A US cloud or CDN is
+  therefore not a safe assumption, even as a fallback.
+- GitHub states that it holds a US licence covering developers in Iran, with exceptions for blocked
+  parties and certain officials ([GitHub][github]). Equivalent terms for Docker Hub, PyPI and npm
+  were not verified.
+- The European Union reimposed its Iran measures on 29 and 30 September 2025
+  ([Mondaq][eu]). Where the owner, staff and payments are located changes which rules apply.
+
+**Data protection.** The 2018 draft data protection act was reported as not enacted in April 2025
+([Law Gratis][draft-law]). The draft would require Iranians' personal data to be stored in Iran or in
+approved foreign centres ([ARTICLE 19][article19]). Its status, and any licence that a
+pharmaceutical information site needs, must be confirmed by a lawyer in Iran. The public site holds
+no visitor accounts or patient data, which keeps this exposure small. Keep it that way for launch.
+
+### Options
+
+| Option | Reachable in a shutdown | Main risk |
+| --- | --- | --- |
+| A. One provider in Iran | Likely, not certain | One company, one power region, one legal order |
+| B. Primary in Iran, encrypted backups with a second provider in Iran | Likely, and data survives the loss of one provider | Both copies fall under the same jurisdiction |
+| C. As B, plus an encrypted backup outside Iran | As B, and data survives a national event | Sanctions and export review; uploads stop during a shutdown |
+| D. Hosting outside Iran only | No | Fails the audience when it matters most |
+
+**Recommendation: B for launch, moving to C once counsel clears a lawful foreign destination.** No
+provider is recommended here, because none has been screened.
+
+An Iranian host must be able to run without foreign services. Copy release images, the Python and
+npm locks' artifacts and the offline restore tools to domestic storage before launch. Keep DNS,
+certificate renewal and alerting working when the international link is down, and test that by
+blocking outbound traffic on the staging host for a day.
+
+### Questions for each provider
+
+1. Legal name, owners and parent company, for sanctions screening.
+2. Data-centre locations, generator runtime and power-cut history for 2026.
+3. Whether hosted sites stayed reachable in January and from February to May 2026.
+4. Private networking, disk encryption, two-factor access to the control panel and access logs.
+5. Snapshot and export formats, and the notice given before data is deleted.
+6. Who can access a customer's server, under what process, and whether the customer is told.
+7. Service credits, support hours and a named incident contact.
+
+## Launch gates
+
+The owner wants one public launch rather than a staged one. Each gate can still be passed privately.
+
+1. **Buildable:** items 1, 2, 3 and 5 done, with the production image tested in CI.
+2. **Protected:** items 4 and 6 done, with an independent security review.
+3. **Recoverable:** items 7 and 8 done, with one full restore and one alert rehearsed on staging.
+4. **Allowed:** hosting, licensing and sanctions answers received in writing.
+5. **Approved:** content and prices signed off by qualified reviewers, and launch authorized by the
+   owner.
+
+If a release fails, redeploy the previous image digest. Do not reverse a migration on live data:
+ship schema changes in two steps so that the previous image still works.
+
+## Incident response, first hour
+
+1. Record the time and the symptom, and name one person in charge.
+2. Contain: turn off the staff portal, block the source at the proxy, or withdraw the affected
+   content. Keep logs and a database copy before changing anything.
+3. For a leaked key, rotate it. Every staff session ends, which is expected.
+4. For wrong clinical content or a wrong price, withdraw it first and investigate second.
+5. Tell the owner, and ask counsel whether anyone else must be notified.
+
+## Decisions for the owner
+
+1. Who holds production access, who is on call and who approves a release?
+2. Which second factor do staff use, and who can recover a locked account?
+3. How much data may be lost, and how long may the site be down? Suggested start: 24 hours and
+   8 hours.
+4. Which lawyer reviews Iranian licensing and data rules, and which reviews sanctions?
+5. Is an encrypted backup outside Iran acceptable once it is cleared?
+
+[filterwatch]: https://filter.watch/wp-content/uploads/sites/2/2026/03/Wartime-Digital-Isolation-Irans-Strategic-Internet-Shutdown.pdf
+[restore]: https://www.globalsecurity.org/wmd/library/news/iran/2026/05/iran-260526-rferl02.htm
+[degraded]: https://stateofsurveillance.org/news/iran-internet-blackout-january-2026/
+[fp]: https://foreignpolicy.com/2026/02/24/tehran-internet-tiered-connectivity-shutdown/
+[guardian]: https://www.theguardian.com/technology/2026/apr/06/iran-internet-blackout-is-longest-national-shutdown-since-arab-spring
+[arvan]: https://home.treasury.gov/news/press-releases/jy1518
+[arvan-eu]: https://www.rferl.org/a/iran-eu-sanctions-arvancloud-internet-censorship/32897604.html
+[cfr]: https://www.ecfr.gov/current/title-31/subtitle-B/chapter-V/part-560/subpart-E/section-560.540
+[github]: https://docs.github.com/en/site-policy/other-site-policies/github-and-trade-controls
+[eu]: https://www.mondaq.com/uk/export-controls-trade-investment-sanctions/1688850/the-eu-reimposes-nuclear-related-sanctions-on-iran
+[draft-law]: https://www.lawgratis.com/blog-detail/privacy-law-at-iran
+[article19]: https://www.article19.org/wp-content/uploads/2019/06/Legal-Analysis-of-Draft-Data-Protection-Act.pdf

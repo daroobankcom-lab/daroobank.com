@@ -83,6 +83,8 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
 )
+# Later documents that are not decision records, kept apart because the tuple above counts records.
+PLANS_ADDED_SINCE_MEASUREMENT = ('docs/PRODUCTION_DEPLOYMENT_PLAN.md',)
 
 # Counts this lane measured on 2026-11-28 against `origin/main` at `1867af4`. Each one is
 # re-derived from the tree by the test that uses it; the constant exists so that the plan and the
@@ -201,7 +203,7 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.19'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 783
+TRACKED_FILES_AFTER = 784
 DOCUMENT_POPULATION = 277
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
@@ -286,7 +288,7 @@ def documents(include_own=False):
     added records."""
     excluded = {path.relative_to(ROOT).as_posix() for path in OWN_DOCUMENTS}
     if not include_own:
-        excluded |= set(DOCS_ADDED_SINCE_MEASUREMENT)
+        excluded |= set(DOCS_ADDED_SINCE_MEASUREMENT + PLANS_ADDED_SINCE_MEASUREMENT)
     return [path for path in tracked_files()
             if path.endswith('.md') and (include_own or path not in excluded)]
 
@@ -1323,7 +1325,7 @@ class RelationTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
-        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 5)
+        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 5 + 1)
         self.assertEqual(PROJECT_MODEL_COUNT, 29, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.

@@ -129,6 +129,8 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
 )
+# Later documents that are not decision records, kept apart because the tuple above counts records.
+PLANS_ADDED_SINCE_MEASUREMENT = ('docs/PRODUCTION_DEPLOYMENT_PLAN.md',)
 
 SECTIONS = ['What is true today, measured',
             'Candidate approach and decisions required',
@@ -197,9 +199,8 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 783
-DOCUMENT_TOTAL_AT_MEASUREMENT = 285
-DOCUMENT_TOTAL = 285
+TRACKED_FILES = 784
+DOCUMENT_TOTAL = 286
 NON_DOCUMENT_TOTAL = 498
 DOCUMENT_POPULATION = 271
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
@@ -425,7 +426,7 @@ LINK_COUNT = owner_constant(LINKS_SUITE, 'LINK_COUNT')
 LINK_COUNT_BEFORE = 1409
 LINKS_THIS_DELIVERY_ADDS = 42
 LINKS_AFTER_THIS_DELIVERY = 17
-LINKS_ADDED_SINCE_MEASUREMENT = 40
+LINKS_ADDED_SINCE_MEASUREMENT = 50
 ADR_COUNT = owner_constant(LINKS_SUITE, 'ADR_COUNT')
 SUITE_LINE_COUNT = owner_constant(LINKS_SUITE, 'SUITE_LINE_COUNT')
 DOCS_MARKDOWN_COUNT = owner_constant(MIGRATION_SUITE, 'DOCS_MARKDOWN_COUNT')
@@ -459,7 +460,7 @@ def documents(include_own=False):
     """Every tracked markdown document, optionally excluding the twelve this delivery touches and later additions."""
     touched = ({path.relative_to(ROOT).as_posix() for path in OWN_DOCUMENTS}
                | {path.relative_to(ROOT).as_posix() for path in EDITED_DOCUMENTS}
-               | set(DOCS_ADDED_SINCE_MEASUREMENT))
+               | set(DOCS_ADDED_SINCE_MEASUREMENT + PLANS_ADDED_SINCE_MEASUREMENT))
     return [path for path in tracked_files()
             if path.endswith('.md') and (include_own or path not in touched)]
 
@@ -563,7 +564,7 @@ class PlanStructureTests(SimpleTestCase):
         text = read(PLAN)
         for phrase in (
                 'runs over %d documents' % DOCUMENT_POPULATION,
-                'the %d tracked ones minus the' % DOCUMENT_TOTAL_AT_MEASUREMENT,
+                'the %d tracked ones minus the' % DOCUMENT_TOTAL,
                 'is %d lines and declares exactly two triggers' % WORKFLOW_LINES,
                 '**offset %d**' % DIGEST_OFFSET,
                 'was %d bytes against' % ARCHIVE_BYTES,
@@ -576,7 +577,7 @@ class PlanStructureTests(SimpleTestCase):
                 'In **%d** of those files does either abbreviation appear' % QUANTIFIED_OBJECTIVES,
                 '%d of the %d non-test code' % (0, NON_TEST_CODE_FILES_AT_MEASUREMENT),
                 '%d tracked paths' % TRACKED_FILES_AT_MEASUREMENT,
-                '%d end in `.md`' % DOCUMENT_TOTAL_AT_MEASUREMENT):
+                '%d end in `.md`' % DOCUMENT_TOTAL):
             with self.subTest(phrase=phrase[:44]):
                 self.assertIn(phrase, text,
                               'the plan states a number that is not the one this suite measures')
@@ -745,7 +746,7 @@ class TreePopulationTests(SimpleTestCase):
                          'the non-document total moved')
         self.assertEqual(DOCUMENT_TOTAL,
                          DOCUMENT_POPULATION + DOCUMENTS_THIS_DELIVERY_TOUCHES
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT),
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT + PLANS_ADDED_SINCE_MEASUREMENT),
                          'the population is not the total minus what this delivery touches and later additions')
         self.assertEqual(len(OWN_DOCUMENTS), DOCUMENTS_THIS_DELIVERY_WRITES)
         self.assertEqual(len(EDITED_DOCUMENTS),
@@ -1458,7 +1459,8 @@ class PinRecountTests(SimpleTestCase):
                          'updated')
         # The price observation slice added 17 links, clinical editorial publication added 24,
         # the CI and supply-chain plan and its record added 14, and the API permission plan's
-        # recount of `auth_permission` rows and `CHECK` constraints added the 2 that name them.
+        # recount of `auth_permission` rows and `CHECK` constraints added the 2 that name them. The
+        # production deployment plan added 9 and its README entry 1.
         self.assertEqual(LINK_COUNT,
                          LINK_COUNT_BEFORE + LINKS_THIS_DELIVERY_ADDS
                          + LINKS_AFTER_THIS_DELIVERY + LINKS_ADDED_SINCE_MEASUREMENT,
@@ -1545,14 +1547,16 @@ class PinRecountTests(SimpleTestCase):
                               'the corpus does not exclude ADR 0243')
                 self.assertIn('0244-ci-supply-chain-plan.md', names,
                               'the corpus does not exclude ADR 0244')
-                self.assertEqual(len(names), 8,
+                self.assertIn('PRODUCTION_DEPLOYMENT_PLAN.md', names,
+                              'the corpus does not exclude the production deployment plan')
+                self.assertEqual(len(names), 9,
                                  'the documents added since that measurement moved')
         markdown = len(list((ROOT / 'docs').rglob('*.md')))
         self.assertEqual(markdown, DOCS_MARKDOWN_COUNT,
                          'the markdown total under docs/ is not the owner pin')
-        self.assertEqual(CONNECTION_CORPUS_COUNT, markdown - 11 - 8,
+        self.assertEqual(CONNECTION_CORPUS_COUNT, markdown - 11 - 9,
                          'the connection corpus is not docs/ minus the documents it excludes')
-        self.assertEqual(MONITORING_CORPUS_COUNT, markdown + 1 - 9 - 8,
+        self.assertEqual(MONITORING_CORPUS_COUNT, markdown + 1 - 9 - 9,
                          'the monitoring corpus is not the documents minus the ones it excludes')
         # The governance suite counts retention lines over every document but its own and the four
         # named above. Two clauses this delivery appends use the word "retention" to say that no

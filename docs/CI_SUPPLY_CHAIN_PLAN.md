@@ -116,7 +116,7 @@ headroom for is unchanged: a slower runner still turns a green run red without t
 ### The hash negative control and the two lock checkers
 
 * **The negative control is exact.** The step writes
-  `printf 'Django==5.2.19 --hash=sha256:%064d\n' 0` — a 64-zero digest — into
+  `printf 'Django==5.2.20 --hash=sha256:%064d\n' 0` — a 64-zero digest — into
   `$RUNNER_TEMP/bad-hash.txt`, runs `pip download --require-hashes` against it, requires that
   command to fail, and requires the log to contain `THESE PACKAGES DO NOT MATCH THE HASHES`.
   Re-run locally in the same shape on 2026-11-29 at 21:19Z: exit code 1, the marker found exactly

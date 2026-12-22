@@ -357,7 +357,7 @@ class LockAndAuditTests(SimpleTestCase):
         self.assertEqual(len(read(REQUIREMENTS_IN).splitlines()), 4)
         direct = [line for line in read(REQUIREMENTS_IN).splitlines()
                   if line.strip() and not line.startswith('#')]
-        self.assertEqual(direct, ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
+        self.assertEqual(direct, ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                                   'psycopg[binary]==3.3.9'])
         runtime = read(REQUIREMENTS)
         self.assertEqual(len(runtime.splitlines()), 94)
@@ -383,7 +383,7 @@ class LockAndAuditTests(SimpleTestCase):
                         text.index('pip install --require-hashes'))
         self.assertIn('- name: Reject an incorrect artifact hash', text)
         self.assertIn('THESE PACKAGES DO NOT MATCH THE HASHES', text)
-        self.assertIn(r"printf 'Django==5.2.19 --hash=sha256:%064d\n' 0", text)
+        self.assertIn(r"printf 'Django==5.2.20 --hash=sha256:%064d\n' 0", text)
         self.assertEqual(text.count('--require-hashes'), 2)
         self.assertEqual(text.count("pip install 'pip-audit==2.10.1'"), 2)
         self.assertEqual(text.count('pip-audit==2.10.1'), 2)

@@ -254,7 +254,7 @@ MIGRATION_MODULES = 19
 APPLIED_MIGRATIONS = 34
 COMMAND_COUNT = 12
 REQUIREMENTS_LINES = 94
-DIRECT_REQUIREMENTS = ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
+DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
 BACKUP_WORDS = r'(?i)backup|restore|recover|dump|archive|snapshot|replica'
 # The only project modules named like a restore today, both of them drill support rather than a

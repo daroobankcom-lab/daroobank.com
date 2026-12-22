@@ -94,6 +94,8 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0242-price-observation-publication.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-clinical-editorial-publication-lifecycle.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0244-ci-supply-chain-plan.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' /
+    '0245-clinical-statement-evidence-and-reviewer-qualification.md',
     ROOT / 'docs' / 'CI_SUPPLY_CHAIN_PLAN.md',
 )
 
@@ -222,7 +224,7 @@ MEASURED = [
     '(7 tests)', '**145,667** bytes', '<insufficient privilege>', 'pg_signal_backend',
     '9,312 kB', '9,320 kB', '4,664 kB', '**25 ms**', '**48 ms**', '400–440 ms', '13–14 ms',
     '**65 s**', '10,050 dead tuples', '`vacuum_threshold` 50 + `vacuum_scale_factor` 0.2 × 50,000',
-    '**0** unindexed foreign keys', 'all **64** of them', 'Execution Time 2.666 ms',
+    '**0** unindexed foreign keys', 'all **76** of them', 'Execution Time 2.666 ms',
     'shared hit=319', 'Rows Removed by Filter: 49990', 'wall 3.14 ms', 'Execution Time 0.068 ms',
     'shared hit=13 read=2', 'wall 0.48 ms', '**3.51 ms**', '**0.77 ms**', '**17–18 ms**',
     '**480 kB**', '39× on execution time', '4.6× for one cascading delete', '2,619,752 bytes',
@@ -258,8 +260,8 @@ DOC_TOKEN_COUNTS = {'statement_timeout': 6, 'replica': 13, 'superuser': 23, 'VAC
                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 3}
 ABSENT_DOC_TOKENS = ('max_connections', 'autovacuum', 'pooler', 'read replica')
 ABSENT_TREE_TOKENS = ('pgbouncer', 'pgpool', 'psycopg_pool', 'HAProxy', 'pg_stat_statements')
-TREE_FILE_COUNT = 775
-PROJECT_MODULE_COUNT = 123
+TREE_FILE_COUNT = 793
+PROJECT_MODULE_COUNT = 132
 SET_LOCAL_MODULES = {'daroobank/health.py': 1,
                      'staff_security/management/commands/cleanup_staff_login_windows.py': 2,
                      'staff_security/read_limit.py': 2,
@@ -283,10 +285,10 @@ SETTINGS_ENVIRONMENT = ('DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG',
                         'DAROOBANK_TRUST_PROXY_SSL_HEADER', 'POSTGRES_CONN_MAX_AGE',
                         'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_SSLMODE')
 SETTINGS_ENVIRONMENT_READS = 15
-COMMAND_COUNT = 12
-PROJECT_MODEL_COUNT = 29
+COMMAND_COUNT = 13
+PROJECT_MODEL_COUNT = 34
 DATABASE_ALIASES = ('default',)
-FOREIGN_KEYS = 64
+FOREIGN_KEYS = 76
 UNINDEXED_FOREIGN_KEYS = 0
 EXTENSIONS_FORBIDDEN = ('pg_stat_statements', 'pgcrypto', 'pg_trgm', 'btree_gin', 'pg_buffercache')
 
@@ -698,13 +700,13 @@ class MeasuredNumberTests(SimpleTestCase):
                 self.assertIn(phrase, flat(open_cell),
                               'the open cell stopped saying what the plan does not settle')
         plan = flat(read(PLAN))
-        for phrase in ('38 tables (33 in the 2026-11-28 measurement)',
-                       'All 64 foreign keys are indexed today (50 in the 2026-11-28 measurement)',
+        for phrase in ('43 tables (33 in the 2026-11-28 measurement)',
+                       'All 76 foreign keys are indexed today (50 in the 2026-11-28 measurement)',
                        're-pins its 285 documents'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, plan, 'the plan dropped a reconciled live count')
         # The sentences ADR 0233 put in this row are pinned by its own suite and must survive.
-        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '28 migrations', '26 migrations', '1,186,535',
+        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '29 migrations', '26 migrations', '1,186,535',
                        'DATABASE_MIGRATION_PLAN.md', '0233-database-migration-plan.md'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, measured + open_cell,

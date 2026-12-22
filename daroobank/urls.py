@@ -3,7 +3,7 @@ from catalog import views, staff_views as product_staff_views, quality_views, id
 from pricing import staff_views
 from sources import staff_views as source_staff_views
 from ingestion import staff_views as ingestion_staff_views
-from clinical import staff_views as clinical_staff_views, views as clinical_views
+from clinical import governance_staff_views, staff_views as clinical_staff_views, views as clinical_views
 from . import staff_views as workspace_views
 from . import health
 
@@ -34,6 +34,12 @@ urlpatterns = [
     path('staff/clinical/publications/<int:pk>/rereview/', clinical_staff_views.rereview, name='staff_clinical_publication_rereview'),
     path('staff/clinical/publications/<int:pk>/withdraw/', clinical_staff_views.withdraw, name='staff_clinical_publication_withdraw'),
     path('staff/clinical/publications/<int:pk>/', clinical_staff_views.publication_detail, name='staff_clinical_publication_detail'),
+    path('staff/clinical/notices/', governance_staff_views.notices, name='staff_clinical_notices'),
+    path('staff/clinical/qualifications/', governance_staff_views.qualifications, name='staff_clinical_qualifications'),
+    path('staff/clinical/qualifications/<int:pk>/', governance_staff_views.qualification_detail, name='staff_clinical_qualification_detail'),
+    path('staff/clinical/statements/<int:pk>/citations/new/', governance_staff_views.citation_create, name='staff_clinical_citation_create'),
+    path('staff/clinical/citations/<int:pk>/check/', governance_staff_views.citation_check, name='staff_clinical_citation_check'),
+    path('staff/clinical/<int:pk>/statements/new/', governance_staff_views.statement_create, name='staff_clinical_statement_create'),
     path('staff/clinical/new/', clinical_staff_views.create, name='staff_clinical_create'),
     path('staff/clinical/<int:pk>/lineage/', clinical_staff_views.lineage, name='staff_clinical_lineage'),
     path('staff/clinical/<int:pk>/revise/', clinical_staff_views.revise, name='staff_clinical_revise'),

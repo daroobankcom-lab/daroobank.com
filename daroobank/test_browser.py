@@ -23,6 +23,7 @@ from clinical.evidence import evidence_state
 from clinical.models import ClinicalDraft, ClinicalDraftReview
 from clinical.publications import publish_draft
 from clinical.services import create_draft, draft_data, review_draft
+from clinical.synthetic_test_support import qualify_reviewer
 from ingestion.models import ImportReceipt
 from ingestion.receipts import stage_price_with_receipt
 from pricing.importer import stage_csv
@@ -146,6 +147,7 @@ class SyntheticBrowserTests(StaticLiveServerTestCase):
             'reference_location': 'فصل ۱', 'reference_author': '', 'reference_version': '',
             'reference_published_on': None, 'reference_accessed_on': None,
         })
+        qualify_reviewer(reviewer)
         pub_ev = evidence_state(pub_draft)['fingerprint']
         pub_rev = review_draft(actor=reviewer, draft_id=pub_draft.pk, decision='approve',
                                reason='تایید بالینی ساختگی مرورگر', expected_review=0,

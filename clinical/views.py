@@ -6,16 +6,54 @@ from django.views.decorators.http import require_safe
 from catalog.services import (MAX_QUERY_LENGTH, MAX_RESULTS, MAX_SEARCH_CANDIDATES, InvalidClinicalAudience,
                               InvalidSearchCursor, InvalidSearchQuery, search_clinical_publications)
 from .models import ClinicalDraft
-from .publications import (INTERACTION_LABELS_FA, INTERACTION_NOTICES_FA, RELATION_LABELS_FA,
+from .publications import (CHANGE_KIND_LABELS_FA, INTERACTION_LABELS_FA, INTERACTION_NOTICES_FA, RELATION_LABELS_FA,
                            effective_review_state, get_active_publication_for_public)
+from .qualifications import PROFESSION_LABELS_FA
 from .services import UNCERTAIN_INTERACTION_STATUSES
+from .statements import CLAIMS, grouped_sections
 
 REVIEW_STATUS_LABELS_FA = {
     'current': 'معتبر تا سررسید بازنگری دوره‌ای',
     'overdue': 'سررسید بازنگری دوره‌ای گذشته و نیازمند بازبینی مجدد است',
+    'expired': 'مهلت بازنگری دوره‌ای پایان یافته و از دید عموم خارج است',
     'revision_needed': 'نیازمند بازنگری و تهیه نسخه جدید اعلام شده است',
     'withdraw_recommended': 'توصیه به بازبینی فوری یا لغو انتشار ثبت شده است',
 }
+
+
+def serialize_sections(publication):
+    """Typed statements by section; an empty section carries a notice so it can never read as safe.
+
+    Monographs published before typed statements have no section list at all rather than seven gaps
+    that nobody assessed.
+    """
+    return [{
+        'section': section['section'],
+        'recorded': section['recorded'],
+        'notice': section['notice'],
+        'statements': [{
+            'evidence_status': item['evidence_status'],
+            'verified': item['evidence_status'] in CLAIMS,
+            'notice': item['notice'],
+            'body': item['body'],
+            'population': item['population'],
+            'counterpart': item['counterpart'],
+            'ai_assisted': item['ai_assisted'],
+            'has_contradicting_evidence': item['has_contradicting_evidence'],
+            'citations': [{
+                'title': cite['reference_title'],
+                'url': cite['reference_url'],
+                'location': cite['reference_location'],
+                'author': cite['reference_author'],
+                'version': cite['reference_version'],
+                'published_on': cite['reference_published_on'],
+                'accessed_on': cite['reference_accessed_on'],
+                'relation': cite['relation'],
+                'source_checked': cite['source_checked'],
+                'checked_at': cite['checked_at'],
+            } for cite in item['citations']],
+        } for item in section['statements']],
+    } for section in grouped_sections(publication.statements_snapshot)] if publication.statements_snapshot else []
 
 
 def serialize_monograph(publication, *, review_state=None):
@@ -24,6 +62,8 @@ def serialize_monograph(publication, *, review_state=None):
         'id': publication.pk,
         'version': publication.version_number,
         'supersedes_id': publication.supersedes_id,
+        'change_kind': publication.change_kind or None,
+        'change_note': publication.change_note or None,
         'subject': publication.subject,
         'audience': publication.audience,
         'title': publication.title,
@@ -54,6 +94,8 @@ def serialize_monograph(publication, *, review_state=None):
             }
             for entry in publication.citations_snapshot
         ],
+        'sections': serialize_sections(publication),
+        'reviewer_profession': publication.reviewer_profession or None,
         'reviewed_at': publication.reviewed_at.isoformat(),
         'published_at': publication.published_at.isoformat(),
         'next_review_due_on': state['due_on'].isoformat(),
@@ -94,6 +136,13 @@ def monograph_detail(request, pk):
         'interaction_uncertain': publication.interaction_status in UNCERTAIN_INTERACTION_STATUSES,
         'interaction_verified_none': publication.interaction_status == ClinicalDraft.INTERACTION_VERIFIED_NONE,
         'citations': citations,
+        'sections': [{**section, 'statements': [
+            {**item, 'verified': item['evidence_status'] in CLAIMS,
+             'citations': [{**cite, 'relation_label': RELATION_LABELS_FA[cite['relation']]} for cite in item['citations']]}
+            for item in section['statements']]} for section in grouped_sections(publication.statements_snapshot)]
+        if publication.statements_snapshot else [],
+        'change_label': CHANGE_KIND_LABELS_FA.get(publication.change_kind, ''),
+        'profession_label': PROFESSION_LABELS_FA.get(publication.reviewer_profession, ''),
     }))
 
 

@@ -16,6 +16,7 @@ from clinical.models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodi
                              ClinicalReferenceAssertion)
 from clinical.publications import publish_draft, withdraw_publication
 from clinical.services import create_draft, review_draft
+from clinical.synthetic_test_support import qualify_reviewer
 
 
 class PublicReadRoleTests(TransactionTestCase):
@@ -41,6 +42,7 @@ class PublicReadRoleTests(TransactionTestCase):
             content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'add_clinicaldraft']))
         reviewer.user_permissions.add(*Permission.objects.filter(
             content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'review_clinicaldraft']))
+        qualify_reviewer(reviewer)
         publisher.user_permissions.add(*Permission.objects.filter(
             content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'publish_clinicaldraft']))
         draft = create_draft(actor=author, data={

@@ -57,11 +57,11 @@ Evidence entries are ADR numbers, not coverage percentages and not sign-offs.
 `0200, 0209` means those suites send requests to this route and assert the statuses
 recorded in them; it does not mean a person reviewed the route. The ADR 0200 matrix
 deliberately excludes the two authentication endpoints, and the ADR 0213 guard's suite
-measures the other 46 routes plus the session binding that happens at login, which is why
+measures the other 52 routes plus the session binding that happens at login, which is why
 those two rows carry an explicit evidence list of their own.
 
 <!-- GENERATED BEGIN: DJANGO_SETTINGS_MODULE=daroobank.settings python -m daroobank.authorization_review -->
-Counts derived from the live resolver: **48 staff routes** and **15 non-staff routes**, 27 public probe rows.
+Counts derived from the live resolver: **54 staff routes** and **15 non-staff routes**, 27 public probe rows.
 
 ## Staff routes
 
@@ -102,6 +102,12 @@ Requirement columns are what the route declares; the evidence columns are the AD
 | `staff_clinical_publication_detail` | `staff/clinical/publications/<int:pk>/` | `GET, HEAD` | all of `clinical.view_clinicaldraft` | no — read-only publication detail | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
 | `staff_clinical_publication_rereview` | `staff/clinical/publications/<int:pk>/rereview/` | `POST` | all of `clinical.view_clinicaldraft`, `clinical.review_clinicaldraft` | yes — `daroobank/test_staff_inflight_clinical_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
 | `staff_clinical_publication_withdraw` | `staff/clinical/publications/<int:pk>/withdraw/` | `POST` | all of `clinical.view_clinicaldraft`, `clinical.publish_clinicaldraft` | yes — `daroobank/test_staff_inflight_clinical_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_clinical_statement_create` | `staff/clinical/<int:pk>/statements/new/` | `GET, POST` | all of `clinical.view_clinicaldraft`, `clinical.add_clinicaldraft` | yes — `daroobank/test_staff_inflight_clinical_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_clinical_citation_create` | `staff/clinical/statements/<int:pk>/citations/new/` | `GET, POST` | all of `clinical.view_clinicaldraft`, `clinical.add_clinicaldraft` | yes — `daroobank/test_staff_inflight_clinical_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_clinical_citation_check` | `staff/clinical/citations/<int:pk>/check/` | `GET, POST` | all of `clinical.view_clinicaldraft`, `clinical.review_clinicaldraft` | yes — `daroobank/test_staff_inflight_clinical_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_clinical_qualifications` | `staff/clinical/qualifications/` | `GET, HEAD` | all of `clinical.view_clinicaldraft`, `clinical.manage_clinicalqualification` | no — read-only reviewer list | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
+| `staff_clinical_qualification_detail` | `staff/clinical/qualifications/<int:pk>/` | `GET, POST` | all of `clinical.view_clinicaldraft`, `clinical.manage_clinicalqualification` | yes — `daroobank/test_staff_inflight_clinical_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_clinical_notices` | `staff/clinical/notices/` | `GET, HEAD` | all of `clinical.view_clinicaldraft` | no — read-only re-review notices | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
 | `staff_identity_list` | `staff/catalog/identity/` | `GET, HEAD` | all of `catalog.view_identityworkspace` | no — read-only list | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
 | `staff_identity_detail` | `staff/catalog/identity/<str:kind>/<int:pk>/` | `GET, HEAD` | all of `catalog.view_identityworkspace` | no — read-only detail | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
 | `staff_identity_lineage` | `staff/catalog/identity/<str:kind>/<int:pk>/lineage/` | `GET, HEAD` | all of `catalog.view_identityworkspace` | no — read-only lineage | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
@@ -145,7 +151,7 @@ Every one of these is probed anonymously and as a fully permitted staff account 
 
 `STAFF_PORTAL_ENABLED = DEBUG` (`daroobank/settings.py`), and
 `StaffPrivacyHeadersMiddleware` answers every `/staff/…` request with a 404 when that flag
-is off. So the 48 routes above are a development-only portal: under default settings they
+is off. So the 54 routes above are a development-only portal: under default settings they
 are unreachable, and this review describes code that is not exposed. The two `health_*`
 routes are likewise behind `DAROOBANK_HEALTH_PROBES_ENABLED` and answer 404 without it,
 which is why their expected status is 404 rather than 200.
@@ -186,15 +192,16 @@ staff account.
   signals and background jobs are not routes and do not appear.
 - **Boundaries outside the parity suites.** [API_PERMISSIONS_PLAN.md](API_PERMISSIONS_PLAN.md)
   ([ADR 0235](ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md)) measures what route parity
-  does not: **0** view permission decorators (`41` inline, `2` `scan_response`-delegated, `3`
+  does not: **0** view permission decorators (`47` inline, `2` `scan_response`-delegated, `3`
   downstream-service `inspect_lineage`/`inspect_manifest` guards, `2` decorator-free auth CBVs),
-  active superusers bypass all 46 matrix permissions (`0` explicit grants required), users or
-  `Group` grants can accumulate all 17 permissions, `0` of 56 PostgreSQL `CHECK` constraints
-  enforce actor separation, cross-revision self-review succeeds in `clinical/services.py` and
-  `catalog/identity.py`, 18 of 19 `recheck_actor` sites run `lock=False`, ADR 0191 residual blockers
+  active superusers bypass all 52 matrix permissions (`0` explicit grants required), users or
+  `Group` grants can accumulate all 18 permissions, `1` of 71 PostgreSQL `CHECK` constraints
+  enforces actor separation, cross-revision self-review succeeds in `clinical/services.py` (unless typed
+  statements are carried, ADR 0245) and
+  `catalog/identity.py`, 22 of 23 `recheck_actor` sites run `lock=False`, ADR 0191 residual blockers
   and session inventory/revocation commands stop at 5,000 rows, `4` signed cursors exist alongside
   `0` API tokens, `0` non-test `HTTP_X_FORWARDED_FOR` readers exist (proxy trust belongs to
-  [NETWORK_TLS_PLAN.md](NETWORK_TLS_PLAN.md)), 6 management commands run under `DEBUG=False`,
+  [NETWORK_TLS_PLAN.md](NETWORK_TLS_PLAN.md)), 7 management commands run under `DEBUG=False`,
   `StaffLoginView` accepts `PUT` and overrides `LOGIN_REDIRECT_URL` to `/staff/`, and
   `docs/openapi.json` omits live response headers, parameter bounds and HTML 405/403/429/`>4300`-digit-404 answers.
   It is an unowned proposal with eight open decisions and implements nothing.

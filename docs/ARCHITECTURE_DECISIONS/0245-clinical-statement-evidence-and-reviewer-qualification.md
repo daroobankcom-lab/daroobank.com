@@ -1,0 +1,113 @@
+# 0245 — typed clinical statements with checked sources, recorded reviewer qualifications, content expiry and stated corrections
+
+Date: 2026-12-22
+Status: development-only implementation; extends [ADR 0243](0243-clinical-editorial-publication-lifecycle.md)
+Suite: `clinical/test_statement_governance.py`
+
+## Context
+
+[ADR 0243](0243-clinical-editorial-publication-lifecycle.md) separated author, reviewer and publisher
+and made releases immutable. Four gaps remained:
+
+1. A monograph was one free-text field. Indications, contraindications, dosage and the rest could not
+   be told apart, and no single claim could be traced to its own source.
+2. Any account holding `review_clinicaldraft` could approve clinical content. Nothing recorded that
+   the person was a pharmacist or physician.
+3. Overdue content stayed public indefinitely, and nobody was told a re-review was due.
+4. A replaced version gave no reason, so readers could not tell a corrected error from an update.
+
+The staff draft forms also dropped the chosen interaction status: a draft submitted as
+`known_interaction` was stored as `not_assessed`.
+
+## Decision
+
+1. **Typed statements.** `ClinicalStatement` rows belong to one draft version and one of seven
+   sections: indication, contraindication, warning, adverse effect, interaction, dosage, special
+   population. Each has one evidence status:
+
+   | Status | Meaning | Text | Needed for approval |
+   |---|---|---|---|
+   | `not_assessed` | nobody looked | forbidden | no citation allowed |
+   | `unknown` | looked, not answered | forbidden | — |
+   | `incomplete_evidence` | not enough to conclude | required | one citation |
+   | `verified_finding` | sourced finding | required | one supporting citation, source confirmed |
+   | `verified_negative` | sourced negative finding | required | as above, and no contradicting citation |
+
+   The database rejects a gap that carries text, so an unassessed item cannot hold a claim. Dosage can
+   only be a gap or a `verified_finding`. Dosage and special-population statements must name the
+   population; an interaction must name the other substance.
+2. **Traceability.** `ClinicalStatementCitation` binds a source and its exact location to one
+   statement. `ClinicalCitationCheck` records that a qualified reviewer, who wrote none of that
+   evidence, opened the source: `confirmed`, `mismatch` or `inaccessible`. A recorded mismatch blocks
+   approval, publication and reaffirmation. Statements, citations and checks enter the evidence
+   fingerprint, so any later change voids an earlier approval.
+3. **Reviewer qualification.** `ClinicalReviewerQualification` is an append-only list of grants and
+   revocations with a profession, a basis and an end date of at most 730 days. It needs the new
+   `manage_clinicalqualification` permission, and nobody can record their own. Approving a draft,
+   checking a source and reaffirming a publication need a current entry. Publishing needs the approving
+   reviewer's entry to be current still. Raising a concern (reject, defer, `revision_needed`,
+   `withdraw_recommended`) never needs one.
+4. **Expiry.** Content more than 90 days past its re-review date leaves the detail page, the API and
+   search until it is reaffirmed or replaced. Up to then it stays public with the overdue label.
+5. **Notices.** `python manage.py record_clinical_review_notices` appends one `due_soon` (30 days),
+   `overdue` or `expired` notice per publication and due date, shown at `/staff/clinical/notices/`. It
+   is safe to repeat. No scheduler is installed and no message is sent.
+6. **Corrections.** Replacing a live version requires `correction` or `update` and a public note. A
+   revision can carry chosen statements forward; their source checks are not carried, and citations
+   found to mismatch are dropped. Anyone who wrote an earlier version or its statements cannot check,
+   approve, publish or reaffirm the revision, so the first writer of a claim cannot return as its
+   independent reviewer. Drafts without typed statements keep the narrower ADR 0243 rule.
+7. **Public output.** The page and API list all seven sections and say so where nothing was recorded.
+   Search also matches interaction counterparts and populations. Staff identities, check notes and
+   private reasons are not exposed.
+8. **Compatibility.** Existing rows are not rewritten. New fields enter a fingerprint only when set,
+   so earlier publications still verify and stay public. Approvals recorded before this change have no
+   qualification and cannot be published until the approval is repeated.
+
+## Rejected
+
+* **Database triggers against updates.** Existing tests tamper through `.update()` to prove that reads
+  fail closed, and the data-governance suite pins zero triggers. Immutability stays in the model
+  layer, with fingerprints detecting a bypass.
+* **Splitting existing free text into sections.** That would invent a classification nobody reviewed.
+* **Checking sources automatically.** A fetched page cannot establish that a claim is supported.
+
+## Consequences
+
+* Five models and tables, one permission, one migration and six staff routes are added. No public
+  route is added.
+* Reading a draft's evidence takes three queries instead of two. Typed statements with citations add up
+  to three more, and on a revision one per earlier version plus two, up to 50 versions.
+* A qualification entry records that a colleague checked someone. It does not query a licensing body.
+* Choices the owner should confirm: the seven sections, pharmacist and physician as the accepted
+  professions, 90 days of grace, 30 days of notice and 730 days of qualification validity.
+* A direct SQL write, or `QuerySet.update()`, still bypasses the model guards. Reads detect a changed
+  row, but someone who also recomputes the unkeyed fingerprint is caught only where a rule is broken.
+* A mismatch recorded after publication does not hide the published version by itself. It blocks
+  reaffirmation, and withdrawing the version remains a person's decision.
+* A replaced, withdrawn or expired address still returns a plain 404 with no pointer to a newer version.
+* The subject remains free text and is not linked to the catalog.
+* The workflow is still for synthetic data only.
+
+## Red checks
+
+Each single-change mutation below was applied and broke the named test in
+`clinical/test_statement_governance.py`:
+
+* a claim no longer needs a confirmed source check: `test_claim_needs_a_supporting_citation_with_a_confirmed_source_check`
+* a recorded mismatch no longer blocks: `test_recorded_mismatch_and_ignored_contradiction_block`
+* a verified negative ignores contradicting citations: `test_recorded_mismatch_and_ignored_contradiction_block`
+* a gap may stand beside an answer: `test_one_subject_cannot_be_unknown_and_answered_or_positive_and_negative`
+* the overall "no interaction" status ignores unassessed pairs: `test_overall_interaction_status_must_agree_with_pairwise_statements`
+* a gap may carry text: `test_gap_statuses_carry_no_text_and_claims_need_it`
+* a published version accepts new evidence: `test_published_version_accepts_no_new_statement_or_citation`
+* a contributor may check their own source: `test_independence_of_author_contributor_checker_and_publisher`
+* earlier writers count as independent: `test_the_first_writer_of_a_carried_statement_cannot_return_as_its_reviewer`
+* approval needs no qualification: `test_expired_or_revoked_reviewer_cannot_approve_check_or_reaffirm`
+* people may record their own qualification: `test_nobody_records_their_own_and_only_managers_record`
+* an expired qualification stays current: `test_expired_or_revoked_reviewer_cannot_approve_check_or_reaffirm`
+* publication ignores a lost qualification: `test_qualification_lost_between_approval_and_publication_blocks_release`
+* a source checker may publish: `test_independence_of_author_contributor_checker_and_publisher`
+* content never expires: `test_expired_content_leaves_every_public_read_until_reaffirmed`
+* search still returns expired content: `test_expired_content_leaves_every_public_read_until_reaffirmed`
+* the detail read still returns expired content: `test_expired_content_leaves_every_public_read_until_reaffirmed`

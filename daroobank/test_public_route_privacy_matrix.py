@@ -28,6 +28,7 @@ from clinical.evidence import evidence_state
 from clinical.models import ClinicalDraft, ClinicalPublication
 from clinical.publications import publish_draft, record_periodic_review, withdraw_publication
 from clinical.services import create_draft, review_draft
+from clinical.synthetic_test_support import qualify_reviewer
 from ingestion.receipts import stage_product_with_receipt
 from pricing.importer import stage_csv
 from pricing.test_workflow import csv_bytes
@@ -110,6 +111,7 @@ class PublicRoutePrivacyMatrixTests(TestCase):
         reviewer = User.objects.create_user('public-matrix-reviewer', password='synthetic-only', is_staff=True)
         reviewer.user_permissions.add(*Permission.objects.filter(
             content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'review_clinicaldraft']))
+        qualify_reviewer(reviewer)
         publisher = User.objects.create_user('public-matrix-publisher', password='synthetic-only', is_staff=True)
         publisher.user_permissions.add(*Permission.objects.filter(
             content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'publish_clinicaldraft']))

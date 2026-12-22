@@ -22,6 +22,8 @@
         <dl class="presentation-data">
           <div><dt>دامنه و مخاطب</dt><dd>{% if publication.audience == 'patient' %}عموم و بیمار{% else %}متخصص و حرفه‌ای{% endif %}</dd></div>
           <div><dt>نسخه انتشار</dt><dd>نسخه {{ publication.version_number }}{% if publication.supersedes_id %} (جایگزین نسخه پیشین){% endif %}</dd></div>
+          {% if change_label %}<div><dt>دلیل جایگزینی نسخه پیشین</dt><dd>{{ change_label }}: {{ publication.change_note }}</dd></div>{% endif %}
+          {% if profession_label %}<div><dt>حرفه بازبین بالینی</dt><dd>{{ profession_label }}</dd></div>{% endif %}
           <div><dt>زمان بررسی بالینی (میلادی)</dt><dd><time datetime="{{ publication.reviewed_at|date:'c' }}">{{ publication.reviewed_at|date:'Y/m/d H:i' }}</time></dd></div>
           <div><dt>زمان انتشار (میلادی)</dt><dd><time datetime="{{ publication.published_at|date:'c' }}">{{ publication.published_at|date:'Y/m/d H:i' }}</time></dd></div>
           <div><dt>سررسید بازنگری دوره‌ای (میلادی)</dt><dd><time datetime="{{ review_state.due_on|date:'c' }}">{{ review_state.due_on|date:'Y/m/d' }}</time></dd></div>
@@ -35,6 +37,7 @@
         </p>
         <p>{{ interaction_notice }}</p>
       </section>
+      {% include 'clinical_sections.html' %}
       <section class="presentation-panel" aria-labelledby="scope-heading">
         <h2 id="scope-heading">محدوده کاربرد</h2>
         <p>{{ publication.scope_notice }}</p>

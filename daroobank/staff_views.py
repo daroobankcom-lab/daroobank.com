@@ -35,6 +35,9 @@ def workspace(request):
     ):
         links.append({'route': 'staff_clinical_publications', 'label': 'محتوای علمی منتشرشده',
                       'description': 'فهرست مطالب علمی منتشرشده، لغو انتشار و سررسید بازنگری دوره‌ای.'})
+    if user.has_perm('clinical.view_clinicaldraft') and user.has_perm('clinical.manage_clinicalqualification'):
+        links.append({'route': 'staff_clinical_qualifications', 'label': 'صلاحیت بازبینان بالینی',
+                      'description': 'ثبت، تمدید و لغو صلاحیت حرفه‌ای بازبینان.'})
     if visible_kinds(user):
         links.append({'route': 'staff_import_receipts', 'label': 'رسیدهای ورود فایل',
                       'description': 'خلاصه ورودهای قابل مشاهده بر اساس دسترسی.'})

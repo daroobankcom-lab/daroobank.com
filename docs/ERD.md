@@ -1,6 +1,6 @@
 # Proposed entity relationships
 
-Illustrative conceptual ERD, not an implemented schema. Junctions represent many-to-many, not copies of entities. See [schema](DATABASE_SCHEMA.md) for optional fields and constraints. The development schema now contains `PRICE_OBSERVATION` and `PRICE_DECISION` as `pricing.PriceObservation` and `pricing.PriceObservationDecision`; `PRICE_PUBLICATION` and every other entity here remain proposed ([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)).
+Illustrative conceptual ERD, not an implemented schema. Junctions represent many-to-many, not copies of entities. See [schema](DATABASE_SCHEMA.md) for optional fields and constraints. The development schema now contains `PRICE_OBSERVATION` and `PRICE_DECISION` as `pricing.PriceObservation` and `pricing.PriceObservationDecision`; `PRICE_PUBLICATION` and every other entity here remain proposed ([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)). The clinical part is built under other names: `clinical.ClinicalStatement` with a fixed section field stands in for `SECTION_VERSION` and `STATEMENT`, `ClinicalStatementCitation` for `STATEMENT_REFERENCE`, `ClinicalPublication` for `CONTENT_VERSION`, `ClinicalPublicationWithdrawal` for `CONTENT_WITHDRAWAL` and `ClinicalPeriodicReview` for `PERIODIC_REVIEW`; `MONOGRAPH` and a shared `REFERENCE` table remain proposed (ADR 0245).
 
 ```mermaid
 erDiagram

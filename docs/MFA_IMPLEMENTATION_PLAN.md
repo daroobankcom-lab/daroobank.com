@@ -30,7 +30,7 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
   already refused, for exactly this gap.
 * **One login entry point, one factor.** `staff/login/` resolves to `StaffLoginView`, the only
   `LoginView` subclass among the 129 non-test project modules, and `staff/logout/` to the only
-  `LogoutView`; of 63 routes the generated review counts 48 staff rows and 15 public rows. The
+  `LogoutView`; of 69 routes the generated review counts 54 staff rows and 15 public rows. The
   login template renders exactly two credential fields, `username` and `password`. 46 of the
   243 test modules, excluding the suite that pins this plan, name that route, so changing its
   flow is not a local edit.
@@ -42,7 +42,7 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
   `daroobank/actor_recheck.py` and
   `daroobank/management/commands/check_deployment_readiness.py`.
 * **The account model is stock Django.** `AUTH_USER_MODEL` is not set in project settings, so the
-  user model is `auth.User` with its 11 stock columns, and 24 of the 29 project models point at it
+  user model is `auth.User` with its 11 stock columns, and 28 of the 34 project models point at it
   through a protected foreign key (ADR 0220). A factor needs either a new project model holding an
   actor foreign key or a custom user model, and Django does not swap `AUTH_USER_MODEL` after the
   tables exist.
@@ -104,11 +104,12 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
   Since that measurement the price observation slice of
   [ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md) and the clinical
   editorial publication lifecycle of
-  [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md) landed, and
-  the same inventory on this tree is now 38 tables, 355 columns, 137 indexes, 180 constraints,
-  64 foreign keys and 34 applied migrations, built by the project's 19 migrations (catalog 8,
-  clinical 3, ingestion 2, pricing 3, sources 1, staff_security 2), so one more model would be
-  table 39 and would move project migrations 19 → 20 and applied 34 → 35.
+  [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md) landed, then the
+  clinical statements of [ADR 0245](ARCHITECTURE_DECISIONS/0245-clinical-statement-evidence-and-reviewer-qualification.md), and
+  the same inventory on this tree is now 43 tables, 410 columns, 158 indexes, 215 constraints,
+  76 foreign keys and 35 applied migrations, built by the project's 20 migrations (catalog 8,
+  clinical 4, ingestion 2, pricing 3, sources 1, staff_security 2), so one more model would be
+  table 44 and would move project migrations 20 → 21 and applied 35 → 36.
 
 ### Dependencies and configuration
 

@@ -18,6 +18,7 @@ from clinical.evidence import evidence_state
 from clinical.models import ClinicalDraftReview
 from clinical.services import create_draft
 from clinical.services import valid_review_reason as draft_reason
+from clinical.synthetic_test_support import qualify_reviewer
 from pricing.importer import stage_csv
 from pricing.models import PriceCandidate, PriceCandidateReview
 from pricing.reviews import valid_review_reason as price_reason
@@ -159,6 +160,7 @@ class StaffInflightReviewWriteTests(TransactionTestCase):
         self.assertEqual(ClinicalDraftReview.objects.count(), 0)
 
     def test_flag_only_reactivation_before_clinical_review_guard_can_still_allow_inflight_review(self):
+        qualify_reviewer(self.reviewer)
         client = self.reviewer_client('staff_clinical_detail', self.draft.pk)
         path = reverse('staff_clinical_review', args=[self.draft.pk])
         payload = self.draft_payload()

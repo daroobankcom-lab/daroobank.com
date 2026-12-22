@@ -10,7 +10,7 @@ This is mostly a prospective checklist; a local development web process and Post
 
 ## Bad price or clinical claim
 
-Withdraw or supersede the publication through an authorized auditable decision; preserve original evidence and history. Invalidate caches, record affected scope and time, notify clinical lead and affected users where legally appropriate, investigate root cause and correct only with evidence. Never silently rewrite history. For serious harm risk escalate through the clinical incident protocol.
+Withdraw or supersede the publication through an authorized auditable decision; preserve original evidence and history. Invalidate caches, record affected scope and time, notify clinical lead and affected users where legally appropriate, investigate root cause and correct only with evidence. Never silently rewrite history. For serious harm risk escalate through the clinical incident protocol. To correct clinical content, publish a revision as a `correction` with a public note, or withdraw it when it should not stay visible while the revision is reviewed. Run `python manage.py record_clinical_review_notices` once a day; no scheduler runs it. `unverifiable` above zero in its output means a due publication failed its integrity or review-history check: open it in the staff publication list.
 
 ## Restore and recovery
 

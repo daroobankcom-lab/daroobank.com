@@ -154,7 +154,7 @@ MEASURED_PLAN = [
     'all 1,828 tests and every check this repository runs sign with',
     '`get_random_secret_key`, `secrets.token_urlsafe` and `openssl rand` appear in **0 tracked '
     'files**',
-    '**0 of the 12 management commands** generate key material',
+    '**0 of the 13 management commands** generate key material',
     '282.2 bits of key space, 243.9 bits of measured Shannon entropy',
     '50 | 28.1 | **accepted**',
     '50 | 96.1 | rejected',
@@ -196,7 +196,7 @@ MEASURED_PLAN = [
     '`${{ github.run_id }}` (7 times) and `${{ github.run_attempt }}` (4 times)',
     '20 characters, 72.9 bits of text entropy, and **one candidate**',
     '46144733324, 46155694081, 46159362442, 46159480008 and 46160970236, a span of 16,236,912',
-    '**0 of the 12 management commands** read `pg_authid`',
+    '**0 of the 13 management commands** read `pg_authid`',
     '207 lines',
     '**5 lines** pair a cadence word with an access word',
     'Six document lines tell an operator',
@@ -350,9 +350,10 @@ DOCS_ADDED_SINCE_MEASUREMENT = frozenset({
     'docs/ARCHITECTURE_DECISIONS/0240-architecture-hosting-plan.md',
     'docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md',
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
+    'docs/ARCHITECTURE_DECISIONS/0245-clinical-statement-evidence-and-reviewer-qualification.md',
 })
 AUTHORIZATION_REVIEW_ABSENT = ('SECRET_KEY', 'secret', 'PostgreSQL role', 'collaborator', 'GitHub')
-AUTHORIZATION_REVIEW_LINES = 215
+AUTHORIZATION_REVIEW_LINES = 222
 CUSTODY_TRIGGER = re.compile(r'who holds the key|key custody|SECRET_KEY|push access|who can push|'
                              r'collaborator', re.I)
 CUSTODY_INSTRUCTION = re.compile(r'\bmust\b|\bshould\b|\bdefine\b|\bschedule\b|\bquarterl|'
@@ -910,7 +911,7 @@ class DebugCouplingTests(SimpleTestCase):
         self.assertRegex(readiness, r'if settings\.DEBUG:\n\s+return False')
         commands = sorted(str(item.relative_to(ROOT)) for item in ROOT.glob('*/management/commands/*.py')
                           if item.name != '__init__.py')
-        self.assertEqual(len(commands), 12, 'the command inventory the plan quotes moved')
+        self.assertEqual(len(commands), 13, 'the command inventory the plan quotes moved')
         gating = [path for path in commands if 'settings.DEBUG' in read(ROOT / path)]
         self.assertEqual(sorted(gating), sorted(REFUSE_OUTSIDE_DEBUG + [REPORTS_DEBUG_AS_FAILURE]))
 

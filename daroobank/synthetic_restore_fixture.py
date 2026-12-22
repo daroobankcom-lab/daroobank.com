@@ -1,23 +1,29 @@
 """Cross-domain fixture only for the opt-in, disposable PostgreSQL restore drill."""
 import io
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.db import connection
+from django.utils import timezone
 
 from catalog.comparisons import valid_candidate as valid_product
 from catalog.intake import review_product
 from catalog.models import ProductCandidate, ProductCandidateReview
 from catalog.test_intake import make_csv
 from clinical.evidence import add_reference, evidence_state, reviewed_evidence
-from clinical.models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview, ClinicalPublication,
-                             ClinicalPublicationWithdrawal, ClinicalReferenceAssertion)
+from clinical.models import (ClinicalCitationCheck, ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview,
+                             ClinicalPublication, ClinicalPublicationWithdrawal, ClinicalReferenceAssertion,
+                             ClinicalReviewerQualification, ClinicalReviewNotice, ClinicalStatement,
+                             ClinicalStatementCitation)
+from clinical.notices import record_review_notices
 from clinical.publications import (publish_draft, record_periodic_review, valid_periodic_review, valid_publication,
                                    valid_withdrawal, withdraw_publication)
+from clinical.qualifications import current_qualification
 from clinical.services import create_draft, review_draft, valid_draft
+from clinical.synthetic_test_support import check_citation, make_statement, qualify_reviewer
 from ingestion.models import ImportReceipt, ImportReceiptItem
 from ingestion.receipts import manifest_item_safe, manifest_structure, stage_price_with_receipt, stage_product_with_receipt
 from pricing.comparisons import valid_candidate as valid_price
@@ -119,6 +125,9 @@ def build_cross_domain_fixture(author, reviewer):
     reference['relation'] = 'context'
     add_reference(actor=author, draft_id=draft.pk, data=reference, expected_draft_hash=draft.payload_sha256,
                   expected_evidence_hash=evidence_state(draft)['fingerprint'])
+    qualify_reviewer(reviewer)
+    _statement, citation = make_statement(author, draft)
+    check_citation(reviewer, citation)
     draft_review = review_draft(actor=reviewer, draft_id=draft.pk, decision='approve', reason=reason,
                                 expected_review=0, expected_hash=draft.payload_sha256,
                                 expected_evidence_hash=evidence_state(draft)['fingerprint'])
@@ -131,13 +140,14 @@ def build_cross_domain_fixture(author, reviewer):
     pub = publish_draft(
         actor=publisher, draft_id=draft.pk, expected_draft_hash=draft.payload_sha256,
         expected_evidence_hash=evidence_state(draft)['fingerprint'], expected_review_id=draft_review.pk,
-        scope_notice='دامنه ساختگی تمرین بازیابی پایگاه داده.', next_review_due_on=date(2027, 1, 1),
+        scope_notice='دامنه ساختگی تمرین بازیابی پایگاه داده.', next_review_due_on=timezone.localdate() + timedelta(days=30),
     )
     record_periodic_review(
         actor=reviewer, publication_id=pub.pk, expected_publication_hash=pub.publication_sha256,
         expected_periodic_review_id=0, decision='reaffirmed', reason='بازبینی دوره‌ای ساختگی تمرین بازیابی.',
-        next_review_due_on=date(2027, 6, 1),
+        next_review_due_on=timezone.localdate() + timedelta(days=30),
     )
+    _require(record_review_notices()['recorded'] == 1)
 
 
 def verify_cross_domain_fixture():
@@ -178,6 +188,14 @@ def verify_cross_domain_fixture():
     periodic = ClinicalPeriodicReview.objects.get()
     _require(valid_publication(publication, check_editorial_chain=True) and publication.published_by_id == publisher.pk)
     _require(valid_periodic_review(periodic, publication) and periodic.reviewer_id == reviewer.pk)
+    statement, citation = ClinicalStatement.objects.get(), ClinicalStatementCitation.objects.get()
+    _require(publication.statements_snapshot == current['statement_entries'])
+    _require(publication.statements_snapshot[0]['id'] == statement.pk)
+    _require(publication.statements_snapshot[0]['citations'][0]['id'] == citation.pk)
+    _require(ClinicalCitationCheck.objects.get().citation_id == citation.pk)
+    qualification = current_qualification(reviewer.pk)
+    _require(qualification is not None and draft_review.qualification_id == periodic.qualification_id == qualification.pk)
+    _require(ClinicalReviewNotice.objects.get().publication_id == publication.pk)
 
 
 def verify_post_restore_writes():
@@ -194,6 +212,8 @@ def verify_post_restore_writes():
               PriceCandidate, PriceCandidateReview, ImportReceipt, ImportReceiptItem,
               ClinicalDraft, ClinicalReferenceAssertion, ClinicalDraftReview,
               ClinicalPublication, ClinicalPeriodicReview, ClinicalPublicationWithdrawal,
+              ClinicalStatement, ClinicalStatementCitation, ClinicalCitationCheck,
+              ClinicalReviewerQualification, ClinicalReviewNotice,
               IdentityPackageDraft, IdentityPackageReview)
     before = {model: model.objects.aggregate(value=Max('pk'))['value'] or 0 for model in models}
     author = get_user_model().objects.get(username='synthetic-restore-author')
@@ -234,14 +254,18 @@ def verify_post_restore_writes():
     reference['relation'] = 'context'
     add_reference(actor=author, draft_id=draft.pk, data=reference, expected_draft_hash=draft.payload_sha256,
                   expected_evidence_hash=evidence_state(draft)['fingerprint'])
+    qualify_reviewer(reviewer)
+    _statement, citation = make_statement(author, draft)
+    check_citation(reviewer, citation)
     draft_review2 = review_draft(actor=reviewer, draft_id=draft.pk, decision='approve', reason=reason,
                                  expected_review=0, expected_hash=draft.payload_sha256,
                                  expected_evidence_hash=evidence_state(draft)['fingerprint'])
     pub2 = publish_draft(
         actor=publisher, draft_id=draft.pk, expected_draft_hash=draft.payload_sha256,
         expected_evidence_hash=evidence_state(draft)['fingerprint'], expected_review_id=draft_review2.pk,
-        scope_notice='دامنه دوم ساختگی پس از بازیابی.', next_review_due_on=date(2027, 2, 1),
+        scope_notice='دامنه دوم ساختگی پس از بازیابی.', next_review_due_on=timezone.localdate() + timedelta(days=30),
     )
+    _require(record_review_notices()['recorded'] == 1)
     record_periodic_review(
         actor=reviewer, publication_id=pub2.pk, expected_publication_hash=pub2.publication_sha256,
         expected_periodic_review_id=0, decision='revision_needed', reason='بازنگری ساختگی پس از بازیابی.',

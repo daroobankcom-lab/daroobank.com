@@ -196,7 +196,7 @@ def search_clinical_publications(query, *, audience='', cursor=''):
     """Bounded normalized Persian search over active, integrity-verified clinical monographs."""
     from clinical.models import ClinicalDraft, ClinicalPeriodicReview, ClinicalPublication
     from clinical.publications import (PERIODIC_SCAN_LIMIT, bounded_publication_text, effective_review_state,
-                                       materialize_publication_text, valid_publication)
+                                       materialize_publication_text, publication_search_text, valid_publication)
 
     if audience not in ('', ClinicalDraft.PATIENT, ClinicalDraft.PROFESSIONAL):
         raise InvalidClinicalAudience
@@ -237,11 +237,10 @@ def search_clinical_publications(query, *, audience='', cursor=''):
         materialize_publication_text(pub)
         if not valid_publication(pub):
             continue
-        current_text = normalize_search(f'{pub.subject} {pub.title} {pub.statement}')
-        if normalized not in current_text:
+        if normalized not in publication_search_text(pub):
             continue
         review_state = effective_review_state(pub, periodic_reviews=periodic_by_pub.get(pub.pk, ()))
-        if review_state['corrupt']:
+        if review_state['corrupt'] or review_state['expired']:
             continue
         pub.effective_review_state = review_state
         results.append(pub)

@@ -56,7 +56,7 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ### The two header profiles
 
-* **The route surface is 63 routes: 15 public and 48 staff.** Counted from the live URL resolver in
+* **The route surface is 69 routes: 15 public and 54 staff.** Counted from the live URL resolver in
   one run, matching the sweep sizes `daroobank/test_no_read_audit.py` pins (9×200 and 6×404 for the
   public fifteen when health probes are off).
 * **Debug-import profile, 13 middleware entries.** A fresh process started with `DAROOBANK_DEBUG=1`
@@ -82,7 +82,7 @@ the middleware, the workflow and the documents quoted above. They are pinned by
   `location`.
 * **Non-debug profile, 14 middleware entries.** A fresh process started with `DAROOBANK_DEBUG=0` and
   a synthetic secret and host. `x-frame-options: DENY` appears on every probed response: all 15
-  public routes, the 301 for plain HTTP, and all 48 staff paths, which answer 404 through the
+  public routes, the 301 for plain HTTP, and all 54 staff paths, which answer 404 through the
   disabled-portal gate with nine common header names (`cache-control`, `content-security-policy`,
   `content-type`, `cross-origin-opener-policy`, `pragma`, `referrer-policy`,
   `x-content-type-options`, `x-frame-options`, `x-robots-tag`). `strict-transport-security` is
@@ -194,7 +194,7 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ## Candidate approach and decisions required
 
-The measured starting point is two fresh-process profiles over 63 routes, an HSTS configuration of
+The measured starting point is two fresh-process profiles over 69 routes, an HSTS configuration of
 0 of 3 features, a forwarded scheme that is stripped unless a reviewed opt-in trusts the peer, no
 `Access-Control` header on any response and none in non-test code, a referrer policy that splits
 10/15, an opt-in limiter that is off, a workflow that never says TLS, and a closed header inventory
@@ -271,7 +271,7 @@ Prices are counted from the pins and files above, not prototyped.
 ## Verification before any enablement
 
 - Re-run both profiles — a fresh process with `DAROOBANK_DEBUG=1` and one with `DAROOBANK_DEBUG=0`
-  — over the 15 public routes (including 5 API paths) and the 48 staff routes, and re-derive every count
+  — over the 15 public routes (including 5 API paths) and the 54 staff routes, and re-derive every count
   in this document rather than trusting it: the six- and eight-header public classes, the ten-header
   staff class, the 46/1/1 staff statuses, the 13/14 middleware split, the 10/5 referrer split and the
   set of headers that never appear.

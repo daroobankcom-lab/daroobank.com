@@ -6,6 +6,7 @@ from .draft_reads import bounded_draft_text, materialize_draft_text
 from .evidence import reviewed_evidence
 from .models import ClinicalDraft, ClinicalDraftReview
 from .services import FIELDS, INTERACTION_STATUSES, VIEW, require_staff, snapshot, valid_draft, valid_payload
+from .statements import contributor_ids
 from daroobank.validation import valid_review_reason
 from daroobank.review_content_bounds import bounded_review_fields, materialize_review_fields
 
@@ -15,11 +16,14 @@ CATEGORIES = ('consistent', 'legacy', 'invalid_record', 'invalid_evidence', 'ove
 BASE_KEYS = set(FIELDS) | {'parent_id', 'parent_payload_sha256', 'change_reason', 'author_id'}
 INTERACTION_KEY = {'interaction_status'}
 EVIDENCE_KEYS = {'evidence_version', 'evidence_fingerprint', 'evidence_snapshot'}
+STATEMENT_KEY = {'statement_snapshot'}
 SUPPORTED_KEYSETS = (
     BASE_KEYS,
     BASE_KEYS | EVIDENCE_KEYS,
     BASE_KEYS | INTERACTION_KEY,
     BASE_KEYS | INTERACTION_KEY | EVIDENCE_KEYS,
+    BASE_KEYS | EVIDENCE_KEYS | STATEMENT_KEY,
+    BASE_KEYS | INTERACTION_KEY | EVIDENCE_KEYS | STATEMENT_KEY,
 )
 
 
@@ -82,7 +86,9 @@ def classify_review(review, draft, current_valid):
     evidence = reviewed_evidence(review)
     if evidence['status'] == 'legacy':
         return 'legacy', comparison
-    if evidence['status'] == 'invalid' or any(item['recorded_by_id'] == review.reviewer_id for item in evidence['items']):
+    if (evidence['status'] == 'invalid'
+            or any(item['recorded_by_id'] == review.reviewer_id for item in evidence['items'])
+            or review.reviewer_id in contributor_ids(evidence['statements'])):
         return 'invalid_evidence', comparison
     return 'consistent', comparison
 

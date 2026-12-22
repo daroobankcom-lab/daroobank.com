@@ -24,6 +24,22 @@ A new version explicitly links an immediate parent, original parent fingerprint 
 
 Supplementary reference relationships (support, contradiction, context or unclear) are user assertions, not evidence-quality assessments or facts established from a source. The reference set is bound to one draft version and is not copied to revisions. New preliminary reviews snapshot the current validated set; older reviews have no such snapshot and are not backfilled. Changed-set and same-fingerprint labels are only consistency checks, not approval, source verification or proof of completeness. See [ADR 0006](ARCHITECTURE_DECISIONS/0006-clinical-evidence-assertions.md).
 
+## Implemented development-only statement evidence and reviewer qualification
+
+[ADR 0245](ARCHITECTURE_DECISIONS/0245-clinical-statement-evidence-and-reviewer-qualification.md) replaces two limits described above. Clinical claims can now be recorded as typed statements, each with its own evidence status and citations, and approval requires a recorded reviewer qualification.
+
+Rules an editor will meet:
+
+- Use `not_assessed` when nobody has looked and `unknown` when the sources do not answer. Neither may carry text, and neither ever means safe.
+- A finding, positive or negative, needs a supporting citation whose source a qualified reviewer opened and confirmed at the stated location. The reviewer cannot be anyone who wrote that evidence.
+- Dosage is recorded only as a sourced finding for a named population, or as a gap.
+- A single "no interaction" status cannot sit beside an interaction that is unassessed, unknown or incomplete.
+- Mark a statement `ai_assisted` when a language tool helped write it. The mark is public and does not replace review.
+- After publication nothing is edited. Make a revision, choose which statements to carry, have the sources checked again, then publish it as a `correction` or an `update` with a public note.
+- Content more than 90 days past its re-review date is hidden until a qualified reviewer reaffirms it or a new version replaces it.
+
+The software records who asserted and who checked. It does not judge whether a claim is medically correct, and it does not verify a licence with any authority.
+
 ## Implemented development-only publication, supersession, withdrawal, and periodic re-review
 
 Extending [ADR 0005](ARCHITECTURE_DECISIONS/0005-clinical-draft-triage.md) and [ADR 0006](ARCHITECTURE_DECISIONS/0006-clinical-evidence-assertions.md), [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md) adds `interaction_status` on drafts, `'approve'` review decisions (gating `verified_no_interaction` on at least one `supports` supplementary assertion), immutable `ClinicalPublication` snapshots with linear supersession per subject/audience, non-destructive `ClinicalPublicationWithdrawal`, periodic `ClinicalPeriodicReview` tracking (`reaffirmed`, `revision_needed`, `withdraw_recommended`), and read-isolated public HTML (`/clinical/<id>/`) and JSON (`/api/v1/clinical/`, `/api/v1/clinical/<id>/`) monograph endpoints. This remains a development-only synthetic workflow and is not qualified medical governance or production evidence approval.

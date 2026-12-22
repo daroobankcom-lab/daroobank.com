@@ -83,7 +83,7 @@ Three consequences follow, and each is a measurement rather than an opinion.
 * `compose.yaml` refuses to start without `DAROOBANK_SECRET_KEY` and supplies no value for it, and
   `.env.example` supplies a 33-character placeholder the shape check rejects. Nothing in the tree
   produces a key: `get_random_secret_key`, `secrets.token_urlsafe` and `openssl rand` appear in
-  **0 tracked files**, and **0 of the 12 management commands** generate key material.
+  **0 tracked files**, and **0 of the 13 management commands** generate key material.
 * For scale, one call to Django's own `get_random_secret_key()` produced 50 characters drawn from
   a 50-character alphabet — 282.2 bits of key space, 243.9 bits of measured Shannon entropy in
   that sample — and `require_nondebug_secret` accepts it.
@@ -261,7 +261,7 @@ service, not properties of the tree, and the suite does not pin them.
   steps that holds exactly `contents: read` and pins all five action references to 40-character
   commit SHAs. A pushing actor cannot widen the token, but any of the 3 can add a `run:` step that
   prints the environment, and the log of a public repository is public.
-* Nothing in the tree can answer the question. **0 of the 12 management commands** read
+* Nothing in the tree can answer the question. **0 of the 13 management commands** read
   `pg_authid`, a secret value or a CI secret; the only one that names `SECRET_KEY` is
   `daroobank/management/commands/check_deployment_readiness.py`, and it names it to check its
   shape. `daroobank/postgresql_access.py` reads `pg_roles` flags for `current_user` and

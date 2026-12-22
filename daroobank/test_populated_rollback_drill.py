@@ -7,7 +7,7 @@ which means the question an operator actually has before a destructive step is s
 happens to the rows?
 
 This drill answers it on a throwaway PostgreSQL database that the test populates itself, one row
-or more in each of the 29 project tables plus one staff account, and then rolls back:
+or more in each of the 34 project tables plus two staff accounts, and then rolls back:
 
 * rolling one app back destroys the rows of every table the cascade removes, and leaves a receipt
   whose items are gone — a history that is internally inconsistent rather than merely shorter;
@@ -41,8 +41,10 @@ from catalog.models import (FormulationComponent, FormulationDraft, FormulationR
                             IdentityProductDraft, IngredientDraft, IngredientRevision,
                             ProductCandidate, ProductCandidateReview, ProductPresentation,
                             ProductRevision)
-from clinical.models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview, ClinicalPublication,
-                             ClinicalPublicationWithdrawal, ClinicalReferenceAssertion)
+from clinical.models import (ClinicalCitationCheck, ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview,
+                             ClinicalPublication, ClinicalPublicationWithdrawal, ClinicalReferenceAssertion,
+                             ClinicalReviewerQualification, ClinicalReviewNotice, ClinicalStatement,
+                             ClinicalStatementCitation)
 from ingestion.models import ImportReceipt, ImportReceiptItem
 from pricing.models import (PriceCandidate, PriceCandidateReview, PriceObservation,
                             PriceObservationDecision)
@@ -71,12 +73,17 @@ POPULATED = {
     'catalog_productcandidatereview': 1,
     'catalog_productpresentation': 2,
     'catalog_productrevision': 1,
+    'clinical_clinicalcitationcheck': 1,
     'clinical_clinicaldraft': 1,
     'clinical_clinicaldraftreview': 1,
     'clinical_clinicalperiodicreview': 1,
     'clinical_clinicalpublication': 1,
     'clinical_clinicalpublicationwithdrawal': 1,
     'clinical_clinicalreferenceassertion': 1,
+    'clinical_clinicalreviewerqualification': 1,
+    'clinical_clinicalreviewnotice': 1,
+    'clinical_clinicalstatement': 1,
+    'clinical_clinicalstatementcitation': 1,
     'ingestion_importreceipt': 1,
     'ingestion_importreceiptitem': 2,
     'pricing_pricecandidate': 2,
@@ -106,15 +113,15 @@ def total(alias):
     return sum(row_counts(alias).values())
 
 
-def staff_account(alias):
-    account = get_user_model()(username='drill-staff', is_staff=True)
+def staff_account(alias, username='drill-staff'):
+    account = get_user_model()(username=username, is_staff=True)
     account.set_password('synthetic-only')
     account.save(using=alias)
     return account
 
 
 def populate(alias):
-    """One row or more in every project table, plus one staff account that wrote them."""
+    """One row or more in every project table, plus the staff accounts that wrote them."""
     user = staff_account(alias)
     verified = datetime(2026, 1, 1, tzinfo=timezone.utc)
     published = ProductPresentation.objects.using(alias).create(
@@ -215,6 +222,21 @@ def populate(alias):
         draft=draft, draft_payload_sha256=ZERO, reference_title='مرجع دوم',
         reference_url='https://example.org/reference-2', reference_location='صفحه ۲',
         relation='supports', payload_sha256=ONE, recorded_by=user)
+    statement = ClinicalStatement.objects.using(alias).create(
+        draft=draft, draft_payload_sha256=ZERO, section='warning', evidence_status='verified_finding',
+        body='گزاره ساختگی تمرین بازگشت.', payload_sha256=ZERO, recorded_by=user)
+    citation = ClinicalStatementCitation.objects.using(alias).create(
+        statement=statement, statement_payload_sha256=ZERO, reference_title='مرجع گزاره',
+        reference_url='https://example.org/reference-3', reference_location='صفحه ۳',
+        relation='supports', payload_sha256=ZERO, recorded_by=user)
+    # The schema refuses a qualification someone recorded for themselves, hence a second account.
+    qualification = ClinicalReviewerQualification.objects.using(alias).create(
+        reviewer=user, recorded_by=staff_account(alias, 'drill-manager'), profession='pharmacist',
+        decision='recognized', basis='بررسی ساختگی تمرین.', valid_until=date(2027, 1, 1),
+        qualification_sha256=ZERO)
+    ClinicalCitationCheck.objects.using(alias).create(
+        citation=citation, citation_payload_sha256=ZERO, outcome='confirmed', note='بررسی ساختگی منبع.',
+        qualification=qualification, checked_by=user, check_sha256=ZERO)
     publication = ClinicalPublication.objects.using(alias).create(
         draft=draft, draft_payload_sha256=ZERO, evidence_fingerprint=ONE, approving_review=review,
         version_number=1, subject='موضوع ساختگی', subject_normalized='موضوع ساختگی',
@@ -227,6 +249,8 @@ def populate(alias):
     ClinicalPeriodicReview.objects.using(alias).create(
         publication=publication, publication_sha256=ZERO, reviewer=user, decision='reaffirmed',
         reason='تایید ساختگی تمرین بازگشت.', next_review_due_on=date(2027, 6, 1), review_sha256=ONE)
+    ClinicalReviewNotice.objects.using(alias).create(
+        publication=publication, kind='due_soon', due_on=date(2027, 1, 1))
     ClinicalPublicationWithdrawal.objects.using(alias).create(
         publication=publication, publication_sha256=ZERO, reason='لغو ساختگی تمرین بازگشت.',
         withdrawn_by=user, withdrawal_sha256=ONE)
@@ -270,7 +294,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             populate(alias)
             counts = row_counts(alias)
             self.assertEqual(counts, POPULATED, 'the drill fixture no longer fills the schema it measures')
-            self.assertEqual(len(counts), 29)
+            self.assertEqual(len(counts), 34)
             self.assertEqual(total(alias), sum(POPULATED.values()))
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues',
                              'the populated database does not match the models')
@@ -282,12 +306,12 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
             destroyed = sum(count for table, count in before.items()
                             if table.startswith(CATALOG_CASCADE_TABLES))
-            self.assertEqual(len(applied(alias)), 34)
+            self.assertEqual(len(applied(alias)), 35)
 
             migrate(alias, 'catalog', 'zero')
 
             after = row_counts(alias)
-            self.assertEqual(len(applied(alias)), 22, 'the cascade ADR 0216 measures changed')
+            self.assertEqual(len(applied(alias)), 23, 'the cascade ADR 0216 measures changed')
             gone = sorted(set(before) - set(after))
             self.assertEqual([name for name in gone if not name.startswith(CATALOG_CASCADE_TABLES)], [],
                              'a table outside the cascade disappeared')
@@ -303,8 +327,8 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             self.assertEqual(after['clinical_clinicalpublication'], 1)
             self.assertEqual(after['staff_security_staffloginwindow'], 1)
             self.assertEqual(after['staff_security_publicreadwindow'], 1)
-            self.assertEqual(len(tables(alias)), 20)
-            self.assertEqual(len(foreign_keys(alias)), 25)
+            self.assertEqual(len(tables(alias)), 25)
+            self.assertEqual(len(foreign_keys(alias)), 37)
             self.assertEqual(inspect(alias)['status'], 'attention')
 
     def test_a_full_rollback_destroys_every_project_row_and_keeps_the_account(self):
@@ -319,8 +343,8 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             self.assertEqual(row_counts(alias), {}, 'a project table survived the rollback')
             self.assertEqual(total(alias), 0)
-            self.assertEqual(rows(alias, 'SELECT count(*) FROM auth_user')[0][0], 1,
-                             'the account that wrote every row should outlive them')
+            self.assertEqual(rows(alias, 'SELECT count(*) FROM auth_user')[0][0], 2,
+                             'the accounts that wrote every row should outlive them')
             self.assertEqual(rows(alias, 'SELECT count(*) FROM auth_user WHERE id = %s' % user.pk)[0][0], 1)
             self.assertIn('django_session', tables(alias))
 
@@ -429,15 +453,15 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             # Step one had already committed; step two died dropping a table whose foreign key
             # points at the locked row, because dropping a child table locks its parent too.
-            self.assertEqual(len(applied(alias)), 33, 'a blocked rollback unapplied nothing')
+            self.assertEqual(len(applied(alias)), 34, 'a blocked rollback unapplied nothing')
             self.assertEqual(sorted(set(plan) - set(applied(alias))), [plan[0]],
                              'the blocked plan should have undone only its first migration')
             self.assertNotIn('pricing_priceobservation', tables(alias))
             self.assertNotIn('pricing_priceobservationdecision', tables(alias))
             self.assertIn('ingestion_importreceiptitem', tables(alias))
             self.assertIn('catalog_productpresentation', tables(alias))
-            self.assertEqual(len(tables(alias)), 36)
-            self.assertEqual(len(foreign_keys(alias)), 58)
+            self.assertEqual(len(tables(alias)), 41)
+            self.assertEqual(len(foreign_keys(alias)), 70)
             after = row_counts(alias)
             self.assertEqual(sum(after.values()), sum(before.values()) - 2,
                              'the blocked rollback destroyed something other than the observations')
@@ -452,8 +476,8 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             # The same command completes once nothing holds the lock.
             migrate(alias, 'catalog', 'zero')
-            self.assertEqual(len(applied(alias)), 22)
-            self.assertEqual(len(tables(alias)), 20)
+            self.assertEqual(len(applied(alias)), 23)
+            self.assertEqual(len(tables(alias)), 25)
 
     def test_migrating_forward_repairs_the_schema_and_not_the_rows(self):
         with throwaway_database() as alias:
@@ -482,7 +506,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             migrate(alias)
 
-            self.assertEqual(len(applied(alias)), 34)
+            self.assertEqual(len(applied(alias)), 35)
             self.assertEqual(inventory(alias), schema_before, 'forward migrate did not restore the schema')
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues')
             after = row_counts(alias)

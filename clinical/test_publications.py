@@ -28,6 +28,7 @@ from .publications import (effective_review_state, get_active_publication_for_pu
                            record_periodic_review, valid_periodic_review, valid_publication,
                            valid_withdrawal, withdraw_publication)
 from .services import DraftConflict, DraftError, create_draft, draft_data, fingerprint, review_draft, validate_data
+from .synthetic_test_support import qualify_reviewer
 
 
 def _grant(user, *codenames):
@@ -91,6 +92,8 @@ class ClinicalPublicationLifecycleTests(TestCase):
         cls.superuser_like = _make_user('pub-all', 'view_clinicaldraft', 'add_clinicaldraft',
                                         'review_clinicaldraft', 'publish_clinicaldraft')
         cls.viewer = _make_user('pub-viewer', 'view_clinicaldraft')
+        for account in (cls.reviewer, cls.rereviewer, cls.superuser_like):
+            qualify_reviewer(account)
 
     def _approve_and_publish(self, *, subject='داروی ساختگی تست انتشار', audience='patient',
                              interaction_status=ClinicalDraft.INTERACTION_KNOWN,
@@ -342,6 +345,7 @@ class ClinicalPublicationLifecycleTests(TestCase):
                              expected_draft_hash=draft2.payload_sha256,
                              expected_evidence_hash=ev2['fingerprint'],
                              expected_review_id=rev2.pk, expected_supersedes_id=pub1.pk,
+                             change_kind='update', change_note='به‌روزرسانی ساختگی متن نسخه نخست.',
                              scope_notice='نسخه دوم جایگزین نسخه اول شد.',
                              next_review_due_on=date.today() + timedelta(days=90))
         self.assertEqual(pub2.version_number, 2)
@@ -615,6 +619,7 @@ class ClinicalPublicationConcurrencyTests(TransactionTestCase):
     def test_concurrent_publish_for_same_subject_and_audience_allows_only_one_active_row(self):
         author = _make_user('conc-author', 'view_clinicaldraft', 'add_clinicaldraft')
         reviewer = _make_user('conc-reviewer', 'view_clinicaldraft', 'review_clinicaldraft')
+        qualify_reviewer(reviewer)
         pub_a = _make_user('conc-pub-a', 'view_clinicaldraft', 'publish_clinicaldraft')
         pub_b = _make_user('conc-pub-b', 'view_clinicaldraft', 'publish_clinicaldraft')
 
@@ -675,15 +680,16 @@ class ClinicalDocumentationTests(SimpleTestCase):
         self.assertIn('0243-clinical-editorial-publication-lifecycle.md', entries[0])
         numbers = [int(m.group(1)) for m in re.finditer(r'(?m)^- \[(\d{4}):', index)]
         self.assertEqual(numbers, list(range(1, len(numbers) + 1)))
-        self.assertEqual(numbers[-1], 244)
+        self.assertEqual(numbers[-1], 245)
 
-    def test_changelog_entry_is_top_with_single_changes_paragraph(self):
+    def test_changelog_entry_follows_0245_with_single_changes_paragraph(self):
         lines = CHANGELOG.read_text(encoding='utf-8').splitlines()
         headings = [idx for idx, line in enumerate(lines) if line.startswith('## ')]
         mine = ('## 2026-11-29 — development-only clinical editorial approval, publication, '
                 'supersession, withdrawal, and periodic re-review lifecycle')
-        self.assertEqual(lines[headings[0]], mine)
-        body = lines[headings[0] + 1:headings[1]]
+        self.assertTrue(lines[headings[0]].startswith('## 2026-12-22 — trace each clinical statement'))
+        self.assertEqual(lines[headings[1]], mine)
+        body = lines[headings[1] + 1:headings[2]]
         self.assertEqual(sum(1 for line in body if line.startswith('**Changes:**')), 1)
         self.assertTrue(body[1].startswith('**Changes:**'))
         self.assertIn('0243-clinical-editorial-publication-lifecycle.md', body[1])

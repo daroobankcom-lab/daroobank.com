@@ -165,11 +165,14 @@ def _valid_draft_for_update(draft):
 
 
 def create_draft(*, actor, data, parent_id=None, expected_parent_hash='', change_reason='',
-                 session_auth_hash=None):
+                 carry_statement_ids=(), session_auth_hash=None):
     require_staff(actor, VIEW, ADD)
     validate_data(data)
+    if (not isinstance(carry_statement_ids, (list, tuple))
+            or any(type(pk) is not int or not 1 <= pk <= MAX_PK for pk in carry_statement_ids)):
+        raise DraftError('فهرست گزاره‌های انتقالی معتبر نیست.')
     if parent_id is None:
-        if expected_parent_hash != '' or change_reason != '':
+        if expected_parent_hash != '' or change_reason != '' or carry_statement_ids:
             raise DraftError('نسخه اولیه نباید والد یا دلیل اصلاح داشته باشد.')
     elif (type(parent_id) is not int or not 1 <= parent_id <= 9_223_372_036_854_775_807
           or not isinstance(expected_parent_hash, str) or not HASH.fullmatch(expected_parent_hash)
@@ -201,8 +204,12 @@ def create_draft(*, actor, data, parent_id=None, expected_parent_hash='', change
                 raise DraftError('برای موضوع یا مخاطب متفاوت پیش‌نویس جدید بسازید.')
         payload_data = {**data, 'interaction_status': data.get('interaction_status', ClinicalDraft.INTERACTION_NOT_ASSESSED)}
         digest = fingerprint(payload_data, parent_id, expected_parent_hash, change_reason)
-        return ClinicalDraft.objects.create(**payload_data, author=actor, parent=parent, parent_payload_sha256=expected_parent_hash,
+        draft = ClinicalDraft.objects.create(**payload_data, author=actor, parent=parent, parent_payload_sha256=expected_parent_hash,
                                             change_reason=change_reason, payload_sha256=digest)
+        if carry_statement_ids:
+            from .statements import carry_statements
+            carry_statements(actor=actor, parent=parent, child=draft, statement_ids=carry_statement_ids)
+        return draft
 
 
 def _lock_latest_review(draft):
@@ -242,7 +249,7 @@ def review_draft(*, actor, draft_id, decision, reason, expected_review, expected
         evidence = evidence_state(draft, lock=True)
         if evidence['status'] != 'available':
             raise DraftConflict('ارجاع‌های تکمیلی ناسازگارند یا از سقف مجاز بیشترند.')
-        if any(item.recorded_by_id == actor.pk for item in evidence['items']):
+        if actor.pk in evidence['contributor_ids']:
             raise PermissionDenied
         if ((expected_evidence_hash is None and evidence['items'])
                 or (expected_evidence_hash is not None and expected_evidence_hash != evidence['fingerprint'])):
@@ -251,12 +258,22 @@ def review_draft(*, actor, draft_id, decision, reason, expected_review, expected
                 and draft.interaction_status == ClinicalDraft.INTERACTION_VERIFIED_NONE
                 and not any(item.relation == 'supports' for item in evidence['items'])):
             raise DraftConflict('تأیید وضعیت «عدم تداخل دارویی تأییدشده با منبع» نیازمند حداقل یک ارجاع تکمیلی پشتیبان است.')
+        qualification = None
+        if decision == ClinicalDraftReview.APPROVE:
+            from .qualifications import require_qualification
+            from .statements import publication_problem
+            qualification = require_qualification(actor)
+            problem = publication_problem(evidence['statement_entries'], draft.interaction_status)
+            if problem:
+                raise DraftConflict(problem)
         latest = _lock_latest_review(draft)
         if (latest.pk if latest else 0) != expected_review:
             raise DraftConflict('بازبینی جدیدی ثبت شده؛ صفحه را تازه کنید.')
         return ClinicalDraftReview.objects.create(draft=draft, reviewer=actor, decision=decision, reason=reason.strip(),
-            draft_payload_sha256=draft.payload_sha256,
+            draft_payload_sha256=draft.payload_sha256, qualification=qualification,
             review_snapshot={**snapshot(draft_data(draft), draft.parent_id, draft.parent_payload_sha256, draft.change_reason),
                              'author_id': draft.author_id, 'evidence_version': 1,
                              'evidence_fingerprint': evidence['fingerprint'],
-                             'evidence_snapshot': evidence['snapshot']})
+                             'evidence_snapshot': evidence['snapshot'],
+                             **({'statement_snapshot': evidence['statement_compact']}
+                                if evidence['statement_compact'] else {})})

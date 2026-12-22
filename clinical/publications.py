@@ -18,20 +18,33 @@ from daroobank.validation import has_control_or_surrogate, valid_private_source_
 from daroobank.write_conflict_boundary import write_conflict_boundary
 from .evidence import (ASSERTION_FIELDS, RELATION_LABELS, evidence_state, reference_data,
                        serialize as serialize_reference)
-from .models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview, ClinicalPublication,
-                     ClinicalPublicationWithdrawal)
+from .models import (ClinicalCitationCheck, ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview,
+                     ClinicalPublication, ClinicalPublicationWithdrawal)
+from .qualifications import PROFESSION_LABELS_FA, current_qualification, require_qualification
 from .review_inspection import classify_review
 from .services import (FIELDS, HASH, INTERACTION_STATUSES, LIMITS, MAX_PK, PUBLISH, REVIEW, VIEW,
                        DraftConflict, DraftError, _valid_draft_for_update, bounded_draft_own_text,
                        draft_data, materialize_draft_own_text, require_staff, validate_reference_data)
+from .statements import (checker_ids, contributor_ids, lineage_contributor_ids, publication_problem, search_terms,
+                         statement_state, valid_frozen)
 
 MAX_SCOPE_NOTICE_LENGTH = 300
 MIN_SCOPE_NOTICE_LENGTH = 12
 MAX_REVIEW_HORIZON_DAYS = 730
 MAX_CITATIONS = 10
 MAX_STATEMENT_BYTES = 4000
-MAX_SEARCH_TEXT_LENGTH = 5000
+MAX_SEARCH_TEXT_LENGTH = 15_000
 PERIODIC_SCAN_LIMIT = 50
+REVIEW_NOTICE_DAYS = 30
+# Past this many days after the due date a publication leaves every public read until it is re-reviewed.
+REVIEW_EXPIRY_GRACE_DAYS = 90
+MIN_CHANGE_NOTE_LENGTH = 12
+MAX_CHANGE_NOTE_LENGTH = 300
+
+CHANGE_KIND_LABELS_FA = {
+    ClinicalPublication.CORRECTION: 'اصلاح خطا در نسخه پیشین',
+    ClinicalPublication.UPDATE: 'به‌روزرسانی بر پایه شواهد جدیدتر',
+}
 
 INTERACTION_LABELS_FA = {
     ClinicalDraft.INTERACTION_NOT_ASSESSED: 'ارزیابی‌نشده',
@@ -141,8 +154,32 @@ def _valid_citations_snapshot(items, *, require_support=False):
     return True
 
 
+def publication_search_text(publication):
+    """Search text rebuilt from verified fields; never trust the stored projection."""
+    return normalize_search(f'{publication.subject} {publication.title} {publication.statement} '
+                            f'{search_terms(publication.statements_snapshot)}')
+
+
+def valid_change(publication):
+    """Versions superseded before ADR 0245 have neither a kind nor a note."""
+    kind, note = publication.change_kind, publication.change_note
+    if kind == '' and note == '':
+        return True
+    return publication.supersedes_id is not None and kind in CHANGE_KIND_LABELS_FA and _valid_change_note(note)
+
+
+def _valid_change_note(note):
+    return (isinstance(note, str) and note == note.strip() and not has_control_or_surrogate(note)
+            and MIN_CHANGE_NOTE_LENGTH <= len(note) <= MAX_CHANGE_NOTE_LENGTH and bool(normalize_search(note)))
+
+
 def publication_payload(publication):
+    # Fields added by ADR 0245 enter only when set, so earlier fingerprints still verify.
+    added = {key: getattr(publication, key)
+             for key in ('statements_snapshot', 'change_kind', 'change_note', 'reviewer_profession')
+             if getattr(publication, key)}
     return {
+        **added,
         'draft_id': publication.draft_id,
         'draft_payload_sha256': publication.draft_payload_sha256,
         'approving_review_id': publication.approving_review_id,
@@ -231,7 +268,14 @@ def valid_publication(publication, *, check_editorial_chain=False):
         if (publication.subject_normalized != normalize_search(publication.subject)
                 or not publication.subject_normalized):
             return False
-        expected_search = normalize_search(f'{publication.subject} {publication.title} {publication.statement}')
+        if (not valid_frozen(publication.statements_snapshot, publication.interaction_status)
+                or not valid_change(publication)
+                or publication.reviewer_profession not in ('', *PROFESSION_LABELS_FA)
+                or (publication.statements_snapshot and not publication.reviewer_profession)
+                or publication.published_by_id in (contributor_ids(publication.statements_snapshot)
+                                                   | checker_ids(publication.statements_snapshot))):
+            return False
+        expected_search = publication_search_text(publication)
         if not isinstance(publication.next_review_due_on, date):
             return False
         if not _valid_citations_snapshot(
@@ -250,7 +294,9 @@ def valid_publication(publication, *, check_editorial_chain=False):
                     or draft.author_id == publication.published_by_id
                     or review.reviewer_id == draft.author_id):
                 return False
-            if any(entry['recorded_by_id'] == review.reviewer_id for entry in publication.citations_snapshot):
+            if (any(entry['recorded_by_id'] == review.reviewer_id for entry in publication.citations_snapshot)
+                    or review.reviewer_id in contributor_ids(publication.statements_snapshot)
+                    or bool(publication.reviewer_profession) != (review.qualification_id is not None)):
                 return False
         # Recompute canonical fingerprint using normalized search_text reconstructed from verified fields.
         reconstructed = ClinicalPublication(
@@ -269,6 +315,8 @@ def valid_publication(publication, *, check_editorial_chain=False):
             citations_snapshot=publication.citations_snapshot,
             reviewed_at=publication.reviewed_at, published_by_id=publication.published_by_id,
             next_review_due_on=publication.next_review_due_on,
+            statements_snapshot=publication.statements_snapshot, change_kind=publication.change_kind,
+            change_note=publication.change_note, reviewer_profession=publication.reviewer_profession,
         )
         return publication_fingerprint(reconstructed) == publication.publication_sha256
     except (ClinicalDraft.DoesNotExist, ClinicalDraftReview.DoesNotExist, TypeError, ValueError, AttributeError, OverflowError):
@@ -307,6 +355,7 @@ def periodic_review_fingerprint(review):
         'reason': review.reason,
         'next_review_due_on': (review.next_review_due_on.isoformat()
                                if isinstance(review.next_review_due_on, date) else review.next_review_due_on),
+        **({'qualification_id': review.qualification_id} if review.qualification_id is not None else {}),
     })
 
 
@@ -355,12 +404,15 @@ def effective_review_state(publication, *, periodic_reviews=None, today=None):
             reaffirmed_seen = True
             due_on = item.next_review_due_on
     overdue = current_day > due_on
+    expired = current_day > due_on + timedelta(days=REVIEW_EXPIRY_GRACE_DAYS)
     if corrupt:
         status_code = 'corrupt'
     elif latest_valid and latest_valid.decision == ClinicalPeriodicReview.WITHDRAW_RECOMMENDED:
         status_code = ClinicalPeriodicReview.WITHDRAW_RECOMMENDED
     elif latest_valid and latest_valid.decision == ClinicalPeriodicReview.REVISION_NEEDED:
         status_code = ClinicalPeriodicReview.REVISION_NEEDED
+    elif expired:
+        status_code = 'expired'
     elif overdue:
         status_code = 'overdue'
     else:
@@ -368,6 +420,7 @@ def effective_review_state(publication, *, periodic_reviews=None, today=None):
     return {
         'due_on': due_on,
         'overdue': overdue,
+        'expired': expired,
         'latest_decision': latest_valid.decision if latest_valid else None,
         'latest_review': latest_valid,
         'status': status_code,
@@ -386,6 +439,16 @@ def validate_publication_inputs(scope_notice, next_review_due_on, *, today=None)
     if next_review_due_on <= current_day or next_review_due_on > current_day + timedelta(days=MAX_REVIEW_HORIZON_DAYS):
         raise DraftError('تاریخ سررسید بازنگری باید در آینده و حداکثر تا ۷۳۰ روز آینده باشد.')
     return scope_notice.strip(), next_review_due_on
+
+
+def validate_change(change_kind, change_note):
+    """Both values are public: they tell a reader why the previous version was replaced."""
+    if not isinstance(change_kind, str) or change_kind not in CHANGE_KIND_LABELS_FA:
+        raise DraftError('برای جایگزینی نسخه منتشرشده، نوع تغییر (اصلاح خطا یا به‌روزرسانی) الزامی است.')
+    if (not isinstance(change_note, str) or has_control_or_surrogate(change_note)
+            or not _valid_change_note(change_note.strip())):
+        raise DraftError('توضیح عمومی تغییر باید بین ۱۲ تا ۳۰۰ نویسه معتبر باشد.')
+    return change_kind, change_note.strip()
 
 
 def validate_withdrawal_reason(reason):
@@ -411,7 +474,8 @@ def validate_periodic_review_inputs(decision, reason, next_review_due_on, *, tod
 
 
 def publish_draft(*, actor, draft_id, expected_draft_hash, expected_evidence_hash, expected_review_id,
-                  expected_supersedes_id=None, scope_notice, next_review_due_on, session_auth_hash=None):
+                  expected_supersedes_id=None, scope_notice, next_review_due_on, change_kind='', change_note='',
+                  session_auth_hash=None):
     require_staff(actor, VIEW, PUBLISH)
     if (type(draft_id) is not int or not 1 <= draft_id <= MAX_PK
             or not isinstance(expected_draft_hash, str) or not HASH.fullmatch(expected_draft_hash)
@@ -437,7 +501,8 @@ def publish_draft(*, actor, draft_id, expected_draft_hash, expected_evidence_has
         evidence = evidence_state(draft, lock=True)
         if evidence['status'] != 'available':
             raise DraftConflict('ارجاع‌های تکمیلی ناسازگارند یا از سقف مجاز بیشترند.')
-        if any(item.recorded_by_id == actor.pk for item in evidence['items']):
+        entries = evidence['statement_entries']
+        if actor.pk in evidence['contributor_ids'] | checker_ids(entries):
             raise PermissionDenied
         if evidence['fingerprint'] != expected_evidence_hash:
             raise DraftConflict('ارجاع‌های تکمیلی تغییر کرده‌اند؛ صفحه را تازه کنید.')
@@ -455,6 +520,12 @@ def publish_draft(*, actor, draft_id, expected_draft_hash, expected_evidence_has
         if (draft.interaction_status == ClinicalDraft.INTERACTION_VERIFIED_NONE
                 and not any(item.relation == 'supports' for item in evidence['items'])):
             raise DraftConflict('انتشار وضعیت «عدم تداخل دارویی تأییدشده با منبع» نیازمند حداقل یک ارجاع تکمیلی پشتیبان است.')
+        qualification = current_qualification(latest.reviewer_id)
+        if latest.qualification_id is None or qualification is None:
+            raise DraftConflict('صلاحیت حرفه‌ای بازبین تأییدکننده ثبت نشده، منقضی یا لغو شده است؛ بازبینی تأیید باید تکرار شود.')
+        problem = publication_problem(entries, draft.interaction_status)
+        if problem:
+            raise DraftConflict(problem)
         if ClinicalPublication.objects.filter(draft_id=draft.pk).exists():
             raise DraftConflict('این نسخه پیش‌تر منتشر شده است.')
 
@@ -483,20 +554,22 @@ def publish_draft(*, actor, draft_id, expected_draft_hash, expected_evidence_has
                 raise DraftConflict('نسخه منتشرشده فعال برای این موضوع تغییر کرده است؛ صفحه را تازه کنید.')
             if not valid_publication(prior, check_editorial_chain=True):
                 raise DraftConflict('رکورد منتشرشده قبلی ناسازگار است و جایگزینی خودکار متوقف شد.')
+            change_kind, change_note = validate_change(change_kind, change_note)
             supersedes = prior
             supersedes_sha256 = prior.publication_sha256
             version_number = prior.version_number + 1
         else:
             if normalized_expected_supersedes is not None:
                 raise DraftConflict('نسخه منتشرشده فعالی برای جایگزینی وجود ندارد؛ صفحه را تازه کنید.')
+            if change_kind != '' or change_note != '':
+                raise DraftError('نوع و توضیح تغییر فقط هنگام جایگزینی یک نسخه منتشرشده مجاز است.')
             supersedes = None
             supersedes_sha256 = ''
             version_number = 1
 
         data = draft_data(draft)
-        citations = _serialize_citations(evidence['items'])
-        search_text = normalize_search(f"{data['subject']} {data['title']} {data['statement']}")
         candidate = ClinicalPublication(
+            **data,
             draft=draft,
             draft_payload_sha256=draft.payload_sha256,
             approving_review=latest,
@@ -504,56 +577,21 @@ def publish_draft(*, actor, draft_id, expected_draft_hash, expected_evidence_has
             supersedes=supersedes,
             supersedes_sha256=supersedes_sha256,
             version_number=version_number,
-            subject=data['subject'],
             subject_normalized=subject_normalized,
-            search_text=search_text,
-            audience=data['audience'],
-            title=data['title'],
-            statement=data['statement'],
-            interaction_status=data['interaction_status'],
             scope_notice=clean_scope,
-            reference_title=data['reference_title'],
-            reference_url=data['reference_url'],
-            reference_location=data['reference_location'],
-            reference_author=data['reference_author'],
-            reference_version=data['reference_version'],
-            reference_published_on=data['reference_published_on'],
-            reference_accessed_on=data['reference_accessed_on'],
-            citations_snapshot=citations,
+            citations_snapshot=_serialize_citations(evidence['items']),
+            statements_snapshot=entries,
+            change_kind=change_kind,
+            change_note=change_note,
+            reviewer_profession=qualification.profession,
             reviewed_at=latest.created_at,
             published_by=actor,
             next_review_due_on=clean_due,
         )
-        digest_hex = publication_fingerprint(candidate)
-        return ClinicalPublication.objects.create(
-            draft=draft,
-            draft_payload_sha256=draft.payload_sha256,
-            approving_review=latest,
-            evidence_fingerprint=evidence['fingerprint'],
-            supersedes=supersedes,
-            supersedes_sha256=supersedes_sha256,
-            version_number=version_number,
-            subject=data['subject'],
-            subject_normalized=subject_normalized,
-            search_text=search_text,
-            audience=data['audience'],
-            title=data['title'],
-            statement=data['statement'],
-            interaction_status=data['interaction_status'],
-            scope_notice=clean_scope,
-            reference_title=data['reference_title'],
-            reference_url=data['reference_url'],
-            reference_location=data['reference_location'],
-            reference_author=data['reference_author'],
-            reference_version=data['reference_version'],
-            reference_published_on=data['reference_published_on'],
-            reference_accessed_on=data['reference_accessed_on'],
-            citations_snapshot=citations,
-            reviewed_at=latest.created_at,
-            published_by=actor,
-            next_review_due_on=clean_due,
-            publication_sha256=digest_hex,
-        )
+        candidate.search_text = publication_search_text(candidate)
+        candidate.publication_sha256 = publication_fingerprint(candidate)
+        candidate.save()
+        return candidate
 
 
 def withdraw_publication(*, actor, publication_id, expected_publication_hash, reason, session_auth_hash=None):
@@ -609,8 +647,13 @@ def record_periodic_review(*, actor, publication_id, expected_publication_hash, 
         recheck_actor(actor, (VIEW, REVIEW), session_auth_hash=session_auth_hash)
         materialize_publication_text(publication)
         if (actor.pk == publication.published_by_id or actor.pk == publication.draft.author_id
-                or publication.draft.additional_references.filter(recorded_by_id=actor.pk).exists()):
+                or publication.draft.additional_references.filter(recorded_by_id=actor.pk).exists()
+                or actor.pk in contributor_ids(publication.statements_snapshot)):
             raise PermissionDenied
+        if publication.statements_snapshot:
+            earlier = lineage_contributor_ids(publication.draft)
+            if earlier is None or actor.pk in earlier:
+                raise PermissionDenied
         if not valid_publication(publication, check_editorial_chain=True) or publication.publication_sha256 != expected_publication_hash:
             raise DraftConflict('نسخه منتشرشده تغییر کرده یا ناسازگار است.')
         if ClinicalPublicationWithdrawal.objects.filter(publication_id=publication.pk).exists():
@@ -621,6 +664,11 @@ def record_periodic_review(*, actor, publication_id, expected_publication_hash, 
                   .order_by('-pk').select_for_update().only('pk').first())
         if (latest.pk if latest else 0) != expected_periodic_review_id:
             raise DraftConflict('بازنگری دوره‌ای جدیدی ثبت شده؛ صفحه را تازه کنید.')
+        qualification = None
+        if clean_decision == ClinicalPeriodicReview.REAFFIRMED:
+            qualification = require_qualification(actor)
+            if source_mismatch(publication):
+                raise DraftConflict('بررسی منبع یکی از ارجاع‌ها نادرستی آن را ثبت کرده است؛ تأیید تداوم اعتبار ممکن نیست.')
         candidate = ClinicalPeriodicReview(
             publication=publication,
             publication_sha256=publication.publication_sha256,
@@ -628,6 +676,7 @@ def record_periodic_review(*, actor, publication_id, expected_publication_hash, 
             decision=clean_decision,
             reason=clean_reason,
             next_review_due_on=clean_due,
+            qualification=qualification,
         )
         return ClinicalPeriodicReview.objects.create(
             publication=publication,
@@ -636,8 +685,19 @@ def record_periodic_review(*, actor, publication_id, expected_publication_hash, 
             decision=clean_decision,
             reason=clean_reason,
             next_review_due_on=clean_due,
+            qualification=qualification,
             review_sha256=periodic_review_fingerprint(candidate),
         )
+
+
+def source_mismatch(publication):
+    """Whether a source check recorded after publication contradicts it, or the sources cannot be read."""
+    if not publication.statements_snapshot:
+        return False
+    state = statement_state(publication.draft)
+    return state['status'] != 'available' or any(
+        citation['check'] is not None and citation['check']['outcome'] == ClinicalCitationCheck.MISMATCH
+        for entry in state['entries'] for citation in entry['citations'])
 
 
 def get_active_publication_for_public(pk):
@@ -655,6 +715,6 @@ def get_active_publication_for_public(pk):
     if not valid_publication(publication):
         return None, None
     review_state = effective_review_state(publication)
-    if review_state['corrupt']:
+    if review_state['corrupt'] or review_state['expired']:
         return None, None
     return publication, review_state

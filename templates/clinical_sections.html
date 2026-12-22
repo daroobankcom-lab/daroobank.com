@@ -1,0 +1,13 @@
+{% for section in sections %}<section class="presentation-panel" aria-labelledby="section-{{ section.section }}">
+  <h2 id="section-{{ section.section }}">{{ section.label }}</h2>
+  {% if section.notice %}<p>{{ section.notice }}</p>{% endif %}
+  {% for item in section.statements %}<article class="result-card">
+    <p><span class="clinical-badge {% if item.verified %}clinical-badge-warning{% else %}clinical-badge-uncertain{% endif %}">{{ item.status_label }}</span></p>
+    {% if item.counterpart %}<p>طرف مقابل: {{ item.counterpart }}</p>{% endif %}{% if item.population %}<p>گروه یا محدوده: {{ item.population }}</p>{% endif %}
+    {% if item.body %}<p>{{ item.body|linebreaksbr }}</p>{% endif %}
+    <p>{{ item.notice }}</p>
+    {% if item.has_contradicting_evidence %}<p><strong>منبع متناقض نیز برای این گزاره ثبت شده است.</strong></p>{% endif %}
+    {% if item.ai_assisted %}<p>در نگارش این گزاره از ابزار هوش مصنوعی استفاده شده و بازبین واجد شرایط آن را بررسی کرده است.</p>{% endif %}
+    {% for cite in item.citations %}<p>منبع: {{ cite.reference_title }} · محل دقیق: {{ cite.reference_location }} · {{ cite.relation_label }} · {% if cite.source_checked %}منبع باز و بررسی شده{% else %}بررسی منبع تأیید نشده{% endif %}<br><a href="{{ cite.reference_url }}" rel="noopener noreferrer"><bdi dir="ltr">{{ cite.reference_url }}</bdi></a></p>{% endfor %}
+  </article>{% endfor %}
+</section>{% endfor %}

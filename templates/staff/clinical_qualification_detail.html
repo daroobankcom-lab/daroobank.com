@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}{% include 'staff/form_title.html' %}{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/staff.css' %}">{% endblock %}
+{% block content %}<section class="staff-section"><div class="container">
+  <div class="staff-topline"><div><a class="staff-back" href="{% url 'staff_clinical_qualifications' %}">→ بازگشت به بازبینان</a><div class="kicker"><span></span> صلاحیت حرفه‌ای</div><h1>{{ reviewer.get_username }}</h1><p>{% if current %}آخرین ثبت این حساب معتبر است.{% else %}این حساب اکنون صلاحیت معتبر ثبت‌شده ندارد.{% endif %}</p></div></div>
+  {% include 'staff/form_error_summary.html' %}
+  <section class="staff-panel"><h2>ثبت، تمدید یا لغو</h2>
+  {% if form %}<form method="post" action="{{ request.get_full_path }}" class="staff-review-form">{% csrf_token %}{{ form.non_field_errors }}
+    {% for field in form %}{% if field.is_hidden %}{{ field }}{{ field.errors }}{% else %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}{% endif %}{% endfor %}
+    <button class="staff-button" type="submit">ثبت تصمیم صلاحیت</button></form>
+  {% else %}<p>هیچ‌کس نمی‌تواند صلاحیت حساب خود را ثبت یا لغو کند.</p>{% endif %}</section>
+  <section class="staff-panel staff-review-block"><h2>سابقه</h2>{% for entry in history %}<article class="staff-review-item"><strong>{% if entry.decision == 'recognized' %}ثبت صلاحیت{% else %}لغو صلاحیت{% endif %} · {{ entry.profession_label }}</strong>{% if entry.valid_until %}<p>اعتبار تا {{ entry.valid_until|date:'Y-m-d' }} (میلادی)</p>{% endif %}<p>{{ entry.basis }}</p><small>ثبت‌کننده: {% if entry.display_recorder %}{{ entry.display_recorder.get_username }}{% else %}نامشخص{% endif %} · {{ entry.created_at|date:'Y-m-d H:i' }} (تهران)</small></article>{% empty %}<p>هنوز صلاحیتی ثبت نشده است.</p>{% endfor %}{% if history|length == 25 %}<p>حداکثر ۲۵ ثبت اخیر نمایش داده می‌شود.</p>{% endif %}</section>
+</div></section>{% endblock %}

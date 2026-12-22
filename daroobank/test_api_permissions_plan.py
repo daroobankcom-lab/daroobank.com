@@ -22,7 +22,7 @@ tests pinning the plan to the live tree:
   code enum) vs `docs/API_DESIGN.md`'s 11 unbuilt paths and live HTTP drift (`8` undocumented live
   `200` headers, HTML 405/403/429, 120-char `q` slicing before `\x00` validation, and the
   `4,300`/`4,301`-digit JSON/HTML split);
-* active superusers bypassing 46/46 routes, sequential `Group` equivalence with no exclusivity or
+* active superusers bypassing 56/56 routes, sequential `Group` equivalence with no exclusivity or
   lock protection, 17-permission accumulation, 0 of 56 `CHECK` constraints enforcing SoD,
   cross-revision self-review in `clinical` and `catalog.identity`, 18 of 19 `lock=False`
   `recheck_actor` calls (`sources.review_claim` committing after deactivation + password rotation),
@@ -190,6 +190,7 @@ NON_DEBUG_COMMANDS_ALLOWED = frozenset({
     'stage_price_csv',
 })
 NON_DEBUG_COMMANDS_REFUSED = frozenset({
+    'check_official_sources',
     'cleanup_staff_login_windows',
     'inspect_postgresql_access',
     'inspect_postgresql_schema',
@@ -200,7 +201,7 @@ NON_DEBUG_COMMANDS_REFUSED = frozenset({
 HELPER_DELEGATED_ROUTES = frozenset({'staff_product_review_inspection', 'staff_price_review_inspection'})
 # The `CHECK` constraint count in schema `public`, measured live below and quoted by the plan.
 # Other lanes read this constant out of this file instead of pinning a second copy of the number.
-CHECK_CONSTRAINTS = 56
+CHECK_CONSTRAINTS = 81
 SERVICE_DELEGATED_ROUTES = frozenset({
     'staff_clinical_lineage',
     'staff_identity_lineage',
@@ -294,13 +295,13 @@ class PlanStructureTests(SimpleTestCase):
     def test_the_plan_states_the_measured_counts_and_existing_targets(self):
         text = read(PLAN)
         flat_plan = flat(text)
-        for token in ('63 named routes', '48 `staff_*` routes', '15 non-staff routes',
-                      '41 staff routes require `all of`', '4 routes require `any of`',
-                      '17 permissions', '72 rows', '55 rows',
-                      '46/46', '56 `CHECK` constraints', '18 of 19 `recheck_actor` sites',
-                      '5,000', '6 of 12 management commands', '120', '4,300', '4,301',
-                      '179', '27,656', '1,709', 'Retry-After: 60', 'LOGGING == {}',
-                      '`27` `OBJECT_ROUTES`', '`1,344` responses', 'HTTP_X_FORWARDED_FOR'):
+        for token in ('73 named routes', '58 `staff_*` routes', '15 non-staff routes',
+                      '51 staff routes require `all of`', '4 routes require `any of`',
+                      '22 permissions', '77 rows', '55 rows',
+                      '56/56', '81 `CHECK` constraints', '18 of 25 `recheck_actor` sites',
+                      '5,000', '6 of 13 management commands', '120', '4,300', '4,301',
+                      '179', '29,882', '1,709', 'Retry-After: 60', 'LOGGING == {}',
+                      '`35` `OBJECT_ROUTES`', '`1,624` responses', 'HTTP_X_FORWARDED_FOR'):
             with self.subTest(token=token):
                 self.assertIn(token, flat_plan)
         for name in set(re.findall(r'`([\w./-]+\.py)`', text)):
@@ -320,12 +321,12 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         names = {name for name, _pat, _cb in entries}
         staff_names = {name for name in names if name.startswith('staff_')}
         public_names = {name for name in names if not name.startswith('staff_')}
-        self.assertEqual(len(entries), 63)
-        self.assertEqual(len(staff_names), 48)
+        self.assertEqual(len(entries), 73)
+        self.assertEqual(len(staff_names), 58)
         self.assertEqual(len(public_names), 15)
-        self.assertEqual(len(ROUTES), 46)
-        self.assertEqual(len(ALL_PERMISSIONS), 17)
-        self.assertEqual(len(VIEW_PERMISSIONS), 6)
+        self.assertEqual(len(ROUTES), 56)
+        self.assertEqual(len(ALL_PERMISSIONS), 22)
+        self.assertEqual(len(VIEW_PERMISSIONS), 7)
 
         by_app = {}
         perm_decorators = []
@@ -370,13 +371,13 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
             elif 'inspect_lineage' in src or 'inspect_manifest' in src:
                 service_routes.add(name)
 
-        self.assertEqual(by_app, {'daroobank': 3, 'catalog': 25, 'pricing': 8, 'ingestion': 4, 'clinical': 17, 'sources': 6})
+        self.assertEqual(by_app, {'daroobank': 3, 'catalog': 25, 'pricing': 8, 'ingestion': 4, 'clinical': 17, 'sources': 16})
         self.assertEqual(perm_decorators, [])
-        self.assertEqual(login_required_count, 46)
-        self.assertEqual((safe_count, dual_count, post_count), (42, 9, 8))
+        self.assertEqual(login_required_count, 56)
+        self.assertEqual((safe_count, dual_count, post_count), (46, 12, 11))
         self.assertEqual(cbv_names, {'staff_login', 'staff_logout'})
         self.assertEqual(health_names, {'health_live', 'health_ready'})
-        self.assertEqual(len(inline_routes), 41)
+        self.assertEqual(len(inline_routes), 51)
         self.assertEqual(helper_routes, HELPER_DELEGATED_ROUTES)
         self.assertEqual(service_routes, SERVICE_DELEGATED_ROUTES)
 
@@ -388,7 +389,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         counts = {'all': 0, 'any': 0, 'staff': 0}
         for _name, _kwargs, _method, req in ROUTES:
             counts[req[0]] += 1
-        self.assertEqual(counts, {'all': 41, 'any': 4, 'staff': 1})
+        self.assertEqual(counts, {'all': 51, 'any': 4, 'staff': 1})
         self.assertEqual([row['name'] for row in authorization_review.public_rows()
                           if row['pattern'].startswith('api/v1/')],
                          ['search_api', 'openapi_document', 'presentation_api',
@@ -427,14 +428,14 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
                 self.assertIn(path, api_design)
 
     def test_denial_parity_csrf_method_sweep_and_header_inventory_shapes(self):
-        self.assertEqual(len(OBJECT_ROUTES), 27)
-        self.assertEqual(len(ID_DUAL_ROUTES), 4)
-        self.assertEqual(len(OBJECT_ROUTES) - len(ID_DUAL_ROUTES), 23)
+        self.assertEqual(len(OBJECT_ROUTES), 35)
+        self.assertEqual(len(ID_DUAL_ROUTES), 6)
+        self.assertEqual(len(OBJECT_ROUTES) - len(ID_DUAL_ROUTES), 29)
         self.assertEqual((len(RESOLVING), len(NON_MATCHING)), (4, 9))
         self.assertEqual(len(QUERY_VARIANTS), 9)
         self.assertEqual(KIND_FILTER_ROUTE, 'staff_import_receipts')
-        self.assertEqual((len(POST_ONLY_ROUTES), len(DUAL_METHOD_ROUTES)), (8, 9))
-        self.assertEqual(len(ROUTES) - len(POST_ONLY_ROUTES) - len(DUAL_METHOD_ROUTES), 29)
+        self.assertEqual((len(POST_ONLY_ROUTES), len(DUAL_METHOD_ROUTES)), (11, 12))
+        self.assertEqual(len(ROUTES) - len(POST_ONLY_ROUTES) - len(DUAL_METHOD_ROUTES), 33)
         self.assertEqual(METHODS, ('GET', 'HEAD', 'OPTIONS', 'PUT', 'PATCH', 'DELETE'))
         self.assertEqual(DESTRUCTIVE, ('PUT', 'PATCH', 'DELETE'))
         self.assertEqual(sorted(ALLOW_VALUES), [
@@ -445,7 +446,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         self.assertEqual(len(VARIABLE_HEADERS), 9)
         self.assertEqual(len(VOLATILE_HEADERS), 3)
         self.assertEqual(sorted(SAMPLE_ROUTES), ['staff_price_sample', 'staff_product_sample'])
-        self.assertEqual(48 * (len(METHODS) + 1) * 4, 1344)
+        self.assertEqual(58 * (len(METHODS) + 1) * 4, 1624)
         self.assertEqual(len(PUBLIC_ROUTES), 27)
         self.assertEqual(len(PUBLIC_HEADER_ROUTES), 8)
         self.assertIn('XFrameOptionsMiddleware', read(SETTINGS))
@@ -509,15 +510,19 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
                     lock_val = any(kw.arg == 'lock' and isinstance(kw.value, ast.Constant) and kw.value.value is True
                                    for kw in node.keywords)
                     recheck_sites.append((rel, node.lineno, lock_val))
-        self.assertEqual(len(recheck_sites), 19)
-        self.assertEqual(sum(1 for _f, _l, lock in recheck_sites if lock), 1)
-        self.assertEqual([(f, l) for f, l, lock in recheck_sites if lock], [('sources/services.py', 113)])
+        self.assertEqual(len(recheck_sites), 25)
+        self.assertEqual(sum(1 for _f, _l, lock in recheck_sites if lock), 7)
+        self.assertEqual([(f, l) for f, l, lock in sorted(recheck_sites) if lock], [
+            ('sources/intelligence/checks.py', 110), ('sources/intelligence/checks.py', 438),
+            ('sources/intelligence/findings.py', 38), ('sources/intelligence/registry.py', 130),
+            ('sources/intelligence/registry.py', 146), ('sources/intelligence/registry.py', 198),
+            ('sources/services.py', 113)])
         self.assertEqual(logging_imports, [])
         self.assertEqual(settings.LOGGING, {})
 
         project_cmds = {name for name, app in get_commands().items()
                         if app in (*PROJECT_APPS, 'daroobank')}
-        self.assertEqual(len(project_cmds), 12)
+        self.assertEqual(len(project_cmds), 13)
         self.assertEqual(project_cmds, NON_DEBUG_COMMANDS_ALLOWED | NON_DEBUG_COMMANDS_REFUSED)
         debug_checks = {}
         for path in command_modules():
@@ -532,7 +537,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
 class NothingImplementedTests(SimpleTestCase):
     def test_no_api_token_role_sod_or_audit_control_exists_while_the_plan_says_so(self):
         flat_plan = flat(read(PLAN))
-        for phrase in ('**Nothing is implemented.**', '**0** `securitySchemes`', '0 of 56'):
+        for phrase in ('**Nothing is implemented.**', '**0** `securitySchemes`', '0 of 81'):
             self.assertIn(phrase, flat_plan)
         req_in = read(REQUIREMENTS_IN)
         req_txt = read(REQUIREMENTS)
@@ -542,10 +547,10 @@ class NothingImplementedTests(SimpleTestCase):
             self.assertNotIn(pkg, req_in)
             self.assertNotIn(pkg, req_txt)
         models = [m for m in apps.get_models() if m._meta.app_label in PROJECT_APPS]
-        self.assertEqual(len(models), 29)
+        self.assertEqual(len(models), 37)
         self.assertEqual([m.__name__ for m in models
                           if re.search(r'(?i)(ApiToken|ApiKey|RoleAssignment|PermissionAudit)', m.__name__)], [])
-        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 19)
+        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 20)
         self.assertNotIn('AUTHENTICATION_BACKENDS', read(SETTINGS))
         self.assertEqual(settings.SECRET_KEY_FALLBACKS, [])
 
@@ -646,7 +651,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
                 r_4301_true = client.get(f"/api/v1/products/{'9' * 4301}/")
                 self.assertEqual(r_4301_true.status_code, 404)
                 self.assertEqual(r_4301_true.headers['Content-Type'], 'text/html; charset=utf-8')
-                self.assertEqual(len(r_4301_true.content), 27656)
+                self.assertEqual(len(r_4301_true.content), 29882)
                 self.assertIn(b'daroobank.urls', r_4301_true.content)
 
         r_spec = client.get('/api/v1/openapi.json')
@@ -768,7 +773,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
     def test_live_sod_lineage_recheck_races_dormant_sessions_and_cli_boundary(self):
         User = get_user_model()
         permission_rows = Permission.objects.count()
-        self.assertEqual(permission_rows, 72)
+        self.assertEqual(permission_rows, 77)
 
         # 1. 0 of 56 PostgreSQL CHECK constraints reference user/actor/reviewer columns.
         with connection.cursor() as cursor:
@@ -801,7 +806,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
         all_perms = list(Permission.objects.filter(codename__in=[codename for _app, codename in ALL_PERMISSIONS]))
         accumulated.user_permissions.add(*all_perms)
         reviewer.user_permissions.add(*all_perms)
-        self.assertEqual(accumulated.user_permissions.count(), 17)
+        self.assertEqual(accumulated.user_permissions.count(), 22)
 
         # 2. Direct self-review fails closed (403) across 5 domains, yet v1->v2 revision review succeeds.
         claim, _ = record_claim(actor=super_staff, data={

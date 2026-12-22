@@ -32,7 +32,7 @@ No permitted API, reuse terms or stable export was found for the Iranian drug li
 
 - An authorized export can be compared today without network access.
 - Nothing can be monitored until the owner obtains permission. That is intended.
-- Rows of the last applied state and all findings are kept indefinitely until a retention rule is set.
+- Nothing deletes the last applied state or any finding; a rule for that is still needed.
 
 ## Limitations
 

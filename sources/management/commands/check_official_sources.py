@@ -1,4 +1,5 @@
 """Run due checks of authorized API sources; read-only unless ``--apply`` is given."""
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from sources.intelligence.checks import CheckConflict
@@ -15,6 +16,8 @@ class Command(BaseCommand):
         parser.add_argument('--apply', action='store_true', help='Contact due sources and record the results.')
 
     def handle(self, *args, **options):
+        if not settings.DEBUG:
+            raise CommandError('Only synthetic development environments are supported.')
         due = [source for source in due_api_sources() if options['source'] in ('', source.code)]
         if not options['apply']:
             for source in due:

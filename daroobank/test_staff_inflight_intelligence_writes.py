@@ -97,7 +97,7 @@ class StaffInflightIntelligenceWriteTests(IntelligenceFixture, TransactionTestCa
         today = timezone.localdate()
         self.assert_denied_then_allowed(
             reverse('staff_intelligence_source_authorize', args=[source.pk]),
-            lambda: {'decision': 'authorize', 'claim_id': self.claim.pk, 'starts_on': today.isoformat(),
+            lambda: {'decision': 'allow', 'claim_id': self.claim.pk, 'starts_on': today.isoformat(),
                      'expires_on': (today + timedelta(days=30)).isoformat(), 'min_interval_minutes': '60',
                      'reason': REASON, 'attestation': 'on', 'expected_authorization': '0', 'expected_version': '1'},
             registry, lambda: SourceAuthorization.objects.filter(source=source))

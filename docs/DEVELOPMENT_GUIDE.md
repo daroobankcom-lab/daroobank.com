@@ -14,7 +14,7 @@ The development stack starts PostgreSQL 16 with a health check and persistent na
 
 For Django outside Docker, provision a PostgreSQL database/role or start only the Compose `db` service. Export `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and `POSTGRES_HOST` (normally `127.0.0.1` for the mapped Compose port); `POSTGRES_PORT` defaults to 5432. Django does not load `.env` itself. To load a trusted shell-compatible `.env`, use `set -a; . ./.env; set +a`; never source untrusted files. `POSTGRES_PASSWORD` can be empty when an explicitly configured peer/certificate authentication method is used. `POSTGRES_SSLMODE` is passed to libpq when set; production must use an appropriate certificate-verified TLS configuration. `POSTGRES_CONN_MAX_AGE` defaults to zero and accepts integer seconds from 0 through 31,536,000; Django health-checks persistent connections when configured. Values above this bound now fail startup instead of creating an unsafe or unrepresentable connection deadline. This is a configuration compatibility change, not a recommendation to keep connections for a year.
 
-The role a developer provisions this way is the cluster's superuser in every environment this repository defines, and that is measured rather than assumed: one non-system role owns all 38 tables (33 in the 2026-11-28 measurement), `POSTGRES_CONN_MAX_AGE` defaults to `0` so every request opens and closes a connection at about 2 ms, `db_options` carries only `connect_timeout: 5`, and a least-privilege role with `SELECT, INSERT, UPDATE, DELETE` cannot run migrations without `CREATE` on the schema, cannot create an index or `TRUNCATE`, cannot create the test database the runner needs, and reports success from a `VACUUM` that does nothing ([the database connection plan](DATABASE_CONNECTION_PLAN.md), [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md)).
+The role a developer provisions this way is the cluster's superuser in every environment this repository defines, and that is measured rather than assumed: one non-system role owns all 46 tables (33 in the 2026-11-28 measurement), `POSTGRES_CONN_MAX_AGE` defaults to `0` so every request opens and closes a connection at about 2 ms, `db_options` carries only `connect_timeout: 5`, and a least-privilege role with `SELECT, INSERT, UPDATE, DELETE` cannot run migrations without `CREATE` on the schema, cannot create an index or `TRUNCATE`, cannot create the test database the runner needs, and reports success from a `VACUUM` that does nothing ([the database connection plan](DATABASE_CONNECTION_PLAN.md), [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md)).
 
 ```sh
 python3 -m venv .venv
@@ -43,8 +43,8 @@ The Django test runner creates and destroys a separate `test_` database; the con
 - `daroobank/`: Django settings, URL configuration and WSGI entrypoint.
 - `catalog/`: narrow presentation model, public search and detail, and development-only private product candidate intake/review.
 - `pricing/`: local CSV candidate staging, inspection and preliminary independent review; no public prices or network crawler.
-- `sources/`: development-only source-rights assertion and preliminary review ledger, not an authorization gate; `sources/intelligence/` adds a private source registry, explicit authorization and advisory findings.
-- `ingestion/`: offline time-window inspection and development-only web intake receipts; no scheduler, source worker or network adapter.
+- `sources/`: development-only source-rights assertion and preliminary review ledger, not an authorization gate; `sources/intelligence/` adds a private source registry, explicit authorization and advisory findings at `/staff/intelligence/` ([guide](SOURCE_INTELLIGENCE.md)). `python manage.py check_official_sources` is read-only and lists due API sources; `--apply` contacts the authorized ones and `--source CODE` limits it to one. Use synthetic files until a source owner has given written permission.
+- `ingestion/`: offline time-window inspection and development-only web intake receipts; no scheduler, source worker or network adapter here.
 - `clinical/`: private synthetic statement drafts, reference assertions, preliminary triage, editorial approval reviews, and development-only publications/withdrawal/re-review; no production content.
 - `templates/`, `static/`: server-rendered Persian pages, shared tokens and locally hosted OFL-licensed Vazirmatn font.
 - `docs/`: product, decisions, source research and operational plans.
@@ -207,18 +207,6 @@ A separate reviewer records further-review referral, rejection or deferral with 
 The workflow is not a tamper-proof audit: model `save()`/`delete()` guards do not stop bulk ORM or direct SQL. PostgreSQL locks only rows actually selected. Sequential stale-form and fingerprint checks are not a concurrency guarantee. Production needs independently verified evidence and legal decisions, revocation enforcement, access control, durable audit, retention and tested database concurrency before any real source use. The existing CSV attestation is independent of this ledger and remains an operator assertion, not proof of rights.
 
 
-## Development-only official source intelligence
-
-`/staff/intelligence/` needs `sources.view_sourceintelligence`; registering, authorizing, uploading and reviewing each need their own permission. The [guide](SOURCE_INTELLIGENCE.md) explains the workflow and its limits. Use synthetic files only until a source owner has given written permission.
-
-```bash
-python manage.py check_official_sources                     # read-only: lists due API sources
-python manage.py check_official_sources --source CODE --apply
-```
-
-Without `--apply` the command is read-only. With it, authorized and due API sources are contacted; `--source` limits the run to one registered code. It never writes the medicine catalog.
-
-
 ## Offline ingestion-window inspection
 
 No source access or scheduler is enabled. This command emits JSON for a supplied timezone-aware ISO-8601 instant (or the system clock if omitted):
@@ -301,7 +289,7 @@ A zero table-level privilege count does not exclude column grants or access thro
 
 ## PostgreSQL backup and isolated restore
 
-PostgreSQL's `pg_dump` and `pg_restore` are external client utilities, not an application backup service. Use a client version at least as new as the server; access must be restricted and authorized. Dumps contain all user data, password hashes, sessions and other private information, are unencrypted by default and are not committed. Choose a trusted private location, encrypt and retain according to policy, and test restoration separately. A volume alone is not a backup. What this sequence does not prove is measured in [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md) and [ADR 0232](ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md): the listing step discards the header in which an archive states when it was taken and from which database, `--no-owner --no-acl` restores 38 tables (33 in the 2026-11-26 replay) and no privileges, the archive holds every password hash and session row, and `manage.py check`, `migrate --check`, `inspect_postgresql_schema` and the drill's ORM verification all passed on an archive that was missing a fact written after it was taken. Restoring into a database that already exists is not described here at all.
+PostgreSQL's `pg_dump` and `pg_restore` are external client utilities, not an application backup service. Use a client version at least as new as the server; access must be restricted and authorized. Dumps contain all user data, password hashes, sessions and other private information, are unencrypted by default and are not committed. Choose a trusted private location, encrypt and retain according to policy, and test restoration separately. A volume alone is not a backup. What this sequence does not prove is measured in [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md) and [ADR 0232](ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md): the listing step discards the header in which an archive states when it was taken and from which database, `--no-owner --no-acl` restores 46 tables (33 in the 2026-11-26 replay) and no privileges, the archive holds every password hash and session row, and `manage.py check`, `migrate --check`, `inspect_postgresql_schema` and the drill's ORM verification all passed on an archive that was missing a fact written after it was taken. Restoring into a database that already exists is not described here at all.
 
 For a **synthetic development** database, after exporting the PostgreSQL variables above and installing matching PostgreSQL client tools, set `SYNTHETIC_DUMP_FILE` to a new absolute file path in a trusted private directory. This example accepts only simple ASCII database names (letters, digits and underscores, at most 63 characters), not libpq connection strings or other valid PostgreSQL name forms. Run the **entire block together**, not individual lines. Each stage is conditional on the previous stage succeeding, including successful creation of the new target:
 

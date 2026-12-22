@@ -63,7 +63,7 @@ class IntelligenceFixture:
         latest = latest_authorization(source)
         today = timezone.localdate()
         return decide_authorization(**{
-            'actor': self.admin, 'source_id': source.pk, 'claim_id': self.claim.pk, 'decision': 'authorize',
+            'actor': self.admin, 'source_id': source.pk, 'claim_id': self.claim.pk, 'decision': 'allow',
             'reason': REASON, 'starts_on': today, 'expires_on': today + timedelta(days=90),
             'min_interval_minutes': 60, 'expected_authorization': latest.pk if latest else 0,
             'expected_version': source.config_version, **changes})

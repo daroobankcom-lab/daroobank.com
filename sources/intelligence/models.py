@@ -58,7 +58,7 @@ class MonitoredSource(models.Model):
         permissions = [
             ('view_sourceintelligence', 'Can view official-source intelligence'),
             ('manage_sourceintelligence', 'Can register and configure monitored sources'),
-            ('authorize_sourceintelligence', 'Can record or revoke monitored source authorizations'),
+            ('authorize_sourceintelligence', 'Can record or withdraw monitored source authorizations'),
             ('run_sourceintelligence', 'Can start checks of authorized sources'),
             ('review_sourceintelligence', 'Can record preliminary reviews of source findings and held checks'),
         ]
@@ -78,9 +78,9 @@ class MonitoredSource(models.Model):
 
 class SourceAuthorization(AppendOnlyRecord):
     """A named person's decision to permit or stop checks; not legal proof."""
-    AUTHORIZE = 'authorize'
-    REVOKE = 'revoke'
-    DECISIONS = [(AUTHORIZE, 'Authorize'), (REVOKE, 'Revoke')]
+    ALLOW = 'allow'
+    WITHDRAW = 'withdraw'
+    DECISIONS = [(ALLOW, 'Allow'), (WITHDRAW, 'Withdraw')]
     source = models.ForeignKey(MonitoredSource, on_delete=models.PROTECT, related_name='authorizations')
     claim = models.ForeignKey('sources.SourceClaim', on_delete=models.PROTECT, related_name='authorizations')
     decision = models.CharField(max_length=9, choices=DECISIONS)
@@ -98,7 +98,7 @@ class SourceAuthorization(AppendOnlyRecord):
         default_permissions = ()
         ordering = ['-pk']
         constraints = [
-            models.CheckConstraint(condition=Q(decision__in=['authorize', 'revoke']), name='source_authorization_decision'),
+            models.CheckConstraint(condition=Q(decision__in=['allow', 'withdraw']), name='source_authorization_decision'),
             models.CheckConstraint(condition=Q(starts_on__lte=F('expires_on')), name='source_authorization_date_order'),
             models.CheckConstraint(condition=Q(min_interval_minutes__gte=60), name='source_authorization_min_interval'),
         ]

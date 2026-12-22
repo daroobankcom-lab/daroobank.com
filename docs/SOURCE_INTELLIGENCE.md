@@ -13,7 +13,7 @@ It is advisory. It never creates or edits a medicine, a price or clinical conten
 Registration grants nothing. A check runs only while all of these hold, and they are checked again before every stored page and before comparison:
 
 1. The access method is an authorized CSV export, JSON export or HTTPS JSON API. The default, `undetermined`, never runs. There is no page-scraping method.
-2. The latest authorization decision is `authorize`, today is inside its dates (at most 366 days), and the authorized URL, method, coverage and retained fields have not changed since.
+2. The latest authorization decision is `allow`, today is inside its dates (at most 366 days), and the authorized URL, method, coverage and mapped columns have not changed since.
 3. The decision cites a [source-rights claim](DATA_SOURCES.md#implemented-development-ledger-versus-planned-authorization) for the same official URL that claims collection and storage, is in date and unmodified, and whose latest review is a referral, not a rejection. The person who recorded the claim cannot authorize it.
 
 The gate enforces a named person's decision. It does not establish a legal right.
@@ -22,7 +22,7 @@ The gate enforces a named person's decision. It does not establish a legal right
 |---|---|
 | `view_sourceintelligence` | Read all pages; required by every other permission |
 | `manage_sourceintelligence` | Register and configure sources |
-| `authorize_sourceintelligence` | Record or revoke an authorization |
+| `authorize_sourceintelligence` | Record or withdraw an authorization |
 | `run_sourceintelligence` | Upload a file for comparison |
 | `review_sourceintelligence` | Review findings; release or discard held checks |
 
@@ -73,7 +73,7 @@ Confidence is a rule label about how direct the evidence is. It is not a probabi
 
 ## Findings page
 
-`/staff/intelligence/` lists open findings with filters for state, kind, severity and source, then each source's health, last successful check, block reason and authorizations ending within 30 days. Notification is in-app only; nothing is emailed.
+`/staff/intelligence/` lists open findings with filters for state, kind, importance and source, then each source's health, last successful check, block reason and authorizations ending within 30 days. Notification is in-app only; nothing is emailed.
 
 A review is `acknowledge` or `confirm` (stays open), or `false_positive` or `resolve` (closes). Reviews, findings, authorizations and registry changes are append-only through the models. Direct SQL and bulk operations bypass that guard.
 
@@ -89,7 +89,7 @@ A review is `acknowledge` or `confirm` (stays open), or `false_positive` or `res
 | Authorization expired or changed | Check refused, one finding | Renew the evidence and authorization |
 | Crash while comparing | The transaction rolls back | Run again; nothing is duplicated |
 
-To stop a source at once, revoke its authorization or disable it. A read in progress stops before its next page is stored.
+To stop a source at once, withdraw its authorization or disable it. A read in progress stops before its next page is stored.
 
 ## Running due API checks
 
@@ -99,7 +99,7 @@ python manage.py check_official_sources --apply          # contacts due sources
 python manage.py check_official_sources --source CODE --apply
 ```
 
-The command exits with an error if any check needs attention. No scheduler is installed and nothing runs it automatically. File sources are compared only when a person uploads a file.
+The command refuses to run outside `DEBUG` and exits with an error if any check needs attention. No scheduler is installed and nothing runs it automatically. File sources are compared only when a person uploads a file.
 
 ## Before a real source is used
 
@@ -108,4 +108,4 @@ The command exits with an error if any check needs attention. No scheduler is in
 3. Convert the official list if needed. It is published as a legacy `.xls` file, which this code does not read.
 4. Set hold limits from observed deliveries.
 5. If credentials are required, design secret handling first. None exists here.
-6. Assign owners for authorization, finding review and retention. Findings and external records are kept indefinitely today.
+6. Assign owners for authorization and finding review, and decide when findings and external records are deleted. Nothing deletes them today.

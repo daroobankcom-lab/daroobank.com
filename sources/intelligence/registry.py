@@ -190,7 +190,7 @@ def _load_claim(claim_id):
 
 def decide_authorization(*, actor, source_id, claim_id, decision, reason, starts_on, expires_on,
                          min_interval_minutes, expected_authorization, expected_version, session_auth_hash=None):
-    """Append an authorize or revoke decision. The claim's recorder cannot authorize it."""
+    """Append an allow or withdraw decision. The claim's recorder cannot authorize it."""
     require_staff(actor, VIEW, AUTHORIZE)
     if decision not in dict(SourceAuthorization.DECISIONS) or not valid_review_reason(reason):
         raise RegistryError('تصمیم یا دلیل معتبر نیست.')
@@ -200,8 +200,8 @@ def decide_authorization(*, actor, source_id, claim_id, decision, reason, starts
         latest = latest_authorization(source)
         if (latest.pk if latest else 0) != expected_authorization or source.config_version != expected_version:
             raise RegistryConflict('مجوز یا پیکربندی منبع تغییر کرده است؛ صفحه را تازه کنید.')
-        if decision == SourceAuthorization.REVOKE:
-            if latest is None or latest.decision == SourceAuthorization.REVOKE:
+        if decision == SourceAuthorization.WITHDRAW:
+            if latest is None or latest.decision == SourceAuthorization.WITHDRAW:
                 raise RegistryError('مجوز فعالی برای لغو وجود ندارد.')
             return SourceAuthorization.objects.create(
                 source=source, claim_id=latest.claim_id, decision=decision, reason=reason.strip(),
@@ -242,8 +242,8 @@ def check_access(source, today=None):
         return latest, 'source_disabled'
     if latest is None:
         return None, 'authorization_missing'
-    if latest.decision != SourceAuthorization.AUTHORIZE:
-        return latest, 'authorization_revoked'
+    if latest.decision != SourceAuthorization.ALLOW:
+        return latest, 'authorization_withdrawn'
     if latest.starts_on > today:
         return latest, 'authorization_not_started'
     if latest.expires_on < today:

@@ -10,8 +10,8 @@ shapes, and pins what the surface accepts:
   considered;
 * `Allow` names exactly the methods the view decorators declare, so a rejected
   method does not advertise one the route does not have;
-* HEAD mirrors GET in status with an empty body on the 27 `require_safe` routes and
-  on the class-based login view, while the 9 dual-method routes, the 5 POST-only
+* HEAD mirrors GET in status with an empty body on the 33 `require_safe` routes and
+  on the class-based login view, while the 12 dual-method routes, the 11 POST-only
   routes and logout answer 405, because their decorators do not list HEAD;
 * the method gate runs before authorization: an unauthorized account and a fully
   permitted one receive the identical 405;
@@ -137,11 +137,11 @@ class StaffMethodSweepTests(TestCase):
         groups = {}
         for name, _kwargs, kind in self.all_routes():
             groups.setdefault(self.group_of(name), []).append(name)
-        self.assertEqual(len(groups['safe-only']), 29)
-        self.assertEqual(len(groups['dual']), 9)
-        self.assertEqual(len(groups['post-only']), 8)
+        self.assertEqual(len(groups['safe-only']), 33)
+        self.assertEqual(len(groups['dual']), 12)
+        self.assertEqual(len(groups['post-only']), 11)
         self.assertEqual(sorted(groups['staff_login'] + groups['staff_logout']), list(AUTH_ROUTES))
-        self.assertEqual(sum(len(value) for value in groups.values()), 48)
+        self.assertEqual(sum(len(value) for value in groups.values()), 58)
 
     def test_no_route_accepts_a_destructive_method(self):
         login = reverse('staff_login')

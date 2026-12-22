@@ -223,7 +223,7 @@ is 1.1 MB of private memory plus a slot that no other worker can use.
 
 The cluster has exactly **one** non-system role: `postgres`, with `rolsuper`, `rolinherit`,
 `rolcreaterole`, `rolcreatedb`, `rolreplication` and `rolbypassrls` all true and `rolconnlimit` −1.
-It owns every one of the 33 tables in `public` (38 tables on the current schema); **0** grants exist to `PUBLIC`; the `public`
+It owns every one of the 33 tables in `public` (46 tables on the current schema); **0** grants exist to `PUBLIC`; the `public`
 schema is owned by `pg_database_owner`. This is the role the application connects as, in
 development, in `compose.yaml`, in the CI workflow (which creates a per-run `POSTGRES_USER` that
 the official image makes a superuser) and in the test runner.
@@ -310,7 +310,7 @@ quotes rather than re-runs.
 
 ### Plans: the index and the sequential scan
 
-The current schema has **0** unindexed foreign keys: all **64** of them have an index or a covering
+The current schema has **0** unindexed foreign keys: all **83** of them have an index or a covering
 prefix whose leading column is the referencing column, so the gap this section prices does not exist
 in the schema as it stands. It exists in the next table anyone adds.
 
@@ -401,10 +401,10 @@ about 2 ms against a query cost of about 0.1 ms, one bound on the whole connecti
 (`connect_timeout` at 5 s), no bound on any statement, lock wait or idle transaction except the seven
 `SET LOCAL` statements four modules remember to issue, a ceiling of 100 connections with no pooler in
 front of it, a single superuser role that owns the schema and can read every credential hash in the
-cluster, no index gap in the 64 foreign keys that exist, and neither a standby nor an archive. Every
+cluster, no index gap in the 83 foreign keys that exist, and neither a standby nor an archive. Every
 option below is contingent on the decisions it names, and none of them is answered here.
 
-1. **Which role connects, and who owns the schema?** One superuser role owns all 38 tables (33 in the 2026-11-28 measurement) and can
+1. **Which role connects, and who owns the schema?** One superuser role owns all 46 tables (33 in the 2026-11-28 measurement) and can
    read `pg_authid`, drop a table, create a database and install an extension. A runtime role with
    `SELECT, INSERT, UPDATE, DELETE` cannot migrate, cannot create an index, cannot `TRUNCATE`, and its
    `VACUUM` and `GRANT` report success while doing nothing — so whoever answers this also answers who
@@ -440,7 +440,7 @@ option below is contingent on the decisions it names, and none of them is answer
    cadence and objective questions belong to
    [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md); what is missing there and measured here is
    that this environment has no WAL archive and no replica at all.
-8. **Which query plans may be sequential, and who decides an index is worth its write cost?** All 64
+8. **Which query plans may be sequential, and who decides an index is worth its write cost?** All 83
    foreign keys are indexed today (50 in the 2026-11-28 measurement), so no gap exists to close; the synthetic measurement prices the
    next one at 480 kB and 17–18 ms to build against a 39× execution-time difference on one lookup.
    Nothing in the tree asserts that a new referencing column gets an index, and no write-amplification

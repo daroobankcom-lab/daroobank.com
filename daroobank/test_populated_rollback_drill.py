@@ -46,6 +46,8 @@ from clinical.models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodi
 from ingestion.models import ImportReceipt, ImportReceiptItem
 from pricing.models import (PriceCandidate, PriceCandidateReview, PriceObservation,
                             PriceObservationDecision)
+from sources.intelligence.models import (ExternalRecord, MonitoredSource, SourceAuthorization, SourceCheck,
+                                         SourceCheckRow, SourceFinding, SourceFindingReview, SourceRegistryChange)
 from sources.models import SourceClaim, SourceClaimReview
 from staff_security.models import PublicReadWindow, StaffLoginWindow
 
@@ -83,8 +85,16 @@ POPULATED = {
     'pricing_pricecandidatereview': 1,
     'pricing_priceobservation': 1,
     'pricing_priceobservationdecision': 1,
+    'sources_externalrecord': 1,
+    'sources_monitoredsource': 1,
+    'sources_sourceauthorization': 1,
+    'sources_sourcecheck': 1,
+    'sources_sourcecheckrow': 1,
     'sources_sourceclaim': 1,
     'sources_sourceclaimreview': 1,
+    'sources_sourcefinding': 1,
+    'sources_sourcefindingreview': 1,
+    'sources_sourceregistrychange': 1,
     'staff_security_publicreadwindow': 1,
     'staff_security_staffloginwindow': 1,
 }
@@ -194,6 +204,29 @@ def populate(alias):
         claim=claim, reviewer=user, decision='defer', reason='synthetic drill',
         claim_payload_sha256=ZERO, review_snapshot={'drill': True})
 
+    monitored = MonitoredSource.objects.using(alias).create(
+        code='drill', name='منبع ساختگی', authority='مرجع ساختگی', official_url=SOURCE,
+        access_method='file_csv', registered_by=user)
+    authorization = SourceAuthorization.objects.using(alias).create(
+        source=monitored, claim=claim, decision='allow', reason='synthetic drill', scope_sha256=ZERO,
+        claim_sha256=ZERO, starts_on=date(2026, 1, 1), expires_on=date(2026, 12, 31), decided_by=user)
+    check = SourceCheck.objects.using(alias).create(
+        source=monitored, authorization=authorization, started_by=user, heartbeat_at=verified,
+        config_version=1, state='held')
+    SourceCheckRow.objects.using(alias).create(
+        source_check=check, ordinal=1, record_key='drill-1', payload_sha256=ZERO, fields={'drill': True})
+    ExternalRecord.objects.using(alias).create(
+        source=monitored, record_key='drill-1', payload_sha256=ZERO, fields={'drill': True},
+        first_check=check, last_check=check, changed_check=check)
+    finding = SourceFinding.objects.using(alias).create(
+        source=monitored, source_check=check, kind='check_held', severity='high', confidence='medium',
+        evidence={'drill': True}, evidence_sha256=ZERO, suggested_action='review_check',
+        dedupe_sha256=ZERO, detected_at=verified)
+    SourceFindingReview.objects.using(alias).create(
+        finding=finding, reviewer=user, decision='acknowledge', reason='synthetic drill', evidence_sha256=ZERO)
+    SourceRegistryChange.objects.using(alias).create(
+        source=monitored, action='registered', reason='synthetic drill', changed_by=user)
+
     receipt = ImportReceipt.objects.using(alias).create(
         kind='price', source_name='منبع ساختگی', source_url=SOURCE, actor=user, rows=2, created=2,
         duplicates=0, suggested=2, ambiguous=0, unmatched=0)
@@ -270,7 +303,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             populate(alias)
             counts = row_counts(alias)
             self.assertEqual(counts, POPULATED, 'the drill fixture no longer fills the schema it measures')
-            self.assertEqual(len(counts), 29)
+            self.assertEqual(len(counts), 37)
             self.assertEqual(total(alias), sum(POPULATED.values()))
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues',
                              'the populated database does not match the models')
@@ -282,12 +315,12 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
             destroyed = sum(count for table, count in before.items()
                             if table.startswith(CATALOG_CASCADE_TABLES))
-            self.assertEqual(len(applied(alias)), 34)
+            self.assertEqual(len(applied(alias)), 35)
 
             migrate(alias, 'catalog', 'zero')
 
             after = row_counts(alias)
-            self.assertEqual(len(applied(alias)), 22, 'the cascade ADR 0216 measures changed')
+            self.assertEqual(len(applied(alias)), 23, 'the cascade ADR 0216 measures changed')
             gone = sorted(set(before) - set(after))
             self.assertEqual([name for name in gone if not name.startswith(CATALOG_CASCADE_TABLES)], [],
                              'a table outside the cascade disappeared')
@@ -303,8 +336,8 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             self.assertEqual(after['clinical_clinicalpublication'], 1)
             self.assertEqual(after['staff_security_staffloginwindow'], 1)
             self.assertEqual(after['staff_security_publicreadwindow'], 1)
-            self.assertEqual(len(tables(alias)), 20)
-            self.assertEqual(len(foreign_keys(alias)), 25)
+            self.assertEqual(len(tables(alias)), 28)
+            self.assertEqual(len(foreign_keys(alias)), 44)
             self.assertEqual(inspect(alias)['status'], 'attention')
 
     def test_a_full_rollback_destroys_every_project_row_and_keeps_the_account(self):
@@ -429,15 +462,15 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             # Step one had already committed; step two died dropping a table whose foreign key
             # points at the locked row, because dropping a child table locks its parent too.
-            self.assertEqual(len(applied(alias)), 33, 'a blocked rollback unapplied nothing')
+            self.assertEqual(len(applied(alias)), 34, 'a blocked rollback unapplied nothing')
             self.assertEqual(sorted(set(plan) - set(applied(alias))), [plan[0]],
                              'the blocked plan should have undone only its first migration')
             self.assertNotIn('pricing_priceobservation', tables(alias))
             self.assertNotIn('pricing_priceobservationdecision', tables(alias))
             self.assertIn('ingestion_importreceiptitem', tables(alias))
             self.assertIn('catalog_productpresentation', tables(alias))
-            self.assertEqual(len(tables(alias)), 36)
-            self.assertEqual(len(foreign_keys(alias)), 58)
+            self.assertEqual(len(tables(alias)), 44)
+            self.assertEqual(len(foreign_keys(alias)), 77)
             after = row_counts(alias)
             self.assertEqual(sum(after.values()), sum(before.values()) - 2,
                              'the blocked rollback destroyed something other than the observations')
@@ -452,8 +485,8 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             # The same command completes once nothing holds the lock.
             migrate(alias, 'catalog', 'zero')
-            self.assertEqual(len(applied(alias)), 22)
-            self.assertEqual(len(tables(alias)), 20)
+            self.assertEqual(len(applied(alias)), 23)
+            self.assertEqual(len(tables(alias)), 28)
 
     def test_migrating_forward_repairs_the_schema_and_not_the_rows(self):
         with throwaway_database() as alias:
@@ -482,7 +515,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             migrate(alias)
 
-            self.assertEqual(len(applied(alias)), 34)
+            self.assertEqual(len(applied(alias)), 35)
             self.assertEqual(inventory(alias), schema_before, 'forward migrate did not restore the schema')
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues')
             after = row_counts(alias)

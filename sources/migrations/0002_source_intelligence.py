@@ -35,7 +35,7 @@ class Migration(migrations.Migration):
             ],
             options={
                 'ordering': ['code'],
-                'permissions': [('view_sourceintelligence', 'Can view official-source intelligence'), ('manage_sourceintelligence', 'Can register and configure monitored sources'), ('authorize_sourceintelligence', 'Can record or revoke monitored source authorizations'), ('run_sourceintelligence', 'Can start checks of authorized sources'), ('review_sourceintelligence', 'Can record preliminary reviews of source findings and held checks')],
+                'permissions': [('view_sourceintelligence', 'Can view official-source intelligence'), ('manage_sourceintelligence', 'Can register and configure monitored sources'), ('authorize_sourceintelligence', 'Can record or withdraw monitored source authorizations'), ('run_sourceintelligence', 'Can start checks of authorized sources'), ('review_sourceintelligence', 'Can record preliminary reviews of source findings and held checks')],
                 'default_permissions': (),
             },
         ),
@@ -43,7 +43,7 @@ class Migration(migrations.Migration):
             name='SourceAuthorization',
             fields=[
                 ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
-                ('decision', models.CharField(choices=[('authorize', 'Authorize'), ('revoke', 'Revoke')], max_length=9)),
+                ('decision', models.CharField(choices=[('allow', 'Allow'), ('withdraw', 'Withdraw')], max_length=9)),
                 ('reason', models.TextField(max_length=1000)),
                 ('scope_sha256', models.CharField(max_length=64)),
                 ('claim_sha256', models.CharField(max_length=64)),
@@ -193,7 +193,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AddConstraint(
             model_name='sourceauthorization',
-            constraint=models.CheckConstraint(condition=models.Q(('decision__in', ['authorize', 'revoke'])), name='source_authorization_decision'),
+            constraint=models.CheckConstraint(condition=models.Q(('decision__in', ['allow', 'withdraw'])), name='source_authorization_decision'),
         ),
         migrations.AddConstraint(
             model_name='sourceauthorization',

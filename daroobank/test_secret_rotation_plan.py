@@ -144,9 +144,9 @@ SHAPE_FRAGMENTS = ['50 <= len(value) <= 512', 'len(set(value)) < 5',
                    'this cannot determine randomness or secrecy']
 # A shape-valid secret with no entropy at all: the shape check accepts it and says so.
 DICTIONARY_PHRASE = 'the-quick-brown-fox-jumps-over-the-lazy-dog-in-tehran'
-PROJECT_MODULE_COUNT = 130
-TEST_MODULE_COUNT = 250
-COMMAND_COUNT = 12
+PROJECT_MODULE_COUNT = 147
+TEST_MODULE_COUNT = 255
+COMMAND_COUNT = 13
 READINESS_CHECKS = ['debug_disabled', 'staff_portal_disabled', 'secret_key_shape',
                     'allowed_hosts_explicit', 'cookies_secure', 'session_flags',
                     'ssl_redirect_enabled', 'migrations_applied', 'migration_history_consistent',

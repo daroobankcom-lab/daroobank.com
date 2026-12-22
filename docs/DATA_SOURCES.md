@@ -21,7 +21,7 @@ Evidence below is from public pages and search excerpts. None of it is permissio
 - **IRC scope.** A system developer's guide describes the 16-digit IRC as the code of a sub-product licence, with several possible under one parent licence. Confirm this with the regulator before treating an IRC as a unique product key.
 - **TTAC.** The public inquiry checks one package at a time by its unique or authenticity code. A keyed web service exists for insurers and the ministry, for prescriptions and authenticity rather than a drug list; its document asks not to be distributed, so it is not described further here. Neither is a drug-list feed.
 
-**Position:** the realistic route is a written request for an approved periodic export, which an administrator would upload. Until then every Iranian source stays `undetermined` in the [source registry](SOURCE_INTELLIGENCE.md) and cannot be read. Third-party copies and scrapers of these systems are not evidence of permission and must not be used.
+**Position:** the realistic route is a written request for an approved regular export, which an administrator would upload. Until then every Iranian source stays `undetermined` in the [source registry](SOURCE_INTELLIGENCE.md) and cannot be read. Third-party copies and scrapers of these systems are not evidence of permission and must not be used.
 
 ## Acquisition checklist
 

@@ -99,16 +99,17 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
   authenticator this harness does not have.
 * **A factor table has a counted price.** The schema is 33 tables, 279 columns, 111 indexes, 138
   constraints, 50 foreign keys and 32 applied migrations, built by the project's 17 migrations
-  (catalog 8, clinical 2, ingestion 2, pricing 2, sources 1, staff_security 2). One more model is
+  (catalog 8, clinical 2, ingestion 2, pricing 2, sources 2, staff_security 2). One more model is
   table 34, a third `staff_security` migration, project migrations 17 → 18 and applied 32 → 33.
   Since that measurement the price observation slice of
   [ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md) and the clinical
   editorial publication lifecycle of
-  [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md) landed, and
-  the same inventory on this tree is now 38 tables, 355 columns, 137 indexes, 180 constraints,
-  64 foreign keys and 34 applied migrations, built by the project's 19 migrations (catalog 8,
-  clinical 3, ingestion 2, pricing 3, sources 1, staff_security 2), so one more model would be
-  table 39 and would move project migrations 19 → 20 and applied 34 → 35.
+  [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md) and
+  [ADR 0245](ARCHITECTURE_DECISIONS/0245-official-source-intelligence.md) landed, and
+  the same inventory on this tree is now 46 tables, 448 columns, 170 indexes, 236 constraints,
+  83 foreign keys and 35 applied migrations, built by the project's 20 migrations (catalog 8,
+  clinical 3, ingestion 2, pricing 3, sources 2, staff_security 2), so one more model would be
+  table 47 and would move project migrations 20 → 21 and applied 35 → 36.
 
 ### Dependencies and configuration
 

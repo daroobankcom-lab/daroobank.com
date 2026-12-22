@@ -44,7 +44,7 @@ a read, and [ADR 0227](ARCHITECTURE_DECISIONS/0227-read-audit-plan.md) costed a 
 is a different subject from protecting a write.
 [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md) and
 [ADR 0238](ARCHITECTURE_DECISIONS/0238-secrets-access-plan.md) established that every connection
-this application makes uses the cluster's one login role, a superuser that owns all 38 tables (33 at ADR 0239 measurement).
+this application makes uses the cluster's one login role, a superuser that owns all 46 tables (33 at ADR 0239 measurement).
 Three older records stated the audit consequence in prose without ever measuring it:
 [ADR 0013](ARCHITECTURE_DECISIONS/0013-synthetic-package-revisions.md) (*"Bulk ORM/SQL and
 privileged direct writes"*),
@@ -75,21 +75,21 @@ measured by calling the project's own service functions with the repository's ow
 reconstruction of them. Tree facts at ADR 0239 measurement came from the 753 tracked files standing before that delivery,
 and from the 756 files that delivery left behind: 276 documents under `docs/`, 239 decision
 records, 246 test modules, 55 routes of which 43 were staff routes, 12 management commands and 33
-tables. On the current tree (after ADRs 0242–0243): 778 tracked files, 284 documents under `docs/`,
-244 decision records, 251 test modules, 63 routes of which 48 are staff routes (and 15 non-staff),
-12 management commands, 29 project models and 38 tables. Phrase counts over documents are stated against the 271 this delivery does not write,
+tables. On the current tree (after ADR 0245): 810 tracked files, 286 documents under `docs/`,
+245 decision records, 256 test modules, 73 routes of which 58 are staff routes (and 15 non-staff),
+13 management commands, 37 project models and 46 tables. Phrase counts over documents are stated against the 271 this delivery does not write,
 because a sentence written here would otherwise move its own count.
 
 ### The standard's own sentence, clause by clause
 
 | The clause | What enforces it | Measured |
 | --- | --- | --- |
-| *"Author and final reviewer must be different people"* | eight guards in four apps (six at ADR 0239 measurement) | enforced — self-review refused twice, cross-review accepted; ADR 0243 extends SoD across editorial approval, publication and re-review |
+| *"Author and final reviewer must be different people"* | nine guards in four apps (six at ADR 0239 measurement) | enforced — self-review refused twice, cross-review accepted; ADR 0243 extends SoD across editorial approval, publication and re-review |
 | *"Each action has actor, time, reason and version"* | review, decision and clinical publication models hold actor, `created_at`, reason and/or digest | enforced for reviews, price-observation decisions and `ClinicalPublication`; legacy `ProductPresentation` still holds none |
 | *"The publication shows author/reviewer qualifications"* | nothing | 14 columns on `ProductPresentation`, 0 naming an account, 0 naming a qualification |
 | *"last reviewed and next review policy"* | `verified_at`, nullable on `ProductPresentation`; `review_due_at` on clinical publications/re-reviews | a date is required to publish catalog rows; 2 clinical due-date fields exist, but no automated schedule enforces them |
 | *"urgent regulatory changes trigger earlier review"* | nothing | 0 triggers, 0 event triggers, 0 schedulers |
-| *"Corrections create a new immutable version, link the prior version and log reason"* | 18 models refuse an edit and a delete (14 at ADR 0239 measurement) | enforced at the model layer; bypassed at four others |
+| *"Corrections create a new immutable version, link the prior version and log reason"* | 19 models refuse an edit and 21 a delete (14 at ADR 0239 measurement) | enforced at the model layer; bypassed at four others |
 | *"urgent withdrawal immediately removes affected claims from public access"* | synthetic `ClinicalPublicationWithdrawal` and supersession (ADR 0243) | development-only clinical routes publish and withdraw synthetic clinical publications; legacy `ProductPresentation` still has 0 publish or withdraw routes |
 | *"Source/licence expiry … triggers review or withdrawal"* | a display label | staging and presentation publication both succeeded under an expired, rejected claim |
 
@@ -105,11 +105,12 @@ routes and not one of them asks a qualification.
 
 ### A qualification cannot be written down
 
-Thirty project lines (25 at ADR 0239 measurement) contain one of `pharmacist`, `physician`, `qualification`, `profession`,
+Thirty-nine project lines (25 at ADR 0239 measurement) contain one of `pharmacist`, `physician`, `qualification`, `profession`,
 `licence`, `license`, `credential` or `certif`. Every one of them is a comment about a session
 credential racing a point-in-time check, a disclaimer that an instrument is *"not a
-certification"*, or the word `professional` as a draft's *audience* (`clinical/models.py:10-11`
-and its CheckConstraint at `:34`). Two lines disclaim the idea outright: `catalog/identity.py:309`
+certification"*, the word `professional` as a draft's *audience* (`clinical/models.py:10-11`
+and its CheckConstraint at `:34`), or, in `sources/intelligence/`, a source's licence-holder column and the
+absence of request credentials. Two lines disclaim the idea outright: `catalog/identity.py:309`
 says *"Existence only, separate unlocked read; not identity or qualification proof."* and
 `clinical/inspection.py:29` says *"Existence is a separate current observation, not identity or
 qualification."*
@@ -119,9 +120,9 @@ qualification."*
 | fields on the user model beyond Django's own | 0 — the fields are date_joined, email, first_name, id, is_active, is_staff, is_superuser, last_login, last_name, password, username |
 | model fields anywhere named for a profession, licence, credential or role title | 0 |
 | groups in a freshly migrated database | 0 |
-| permissions in that database | 72, of them 9 custom (63 and 5 at ADR 0239 measurement) |
-| custom permissions | `review_clinicaldraft`, `review_identityworkspace`, `review_pricecandidate`, `review_productcandidate`, `review_sourceclaim`, plus `approve_clinicaldraft`, `publish_clinicaldraft`, `withdraw_clinicalpublication`, `review_clinicalpublication` (ADR 0243) |
-| of the 5 review permissions, help texts that claim more than triage | 1 (`review_clinicaldraft` says *"editorial"* under ADR 0243; the other 4 say *"preliminary"*, down from all 5 at ADR 0239) |
+| permissions in that database | 77, of them 14 custom (63 and 5 at ADR 0239 measurement) |
+| custom permissions | `review_clinicaldraft`, `review_identityworkspace`, `review_pricecandidate`, `review_productcandidate`, `review_sourceclaim`, `review_sourceintelligence` (ADR 0245, with `view_`, `manage_`, `authorize_` and `run_sourceintelligence`), plus `approve_clinicaldraft`, `publish_clinicaldraft`, `withdraw_clinicalpublication`, `review_clinicalpublication` (ADR 0243) |
+| of the 6 review permissions, help texts that claim more than triage | 1 (`review_clinicaldraft` says *"editorial"* under ADR 0243; the other 5 say *"preliminary"*, against all 5 at ADR 0239) |
 | `django.contrib.admin` | not installed, and `daroobank/test_no_django_admin.py` pins that |
 
 Meanwhile the documents ask for a qualified human constantly. Over the 271 documents this delivery
@@ -132,7 +133,7 @@ representable at all: 0 fields, 0 groups and 0 permissions that could carry one.
 
 ### Separation of duties is the one control that behaves like a qualification requirement
 
-Eight guards refuse an account the record it wrote, across four apps (six at ADR 0239 measurement):
+Nine guards refuse an account the record it wrote, across four apps (six at ADR 0239 measurement):
 
 | Site | Refuses |
 | --- | --- |
@@ -143,6 +144,7 @@ Eight guards refuse an account the record it wrote, across four apps (six at ADR
 | `clinical/publications.py:432` | publishing or acting against one's own clinical draft (ADR 0243) |
 | `clinical/publications.py:440` | publishing or acting against one's own clinical evidence item (ADR 0243) |
 | `pricing/reviews.py:106-107` | reviewing a price candidate one staged |
+| `sources/intelligence/registry.py:221` | authorizing a source under a claim one recorded (ADR 0245) |
 | `sources/services.py:156-157` | reviewing a claim one recorded |
 
 Measured on the synthetic database with two staff accounts holding the same nine permissions and
@@ -253,13 +255,15 @@ the three is saying it has not happened.
 
 ### Protected audit: fourteen models refuse, and four layers do not
 
-Eighteen models refuse an in-place edit and a delete at the model layer, with 36 guard messages
+Nineteen models refuse an in-place edit and 21 a delete at the model layer, with 40 guard messages
 between them (14 models and 28 guard messages at ADR 0239 measurement): ClinicalDraft, ClinicalDraftReview, ClinicalReferenceAssertion,
 FormulationComponent, IdentityPackageReview, IdentityPackageRevision, ImportReceipt,
 ImportReceiptItem, PriceCandidateReview, PrivateIdentityRecord, PrivateIdentityRevision,
 ProductCandidateReview, SourceClaim and SourceClaimReview, joined by `PriceObservationDecision`
 ([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)) and by `ClinicalPublication`,
-`ClinicalPublicationWithdrawal` and `ClinicalPeriodicReview` (ADR 0243). Their words are consistent — *"Review
+`ClinicalPublicationWithdrawal` and `ClinicalPeriodicReview` (ADR 0243). ADR 0245 adds the abstract
+`AppendOnlyRecord`, which four source-intelligence models inherit, and `MonitoredSource` and `SourceCheck`, which
+refuse only a delete. Their words are consistent — *"Review
 records cannot be edited; add a new review instead."*, *"Source claims cannot be deleted through
 this model."*, *"Import receipts cannot be edited through this model."*
 
@@ -279,14 +283,14 @@ attempt's own transaction so that a refusal could not remove the state the next 
 
 Nothing on the database side objects to any of it. The synthetic cluster holds 0 non-internal
 triggers, 0 event triggers, 0 rules, 0 row-level security policies, 0 tables with row-level
-security enabled and 0 grants to a role other than the owner. It holds 56 CHECK constraints and 64
-foreign keys, and all 64 foreign keys are `NO ACTION`, deferrable, and deferred at session start —
+security enabled and 0 grants to a role other than the owner. It holds 81 CHECK constraints and 83
+foreign keys, and all 83 foreign keys are `NO ACTION`, deferrable, and deferred at session start —
 which is why the last row of the table above works: `PROTECT` is a Django collector behaviour
 sitting on a deferrable constraint.
 
 The digests that make an audit record describe what it reviewed are numerous and never re-checked
-at write time. Thirty-one model fields hold a digest (24 at ADR 0239 measurement). Fifteen project lines compare one to
-another, 11 of them outside `daroobank/synthetic_restore_fixture.py`, and every one is a read-time
+at write time. Thirty-nine model fields hold a digest (24 at ADR 0239 measurement). Sixteen project lines compare one to
+another, 12 of them outside `daroobank/synthetic_restore_fixture.py`, and every one is a read-time
 classification: the four `review_inspection` modules return `'same'` or `'different'`,
 `clinical/evidence.py:51` decides whether an item still belongs to its draft,
 `pricing/reviews.py:67` and `catalog/comparisons.py:24` decide whether a candidate still matches
@@ -305,17 +309,18 @@ reads *"Inspect or delete one bounded batch of old synthetic login windows."* an
 is
 `if not settings.DEBUG: raise CommandError('Only synthetic development environments are supported.')`.
 The only other deletion in project code is
-`staff_security/management/commands/revoke_staff_sessions.py:61`, which deletes sessions.
+`staff_security/management/commands/revoke_staff_sessions.py:61`, which deletes sessions, and four lines in
+`sources/intelligence/checks.py` that clear the staged rows of a finished check.
 (`daroobank/postgresql_access.py:51` counts tables whose privilege list includes `TRUNCATE`; it
 deletes nothing.)
 
 | Retention question | Answer, measured |
 | --- | --- |
 | model fields that name a retention period | 0 |
-| commands that prune candidates, reviews, claims, receipts or presentations | 0 of the 12 |
+| commands that prune candidates, reviews, claims, receipts or presentations | 0 of the 13 |
 | scheduled jobs of any kind | 0 — no line in project code names cron, celery, APScheduler or a periodic task, and the two `interval` lines are `tools/wait_for_database.py` waiting for a server to start |
-| `on_delete` strategies in the models | 52 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
-| foreign keys in the database with an `ON DELETE` action | 0 of 64 — all are `NO ACTION` |
+| `on_delete` strategies in the models | 71 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
+| foreign keys in the database with an `ON DELETE` action | 0 of 83 — all are `NO ACTION` |
 | document lines that mention retention or retaining, over the 271 documents this delivery does not write | 177 (175 at ADR 0239 measurement) |
 | of those, lines stating a period for a governance record | 0 |
 
@@ -335,7 +340,7 @@ is undefined and effectively infinite, with the single debug-gated exception abo
 ### Who can write outside all of it
 
 Every guard measured above lives in Python, in a process whose database role is a superuser that
-owns all 38 tables (33 at ADR 0239 measurement; [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md),
+owns all 46 tables (33 at ADR 0239 measurement; [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md),
 [ADR 0238](ARCHITECTURE_DECISIONS/0238-secrets-access-plan.md)). `django.contrib.admin` is not
 installed, so the write paths that bypass the guards are the ones this repository already
 documents: `manage.py shell`, named in two documents, the 12 management commands, and SQL issued

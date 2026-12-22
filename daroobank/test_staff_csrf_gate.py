@@ -1,7 +1,7 @@
 """The CSRF gate on every staff route; synthetic evidence, not a review.
 
 Django's CSRF middleware runs before authentication, authorization and the
-per-view method decorators. This suite measures that ordering across all 43
+per-view method decorators. This suite measures that ordering across all 58
 `staff_*` routes rather than assuming it, and pins what each route does once a
 valid same-session token is presented.
 
@@ -14,8 +14,8 @@ Recorded expectations:
 * a cross-origin POST carrying a valid token, and a mangled, foreign or empty
   token, are rejected with the same response;
 * with a valid same-session token the answer becomes route-specific and matches
-  the method classification read from the view decorators: 405 on the 27
-  safe-only routes, a rendered form on the 9 dual-method routes, 400 on the 5
+  the method classification read from the view decorators: 405 on the 33
+  safe-only routes, a rendered form on the 12 dual-method routes, 400 on the 11
   POST-only review routes;
 * none of these probes writes a row.
 
@@ -127,7 +127,7 @@ class StaffCsrfGateTests(TestCase):
 
     def test_the_method_classification_matches_the_route_inventory(self):
         names = {name for name in get_resolver().reverse_dict if isinstance(name, str) and name.startswith('staff_')}
-        self.assertEqual(len(names), 48)
+        self.assertEqual(len(names), 58)
         self.assertEqual(POST_ONLY_ROUTES | DUAL_METHOD_ROUTES | AUTH_ROUTES,
                          {'staff_source_review', 'staff_product_review', 'staff_price_review', 'staff_clinical_review',
                           'staff_clinical_publish', 'staff_clinical_publication_rereview',
@@ -135,11 +135,14 @@ class StaffCsrfGateTests(TestCase):
                           'staff_identity_review', 'staff_source_create', 'staff_product_upload',
                           'staff_price_upload', 'staff_clinical_create', 'staff_clinical_revise',
                           'staff_clinical_reference_create', 'staff_identity_create', 'staff_identity_revise',
-                          'staff_identity_revise_component', 'staff_login', 'staff_logout'})
-        self.assertEqual(len(POST_ONLY_ROUTES), 8)
-        self.assertEqual(len(DUAL_METHOD_ROUTES), 9)
+                          'staff_identity_revise_component', 'staff_intelligence_source_create',
+                          'staff_intelligence_source_edit', 'staff_intelligence_source_authorize',
+                          'staff_intelligence_source_check', 'staff_intelligence_check_decide',
+                          'staff_intelligence_finding_review', 'staff_login', 'staff_logout'})
+        self.assertEqual(len(POST_ONLY_ROUTES), 11)
+        self.assertEqual(len(DUAL_METHOD_ROUTES), 12)
         self.assertEqual(POST_ONLY_ROUTES & DUAL_METHOD_ROUTES, frozenset())
-        self.assertEqual(len(names - POST_ONLY_ROUTES - DUAL_METHOD_ROUTES - AUTH_ROUTES), 29)
+        self.assertEqual(len(names - POST_ONLY_ROUTES - DUAL_METHOD_ROUTES - AUTH_ROUTES), 33)
         self.assertTrue(POST_ONLY_ROUTES <= names and DUAL_METHOD_ROUTES <= names)
         # The POST-only routes are exactly the review/publish/withdraw routes the matrix marks POST.
         self.assertEqual(POST_ONLY_ROUTES, {name for name, _kwargs, method, _requirement in ROUTES
@@ -159,7 +162,7 @@ class StaffCsrfGateTests(TestCase):
                              f'{[(key[0], len(value)) for key, value in seen.items()]}')
         status, body, headers = next(iter(seen))
         self.assertEqual(status, 403)
-        self.assertEqual(len(seen[next(iter(seen))]), 5 * 48)
+        self.assertEqual(len(seen[next(iter(seen))]), 5 * 58)
         header_map = dict(headers)
         self.assertIn('no-store', header_map['cache-control'])
         self.assertEqual(header_map['x-robots-tag'], 'noindex, nofollow')
@@ -167,7 +170,7 @@ class StaffCsrfGateTests(TestCase):
 
     def test_the_rejection_depends_on_the_cookie_not_on_the_account_or_the_route(self):
         # A client that holds a CSRF cookie but sends no token gets one answer on
-        # all 43 routes, and that answer is the same for an account with every
+        # all 58 routes, and that answer is the same for an account with every
         # permission and for one with none, so the body reveals the client's own
         # cookie state and nothing about authorization.
         bodies = {}

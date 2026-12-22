@@ -95,6 +95,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-clinical-editorial-publication-lifecycle.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0244-ci-supply-chain-plan.md',
     ROOT / 'docs' / 'CI_SUPPLY_CHAIN_PLAN.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0245-price-update-pipeline.md',
 )
 
 
@@ -252,7 +253,7 @@ PLAN_DEPENDENCIES = ['ADR 0217', 'ADR 0222', 'ADR 0233', 'ADR 0236', 'BACKUP_REC
                      'daroobank.wsgi.application']
 # The document corpus the plan counts over: every markdown document in `docs/` that this delivery
 # neither writes nor edits.
-CORPUS_COUNT = 266
+CORPUS_COUNT = 265
 DOC_TOKEN_COUNTS = {'statement_timeout': 6, 'replica': 13, 'superuser': 23, 'VACUUM': 3,
                     'standby': 3, 'connect_timeout': 3, 'least privilege': 4, 'CONN_MAX_AGE': 2,
                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 3}
@@ -704,7 +705,7 @@ class MeasuredNumberTests(SimpleTestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, plan, 'the plan dropped a reconciled live count')
         # The sentences ADR 0233 put in this row are pinned by its own suite and must survive.
-        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '28 migrations', '26 migrations', '1,186,535',
+        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '29 migrations', '26 migrations', '1,186,535',
                        'DATABASE_MIGRATION_PLAN.md', '0233-database-migration-plan.md'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, measured + open_cell,

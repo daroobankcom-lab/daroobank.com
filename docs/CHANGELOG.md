@@ -11,15 +11,11 @@ Entries describe the state at each change; later entries can supersede earlier l
 
 ## 2026-11-29 — development-only clinical editorial approval, publication, supersession, withdrawal, and periodic re-review lifecycle
 
-
-
 **Changes:** Extended the synthetic `clinical/` slice into an end-to-end development editorial publication lifecycle ([ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md)): added optional `interaction_status` (`not_assessed`, `unknown`, `incomplete_evidence`, `verified_no_interaction`, `known_interaction`) on `ClinicalDraft` (backward-compatible 11-or-12-field draft snapshot digests), `'approve'` review decision on `ClinicalDraftReview` (requiring at least one `'supports'` supplementary assertion for `verified_no_interaction`), and `clinical.publish_clinicaldraft`; added `clinical/migrations/0003_editorial_publication_lifecycle.py` creating `ClinicalPublication`, `ClinicalPublicationWithdrawal`, and `ClinicalPeriodicReview` (`default_permissions = ()`, DB `CHECK` constraints, B-tree indexes); implemented `clinical/publications.py` with PostgreSQL `pg_advisory_xact_lock` serialization per `(subject_normalized, audience)`, strict separation of duties across author/reference-recorders/approving-reviewer/publisher/periodic-reviewer, linear supersession (`version_number`, `supersedes`), immediate non-destructive withdrawal, periodic re-review (`reaffirmed`, `revision_needed`, `withdraw_recommended`) with overdue detection, and decoupled public read verification (`check_editorial_chain=False`, bounded `search_text` deferred via `materialize_publication_text`) so public reads never touch draft, review, or user tables; added five staff routes (`staff_clinical_publications`, `staff_clinical_publish`, `staff_clinical_publication_detail`, `staff_clinical_publication_rereview`, `staff_clinical_publication_withdraw`), three public routes (`clinical_monograph_detail`, `clinical_search_api`, `clinical_monograph_api`), combined `/search/` publication integration alongside `ProductPresentation`, and updated `docs/openapi.json`, templates, stylesheets, privacy/authorization matrices, rollback/restore fixtures, `daroobank/test_browser.py` + `tests/browser/smoke.cjs` (updating lines 826–827 from 23 scanned / 22 available to 24 scanned / 23 available after adding the browser publication draft), and `clinical/test_publications.py` + `daroobank/test_staff_inflight_clinical_writes.py`.
 
 
 
 ## 2026-11-29 — price the artifact gate over a workflow that produces no artifact
-
-
 
 **Changes:** `docs/CI_SUPPLY_CHAIN_PLAN.md` measures what one run of `.github/workflows/checks.yml`
 
@@ -59,8 +55,6 @@ implements nothing**: the workflow, its locks and its timeouts are untouched by 
 
 ## 2026-11-29 — raise both CI job timeouts from 15 minutes to 30
 
-
-
 **Changes:** `.github/workflows/checks.yml` keeps its 217 lines, its two jobs, its 22 steps and every
 
 zero `daroobank/test_ci_artifact_gate.py` pins, and changes two values: `timeout-minutes` on `django`
@@ -96,8 +90,6 @@ prices the options, and it still may not edit it.
 
 
 ## 2026-11-29 — measure the operating backup service that does not exist, and price ten options
-
-
 
 **Changes:** `docs/PHASE1_RELEASE_EVIDENCE.md` keeps this gate open. Its measured cell grows from 109
 
@@ -299,8 +291,6 @@ its seven missing properties now have numbers behind them.
 
 ## 2026-11-28 — approve, compare and publish one package price observation
 
-
-
 **Changes:** `docs/ROADMAP.md` carries *"Package-level observations, approved histories,
 
 pricing admin and manually authorized imports; verify currency/units and timestamps."* as the
@@ -401,8 +391,6 @@ modules, and the 55 routes unchanged at 43 staff and 12 public.
 
 ## 2026-11-28 — measure the architecture and hosting surface, and price eleven options
 
-
-
 **Changes:** `docs/PHASE1_RELEASE_EVIDENCE.md` leaves this gate open in one cell, *"**Open:** owners approve architecture, data classification, provider/region, legal and operational responsibilities; assess connectivity, vendor and data-residency constraints. Document decisions and exceptions."*, and the cell beside it was the shortest measured cell in the table at 52 characters: *"ADRs and a modular Django/PostgreSQL skeleton exist."* `docs/SYSTEM_ARCHITECTURE.md` draws ten nodes and separates them from what exists — *"There are no workers, schedulers or production services yet. **Target architecture below is proposed:**"* — and ends by requiring that *"Actual implementation must make architectural deviations explicit through ADRs."* `docs/TECH_STACK_DECISIONS.md:33` declines to choose a host, ending *"No chosen cloud vendor or deployed environment yet."*, `docs/DEPLOYMENT.md:3` says *"there is no production deployment configuration or infrastructure"*, `docs/OPERATIONS_RUNBOOK.md:3` calls itself *"mostly a prospective checklist"*, and the two hosting files say it in their own first lines: *"Development image; not a hardened production deployment."* and *"Local development only."* Nothing had measured the distance between those sentences and a deployment.
 
 
@@ -437,8 +425,6 @@ Nothing is implemented. No architecture was accepted, no provider or region was 
 
 ## 2026-11-28 — measure the governance surface behind five promises, and price the data and clinical options
 
-
-
 **Changes:** `docs/PHASE1_RELEASE_EVIDENCE.md` leaves the gate open in one cell, *"**Open:** qualified legal/privacy and clinical governance, source rights, retention, protected audit and explicit publication approval. No clinical or pricing accuracy is established here."*; `docs/CLINICAL_CONTENT_STANDARDS.md` states the whole workflow in one sentence, *"Draft → evidence attachment → qualified pharmacist/medical review → editorial approval → publication → scheduled re-review"*, and then asks that *"Author and final reviewer must be different people"*, that *"The publication shows author/reviewer qualifications, last reviewed and next review policy"*, that *"urgent withdrawal immediately removes affected claims from public access while preserving controlled audit"* and that *"Source/licence expiry or unresolved serious contradictions triggers review or withdrawal"*; `docs/DATA_SOURCES.md` opens with *"Evidence below is not authorization for automated collection or commercial republication"* and says of its own ledger *"It does not fetch evidence, verify rights, issue approvals, enforce expiry or gate the existing CSV intake and review"*; `docs/SECURITY.md` asks to *"record consent, role access, legal basis, retention and deletion/withdrawal policy with legal review"* and concedes *"Retention periods and deletion exceptions are pending legal decision, not invented here."*; `docs/ASSESSMENT.md` hands the subject outward, *"Professional verification, privacy, retention, hosting and telehealth regulation require qualified Iranian legal and professional review; do not assume compliance."* The neighbouring records measured around the same ground and said so: ADR 0122 put the publication rule into the database and titled itself *"Not a publication approval or production migration plan"*; ADR 0229 counted the write paths that name nobody, including *"no code path publishes a presentation or sets its verification date at all"*; ADR 0221 and ADR 0227 established that nothing records a read and costed a read audit, which is not the same subject as protecting a write; ADR 0236 and ADR 0238 established that every connection uses the cluster's one login role, a superuser owning all 33 tables; and ADR 0013, ADR 0014 and ADR 0065 stated in prose that *"Bulk ORM/SQL and privileged direct writes"* can bypass the guards, while ADR 0072 counted foreign keys and warned that its diagnostic *"does not infer or validate the ORM policy."* No record had measured which layer stops which governance act.
 
 
@@ -453,8 +439,6 @@ Nothing is implemented. No architecture was accepted, no provider or region was 
 
 ## 2026-11-28 — measure the entropy, secrecy and access of the one key, and price the secrets options
 
-
-
 **Changes:** `docs/SECURITY.md` requires *"Keep secrets in a secrets manager/environment, never in Git; the existing `.env.example` contains placeholders only."*, asks for *"isolated managed keys and rotation; least-privilege DB/worker credentials"* and for *"auditable permission grants, revocation and periodic review"*; `docs/DEPLOYMENT.md` instructs an operator to *"Supply a unique randomly generated key through an approved secret manager"* after conceding that the startup guards *"cannot establish randomness or secrecy"*, and lists *"access review"* among its release gates; `docs/OPERATIONS_RUNBOOK.md` asks for ownership and cadence to be defined before deployment and records that *"no values have been approved"*; `docs/PHASE1_RELEASE_EVIDENCE.md` carries the gate as open in one sentence, *"Shape checks do not demonstrate entropy or secrecy."*; the instrument agrees with it, because `manage.py check_deployment_readiness` answers *"the secret has a supported non-debug shape; its entropy and secrecy are not measured here"* from a function documented as *"Reject obvious unsafe shapes; this cannot determine randomness or secrecy."* The neighbouring records measured around the same ground and said so: ADR 0231 counted the key surface and the cascade a rotation produces and then left *"**Key custody was not measured because there is none to measure.** No secret manager, KMS, HSM or key file exists in this tree"* and *"**Nothing was measured about recovery.**"*; ADR 0236 measured the database half of least privilege, which `docs/SECURITY.md` reports as *"The database half of the least-privilege requirement above is measured rather than met"*; ADR 0226 pinned the workflow's shape; ADR 0217 pinned the readiness report; ADR 0237 established that nothing would notice a key being misused; and the endpoint-by-endpoint authorization review labels its own verdict *"**Status: the inventory is derived and drift-checked; the judgement is unsigned.**"* No document had measured how much key there is, where its value can be read, or who can read or change it.
 
 
@@ -464,8 +448,6 @@ Nothing is implemented. No architecture was accepted, no provider or region was 
 
 
 ## 2026-11-28 — measure what the deployment would notice, and price the monitoring and response options
-
-
 
 **Changes:** `docs/SECURITY.md` requires *"Define incident severity, containment, notification and recovery owners before launch."*, asks the system to *"monitor unauthorized access"*, forbids PHI *"in metrics, search URLs, errors or analytics"* and asks for logging and redaction to be configured before production; `docs/OPERATIONS_RUNBOOK.md` concedes that *"No production services, dashboards, alerts or on-call rotation currently exist."* and that *"Create concrete commands, owners and escalation contacts before production."*, then escalates to *"data steward/source owner"*, to *"clinical lead and affected users"*, through *"the clinical incident protocol"* and to an *"on-call chain"* it asks a reader to define; `docs/DEPLOYMENT.md` assigns *"monitoring and incident ownership"* outward and says the readiness report *"is not monitoring, serves no request and does not replace these probes"*; `docs/PHASE1_RELEASE_EVIDENCE.md` carries *"monitoring, alert routing, on-call ownership and incident response"* as an open gate; ADR 0217 limits its own instrument — *"there is no history, no alerting and no dashboard"* — and ADR 0221 pinned the absence of a read record inside the process while leaving the outside open, because *"A reverse-proxy access log, PostgreSQL's `log_statement`, a host audit daemon or an APM agent would all be invisible to it."* No document had measured that outside.
 
@@ -477,8 +459,6 @@ Nothing is implemented. No architecture was accepted, no provider or region was 
 
 ## 2026-11-27 — measure what a connection costs, and price the connection and capacity options
 
-
-
 **Changes:** `docs/PHASE1_RELEASE_EVIDENCE.md` carries *"no representative volume, connection pool, vacuum or checkpoint pressure and no real workload was measured"* and *"a standby cannot be measured here because this environment has no replica (`pg_is_in_recovery()` is false and both replication views are empty)"* in the open cell of its data-model row, `docs/DEPLOYMENT.md` documents one connection variable with *"integer seconds. Persistent connections need pooling, failover and idle-timeout review before they are used in production"*, `.env.example` carries the same variable with *"Persistent connections need operational review."*, `docs/OPERATIONS_RUNBOOK.md` records that the readiness report *"checks nothing about collected static files, logging, clocks, connection pooling, replicas or external dependencies"*, ADR 0217 lists *"connection pooling is sized"* among the things nothing verifies, ADR 0222 records that persistence was *"documented only in a development template and a development guide"*, and `docs/SECURITY.md` requires *"least-privilege DB/worker credentials"* — and no document measured a connection.
 
 
@@ -488,8 +468,6 @@ Nothing is implemented. No architecture was accepted, no provider or region was 
 
 
 ## 2026-11-27 — measure the API contract and permissions boundary, and price the open gaps
-
-
 
 **Changes:** `docs/PHASE1_RELEASE_EVIDENCE.md` carries *"approve each route's requirement, approve exposure and permissions for the intended deployment, and add threat modeling and an independent security assessment"* as an open gate, `docs/AUTHORIZATION_REVIEW.md` is *"the inventory is derived and drift-checked; the judgement is unsigned"*, `docs/API_DESIGN.md` proposes 11 additional paths and scoped API tokens beyond `docs/openapi.json`'s 3 public GET routes, and `docs/SECURITY.md` asks for default deny, separation of author/reviewer and *"no automatic clinical approval bypass"*.
 
@@ -505,8 +483,6 @@ Nothing is implemented. No architecture was accepted, no provider or region was 
 
 ## 2026-11-27 — measure the network and TLS edge, and price the network and TLS options
 
-
-
 **Changes:** `docs/PHASE1_RELEASE_EVIDENCE.md` carries *"Optional proxy-scheme trust and HSTS settings exist; both are off by default."* and *"actual network isolation, trusted proxy configuration and header sanitization, approved hostnames, TLS issuance/renewal, HTTPS/CSRF/cookie checks and HSTS rollback plan; see ADRs 0184–0185."* while `docs/DEPLOYMENT.md` says *"HSTS is off unless `DAROOBANK_HSTS_SECONDS` is explicitly set to a positive value outside debug."* and that the proxy flag *"is off by default and ignored in debug"*, and `docs/SECURITY.md` requires *"TLS in transit"* — two opt-in settings and a strip-by-default middleware, and no measurement of what a response actually carries.
 
 
@@ -516,8 +492,6 @@ Nothing is implemented. No architecture was accepted, no provider or region was 
 
 
 ## 2026-11-27 — measure what a migration costs, and price the staging upgrade and rollback options
-
-
 
 **Changes:** `docs/DEPLOYMENT.md` asks a release to *"run tests/migrations on staging and validate
 
@@ -757,8 +731,6 @@ against synthetic data, not a budget. See
 
 ## 2026-11-26 — measure what a restore proves, and price the backup and recovery options
 
-
-
  **Changes:** `docs/DEVELOPMENT_GUIDE.md` says *"PostgreSQL's `pg_dump` and `pg_restore` are
 
 external client utilities, not an application backup service"* and *"A volume alone is not a
@@ -929,8 +901,6 @@ plan and the record. See [ADR 0232](ARCHITECTURE_DECISIONS/0232-backup-recovery-
 
 ## 2026-11-26 — measure what rotating the one secret does, and price the rotation options
 
-
-
  **Changes:** `docs/SECURITY.md` asks for *"encryption at rest where appropriate with isolated
 
 managed keys and rotation"*, `docs/DEPLOYMENT.md` tells an operator to *"Supply a unique randomly
@@ -1093,8 +1063,6 @@ operator that revoking every session is the state to want after a rotation. See
 
 ## 2026-11-26 — measure the authentication surface and price the MFA options
 
-
-
  **Changes:** `docs/SECURITY.md` asks for *"MFA for administrators"*, *"Argon2-compatible password
 
 hashing"* and *"lockout/recovery controls"* and then states *"This is **not a production security
@@ -1237,8 +1205,6 @@ plan and the record. See [ADR 0230](ARCHITECTURE_DECISIONS/0230-mfa-implementati
 
 ## 2026-11-26 — write down the decision for the two write paths that name nobody
 
-
-
  **Changes:** ADR 0220 measured attribution instead of assuming it — 19 of the 24 project models
 
 name the account that appended them behind a protected foreign key and a creation timestamp — and
@@ -1334,8 +1300,6 @@ plan. See [ADR 0229](ARCHITECTURE_DECISIONS/0229-attribution-gap-plan.md).
 
 
 ## 2026-11-26 — add an opt-in limit on public reads that records nothing
-
-
 
 **Changes:** ADR 0223 measured that nothing in this application limits a public request: 48
 
@@ -1451,8 +1415,6 @@ is not a guarantee; and the refusal is an empty 429 with no explanation. See
 
 ## 2026-11-26 — write down the read-audit decision and measure its price
 
-
-
 **Changes:** ADR 0221 measured that nothing records a read and declined to add logging, because an
 
 access log is a decision about retention, reader identity and tamper-resistance that this project
@@ -1549,8 +1511,6 @@ implementation impossible. See
 
 ## 2026-11-26 — pin what CI verifies and what it never produces
 
-
-
 **Changes:** `docs/DEPLOYMENT.md` asks the release gates to *"Pin and scan dependencies and base
 
 images, generate SBOM where practical, run tests/migrations on staging"*, and the Phase 1 evidence
@@ -1637,8 +1597,6 @@ this makes its absence fail loudly instead of quietly. See
 
 ## 2026-11-26 — measure what a rollback does to a database that has data in it
 
-
-
 **Changes:** ADR 0216 measured the rollback direction on throwaway databases and named its own
 
 limits twice: *"These are empty databases"* and *"No timing, locking or concurrency is
@@ -1723,8 +1681,6 @@ rollback **plan** with an owner exists. See
 
 ## 2026-11-26 — pin the documentation graph so a broken link fails a test
 
-
-
 **Changes:** this repository documents itself heavily — 251 markdown files, 224 of them numbered
 
 decision records, cross-linked to each other, to the operator documents, to `SECURITY.md` and to
@@ -1790,8 +1746,6 @@ See [ADR 0224](ARCHITECTURE_DECISIONS/0224-documentation-graph.md).
 
 
 ## 2026-11-26 — measure the abuse protection that does not exist, and assign it to the edge
-
-
 
 **Changes:** `SECURITY.md` lists rate limits among the controls this product should have and says
 
@@ -1878,8 +1832,6 @@ until the record is updated. See
 
 
 ## 2026-11-26 — document every environment variable where it is set, and pin the inventory
-
-
 
 **Changes:** the fail-closed behavior of each configuration variable was already measured
 
@@ -1979,8 +1931,6 @@ correct. See [ADR 0222](ARCHITECTURE_DECISIONS/0222-documented-environment.md).
 
 ## 2026-11-26 — record and pin that nothing logs a read
 
-
-
 **Changes:** ADR 0220 measured who a row names; the other half of an audit question had no
 
 answer and nothing said so. `SECURITY.md` asks for audit records carrying actor, role, target,
@@ -2056,8 +2006,6 @@ See [ADR 0221](ARCHITECTURE_DECISIONS/0221-no-read-audit.md).
 
 
 ## 2026-11-26 — measure who a row names, and pin the two places where it names nobody
-
-
 
 **Changes:** ADR 0218 removed the component that would have kept a `django_admin_log` row for
 
@@ -2141,8 +2089,6 @@ governance decision. See
 
 ## 2026-11-26 — document the staff login throttle and hold the command surface to the operator documents
 
-
-
 **Changes:** with `django.contrib.admin` deliberately absent (ADR 0218), management commands
 
 are the only administrative interface outside the staff portal, and an inventory of them
@@ -2210,8 +2156,6 @@ See [ADR 0219](ARCHITECTURE_DECISIONS/0219-documented-command-surface.md).
 
 
 ## 2026-11-26 — record why `django.contrib.admin` is not installed, and pin its absence
-
-
 
 **Changes:** the roadmap asks for an "auth/admin baseline" and the technology decision
 
@@ -2294,8 +2238,6 @@ and `admin.E404` before the suite runs at all.
 
 
 ## 2026-11-26 — report the settings a deployment has to get right, in one read-only command
-
-
 
 **Changes:** `manage.py check_deployment_readiness` collects what `health/ready/` (one
 
@@ -2399,8 +2341,6 @@ paragraph must sit under its own heading. Structure only; it cannot judge accura
 
 ## 2026-11-26 — measure migration rollback and reapply on throwaway databases
 
-
-
 **Changes:** `daroobank/test_migration_reversibility.py` adds 7 tests (~5.7 s) covering the
 
 direction the Phase 1 data-model gate names but nothing had measured. Each test creates its
@@ -2470,8 +2410,6 @@ four.
 
 
 ## 2026-11-26 — collect the endpoint-by-endpoint authorization inventory, generated from the resolver
-
-
 
 **Changes:** the Phase 1 checklist has carried an open gate reading "complete
 
@@ -2553,8 +2491,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — add a read-only inventory of synthetic staff sessions
 
-
-
 **Changes:** `staff_security/management/commands/list_staff_sessions.py` reports which sessions are in the store, whose they are, and which of them the ADR 0213 guard would end on the next request — the dormant sessions a guard that only fires on arrival cannot itself see. It is read-only, development-only, scans at most 5 000 unexpired sessions and emits one JSON report: per account `account_id`, `username`, `account_exists`, `is_active`, `is_staff`, `is_superuser` and `session_count`; per session `alias`, `bound`, `expires_at` and `guard_would_end_it`. The alias replaces the key — the first 32 hex characters of `salted_hmac('daroobank.staff.session.inventory.v1', session_key)` — so sessions can be told apart and two reports compared without the output being usable as a credential; no session key, cookie value or stored digest is emitted. Expired sessions are excluded, a non-integer session identity is skipped, a session whose account was deleted is still listed with `account_exists: false` and flagged, and `--username` narrows the report while an unknown or empty username is a `CommandError` rather than an empty-looking store. `daroobank/test_staff_session_inventory.py` adds 7 tests, including the residual case end to end: deactivate an account with no intervening request, see the row still listed and flagged, revoke it, see the report empty. Emitting the key instead of the alias fails three assertions.
 
 
@@ -2564,8 +2500,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — end a staff session when its account state changes
-
-
 
 **Changes:** this is the first change to production code in this series, and it closes the release blocker ADR 0191 named. `daroobank/session_guard.py` binds each session at login (through a `user_logged_in` receiver) to `salted_hmac('daroobank.staff.session.v1', …)` over `is_active`, `is_staff`, `is_superuser`, the session-auth hash and the account's effective permissions, direct and group. `StaffSessionGuardMiddleware`, last in `MIDDLEWARE` and only on staff paths, recomputes that digest for the account the session names and calls `logout()` on any difference, on a missing or malformed digest, or when the account no longer exists; the request then continues anonymous, so all 41 staff routes answer the 302 an expired session already produced and no view changed. Deactivation, staff-flag removal, removing one or all permissions, clearing a group's permissions, leaving a group, deleting the account and changing the password each delete the session row, and restoring the state does not revive it. Two measurements drove the design: the documented revival reproduced (302 while inactive, 200 after reactivation), and a guard written against `request.user` could not see the change at all, because the default backend resolves no user for an inactive account — that variant was built first and left the gap open. Signals were rejected because `QuerySet.update()`, which the tests and any incident script use, emits none. Grants end sessions as revocations do; edits that cannot change effective access (a superuser's own grants, joining an empty group) do not. `staff_security/management/commands/revoke_staff_sessions.py` deletes the sessions of one account or all of them — read-only unless `--apply`, at most 5 000 scanned and 500 deleted per batch, JSON report, development-only — for the transition no request observes. `daroobank/test_staff_session_guard.py` adds 12 tests over all of this, including a walk of all 41 routes behind a positive control and a check that public reads are untouched. Enabling the middleware produced 257 failures in 7 pre-existing tests that encoded per-request denial; five were updated, including the two that demonstrated the gap, which are now inverted. Removing the middleware fails 263 assertions and the `request.user` variant fails exactly 4 tests. The full synthetic suite is 1 528 tests with 9 skips.
 
@@ -2577,8 +2511,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — exclude the per-second `Expires` stamp from parity comparisons
 
-
-
 **Changes:** CI run `45832496897` (`bad5999`) failed on `test_staff_method_sweep.StaffMethodSweepTests.test_the_method_gate_runs_before_authorization` while a full local 1 515-test regression at the same commit passed. The comparison, not the new suites, was at fault: `LoginView` and `LogoutView` are wrapped in `never_cache`, which stamps `Expires` with second granularity, and `comparable()` in `daroobank/test_staff_denial_parity.py` excluded only `Date` and `Set-Cookie`. Two identical logout requests straddling a second boundary therefore compared unequal. Measured directly: logout GET 405 and logout/login OPTIONS 200 all carry `Expires`, and 1.2 s apart `comparable()` returns False. Of the 43 staff routes only those two class-based endpoints emit the header — the 41 function views do not, and CSRF rejections are produced by middleware before any view, which is why the ADR 0204–0207 comparisons were unaffected. `expires` is now in the shared `VOLATILE_HEADERS`, and `test_the_comparison_ignores_the_per_second_expires_stamp` requires, for both auth endpoints, that `Expires` is present, that two answers 1.1 s apart carry different stamps, and that they still compare equal — so the exclusion cannot be reverted silently or go vacuous. The method sweep is now 10 tests, roughly 22 s; the five parity suites (34 tests) pass together in optimized mode. No production code changed.
 
 
@@ -2588,8 +2520,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — probe caller-controlled redirect targets on the staff surface
-
-
 
 **Changes:** `daroobank/test_staff_redirect_targets.py` sends 21 caller-supplied `next` values — 12 hostile (protocol-relative, absolute, single-slash, backslash, `javascript:`, `data:`, embedded userinfo, upper-cased scheme, leading space) plus 8 that Django's validator accepts and the empty string — to the login and logout endpoints and to all 41 matrix routes. A hostile value never becomes a target: a successful login falls back to `/staff/`, logout to `/`, a failed login emits no `Location` at all, logout answers 405 to GET, and each of the 492 anonymous route redirects lands on `/staff/login/` with the requested staff URL — not the hostile value — as its own `next`. Following any chain stays on-host and inside {200, 302, 400, 403, 404, 405, 409}. The login form echoes only the validated target, so a hostile value renders as an empty hidden input; eight other parameter names are ignored; a duplicated query parameter resolves to its unsafe last value; and a body `next` beats a query one. Accepted values are honoured verbatim after `iri_to_uri`, each with an empty netloc, and the suite changes no row in the 14 counted models. A naive `get_redirect_url` override on the login view produces 25 failures.
 
@@ -2601,8 +2531,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — pin the complete staff response-header inventory
 
-
-
 **Changes:** `daroobank/test_staff_header_inventory.py` sweeps all 43 `staff_*` routes with seven methods (GET, HEAD, OPTIONS, PUT, PATCH, DELETE, POST) and four account shapes — 1 204 responses — and pins the whole header surface. Seven headers must appear on every response with exact values: `Cache-Control: private, no-store, max-age=0`, `Pragma: no-cache`, `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: same-origin`, `X-Content-Type-Options: nosniff`, `Cross-Origin-Opener-Policy: same-origin` and the development `Content-Security-Policy` verbatim. Nine further names are tolerated only in a pinned shape: `Allow` appears solely on a 405 or on the 200 OPTIONS answer of the two class-based endpoints, with one of the five values ADR 0209 recorded; `Content-Type` is HTML everywhere except the two sample downloads, which are the only routes allowed `text/csv` and the only ones carrying `Content-Disposition`; a 302 `Location` goes to the staff login or home and cannot be turned off-host by a `next` parameter. Any other header name fails, every status must be in {200, 302, 400, 403, 404, 405, 409}, and the sweep changes none of the 14 counted write and audit models. Removing one line — `Pragma` — from `_staff_headers` produces 1 205 failures.
 
 
@@ -2612,8 +2540,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — sweep six HTTP methods across every staff route
-
-
 
 **Changes:** `daroobank/test_staff_method_sweep.py` sends GET, HEAD, OPTIONS, PUT, PATCH and DELETE to all 43 `staff_*` routes with real rows in place, for five account shapes. PUT, PATCH and DELETE must be rejected with an empty 405 on every matrix route and on logout, and must never be named in `Allow`; `Allow` must equal exactly what the decorators declare — `GET, HEAD` on the 27 safe-only routes, `GET, POST` on the 9 dual-method routes, `POST` on the 5 review routes, `POST, OPTIONS` on logout and `GET, POST, PUT, HEAD, OPTIONS` on login; HEAD must mirror GET in status and headers on the safe-only routes and login and answer 405 elsewhere; OPTIONS must be 405 on function views and 200 with `Allow` on the class-based endpoints; and a method rejection must be byte-identical for a fully permitted and a permissionless account. The login form's accepted PUT (Django's `ProcessFormView.put` delegating to `post`) must create no session, and a separate `TransactionTestCase` shows ten PUT attempts fill the opt-in throttle window so a following POST with correct credentials returns 429, and ten POST attempts block a following PUT. Sweeping everything leaves fourteen write and audit model counts unchanged. A red check — widening `catalog/quality_views.py::quality_irc` to accept DELETE — failed three assertions before being reverted. No production code changed. See ADR 0209.
 
@@ -2625,8 +2551,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — walk session lifecycle events across every staff route
 
-
-
 **Changes:** `daroobank/test_staff_session_lifecycle.py` drives four lifecycle events against one fully permitted staff account and walks all 41 matrix routes after each, requiring a 302 to the staff login with `no-store` and `noindex, nofollow`: an explicit logout (which must delete the session row, leaving the login page reachable at 200 and logout POST-only at 405), a replayed pre-logout cookie, a password change behind the session's back (the account keeps `is_active`, `is_staff` and all 16 permissions, and a fresh login with the new password works), and an expiry forced into the past. Every walk is preceded by a positive control asserting the same session reached the workspace and a real source-claim detail page moments earlier, so a blanket redirect cannot pass vacuously. The documented session settings are pinned (`SESSION_COOKIE_AGE == 3600`, browser-close expiry, `HttpOnly`, `SameSite=Lax`) and all four walks leave fourteen write and audit model counts unchanged. A red check — replacing `StaffLogoutView.post` with a redirect that never flushes the session — failed the replay assertion and the logout walk before being reverted. No production code changed. See ADR 0208.
 
 
@@ -2636,8 +2560,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — measure the CSRF gate across every staff route
-
-
 
 **Changes:** `daroobank/test_staff_csrf_gate.py` probes all 43 `staff_*` routes with real rows in place under `enforce_csrf_checks=True`. A token-less POST must produce one single canonical 403 across five account shapes (215 requests, one distinct response in status, body and headers, with the staff privacy headers); a client holding a CSRF cookie but sending no token must get one identical 403 on every route and the same body whatever its permissions; a valid token with `Origin: https://evil.example`, a mangled token, a foreign token and an empty token header must be indistinguishable; and with a valid same-session token each route must answer as its view decorators declare — 405 with an empty body and `Allow: GET, HEAD` on the 27 safe-only routes, 400 on the 5 POST-only review routes, a rendered form on the 9 dual-method routes and login, 302 on logout. An account without the route's permission still gets 403 once the token is accepted. The 5/9/27 classification is read from the decorators and pinned, and the suite asserts the POST-only set equals the routes the authorization matrix marks POST. Every probe leaves fourteen write and audit model counts unchanged. A red check — adding `@csrf_exempt` to `clinical/staff_views.py::review` — failed four assertions before being reverted. No production code changed. See ADR 0207.
 
@@ -2649,8 +2571,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — measure query-parameter parity across all staff routes
 
-
-
 **Changes:** `daroobank/test_staff_query_parity.py` builds one receipt per kind with a distinct source name and URL and probes all 41 staff routes with nine caller-controlled query shapes across five account shapes. An unauthorized denial must stay byte-identical for every variant, an authorized request must never produce a 500 and must keep `no-store` and `noindex, nofollow`, the anonymous redirect must not change, and a kind filter must not widen scope: a product-only account sees its own receipt name and never the price receipt's name or URL, gets a 403 for `?kind=price` whose body contains neither, and gets a cross-kind detail or manifest-inspection response byte-identical to a receipt that does not exist. The only legitimate query-driven 403 — the receipt list's kind filter — is pinned as such. Probing every route with every variant and shape leaves fourteen write and audit model counts unchanged. A red check (dropping `kind__in=kinds` from `ingestion/staff_views.py::receipt_detail`) rendered the cross-kind receipt and failed the assertion before being reverted. No production code changed. See ADR 0206.
 
 
@@ -2660,8 +2580,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — measure identifier-shape and method parity on staff object routes
-
-
 
 **Changes:** `daroobank/test_staff_identifier_parity.py` probes all 23 staff object routes with thirteen invalid identifiers and both method directions across five account shapes, reusing the ADR 0201 row fixtures. Identifiers the `<int:pk>` converter accepts must give one identical 403 to every unauthorized shape (existing row included) and one identical 404 to every authorized shape; identifiers it rejects must give the same unmatched-URL 404 to every shape, anonymous included, with the staff privacy headers; a wrong method must be answered identically for all authenticated accounts, as an empty 405 with an `Allow` header on the 14 safe-only and 5 POST-only routes and with no method gate on the 4 dual-method form routes; and anonymous requests redirect to login everywhere. Probing every identifier plus the wrong-method request against existing rows leaves fourteen write and audit model counts unchanged. A red check — moving the identifier range check in `ingestion/staff_views.py::receipt_detail` ahead of the permission check — failed two assertions before being reverted. No production code changed. See ADR 0205.
 
@@ -2673,8 +2591,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — require identical staff denials for existing and missing rows
 
-
-
 **Changes:** `build_object_rows` was extracted from `daroobank/test_staff_authorization_objects.py` so the new `daroobank/test_staff_denial_parity.py` compares the same real rows. For all 23 object routes and every unauthorized account shape it requires the response for an existing row to be identical to the response for a missing primary key in status, body bytes and all headers except `Date` and `Set-Cookie`; requires the denial to be identical across a non-staff account, a permissionless staff account and a staff account holding other permissions, with at least two denied shapes asserted per route; requires a fully permitted account not to be denied for the same rows (200 on GET, 400 on a POST-only review route with an empty form); re-asserts `no-store`, `noindex, nofollow` and `same-origin` on every denial; and leaves fourteen write and audit model counts unchanged after probing every route twice with four shapes. A red check — reordering `ingestion/staff_views.py::receipt_detail` so an account with no visible kinds got 404 for a missing receipt and 403 for an existing one — failed two assertions before being reverted. No production code changed. See ADR 0204.
 
 
@@ -2684,8 +2600,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — measure staff authorization for group, superuser and alternate-backend grants
-
-
 
 **Changes:** `daroobank/test_staff_grant_paths.py` repeats the 41-route staff matrix for five further account shapes and records what actually happens: a group holding all permissions reaches the same 41 routes as an identical direct grant, a view-only group reaches the same 25, an active superuser with no explicit grant reaches all 41, a superuser without `is_staff` gets 403 on all 41, and a deactivated group member is never served content. With `AllowAllUsersModelBackend` a deactivated account authenticates and gets a real session, yet all 41 routes still return 403 with a body byte-identical to the default backend's denial of an active non-staff account. A further test primes an in-memory actor's permission cache, revokes the group grant through a second object and shows the stale object still reporting the permission while `recheck_actor` denies it, with and without a matching session hash, and accepts again once the grant is restored. Denials across all shapes carry `no-store` and `noindex, nofollow`. A red check — dropping `is_staff` from the full-group account — produced 42 failures before being reverted. No production code changed. See ADR 0203.
 
@@ -2697,8 +2611,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — inventory every public route and check it for private-data leakage
 
-
-
 **Changes:** `daroobank/test_public_route_privacy_matrix.py` enumerates all non-staff routes from the live URL resolver and fails if the declared list drifts, then creates one marked private row per service — source claim, product candidate, price candidate, clinical draft, ingredient draft, import receipt — plus one published presentation carrying its own marker. Every route is probed with an anonymous client and a fully permitted staff client: statuses must match the declaration for both, none of the ten private markers may appear in any public body, the five known public read routes must keep `no-store`/`noindex, follow`/`no-referrer`, and the health probes are covered in both settings states. Two positive controls keep the absence assertions honest: one proves every marker really is stored in a private model and that only the marker presentation is published, the other proves searching for the published marker renders its URL and ID while searching for private rows returns the empty state and `[]`. A red check (publishing a private marker as the presentation source name) failed four assertions before being reverted. No production code changed. See ADR 0202.
 
 
@@ -2708,8 +2620,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — repeat the staff authorization matrix against existing rows
-
-
 
 **Changes:** `daroobank/test_staff_authorization_objects.py` builds one real synthetic row per object route — a source claim, product candidate, price candidate, import receipt, clinical draft, identity chain and a published presentation — and reuses the ADR 0200 route table for the 23 routes whose argument identifies a stored row. Unauthorized accounts must get the same 403 they get for a missing row, authorized accounts must get exactly 200 on a GET and exactly 400 on a POST-only review route with an empty form, both with staff privacy headers, anonymous requests must redirect to login, and probing every route with all five account shapes must leave fourteen write and audit model counts unchanged. No production code changed. See ADR 0201.
 
@@ -2721,8 +2631,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — add an endpoint-by-endpoint staff authorization matrix
 
-
-
 **Changes:** `daroobank/test_staff_authorization_matrix.py` declares one row for each of the 41 staff routes (all `staff_*` names except login and logout) with its URL arguments, the method that reaches its authorization check and its requirement — staff only, all of a permission set, or any of a permission set. Expectations are derived from that declaration for six account shapes: anonymous (302 to login), active non-staff (403), staff without the requirement (403), staff with it (never 403, and a 302 must not go to login), and a deactivated full-permission account (302 or 403, never content). Denials must still carry staff privacy headers, exact shape counts are pinned, and a coverage assertion enumerates the live URL resolver so a new route cannot appear undeclared. No production code changed. See ADR 0200.
 
 
@@ -2732,8 +2640,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — cover every staff write route with an in-flight guard test
-
-
 
 **Changes:** `daroobank/test_staff_inflight_revision_writes.py` adds synchronized HTTP tests for the three remaining revision routes (clinical revise, identity package revise, identity component correction), parking each CSRF-valid POST at the service-level `require_staff` the views import by name and asserting 403 with unchanged row counts after disable, password invalidation and reactivation, a login redirect for the next request, a still-commits flag-only case and a CSRF negative control. `daroobank/test_staff_write_route_inventory.py` enumerates all 43 `staff_*` route names and requires each to be mapped to a covering test module — which must name the route and park a password invalidation — or explicitly classified as read-only, download or auth. No production code changed. See ADR 0199.
 
@@ -2745,8 +2651,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — extend the actor recheck to the identity workspace writes
 
-
-
 **Changes:** All seven identity write services (`create_ingredient`, `create_formulation`, `create_product`, `create_package`, `revise_package`, `revise_identity`, `review_package`) accept an optional `session_auth_hash` and call the shared `recheck_actor` with their own permission pair before any row is written — inside the guarded transaction and before the first row lock, or before the single create call for the transaction-less ingredient path. The four identity staff write views pass the request session's password hash. `catalog/test_identity_actor_recheck.py` and `daroobank/test_staff_inflight_identity_writes.py` cover matching/omitted/stale hashes, password rotation, disabled/destaffed/deleted writers, permissions removed through a second instance, parked races and the CSRF negative control. See ADR 0198.
 
 
@@ -2756,8 +2660,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — extend the actor recheck to the clinical write paths
-
-
 
 **Changes:** `clinical.services.create_draft` and `clinical.evidence.add_reference` accept an optional `session_auth_hash` and call the shared `recheck_actor` as the first statement inside their writer transactions, before the draft lock, so no row is written against a stale actor. The clinical create, revise and reference-create views pass the request session's password hash. `clinical/test_write_actor_recheck.py` and `daroobank/test_staff_inflight_clinical_writes.py` cover matching/omitted/stale hashes, password rotation, disabled/destaffed/deleted writers, a permission removed through a second instance, parked races and the CSRF negative control. See ADR 0197.
 
@@ -2769,8 +2671,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — extend the actor recheck to staging and correct stale-cache evidence
 
-
-
 **Changes:** `catalog.intake.stage_products` and `pricing.importer.stage_csv` recheck their stager through the shared helper in commit mode, after the source-stage lock and before any row is written; the receipt wrappers forward the hash and both upload views supply it from the session. Permission-removal tests across the ADR 0192–0196 suites now remove permissions, group membership or group permissions through a second user instance, because Django clears an instance's own permission cache and the earlier tests could pass without exercising the recheck. A near-miss session hash in `daroobank/test_actor_recheck.py` is now derived by flipping one character; a fixed digit made that case fail in one optimized-mode run when it coincided with the real hash. See ADR 0196.
 
 
@@ -2780,8 +2680,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — extend the shared actor recheck to catalog product review
-
-
 
 **Changes:** `catalog.intake.review_product` now rechecks its reviewer through the shared helper after locking the candidate row, and the staff product review view passes the request session's password hash. `catalog/test_review_actor_recheck.py` and two HTTP cases in `daroobank/test_staff_inflight_review_writes.py` cover stale/disabled/destaffed/deleted reviewers, removed permissions behind a primed cache, stale and malformed hashes, password rotation, a parked race and the CSRF negative control.
 
@@ -2793,8 +2691,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — cover the price and clinical review guards over HTTP
 
-
-
 **Changes:** `daroobank/test_staff_inflight_review_writes.py` parks CSRF-valid price and clinical review POSTs inside service input validation. Disable plus password invalidation plus reactivation before the guard now provably yields 403 with no review and a login redirect for the next request from that session; a flag-only disable/reactivate still commits, and a missing CSRF token is rejected.
 
 
@@ -2804,8 +2700,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — share one write-actor recheck across four guarded services
-
-
 
 **Changes:** A new `daroobank/actor_recheck.py` helper reloads a write actor, repeats its active/staff/permission checks on the fresh instance and optionally binds the write to the session password hash, with an opt-in account-row lock. Source-claim creation and review now use it, and `pricing.reviews.record_preliminary_review` and `clinical.services.review_draft` gain the unlocked recheck plus session-hash binding, supplied by their staff views. See ADR 0195.
 
@@ -2817,8 +2711,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — recheck the source reviewer and bind review to the session hash
 
-
-
 **Changes:** `review_claim` accepts an optional `session_auth_hash`, which the staff review view supplies from the request session. After locking the claim row and before creating a review, the service rejects an invalid actor key, reloads the reviewer without a row lock, repeats the active/staff/permission checks on that fresh instance and compares the supplied hash in constant time, denying with 403. Synchronized synthetic tests now show disable plus password invalidation plus reactivation before the guard are denied. See ADR 0194.
 
 
@@ -2828,8 +2720,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — bind the source-claim write to the session password hash
-
-
 
 **Changes:** `record_claim` accepts an optional `session_auth_hash`; the development staff create view passes the request session's authentication hash, and the guarded transaction compares it in constant time with the freshly locked account's current hash, denying a mismatch or non-string value with 403. A synchronized synthetic test now shows disable, password invalidation and reactivation committing before the guard are denied. See ADR 0193.
 
@@ -2841,8 +2731,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — document reactivation race around the source-claim guard
 
-
-
 **Finding:** A synchronized synthetic HTTP test shows that when account disable, password invalidation and reactivation all commit before the guarded source-claim write, the in-flight already-authorized old session still creates the claim; its next request is denied and the CSRF negative control stays intact.
 
 
@@ -2852,8 +2740,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — recheck source-claim permissions on a fresh actor
-
-
 
 **Changes:** The selected source-claim transaction rechecks required permissions on its freshly loaded actor, rather than relying only on a possibly cached request actor.
 
@@ -2865,8 +2751,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — serialize source-claim account status with selected writes
 
-
-
 **Changes:** The PostgreSQL source-claim recording transaction locks and checks its actor's current active/staff flags before creating or replaying a claim. Synthetic tests cover both account-update orderings and key-share compatibility.
 
 
@@ -2876,8 +2760,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — document selected in-flight staff write race
-
-
 
 **Finding:** A CSRF-valid synthetic source-claim POST already past its authorization checks can commit after account disable and password invalidation; a new request while disabled does not create another claim.
 
@@ -2889,8 +2771,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — document in-flight staff read boundary
 
-
-
 **Finding:** A synchronized synthetic workspace request can finish successfully after the account is disabled and its password invalidated; two selected old sessions fail on later requests after the password change, while another account remains unaffected.
 
 
@@ -2900,8 +2780,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — document unresolved staff-session revocation gap
-
-
 
 **Finding:** Synthetic tests show that reactivating an account or restoring its staff flag can make an existing unexpired session usable again. A selected password-change test invalidates an old session on a later request but is not a complete incident or revocation procedure.
 
@@ -2913,8 +2791,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — revoked-staff boundary regression
 
-
-
 **Changes:** A synthetic existing-session test exercises named staff routes after the staff flag is revoked, including an account that retains superuser permissions.
 
 
@@ -2924,8 +2800,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — optional stdin for synthetic projection repair token
-
-
 
 **Changes:** The one-row repair command accepts a bounded token via non-terminal stdin as an alternative to the legacy argument. Invalid combinations and non-debug use fail before reading.
 
@@ -2937,8 +2811,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — privacy headers on selected early errors
 
-
-
 **Changes:** The existing outer known-path middleware now applies staff/public privacy headers to selected early errors as well as redirects, including invalid-host 400 responses.
 
 
@@ -2948,8 +2820,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — frame protection on early non-debug responses
-
-
 
 **Changes:** Non-debug frame middleware now wraps the HTTPS redirect and disabled-staff gate; fresh-process tests cover early and ordinary responses and Django's explicit exemptions.
 
@@ -2961,8 +2831,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — suppress selected catalog command traceback chains
 
-
-
 **Changes:** Catalog IRC inspection and synthetic projection repair no longer chain selected cursor/token errors into their command tracebacks. Synthetic canaries test both commands, including one real CLI invocation.
 
 
@@ -2972,8 +2840,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — bound selected login-window maintenance waits
-
-
 
 **Changes:** Synthetic cleanup now refuses outer/non-autocommit transactions and runs with PostgreSQL-local lock and statement timeouts. Timeout and connection-reuse tests exercise selected failures and the refreshed-row race remains covered.
 
@@ -2985,8 +2851,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — disabled staff boundary regression tests
 
-
-
 **Changes:** Tests enumerate currently named staff routes, verify the shared gated path, and exercise private 404 responses for GET, HEAD and POST before session loading when the portal is disabled.
 
 
@@ -2996,8 +2860,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — PostgreSQL connection lifetime bound
-
-
 
 **Changes:** `POSTGRES_CONN_MAX_AGE` now fails startup outside 0–31,536,000 seconds. Extremely large integers previously passed configuration and could overflow Django's connection deadline.
 
@@ -3009,8 +2871,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — selected maintenance traceback redaction
 
-
-
 **Changes:** Generic database failures in synthetic login-window cleanup and the PostgreSQL schema/access inspectors no longer chain driver errors into formatted tracebacks. The offline schedule command likewise suppresses chained parser errors, which may contain input. Synthetic canary tests include `--traceback` CLI runs.
 
 
@@ -3020,8 +2880,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — development staff-login password bound
-
-
 
 **Changes:** The staff form rejects passwords over 4,096 characters before calling the backend, with the generic invalid-login error. CSRF-valid attempts still count toward the opt-in synthetic throttle.
 
@@ -3033,8 +2891,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — database configuration error redaction
 
-
-
 **Changes:** Invalid PostgreSQL port or connection lifetime still fails startup, but no longer chains Python's conversion exception, which may contain the configured value. Fresh-process tests exercise synthetic canaries.
 
 
@@ -3044,8 +2900,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — optional non-debug HSTS duration
-
-
 
 **Changes:** A bounded explicit HSTS max-age can be configured outside debug; the default remains off and subdomain/preload directives stay disabled.
 
@@ -3057,8 +2911,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-26 — opt-in trusted proxy scheme
 
-
-
 **Changes:** A default-off non-debug option accepts a single forwarded scheme only from configured immediate peer networks, and rejects universal or malformed network lists.
 
 
@@ -3068,8 +2920,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-26 — fail closed on selected non-debug configuration
-
-
 
 **Changes:** Outside debug, startup requires a secret of an accepted minimum shape and explicitly configured, syntactically valid non-wildcard hosts. Debug preview defaults are unchanged.
 
@@ -3081,8 +2931,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-25 — reject repeated staff-login credentials
 
-
-
 **Changes:** The development staff login form rejects repeated enabled username/password values before invoking an authentication backend, preserving the generic error and existing sessions.
 
 
@@ -3092,8 +2940,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-25 — opt-in synthetic staff-login throttle
-
-
 
 **Changes:** An optional development-only shared PostgreSQL fixed-window throttle limits CSRF-accepted staff-login POSTs by pseudonymized server client address. A dry-run-first, bounded synthetic maintenance command removes older windows when explicitly requested.
 
@@ -3105,8 +2951,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-25 — opt-in process and PostgreSQL probes
 
-
-
 **Changes:** Added default-off, minimal HTTP process liveness and database-connectivity probes; database errors return a generic unavailable response and selected responses are not cached.
 
 
@@ -3116,8 +2960,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-25 — respect disabled form fields
-
-
 
 **Changes:** Shared selected raw-input checks ignore request values for server-disabled fields, consistent with Django's initial-value semantics. Enabled fields retain duplicate and control rejection.
 
@@ -3129,8 +2971,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-25 — clinical child preview author status
 
-
-
 **Changes:** The capped clinical child preview distinguishes a missing current author account from invalid or oversized child data using one batched existence check.
 
 
@@ -3140,8 +2980,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-25 — preserve implicit partial presentation saves
-
-
 
 **Changes:** Deferred same-database presentation saves preserve the originally loaded/assigned field set before projection generation and use the existing locked prospective-row path. A selected concurrent synthetic update no longer gets overwritten by an unloaded stale field.
 
@@ -3153,8 +2991,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-25 — reject selected duplicate staff inputs
 
-
-
 **Changes:** Selected single-value staff fields, choices and upload files reject duplicate submissions; an otherwise-empty component row with a duplicate value is no longer silently skipped.
 
 
@@ -3164,8 +3000,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-25 — formulation formset management validation
-
-
 
 **Changes:** Selected create and correction formsets reject raw control characters or duplicate values in their total/initial management fields before attempting a write.
 
@@ -3177,8 +3011,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-25 — clinical lock-test coordination
 
-
-
 **Changes:** The synthetic oversized clinical writer test signals immediately before its target-row lock rather than before preliminary reads, while retaining the real PostgreSQL blocker and rollback assertions.
 
 
@@ -3188,8 +3020,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-25 — checkbox state after form errors
-
-
 
 **Changes:** Selected checkboxes now render their validated boolean state after form errors; false or malformed raw values no longer appear checked or echo as the input value.
 
@@ -3201,8 +3031,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — defensive bounded JSON decoding
 
-
-
 **Changes:** Selected bounded candidate and review reads decode text defensively, so unusually deep or very large numeric JSONB values do not crash these reads before validation. Incompatible values are suppressed and comparison remains unknown.
 
 
@@ -3212,8 +3040,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — explicit staff checkbox values
-
-
 
 **Changes:** Selected acknowledgements, source scopes and upload-rights checkboxes reject unknown or duplicate values; explicit `0` is false. Normal browser submissions remain supported.
 
@@ -3225,8 +3051,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — bounded price-list CLI payloads
 
-
-
 **Changes:** The local price-list command limits selected candidate JSON transfer and emits an explicit oversized/unknown row without matching or printing its payload.
 
 
@@ -3236,8 +3060,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — reject raw controls in selected staff dates
-
-
 
 **Changes:** Source and clinical date forms reject control characters in the original date value instead of silently stripping them or treating them as empty.
 
@@ -3249,8 +3071,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — reject raw controls in identity numeric inputs
 
-
-
 **Changes:** Selected identity IDs and quantities now report field errors instead of silently stripping control characters from raw form submissions.
 
 
@@ -3260,8 +3080,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — omit discarded projection from partial save
-
-
 
 **Changes:** The locked read used for partial presentation saves no longer transfers the old search projection before rebuilding it from the current prospective row.
 
@@ -3273,8 +3091,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — omit unused matching projections
 
-
-
 **Changes:** Product comparison and price matching no longer transfer the unused stored search text, including on their lookahead and selected locked reads.
 
 
@@ -3284,8 +3100,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — canonical new clinical revision reasons
-
-
 
 **Changes:** The direct clinical revision service validates the original reason, then strips outer whitespace before storing and hashing new revisions; internal whitespace is retained. Existing reasons and fingerprints are not rewritten.
 
@@ -3297,8 +3111,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — bounded locked clinical draft text
 
-
-
 **Changes:** Revision, reference and review writers bound target and immediate-parent text under their existing row locks and conflict on uninspected values.
 
 
@@ -3308,8 +3120,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — bounded clinical detail and lineage
-
-
 
 **Changes:** Selected draft, immediate-parent and child text in private clinical detail and lineage reads is bounded; excessive values remain uninspected and disable unsafe affordances.
 
@@ -3321,8 +3131,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — bounded clinical scan text
 
-
-
 **Changes:** Clinical queue and technical scan bound selected draft and parent text, reporting oversized values as uninspected rather than necessarily inconsistent.
 
 
@@ -3332,8 +3140,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — bounded locked source evidence notes
-
-
 
 **Changes:** Source replay and review writers avoid transferring oversized evidence notes and reject them under their existing row locks.
 
@@ -3345,8 +3151,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — bounded source evidence-note reads
 
-
-
 **Changes:** Selected source claim displays and inspections bound evidence-note transfers and hide over-limit content, which is provably invalid under the existing field limit.
 
 
@@ -3356,8 +3160,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — bounded staging replay JSON
-
-
 
 **Changes:** Product and price staging pre-lookups select only existing IDs and duplicate rereads bound candidate JSON under the existing lock; oversized replay conflicts roll back.
 
@@ -3369,8 +3171,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — bounded current candidate review
 
-
-
 **Changes:** Product and price details and preliminary-review writer lock reads bound selected current-candidate JSON; oversized candidates are uninspected and review creation fails closed.
 
 
@@ -3380,8 +3180,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — bounded candidate queues
-
-
 
 **Changes:** Staff product and price queues bound selected candidate JSON transfers and mark oversized content uninspected without changing pagination or counts.
 
@@ -3393,8 +3191,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — bounded related candidate comparisons
 
-
-
 **Changes:** Selected product and price comparison queries avoid transferring oversized related candidate JSON; uninspected comparisons do not yield details or price arithmetic.
 
 
@@ -3404,8 +3200,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — bounded receipt candidate JSON
-
-
 
 **Changes:** Private receipt detail and manifest inspection avoid transferring oversized candidate JSON, report it as uninspected and preserve pagination.
 
@@ -3417,8 +3211,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — bounded identity revision-link reasons
 
-
-
 **Changes:** Identity detail and lineage reads bound selected revision-link reason transfers while keeping existing validation and pagination.
 
 
@@ -3428,8 +3220,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — bounded locked identity review
-
-
 
 **Changes:** Identity review and revision writers bound selected fields in the same locked latest-review read; revision refuses an uninspected oversized latest review without partial classification.
 
@@ -3441,8 +3231,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — bounded identity review display
 
-
-
 **Changes:** Private identity-package history and revision pages bound selected review graph and reason transfers. Oversized reviews are explicitly uninspected and preserve ordering and latest-review IDs.
 
 
@@ -3452,8 +3240,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — hidden review-token recovery
-
-
 
 **Changes:** Five staff review forms offer an explicit same-origin GET restart for invalid hidden tokens, with a warning that unsaved inputs are discarded.
 
@@ -3465,8 +3251,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — bounded review-scan parent fields
 
-
-
 **Changes:** Selected current source and clinical TextFields are bounded during review scans; invalid product/price scan requests check candidate existence without loading candidate JSON.
 
 
@@ -3476,8 +3260,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — bounded source and clinical review-scan content
-
-
 
 **Changes:** Private source and clinical review scans bound selected snapshot and reason transfers, mark oversized rows as uninspected and retain scoped batch continuation.
 
@@ -3489,8 +3271,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — bounded recent-review content
 
-
-
 **Changes:** Four private detail pages bound selected review snapshot and reason transfers, suppress oversized content and retain the newest review's concurrency token.
 
 
@@ -3500,8 +3280,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — bounded candidate-review scan content
-
-
 
 **Changes:** Private product and price review scans bound selected candidate JSON, review snapshot and reason transfers; oversized reviews are explicitly uninspected and filterable.
 
@@ -3513,8 +3291,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — selected raw concurrency-token controls
 
-
-
 **Changes:** Selected private review, revision and reference forms reject raw control characters and surrogates in hidden concurrency fields before field cleanup can hide them. Synthetic HTTP tests check invalid requests do not write and selected clean retries succeed.
 
 
@@ -3524,8 +3300,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — offline window form boundaries
-
-
 
 **Changes:** The offline schedule form independently validates its three inputs, rejects raw boundary controls and provides an error title and linked summary.
 
@@ -3537,8 +3311,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — identity revision error navigation
 
-
-
 **Changes:** Selected identity revision forms show an error title and summary with links to visible fields and component errors; unavailable forms do not receive dangling links.
 
 
@@ -3548,8 +3320,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## More review error summaries
-
-
 
 **Changes:** Selected source, clinical and identity review responses now have an error-specific title and summary; unavailable forms use a fixed notice instead of broken links.
 
@@ -3561,8 +3331,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## Selected raw multiline controls
 
-
-
 **Changes:** Selected staff review reasons, clinical statements and revision reasons reject forbidden raw controls before form whitespace cleanup can hide them; permitted multiline whitespace remains supported.
 
 
@@ -3572,8 +3340,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## Candidate-review inspection
-
-
 
 **Changes:** Private product and price candidate pages offer bounded, read-only review-history inspection with post-batch filtering and explicit continuation.
 
@@ -3585,8 +3351,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## Product-review snapshot clues
 
-
-
 **Changes:** The product candidate detail checks selected recent review snapshots, suppresses inconsistent review details, and compares consistent snapshots with the current candidate.
 
 
@@ -3596,8 +3360,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — candidate review error summaries
-
-
 
 **Changes:** Product and price review errors receive a descriptive page title and server-rendered summary; when the form is unavailable, a fixed notice replaces links to absent fields.
 
@@ -3609,8 +3371,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — synthetic source deadlock probe
 
-
-
 **Changes:** The actual PostgreSQL source-review deadlock probe checks both worker results and permits either real `40P01` victim, with the appropriate rollback or success outcome.
 
 
@@ -3620,8 +3380,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — price-review snapshot clues
-
-
 
 **Changes:** The selected price detail history checks recent stored review snapshots, suppresses details of inconsistent records, and compares consistent snapshots with the current candidate.
 
@@ -3633,8 +3391,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — synthetic CSV sample downloads
 
-
-
 **Changes:** The two staff upload pages link to their fixed repository-provided synthetic CSV examples, with the same permissions as upload and private download headers.
 
 
@@ -3644,8 +3400,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — selected staff form error summaries
-
-
 
 **Changes:** Selected source, clinical, identity-create and upload forms show a linked error summary and an error-prefixed title after failed validation, including component-formset errors.
 
@@ -3657,8 +3411,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — empty staff POST feedback
 
-
-
 **Changes:** Six selected create, revision, reference and upload views bind even an empty authorized POST so required-field errors are shown; GET stays unbound.
 
 
@@ -3668,8 +3420,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — raw controls on selected staff forms
-
-
 
 **Changes:** Selected source, clinical and identity assertion forms reject controls and surrogates in raw single-line input even when Django would trim them away; ordinary outer spaces and clinical multiline statement behavior remain unchanged.
 
@@ -3681,8 +3431,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — synthetic identity deadlock test coordination
 
-
-
 **Changes:** The selected identity deadlock probe now coordinates from the actual lock holder and uses longer bounded waits while still requiring SQLSTATE `40P01`.
 
 
@@ -3692,8 +3440,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — unknown source and clinical status labels
-
-
 
 **Changes:** Selected source and clinical queues and related-source hints distinguish unknown non-null reviews from no review.
 
@@ -3705,8 +3451,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — unknown candidate status labels
 
-
-
 **Changes:** Selected product and price queues and review histories show a fixed invalid label instead of mapping an unknown status to a normal one.
 
 
@@ -3716,8 +3460,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — candidate queue consistency display
-
-
 
 **Changes:** Private product and price queues check each displayed candidate and replace inconsistent identity fields with a warning, retaining the ID, link and historical status.
 
@@ -3729,8 +3471,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — suppress inconsistent detail values
 
-
-
 **Changes:** Private product and price detail pages replace selected identity and amount panels with a warning when candidate consistency checks fail; review gating remains independent.
 
 
@@ -3740,8 +3480,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — bounded catalog-quality projection fetch
-
-
 
 **Changes:** The quality inspector selects a bounded search projection and flags oversized rows with unknown public-filter status instead of transferring the whole value.
 
@@ -3753,8 +3491,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — bounded synthetic repair projection fetch
 
-
-
 **Changes:** Synthetic projection-repair preview and locked commit select at most 8193 characters of the stored search projection; an oversized projection remains unsafe. Safe-length snapshots retain the complete text.
 
 
@@ -3764,8 +3500,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — public detail ID type
-
-
 
 **Changes:** The direct public-detail service rejects non-integer and out-of-range IDs before database access, using the existing generic not-found response.
 
@@ -3777,8 +3511,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — reject controls in retained search queries
 
-
-
 **Changes:** Search rejects Unicode controls and surrogates in the retained query before cursor validation or database access, with a generic no-echo error.
 
 
@@ -3788,8 +3520,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — defer internal projections on public reads
-
-
 
 **Changes:** Search and detail reads avoid selecting two unused stored projection columns; the search still uses and rechecks its projection. Synthetic tests cover selected HTML, JSON and SQL paths.
 
@@ -3801,8 +3531,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — publication/date database constraint
 
-
-
 **Changes:** The catalog migration adds a check that a presentation marked published has a non-null verification date. Synthetic tests cover direct write rejection, legacy migration failure without rewrites and one DDL lock timeout.
 
 
@@ -3812,8 +3540,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — baseline content-security policy
-
-
 
 **Changes:** Django responses receive a same-origin CSP baseline; synthetic Chromium checks selected blocked inline/off-origin behaviors and existing workflows. It intentionally leaves preview framing to existing environment-specific controls.
 
@@ -3825,8 +3551,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — synthetic search index experiment
 
-
-
 **Changes:** Added an opt-in 100,000-record synthetic PostgreSQL experiment comparing existing search and temporary trigram and ordering indexes, with selected warm search queries, four-client probes for one query, result checks and rollback-only updates.
 
 
@@ -3836,8 +3560,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — explicit intake commit mode
-
-
 
 **Changes:** Product and price intake services require an actual boolean for `commit`, before reading a file or writing. The synthetic projection-repair command also rejects non-boolean programmatic flags before any query. Synthetic tests cover selected non-boolean values, callbacks, preview and attested staging/repair.
 
@@ -3849,8 +3571,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — raw controls at intake boundaries
 
-
-
 **Changes:** Product and price CSV parsers reject control/surrogate characters before cell trimming; price source validation and the two upload forms check raw source fields before controls can be erased. Synthetic direct and authenticated upload tests cover selected no-write paths.
 
 
@@ -3860,8 +3580,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — reject hidden characters in price amounts
-
-
 
 **Changes:** Price amount conversion rejects selected Unicode controls, format characters, marks and line separators before normalization; CSV checks the raw cell before trimming. Synthetic direct, atomic CSV, legacy integrity and Unicode-category tests cover selected cases.
 
@@ -3873,8 +3591,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — synthetic encrypted restore probe
 
-
-
 **Changes:** Added an opt-in OpenSSL CMS envelope, detached synthetic signature and isolated PostgreSQL restore exercise with selected tamper, wrong-key, replacement-archive and replay controls; CI opts in.
 
 
@@ -3884,8 +3600,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — synthetic public-read role probe
-
-
 
 **Changes:** A disposable PostgreSQL test exercises anonymous presentation pages and APIs under selected restricted-role grants and verifies several denied operations.
 
@@ -3897,8 +3611,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — isolated test teardown name guard
 
-
-
 **Changes:** The isolated test backend records a successful CREATE on the creation instance and allows a single teardown attempt only for that exact name. A real synthetic canary and mocked failed-DROP tests cover selected refusal paths.
 
 
@@ -3908,8 +3620,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — historical migration failure and lock evidence
-
-
 
 **Changes:** Four historical catalog migration tests register schema restoration before setup can fail; synthetic injected failures verify restoration is attempted before Django flush. Presentation projection migration tests also cover selected old rows, transactional failure and a two-connection lock conflict. One-off 5,000-row probes counted per-row updates for both projection backfills.
 
@@ -3921,8 +3631,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — selected legacy-data migration tests
 
-
-
 **Changes:** PostgreSQL migration tests verify selected old receipt summaries and clinical draft/review fixtures survive existing additive migrations without invented manifest or reference rows; selected new constraints reject invalid values.
 
 
@@ -3932,8 +3640,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — PostgreSQL session-access clues
-
-
 
 **Changes:** Added a development-only, one-statement aggregate inspection of selected current/session-role attributes, current-role table-level privileges, RLS flags and server-observed transport. Synthetic restricted-role and RLS-bypass tests cover selected limits.
 
@@ -3945,8 +3651,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — isolated PostgreSQL test-database collision guard
 
-
-
 **Changes:** The synthetic, browser and restore test settings use a PostgreSQL test-creation backend that fails on a colliding name without dropping or reusing the pre-existing database. Real synthetic canaries cover all three settings with and without `--noinput`.
 
 
@@ -3956,8 +3660,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — direct price-conversion bound
-
-
 
 **Changes:** The direct amount helper enforces the existing 50-character input limit and uses exact digit-string arithmetic independent of decimal context; selected oversized and 3,000 synthetic compatibility-digit cases are tested.
 
@@ -3969,8 +3671,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — projection length boundary coverage
 
-
-
 **Changes:** Added synthetic tests for normalization expanding a short IRC to the exact or over-limit 80-character derived column, including full/partial rejection and explicit correction of a bypassed row. Corrected the API privacy documentation to include known-path early redirects.
 
 
@@ -3980,8 +3680,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — partial presentation validation
-
-
 
 **Changes:** Nonempty partial presentation saves validate the prospective combination of locked stored fields and explicitly updated values, closing stale-state publication/date mismatches; synthetic two-connection and unit tests cover selected cases.
 
@@ -3993,8 +3691,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — architecture decision index
 
-
-
 **Changes:** Restored 22 missing decision links and sorted the index; an offline test now checks coverage, uniqueness and order.
 
 
@@ -4004,8 +3700,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — selected check expression reuse
-
-
 
 **Changes:** The one-statement inspector reuses a materialized set of selected named-check expressions for its exact constant counts; a mixed-constraint test checks aggregate outcomes.
 
@@ -4017,8 +3711,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — selected constant-false check clues
 
-
-
 **Changes:** The inspector flags exact deparsed false expressions on selected named model checks; a synthetic test confirms an otherwise valid insert is rejected.
 
 
@@ -4028,8 +3720,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — selected constant check clues
-
-
 
 **Changes:** The PostgreSQL inspector flags exact deparsed true/null expressions on selected named model checks; synthetic tests demonstrate rows that those checks allow.
 
@@ -4041,8 +3731,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — selected auto-sequence settings
 
-
-
 **Changes:** The single-statement PostgreSQL development inspector flags selected owned auto sequences with nonpositive increment, minimum below one or cycling enabled. Synthetic tests include a sequence that reissues a value and a rewound-value negative control.
 
 
@@ -4052,8 +3740,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — synthetic backup argument guards
-
-
 
 **Changes:** The synthetic backup guide rejects non-absolute archive paths and libpq connection-string-like source database names before invoking client commands; restore operands use an option terminator. Offline guards and a disposable PostgreSQL restore probe cover selected paths.
 
@@ -4065,8 +3751,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — PostgreSQL trigger session clues
 
-
-
 **Changes:** The single-statement development schema inspector flags replica session mode and selected trigger enabled modes that do not fire in that session, in addition to disabled triggers. Synthetic tests demonstrate an origin-mode replica-only trigger and a replica-mode foreign-key bypass.
 
 
@@ -4076,8 +3760,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — manifest header consistency
-
-
 
 **Changes:** Validate selected version-1 receipt header totals, domain limits and suggestion counts before aggregating manifest rows; invalid headers stop row inspection, while legacy receipts stay legacy.
 
@@ -4089,8 +3771,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — manifest ordinal distinctness
 
-
-
 **Changes:** Manifest structural checks now count distinct ordinals, detecting gaps masked by duplicate positions even if a uniqueness constraint is missing or bypassed. Product and price detail and inspection stop displaying structurally inconsistent rows.
 
 
@@ -4100,8 +3780,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — selected failed-restore relation counts
-
-
 
 **Changes:** The synthetic restore drill compares selected target `public` relation-kind counts before and after a failed truncated restore; target-only canaries test detection and the equal-count replacement blind spot.
 
@@ -4113,8 +3791,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — price staging replay integrity
 
-
-
 **Changes:** Committed price staging locks and checks duplicate candidates and derived price fields before recording them, with rollback on conflict. Actorless CLI candidates remain replayable and the original suggestion remains unchanged.
 
 
@@ -4124,8 +3800,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — product staging replay integrity
-
-
 
 **Changes:** Committed product staging locks and checks duplicate candidates before counting them or recording receipt items; unsafe replays roll back the stage and return a conflict. Synthetic PostgreSQL tests include integrity failures and concurrent row updates.
 
@@ -4137,8 +3811,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — source-claim replay integrity
 
-
-
 **Changes:** Duplicate source-claim replays lock and re-read the existing row, checking its current payload, exact submitted fields and recorder existence; unsafe replay returns a private conflict. PostgreSQL concurrency tests cover timeout, outer lock lifetime and a mutation between lookup and locked read.
 
 
@@ -4148,8 +3820,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — PostgreSQL legacy serial-default clue
-
-
 
 **Changes:** Selected legacy serial defaults are compared to a canonical `nextval` expression for their owned sequence, rejecting selected wrong defaults and a shadowed custom function.
 
@@ -4161,8 +3831,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — PostgreSQL auto-field generation clues
 
-
-
 **Changes:** The read-only inspector checks selected model and recorder auto fields for an owned sequence and supported identity or legacy-default clues; synthetic DDL covers missing/always identity, missing ownership and missing default.
 
 
@@ -4172,8 +3840,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — PostgreSQL migration-recorder primary-key clue
-
-
 
 **Changes:** The catalog inspector checks selected primary-key index properties for Django's migration recorder; a synthetic DDL test removes the key and substitutes a standalone unique index.
 
@@ -4185,8 +3851,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — fail-stop synthetic backup example
 
-
-
 **Changes:** The manual synthetic backup example chains all stages so a failed target creation cannot be followed by a restore. Offline fake-command tests exercise each failure; a separate PostgreSQL 16 synthetic-cluster probe checks target collision and a successful restore.
 
 
@@ -4196,8 +3860,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — optimization-safe synthetic restore checks
-
-
 
 **Changes:** The opt-in synthetic restore fixture and identity-graph verification use explicit checks instead of Python assertions, so optimization cannot erase them. PostgreSQL tests verify valid and deliberately corrupted fixtures under `python -O`.
 
@@ -4209,8 +3871,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — PostgreSQL migration-recorder column clues
 
-
-
 **Changes:** The inspector checks recorder-column presence, nullability and supported non-primary types. PostgreSQL tests remove each recorder column and alter selected nullability and types in rolled-back transactions.
 
 
@@ -4220,8 +3880,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — PostgreSQL unique-key operator and collation clues
-
-
 
 **Changes:** Selected simple unique-key matches require B-tree, default operator-class flags and index collations matching their current columns. Rolled-back PostgreSQL tests cover discrepancies on both keys of a composite index.
 
@@ -4233,8 +3891,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — PostgreSQL unique-key enforcement timing
 
-
-
 **Changes:** Selected simple uniqueness matches must be enforced immediately; synthetic DDL tests cover deferrable constraints in both initial modes.
 
 
@@ -4244,8 +3900,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — unsupported unique declarations
-
-
 
 **Changes:** The read-only schema inspector reports unsupported managed-model unique declarations as an aggregate attention count instead of silently omitting them. Synthetic metadata tests cover conditions, expressions, include, operator classes, explicit null semantics, deferrability and subclasses.
 
@@ -4257,8 +3911,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — PostgreSQL selected unique-key null semantics
 
-
-
 **Changes:** The inspector flags `NULLS NOT DISTINCT` substitutes for selected model unique keys expecting PostgreSQL's default semantics; a synthetic PostgreSQL 16 DDL test exercises the discrepancy.
 
 
@@ -4268,8 +3920,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — PostgreSQL named-index collation and included-column clues
-
-
 
 **Changes:** Supported simple named indexes are checked for index-versus-column collation mismatch and additional included columns; synthetic DDL tests cover both.
 
@@ -4281,8 +3931,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — PostgreSQL named-index operator-class clues
 
-
-
 **Changes:** The inspector flags supported named B-tree indexes whose key operator classes are not marked default; synthetic DDL tests include a nondefault pattern operator class.
 
 
@@ -4292,8 +3940,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — PostgreSQL named-index null-order clues
-
-
 
 **Changes:** The catalog inspector checks supported named index keys for the PostgreSQL default null order corresponding to each model-declared direction; synthetic DDL tests cover both ascending and descending mismatches.
 
@@ -4305,8 +3951,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — PostgreSQL named-index direction clues
 
-
-
 **Changes:** The read-only inspector compares each supported named index key's ascending or descending direction with the model declaration. Rolled-back PostgreSQL tests exercise mismatches on both keys of a two-key index.
 
 
@@ -4316,8 +3960,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — PostgreSQL model-index presence clues
-
-
 
 **Changes:** The catalog inspector checks selected field-index coverage and named model B-tree indexes against the current metadata, reporting unsupported named definitions as attention. Rolled-back PostgreSQL tests cover missing, partial, hash, reordered and alternate indexes.
 
@@ -4329,8 +3971,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-24 — synthetic post-restore sequence probes
 
-
-
 **Changes:** The disposable PostgreSQL restore drill exercises new service writes across selected domains and checks generated IDs advance beyond restored records. A negative control rewinds one target-only synthetic sequence, detects an integrity failure, then resets it for a successful probe.
 
 
@@ -4340,8 +3980,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-24 — PostgreSQL managed-column type clues
-
-
 
 **Changes:** Catalog inspection compares selected managed field types, including varchar length and numeric precision, against PostgreSQL. Unsupported types cause an incomplete/attention result. Synthetic rolled-back DDL exercises varchar, numeric and timestamp mismatches.
 
@@ -4353,8 +3991,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — cross-domain synthetic restore drill
 
-
-
 **Changes:** The opt-in PostgreSQL restore drill now also restores and verifies selected synthetic source, product, price, receipt and clinical records and relationships, and runs the read-only catalog inspector on the restored database. A corruption probe checks that altered manifest and evidence snapshots are detected; additional fixture guards run before writes.
 
 
@@ -4364,8 +4000,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — PostgreSQL readiness retry window
-
-
 
 **Changes:** The development startup helper no longer starts a new readiness attempt after its monotonic retry window ends; it still performs one initial attempt even for a zero window. Deterministic clock tests and actual synthetic PostgreSQL success/absence tests cover the selected behavior.
 
@@ -4377,8 +4011,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — PostgreSQL managed-column clues
 
-
-
 **Changes:** The development catalog inspection counts missing managed-model columns and differences in PostgreSQL nullability versus current model metadata. Synthetic rolled-back DDL tests cover a missing column and changes in both nullability directions.
 
 
@@ -4388,8 +4020,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — PostgreSQL named-check clues
-
-
 
 **Changes:** Catalog inspection now reports missing explicitly named model check constraints and wrong constraint types; unvalidated checks remain separately flagged. Synthetic rolled-back PostgreSQL DDL exercises each case.
 
@@ -4401,8 +4031,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — PostgreSQL unique-key clues
 
-
-
 **Changes:** The development-only catalog inspection flags missing selected simple model-declared unique and primary-key indexes, ignoring nonunique, partial, invalid or wrong-column indexes. Rolled-back PostgreSQL tests exercise composite keys, partial indexes and primary-key loss.
 
 
@@ -4412,8 +4040,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — PostgreSQL foreign-key behavior clues
-
-
 
 **Changes:** The read-only catalog inspection now also counts matching expected foreign keys that depart from the current Django/PostgreSQL deferred and `NO ACTION` conventions, including unexpected duplicate immediate or cascading constraints. Selected PostgreSQL DDL tests verify these cases with rolled-back synthetic data.
 
@@ -4425,8 +4051,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — isolated general PostgreSQL test databases
 
-
-
 **Changes:** Opt-in general synthetic test settings assign a fresh random test database per invocation and reject reuse and Django parallel mode; CI uses them for the ordinary suite. A local two-process probe verified distinct databases and passing PostgreSQL catalog tests.
 
 
@@ -4436,8 +4060,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — PostgreSQL catalog clues
-
-
 
 **Changes:** A development-only, read-only command reports aggregate counts of unresolved managed tables, non-table relations, missing model-declared single-column managed-table foreign keys, unvalidated constraints, unusable index states and disabled triggers. Synthetic PostgreSQL tests create actual selected defects, including a failed concurrent index build and a missing or wrong-target foreign key; CI runs the command after migrations.
 
@@ -4449,8 +4071,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — product detail consistency gate
 
-
-
 **Changes:** Product detail reuses its existing candidate comparison availability to suppress the review form and show a warning when the observed candidate payload or derived identity is inconsistent. Tests cover changed payloads, stale and invalid submissions, coherent rewrites and a selected non-snapshot race; write-side validation remains independent.
 
 
@@ -4460,8 +4080,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — source detail review comparisons
-
-
 
 **Changes:** Source detail checks up to 25 displayed review snapshots and reports limited comparisons to the observed claim, suppressing review details if the current claim or historical review is inconsistent, or the reviewer account is missing. The latest-review token and write-side behavior remain unchanged. Tests exercise a selected stale-read race and successful fresh review after a corrupt historical row.
 
@@ -4473,8 +4091,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — source review snapshot inspection
 
-
-
 **Changes:** Authorized development staff can scan up to 50 source-review records per section for structural and payload consistency without displaying snapshot content, reasons, accounts, or hashes. Filters operate within the scanned section and malformed inputs receive private non-reflecting recovery. Synthetic database and Chromium checks cover permissions, bounded pagination, keyboard access, and non-snapshot behavior.
 
 
@@ -4484,8 +4100,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — source claim creation conflict handling
-
-
 
 **Changes:** Source-claim creation translates selected PostgreSQL write conflicts after rollback, and the staff form returns a private HTTP 409 rather than a raw database failure. Tests include a real unique-insert lock timeout at the service and HTTP boundaries, plus simulated selected failures after insertion and explicit replay preserving the original recorder.
 
@@ -4497,8 +4111,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — price detail consistency gate
 
-
-
 **Changes:** A staff price detail now checks the staged payload before computing its current suggestion; an inconsistent payload shows a warning and suppresses that suggestion and new review form. A stale POST still fails at the existing write-side check. Queue and detail candidate queries no longer join an unused stored suggestion. Synthetic regressions cover changed amount, fields, hash and URL, conflict responses and SQL joins.
 
 
@@ -4508,8 +4120,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — unsafe presentation text in price matching
-
-
 
 **Changes:** Price matching marks an identity ambiguous when a matching presentation has invalid matching text or an unsafe displayed Persian name, rather than ignoring it or suggesting it. An unassignable non-string matching field makes its IRC group ambiguous. Staging, fresh suggestions and acceptance use the shared check; stored history is unchanged. Synthetic tests cover all fields, duplicate conservatism, receipts and acceptance.
 
@@ -4521,8 +4131,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — projection repair conflict handling
 
-
-
 **Changes:** The default-database synthetic projection writer now translates three selected PostgreSQL concurrency failures after rollback into its existing domain error; the CLI reports its generic failure. Tests exercise a real lock timeout at service and command boundaries and simulated selected failures after an update.
 
 
@@ -4532,8 +4140,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — price candidate CLI consistency check
-
-
 
 **Changes:** The local listing now checks stored price payload/derived values before emitting full fields or computing a current suggestion. Inconsistent rows receive a reduced JSON shape and `payload_status: invalid`; consistent rows receive `payload_status: consistent`. The stored-status filter and row limit are unchanged. Synthetic tests cover malformed and altered payloads, filtering and coherent recomputation.
 
@@ -4545,8 +4151,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — identity lineage cursor depth bound
 
-
-
 **Changes:** Identity-lineage continuation rejects a signed depth greater than the positive ID gap between anchor and current record. Synthetic tests reproduce the previously accepted impossible depth, verify a private error and check all four identity kinds.
 
 
@@ -4557,15 +4161,11 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — clinical scan guide correction
 
-
-
 **Changes:** Corrected the development guide's clinical scan sequence, author-presence precedence and maximum four service SELECTs to match ADR 0056 and the existing implementation. The prior guide text was stale; no application behavior changed.
 
 
 
 ## 2026-11-23 — inactive-user backend login edge
-
-
 
 **Changes:** If an authentication backend returns an inactive user, the staff form now clears its cached identity and returns the same generic invalid-login error as bad credentials. Synthetic tests override the backend to exercise this path, session behavior and independent destination permissions.
 
@@ -4577,8 +4177,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — synthetic stream and time-window regression coverage
 
-
-
 **Changes:** CSV tests compare fragmented reads and replay manifest membership across multiple chunk sizes and invalid tails. A seeded, independent UTC-window enumeration checks returned plans across ten time zones and selected transition dates; a larger 50,000-sample local probe found no returned-plan mismatch.
 
 
@@ -4588,8 +4186,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — skip-link viewport failure diagnostics
-
-
 
 **Changes:** A failed skip-link visibility assertion's allowlisted CI annotation now identifies affected viewport sides and coarse overflow distances, without copying geometry or arbitrary diagnostic text. Reduced-motion CSS now uses zero transition/animation duration instead of inadvertently introducing a 0.01ms transition even on the previously non-transitioning skip link. Chromium checks the computed timings and rejects a nonzero-duration mutation.
 
@@ -4601,8 +4197,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — bounded CSV short-read handling
 
-
-
 **Changes:** Both synthetic CSV parsers now join ordinary short reads up to EOF or one byte beyond the existing size cap before validating any rows. A reproduced prefix-acceptance bug could otherwise stage a partial file; tests check valid and invalid tails, no partial receipt, byte and call limits, HTTP and CLI read failures.
 
 
@@ -4612,8 +4206,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — ID-only account existence reads
-
-
 
 **Changes:** Source and clinical queue presence checks and both account checks in the clinical technical scan now select only account IDs, rather than full account objects. Tests cover invalid/duplicate IDs, inactive users, alias forwarding, query columns and the existing bounds.
 
@@ -4625,8 +4217,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — source queue recorder-presence clue
 
-
-
 **Changes:** The source queue now uses a single page-local account lookup and flags currently missing recorders while retaining the claim and independent date status. Synthetic tests cover privacy, inactive accounts, page bounds, the empty result and separate reads; Chromium exercises the explanatory text.
 
 
@@ -4636,8 +4226,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — clinical inspection author-presence clue
-
-
 
 **Changes:** The bounded clinical scan now reports a separate current-author-missing status before checking supplementary references. A page-local account lookup adds at most one SELECT, and the private page offers a filter and explains the limited check. Synthetic tests cover precedence, account absence, pagination, privacy and the unexamined parent author.
 
@@ -4649,8 +4237,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — selected CSV staging conflict handling
 
-
-
 **Changes:** Product/price staging and their receipt transactions translate selected PostgreSQL concurrency failures after rollback. Uploads return a private 409 and ask for the file to be selected again; the price CLI reports a command error. Synthetic tests cover actual advisory-lock timeouts and simulated candidate/manifest rollback.
 
 
@@ -4660,8 +4246,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — clinical draft and reference write conflict handling
-
-
 
 **Changes:** Clinical draft creation/revision and supplementary-reference creation translate selected PostgreSQL concurrency failures after rollback; initial draft creation now also returns a private generic 409. Synthetic tests cover actual lock timeouts for revision/reference and simulated errors, rollback and HTTP responses for all three forms.
 
@@ -4673,8 +4257,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — selected header action accessibility checks
 
-
-
 **Changes:** The header search action has an opaque background. Chromium checks its label and decorative arrow against the selected background at rest and on hover in four widths, rejects selected low-contrast/compositing mutations, and follows the accessible link using a real keyboard sequence.
 
 
@@ -4684,8 +4266,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — selected triage write conflict handling
-
-
 
 **Changes:** The four preliminary review writers translate selected PostgreSQL lock/deadlock/serialization errors into their existing conflict responses after transaction/savepoint rollback; synthetic tests cover rollback and private HTTP 409 responses, with real lock-timeout races across all four domains.
 
@@ -4697,8 +4277,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — selected product-candidate latest-review lock
 
-
-
 **Changes:** Product triage locks its latest existing review while comparing the prior ID. Synthetic PostgreSQL tests cover selected competing writers, transaction boundaries and deferred insertion; the private detail page describes history limitations.
 
 
@@ -4708,8 +4286,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — selected price latest-review lock
-
-
 
 **Changes:** Price triage locks its latest existing review while comparing the prior ID. Synthetic PostgreSQL tests cover selected competing writers, transaction boundaries, deferred insertion and the acceptance path holding the existing product lock; the private page describes history limits.
 
@@ -4721,8 +4297,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — selected source latest-review lock
 
-
-
 **Changes:** Source triage locks its latest existing review while comparing the prior ID. Synthetic PostgreSQL tests cover selected competing writers, transaction boundaries and deferred insertion, and the private detail page describes history limitations. A clinical test also checks a preceding update with unchanged ID.
 
 
@@ -4732,8 +4306,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — selected clinical latest-review lock
-
-
 
 **Changes:** Clinical triage locks the latest existing review row while checking its prior-ID token. Synthetic PostgreSQL tests cover competing updates/deletions, an earlier deletion, outer transaction lifetime and selected non-guarantees; the private page clarifies that this is not full history validation.
 
@@ -4745,8 +4317,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — development staff login policy
 
-
-
 **Changes:** The development staff login form rejects authenticated nonstaff accounts using the same visible error as invalid credentials, without creating a new authenticated session. Staff with no domain permission can still sign in but are denied domain access; tests cover subsequent demotion and an existing session.
 
 
@@ -4756,8 +4326,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — stronger hero contrast test boundaries
-
-
 
 **Changes:** Selected hero text and search-placeholder contrast checks run at four viewport widths and fail closed on selected opacity, filter, blend and background layers. Deliberate compositing and low-contrast mutations verify the checks.
 
@@ -4769,8 +4337,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — oversized public product paths
 
-
-
 **Changes:** Known public product URL shapes retain privacy headers when an extremely long numeric ID fails URL resolution, including HTTPS redirects. A synthetic test reproduced the previously missing headers before the fix.
 
 
@@ -4780,8 +4346,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — malformed signed cursor timestamps
-
-
 
 **Changes:** The shared cursor decoder now maps Django's `IndexError` and `OverflowError` for validly signed empty or extreme timestamps to generic invalid-cursor errors. A synthetic test reproduced the previous public HTTP failure before the fix and now covers all four cursor decoders.
 
@@ -4793,8 +4357,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — in-flight search observation boundary
 
-
-
 **Changes:** Coordinated synthetic PostgreSQL tests demonstrate that a name change or withdrawal committed after search fetch does not alter the already-fetched in-flight result. Subsequent reads reflect the change; API and architecture documentation now state this exposure window.
 
 
@@ -4804,8 +4366,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — future-dated cursor rejection
-
-
 
 **Changes:** Public search, catalog IRC inspection, identity lineage and clinical lineage now reject correctly signed cursors dated after the verifying host's clock, in addition to their existing maximum-age checks. Controlled-clock and synthetic HTTP tests cover the four consumers.
 
@@ -4817,8 +4377,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — current-field public search recheck
 
-
-
 **Changes:** Before displaying a SQL search candidate, recheck that its fetched current normalized fields still contain the query. Synthetic tests cover stale positives and negatives, unchanged valid matches, Persian normalization and continuation after 150 stale hits.
 
 
@@ -4828,8 +4386,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — early HTTPS redirect privacy
-
-
 
 **Changes:** A response-only middleware wraps Django's security middleware so its early HTTPS redirects receive the existing privacy headers for known public-read and staff paths. The HTTPS redirect and the disabled staff gate retain their order; synthetic tests cover both, methods, query retention and lookalikes.
 
@@ -4841,8 +4397,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — public display control-character guard
 
-
-
 **Changes:** Shared public presentation eligibility now rejects non-string display fields and Unicode control/surrogate characters, including in optional fields and source metadata. Synthetic bypass tests cover HTML and JSON search/detail; Persian zero-width non-joiners remain valid.
 
 
@@ -4852,8 +4406,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — slashless privacy boundaries
-
-
 
 **Changes:** Known slashless search and product routes receive the public privacy headers even on Django's append-slash redirect; the staff root without a slash receives staff privacy headers and is blocked when the development portal is disabled. Exact path boundaries and redirect queries are tested.
 
@@ -4865,8 +4417,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — isolated synthetic restore drill
 
-
-
 **Changes:** An opt-in PostgreSQL test creates separate random synthetic source and target databases, verifies archive creation, one failed truncated restore, a full restore, migration state and a synthetic identity graph. CI runs it with matching PostgreSQL 16 client commands in a container; the designated test runner refuses parsed reuse and parallel options for restore and browser exercises, including abbreviations. Explicit runner overrides bypass that guard.
 
 
@@ -4876,8 +4426,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — skip-link diagnostic classification
-
-
 
 **Changes:** Restore privacy-preserving CI classification of the structured skip-link visibility assertion; report only fixed failure categories, not the diagnostic JSON. Test malformed and injected input. A separate local 100-context forced-colors probe passed.
 
@@ -4889,8 +4437,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-23 — selected identity write concurrency errors
 
-
-
 **Changes:** After rollback, selected private identity writer boundaries convert PostgreSQL lock-not-available, deadlock and serialization SQLSTATEs to a generic conflict; private HTTP writers return 409. Actual synthetic PostgreSQL timeout, deadlock and serialization tests cover selected schedules.
 
 
@@ -4900,8 +4446,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-23 — latest identity package review lock
-
-
 
 **Changes:** Package review and correction now lock the latest existing review before their existing optimistic-token checks; correction still validates that row structurally. Synthetic PostgreSQL tests cover selected update, delete, outer-transaction, older-row and concurrent insertion cases.
 
@@ -4913,8 +4457,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — bounded identity component and ingredient locks
 
-
-
 **Changes:** Selected identity dependent-creation, package-review and correction services now lock and re-read bounded existing component and ingredient rows after their applicable parent locks. Missing rows fail closed. Synthetic tests exercise both update directions across six writer paths, shared ingredients, outer transactions, bounded SQL and a deferred concurrent insertion.
 
 
@@ -4924,8 +4466,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — identity package formulation lock
-
-
 
 **Changes:** Package review and correction now re-read and lock the product's formulation after the package/product locks. Missing formulations conflict. Synthetic tests cover selected contention in both directions, cached rows, missing FKs, outer transactions and still-unlocked component/ingredient changes; interface text describes the limits.
 
@@ -4937,8 +4477,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — identity package immediate-product lock
 
-
-
 **Changes:** Package review and correction lock the package then re-read and lock its immediate product before evaluating the graph. Missing products conflict, and direct non-string review decisions now conflict rather than raising an unhashable-input type error. Synthetic PostgreSQL tests exercise both lock directions, cached reads, outer transactions, missing products, validation and an unlocked formulation mutation; Chromium checks the new scope notice.
 
 
@@ -4948,8 +4486,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — identity graph creator presence in writes
-
-
 
 **Changes:** Selected identity dependent creation, package review and correction writers now reject a missing current creator anywhere in their validated current graph, with one bounded bulk account read per check. Tests cover every graph position with temporary deferred-FK account deletion, independent permissions and self-review, conflicts and rollback, inactive accounts, maximum graph size and selected unlocked/bypass behavior.
 
@@ -4961,8 +4497,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — identity package review account display
 
-
-
 **Changes:** Identity package history and correction pages retain reviews but suppress details when the current reviewer account is missing, using a bounded page-local lookup. Cursor positions and real latest-review versions remain intact; missing prior accounts alone do not block later review or correction. Identity workspace and lineage pages explicitly warn that graph/link creator existence is not checked. Synthetic tests cover permissions, missing reviewers, pagination, fresh/stale submissions, account/graph boundaries and stale reads.
 
 
@@ -4972,8 +4506,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — missing receipt actor accounts
-
-
 
 **Changes:** Permission-scoped receipt lists and details retain receipts with a missing current actor and show a notice, with one page-local account lookup rather than an inner join. Related-receipt and manifest-inspection pages state that they do not check receipt actors. Synthetic tests cover orphaned product/price receipts, privacy and domain permissions, legacy data, pagination/query counts and stale reads; Chromium exercises ordinary pages at four widths.
 
@@ -4985,8 +4517,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — missing product and price stager accounts
 
-
-
 **Changes:** Product and price review now conflict if the current stager account is missing. Orphaned products remain visible, both details show a notice and disable review, and nullable price stagers retain their separate handling. Comparisons and receipt inspections explicitly describe their narrower checks. Synthetic tests exercise service and HTTP paths, all decisions, nullable and inactive accounts, diagnostic boundaries and selected bypass/race limitations.
 
 
@@ -4996,8 +4526,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — missing source and clinical creator accounts
-
-
 
 **Changes:** Source review and the three clinical writers now reject a missing current creator account. Source and clinical queues/details retain orphaned rows; clinical text/actions are hidden and source review is disabled. The clinical queue uses a page-local author lookup. Synthetic tests cover deferred-FK corruption, direct/HTTP writes, ordinary and inactive accounts, ancestor and diagnostic boundaries, nonparticipating mutations and selected account-update races; scan pages explain that they do not check creator accounts.
 
@@ -5009,8 +4537,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — reviewer lookup in intake histories
 
-
-
 **Changes:** Source, product and price detail retain recent review rows even if their reviewer account is missing, show an unknown-details notice and keep the real latest review ID in the form. The bounded reviewer lookup is shared with clinical detail. Synthetic tests cover missing latest and older reviewers, stale and fresh submissions, permissions, 25-row/query bounds and non-snapshot lookup; Chromium checks normal histories at four widths.
 
 
@@ -5020,8 +4546,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — clinical review detail comparison boundaries
-
-
 
 **Changes:** The private detail distinguishes the reviewed draft/author comparison from the reference-set comparison, uses the existing technical classifier before displaying historical assertions, and treats missing evidence without claiming age. Invalid record decisions and reasons are suppressed, and a missing reviewer no longer hides the row or resets the expected-review ID. Tests cover corruption, contributor conflicts, separate-read and ABA behavior, the 25-row cap, query counts and synthetic Chromium at four widths.
 
@@ -5033,8 +4557,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — immediate-parent locks for clinical writes
 
-
-
 **Changes:** Review, supplementary reference addition and revision creation now lock and re-read the immediate parent of the already locked draft before their local consistency check. Selected PostgreSQL tests cover both directions of parent updates, stale preloaded objects, sibling contention, rollback, missing parents and outer transaction lifetime.
 
 
@@ -5044,8 +4566,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — limited clinical reference row locking
-
-
 
 **Changes:** Review and reference addition lock the bounded existing assertion rows after the draft lock, before validation, while read-only inspection stays non-locking. PostgreSQL tests exercise waiting updates, stale conflicts, rollback, outer transaction lifetime and the 11-row sentinel. The specific concurrent existing-reference update from ADR 0028 is blocked while the write transaction holds the lock.
 
@@ -5057,8 +4577,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — source and clinical triage boundaries
 
-
-
 **Changes:** Source review rejects malformed/out-of-range IDs, boolean IDs and non-string decisions; clinical review applies the same expectation bounds and decision type check. Both hidden fields reject out-of-range values and offer a private, explicit detail-page restart. Tests exercise direct services, permissions, HTTP errors, synthetic Chromium recovery and selected PostgreSQL review races. Clinical detail warns about stale reference snapshots.
 
 
@@ -5068,8 +4586,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — focusable skip target and failure categories
-
-
 
 **Changes:** The shared main landmark is focusable by native fragment navigation but not in normal Tab order. Browser checks wait for actual landmark focus before Tab, verify a missing target tabindex fails, and report only a fixed active-element region on selected failures. This follows CI run 45137885675, which failed the login skip next-focus check at 1440 pixels.
 
@@ -5081,8 +4597,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — skip navigation and contrast checks
 
-
-
 **Changes:** The staff login form no longer forces focus to username. Real-keyboard browser coverage now checks skip navigation on home, about and login, invalid-login recovery and selected forced-color states, with negative mutation tests and bounded diagnostic annotations. The test waits for the fragment before Tab and keeps axe outside the keyboard sequence. Darkened a home eyebrow and decorative captions after axe reported low contrast; selected opaque-background contrast checks were added.
 
 
@@ -5093,8 +4607,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — receipt validation reuse and product triage checks
 
-
-
 **Changes:** Receipt detail and inspection reuse pure candidate integrity results within a single joined page/batch while checking each manifest row independently; tests cover duplicate and distinct candidates, corruption, page boundaries, operation and query counts, and a duplicate receipt in Chromium. Product review IDs are bounded in the form and direct service; PostgreSQL tests exercise selected simultaneous reviewers and candidate updates.
 
 
@@ -5104,8 +4616,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — bounded receipt-row consistency inspection
-
-
 
 **Changes:** Added a private, permission-scoped, read-only inspection of one receipt at a time, scanning up to 50 current candidate comparisons plus lookahead and filtering only within that batch. Shared the structural and per-row checks with receipt detail. Tests cover both domains, legacy and corrupt manifests, permissions, private errors, query counts, selected non-snapshot behavior and synthetic Chromium access at four widths.
 
@@ -5121,8 +4631,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — explicit synthetic projection repair
 
-
-
 **Changes:** Added a DEBUG-only local command to preview a single presentation's projection drift and explicitly repair only derived fields after a signed, short-lived state/database recheck under a row lock and a synthetic-data attestation. Tests cover stale/deleted records, malformed inputs, time precision, failure rollback, private output, CLI flags, matching/search effects and selected PostgreSQL concurrency.
 
 
@@ -5132,8 +4640,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — presentation partial-save projection consistency
-
-
 
 **Changes:** Nonempty partial model saves lock and read the presentation row inside a transaction before recomputing the search and IRC projections. Deprecated Django 5.2 positional save parameters are parsed before projection handling; empty updates remain no-ops. The quality inspector shares the projection field list. Synthetic PostgreSQL tests exercise overlapping partial saves, lock waits, errors, rollback, stale instances, positional calls and pricing lookup.
 
@@ -5145,8 +4651,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — price review concurrency limits and validation
 
-
-
 **Changes:** Added separate-connection PostgreSQL tests for simultaneous reviewers, locked product updates, concurrent duplicate inserts and a staging cache observed across a committed product change. The price detail page now warns that acceptance does not guarantee uniqueness. Review service and form reject out-of-range IDs, with direct service calls rejecting boolean IDs and malformed decisions.
 
 
@@ -5156,8 +4660,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — bounded per-IRC price matching reuse
-
-
 
 **Changes:** Added a per-invocation, eight-group LRU of bounded candidate indexes, so distinct price identities sharing an IRC can reuse one catalog query. Fresh matching and accept-review use the same matching logic, retaining conservative over-limit ambiguity and row locking. Tests compare the previous algorithm, exercise stale indexes, duplicate matches, the 100/101 boundary, eviction and changing catalog data; Chromium covers a synthetic multi-identity preview.
 
@@ -5169,8 +4671,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — request-local price matching reuse
 
-
-
 **Changes:** Price CSV preview and staging now reuse one matching observation per normalized identity within each invocation, preserving per-row counts, receipts, source/payload deduplication and fresh detail and accept-suggestion review matching. The web form and CLI explain the reuse. Tests cover 5,000 repeated and distinct keys, all identity fields, ambiguous sets, replay, receipt outcomes, rollback and catalog changes between rows; synthetic Chromium exercises price preview at four widths.
 
 
@@ -5180,8 +4680,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — synthetic clinical review snapshot inspection
-
-
 
 **Changes:** Added a private read-only, per-draft, 50-review scan with page-local status filters and non-reflecting error recovery. It validates supported historical draft and supplementary-evidence snapshot structures, reports missing or invalid images and compares the snapshot draft hash/author ID to a technically consistent current version. It shows IDs and fixed statuses only. PostgreSQL tests and synthetic Chromium exercise access, tampering, pagination and selected accessibility checks.
 
@@ -5193,8 +4691,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — synthetic clinical parent-path inspection
 
-
-
 **Changes:** Added a private, permission-checked, read-only inspector for up to 20 immediate-parent links per section, including restartable, signed, time-limited continuation and a generic non-reflecting cursor error. It checks observed payloads and seams, stops on inconsistencies and shows IDs only. PostgreSQL and synthetic Chromium tests cover paths, boundaries, stale/malformed cursors, permissions, concurrent-change seams and selected accessibility checks.
 
 
@@ -5204,8 +4700,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — batch clinical technical inspection queries
-
-
 
 **Changes:** Replaced per-draft reference and recorder lookups in the clinical scan with a per-draft PostgreSQL window and bulk recorder lookup, retaining the existing shared reference/cap checks and over-limit precedence. The diagnostic now runs at most three SELECTs for 50 drafts and fetches at most 11 assertions per valid draft; the write/review workflow retains its individual state and snapshots. Added boundary, reused-instance, missing-recorder and equivalence tests.
 
@@ -5217,8 +4711,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — synthetic clinical technical inspection
 
-
-
 **Changes:** Added a private, view-permission-only, forward-only inspection of up to 50 draft versions per section with page-local status filtering. Reuses current draft/immediate-parent and bounded supplementary-reference checks, shows only IDs and fixed statuses, and offers non-reflecting invalid-input recovery. PostgreSQL and synthetic Chromium tests cover validation, permissions, bounded queries, paging, privacy and selected accessibility checks.
 
 
@@ -5228,8 +4720,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — private scan error recovery
-
-
 
 **Changes:** Authorized staff now receive a generic Persian HTTP 400 page for invalid catalog-quality or source-date scan parameters, with a fixed local restart link and no reflected input. Restart clears position and filter. Existing authorization, validation, privacy headers and scan limits remain unchanged. Server and synthetic browser tests cover error handling, access checks and recovery.
 
@@ -5241,8 +4731,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — localized staff inspection IDs
 
-
-
 **Changes:** The source-date and catalog-quality starting-ID forms now accept Persian, Arabic-Indic and ASCII digits, including mixed scripts. A shared bounded parser maps only these digits before integer conversion; the unchanged upper limit and permissions still apply. Unit, PostgreSQL and synthetic Chromium tests cover localized values, equivalence, exact boundaries and invalid formats.
 
 
@@ -5252,8 +4740,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — staff inspection ID entry
-
-
 
 **Changes:** Replaced the two starting-ID number controls with required numeric-mode text controls and an ASCII digit syntax constraint, plus visible accessible guidance. This preserves large integer text exactly and prevents empty or exponent-form submissions that the server rejected. Existing server limits, query behavior, permissions and data remain unchanged. Synthetic Chromium checks syntax and invalid submission at four widths; PostgreSQL tests cover the boundaries.
 
@@ -5265,8 +4751,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — focus failure diagnostics
 
-
-
 **Changes:** Browser failure annotations can now identify focus checks by an exact, fixed allowlist of control labels, viewport widths and failure reasons. Tests reject unrecognized and injected messages; no arbitrary assertion text is copied. The focus criterion, application CSS and failure behavior are unchanged.
 
 
@@ -5276,8 +4760,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — browser failure call-site diagnostics
-
-
 
 **Changes:** Include up to two additional JavaScript call-site line numbers in browser-failure annotations, without copying arbitrary stack text or paths. A synthetic multi-frame test checks both the bound and redaction.
 
@@ -5289,8 +4771,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — public-read error privacy headers
 
-
-
 **Changes:** A narrowly scoped response middleware applies `no-store`, `no-referrer` and `noindex` to resolved search, presentation detail and OpenAPI views, including Django's 405 and CSRF 403 responses. Existing view-level headers and allowed methods remain unchanged. PostgreSQL-backed tests cover GET/HEAD, selected 400/404/500 errors, unsafe methods with and without CSRF, method `Allow`, and unrelated staff/public policy isolation.
 
 
@@ -5300,8 +4780,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — synthetic browser CI diagnostics
-
-
 
 **Changes:** Failed isolated Chromium subprocesses in GitHub Actions now add a compact error annotation with an exit outcome, fixed heuristic category and optional smoke-test source line; timeouts are also noted. Offline tests check the summary and exclusion of arbitrary sample error text. Existing failure output and failure status are unchanged; no automatic retry is added.
 
@@ -5313,8 +4791,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — public-search cursor recovery coverage
 
-
-
 **Changes:** Added server and synthetic Chromium regression tests for the existing invalid-cursor recovery: valid query retained, invalid cursor not echoed or resubmitted, and restart by Enter. Tests cover selected malformed Unicode, NUL and overlong cursors, GET/HEAD and privacy headers, plus layout at four widths and axe at 390. No search behavior or medical data changed.
 
 
@@ -5324,8 +4800,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — invalid public-search query handling
-
-
 
 **Changes:** A NUL in a public search previously caused a PostgreSQL text error. Search now rejects NUL or surrogate code points in the retained query prefix before a database query, returning HTTP 400 with a blank recovery form or an `invalid_query` API error; the invalid input is not echoed. Existing 120-character truncation and other search normalization remain unchanged. Added PostgreSQL, API contract and synthetic browser regression tests.
 
@@ -5337,8 +4811,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — internal inspection keyboard and contrast checks
 
-
-
 **Changes:** Styled numeric inspection filters consistently with the existing controls. Expanded synthetic Chromium coverage for keyboard focus and Enter submission on source-date and catalog-quality inspections, including forced-colors emulation for the source-date form. Added computed text contrast checks for selected workspace, source summary and scan elements; deliberate low-contrast, background-image and missing-focus mutations are rejected.
 
 
@@ -5348,8 +4820,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — bounded source claim date inspection
-
-
 
 **Changes:** Added a private read-only date inspection for source viewers: a 50-claim ascending-ID scan with an optional batch-local category filter and continuation even through empty batches. It shows IDs and date categories, not source names or URLs, and does not modify data. Synthetic tests cover bounded traversal, permissions, invalid inputs, live changes and browser navigation.
 
@@ -5361,8 +4831,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — page-local source claim date summary
 
-
-
 **Changes:** Added a read-only date-category summary for the currently displayed, review-filtered page of source claims, using one local date for all rows. Tests cover boundaries, invalid claims, permissions, pagination, no writes and synthetic Chromium layout/accessibility checks.
 
 
@@ -5372,8 +4840,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — workspace landing and unreviewed queue shortcuts
-
-
 
 **Changes:** Active staff now land on the permission-scoped workspace by default after login; Django's explicit safe `next` destination still takes precedence and its own permissions remain enforced. Added shortcuts to the existing unreviewed filters for product, price, source and clinical queues. They add no counts, data writes, new review states or permissions.
 
@@ -5385,8 +4851,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — permission-scoped staff workspace navigation
 
-
-
 **Changes:** Added a private, read-only `/staff/` navigation page and return link from private staff pages. Active staff see only links corresponding to existing view permissions; the page does not show counts, records or operational status. Login landing behavior and destination authorization are unchanged. Synthetic role, permission revocation, privacy, CSRF logout and Chromium/axe checks cover the new page.
 
 
@@ -5396,8 +4860,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — read-only lock metadata comparison
-
-
 
 **Changes:** Added an optional standard-library tool to compare both checked-in Python hash locks with current PyPI release metadata, plus offline tests for mismatches, invalid input and registry failures. It does not change lock files, application logic or data. See the [maintenance procedure](DEVELOPMENT_GUIDE.md#maintaining-python-dependency-locks).
 
@@ -5409,8 +4871,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — Python artifact hash locks
 
-
-
 **Changes:** Added a runtime artifact lock with transitive pins and SHA-256 hashes, a direct-pin consistency check, and a separate hash lock for the development image's pip/setuptools upgrade. CI and Docker require hash verification; direct runtime versions and application/database behavior remain unchanged. See the [maintenance procedure](DEVELOPMENT_GUIDE.md#maintaining-python-dependency-locks).
 
 
@@ -5420,8 +4880,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — dependency advisory checks
-
-
 
 **Changes:** Added isolated `pip-audit` checks for resolved Python requirements and Python packages in the development image, plus an npm audit for browser dependencies. The local requirements and npm audits found no known advisories at the time of review. Older pip/setuptools in the ignored local development venv were updated after retaining the old wheels and package list under ignored `.cache/`. The development image now installs pinned newer pip/setuptools before the unchanged application requirements; no database or business logic changed.
 
@@ -5433,8 +4891,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — CI action runtime and pin review
 
-
-
 **Changes:** Updated official checkout, setup-python and setup-node actions to version-specific v7 commit SHAs using the Node 24 Actions runtime, and disabled checkout credential persistence. Preserved the Python 3.11 and browser Node 22 environments and the PostgreSQL, browser and Compose checks.
 
 
@@ -5444,8 +4900,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — development build-context and PostgreSQL readiness review
-
-
 
 **Changes:** Excluded local environment variants and JavaScript dependencies from Git/build context while preserving `.env.example` templates; hardened Docker exclusion ordering for backups and local dependency/cache directories. Added synthetic CI probes for root/nested excluded files and template exceptions, real PostgreSQL readiness and nonexistent-database checks; no schema or data migration changed.
 
@@ -5457,8 +4911,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — keyboard focus regression review
 
-
-
 **Changes:** Removed a CSS reset that suppressed the search input's keyboard-focus outline. Extended isolated Chromium tests to check selected focus outlines and their computed contrast, submit search and staff login with Enter, and exercise search, login and a private synthetic form under emulated forced colors and reduced motion. Missing and low-contrast outline regressions were observed to fail. No business logic, data or layout changes.
 
 
@@ -5468,8 +4920,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — browser startup investigation and contrast review
-
-
 
 **Changes:** Investigated intermittent local headless Chromium startup failures. The isolated SSR smoke test now uses software rendering without the bundled GPU/SwiftShader flags, retaining normal web security. A local about:blank launch experiment recorded 4/30 failures with previous flags and 0/130 with GPU disabled; no automatic retry was added. Added computed-color contrast checks for selected home-page text and placeholder against the gradient endpoints and input background; a deliberately low-contrast mutation failed as expected. No product data or public layout were changed.
 
@@ -5481,8 +4931,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — focused accessibility and CSRF regression review
 
-
-
 **Changes:** Expanded the isolated synthetic Chromium workflow to public product detail, logout, invalid-form error associations, missing-token rejection and keyboard skip navigation. Added automated axe WCAG-tagged checks on ten representative page states, corrected three reported contrast issues and the home-link accessible name, and added same-origin, hostile/null Origin and HTTPS Referer CSRF regression cases with valid tokens. No clinical or published data were added.
 
 
@@ -5492,8 +4940,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — isolated Chromium checks and staff CSRF fix
-
-
 
 **Changes:** Added opt-in, isolated synthetic PostgreSQL/Chromium smoke checks in CI. Chromium revealed that the staff `no-referrer` policy generated `Origin: null` on form submission and caused Django's CSRF protection to reject real logins. Staff responses now use `same-origin`: form requests retain a valid Origin while cross-origin requests omit referrers. Existing private cache and indexing headers are unchanged.
 
@@ -5505,8 +4951,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — synthetic correction ancestry inspection
 
-
-
 **Changes:** Added permission-scoped, read-only, bounded parent-path inspection for the four private identity draft types, with signed, graph-bound continuation cursors. Invalid graphs/links stop inspection without rendering their details. Added synthetic pagination, corruption, stale/expired cursor, role, privacy, bounded-query and data-isolation tests. No schema, review or public behavior changed.
 
 
@@ -5516,8 +4960,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — synthetic ingredient, formulation and product corrections
-
-
 
 **Changes:** Added typed private immediate-parent correction links and forms for synthetic ingredients, formulations and products, with branch support, graph preconditions, transactional creation, scoped link navigation and validation. Existing dependants and package reviews are not rewired or transferred. Added populated migration, rollback, permission/CSRF, corruption, pagination and concurrent PostgreSQL tests.
 
@@ -5529,8 +4971,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — synthetic package correction branches
 
-
-
 **Changes:** Added an additive PostgreSQL migration for private immediate-parent package correction links, fixed-product child creation, separate reason and graph hashes, latest-review and graph stale checks, atomic creation, and independent branch support. Staff can create corrections and browse validated links in bounded pages; old records and reviews remain unchanged. Synthetic migration, rollback, malformed data, permissions, CSRF, conflict and two-connection race tests included.
 
 
@@ -5540,8 +4980,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — formulation formset validation
-
-
 
 **Changes:** Ensure even an empty or malformed formulation component formset is validated and its errors rendered. The create-only form requires its fixed five management slots with no initial forms, rejects duplicate ingredient IDs before the service, and offers a fresh-form link if no component forms were rendered. The service retains its own bounds and uniqueness checks; no schema or public behavior changed.
 
@@ -5553,8 +4991,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — identity graph read and migration checks
 
-
-
 **Changes:** Reconstruct each formulation and its ingredient snapshots from one joined component read, reusing the result throughout the graph rather than repeatedly reading it; staff package/product queries join their direct dependencies. Payload hashes and stored graph format are unchanged. Added synthetic compatibility, query-count, PostgreSQL constraint and populated 0004-to-0005 catalog migration tests.
 
 
@@ -5564,8 +5000,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — identity review history navigation
-
-
 
 **Changes:** Replaced the 25-review history cutoff with bounded descending-ID pages scoped to the selected package. The review form appears only on the newest page and uses the latest review actually shown as its optimistic precondition. A stale submission requires a reload and reassessment. Existing permissions, privacy, snapshot checks and public isolation remain in place; no schema change.
 
@@ -5577,8 +5011,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — identity review history interpretation
 
-
-
 **Changes:** Made the private identity graph human-readable with explicit source/actor fields and links; validate stored review graph shape, links, hashes, quantities and reviewer separation before display. Consistent reviews are labeled current or historical, with an expandable historical snapshot; invalid current graphs suppress history rather than claiming none exists. No schema or public changes.
 
 
@@ -5588,8 +5020,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — private synthetic identity drafts
-
-
 
 **Changes:** Added a private, permission-scoped draft chain from ingredients through ordered formulation components and products to packages, with asserted sources and preliminary independent package review. Bounded staff pages, conflict checks, PostgreSQL migration and synthetic tests are included. Public catalog records and eligibility are unchanged.
 
@@ -5601,8 +5031,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — cross-batch indexed IRC clues
 
-
-
 **Changes:** Added a private, permission-scoped indexed IRC inspection page and local command anchored on a presentation ID. Forward signed cursors paginate bounded indexed clues across the catalog; inconsistent indexes are flagged, anchor drift or cursor tampering stops inspection, and raw names/URLs/codes are not deliberately output.
 
 
@@ -5612,8 +5040,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — PostgreSQL staging concurrency
-
-
 
 **Changes:** Product and price committed CSV stages now take a transaction-level advisory lock for the exact source URL and domain, including direct services, CLI and web receipts. Added PostgreSQL two-connection tests for reversed import order, lock waiting, rollback, preview, receipt integrity and concurrent clinical evidence/triage. No schema or publication behavior changed.
 
@@ -5625,8 +5051,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — PostgreSQL-only database
 
-
-
 **Changes:** Configured Django and psycopg for PostgreSQL exclusively, introduced environment-based connection settings, PostgreSQL-backed CI and a development Compose stack with persistent volume and readiness checks. Existing Django migrations and models remain in place. Replaced former database-specific backup tooling with PostgreSQL-native dump/restore guidance. Added PostgreSQL integration and concurrent stale-review tests.
 
 
@@ -5636,8 +5060,6 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 
 ## 2026-11-22 — read-only catalog quality inspection
-
-
 
 **Changes:** Added a permission-scoped debug staff page and local JSON command for bounded ID-ordered product-presentation inspection. Reports flag projection drift, stricter source URL warnings, published rows rejected by technical filters, invalid text and page-local IRC duplicates; no field values, automatic repairs or publication changes. Added synthetic permission, drift, pagination, corruption and read-only tests.
 
@@ -5649,15 +5071,11 @@ seed; the render now uses an explicit `AUTH_ORDER` tuple asserted equal to that 
 
 ## 2026-11-22 — development CI
 
-
-
 Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL service. The former database-specific local snapshot utility has been retired; PostgreSQL-native backup and restore guidance supersedes it.
 
 
 
 ## 2026-11-22 — supplementary clinical reference assertions
-
-
 
 **Changes:** Added up to ten unverified supplementary reference assertions per draft version, explicit asserted relationship labels, deduplication, separate-recorder review separation, sequential evidence-set stale checks and bounded review snapshots. Staff can inspect historical snapshot metadata and see whether its fingerprint differs from the current set; old reviews are explicitly marked without a snapshot. Added synthetic tests for role separation, caps, corruption, migration and public exclusion.
 
@@ -5669,8 +5087,6 @@ Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL s
 
 ## 2026-11-22 — private synthetic clinical statement drafts
 
-
-
 **Changes:** Added a development-only clinical draft domain with separate view/add/review permissions, a Persian RTL queue, asserted citation metadata, branched parent-linked versions and independent preliminary triage snapshots. Integrated separately permissioned exact-URL source-claim hints and clinical-only login navigation. Added synthetic role, CSRF, input, version, stale and corruption tests; there is no approval or publication action.
 
 
@@ -5680,8 +5096,6 @@ Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL s
 
 
 ## 2026-11-22 — intake row outcomes and receipt navigation
-
-
 
 **Changes:** New receipt-backed product and price imports atomically record bounded per-data-row outcomes linking to candidates, including duplicates, content fingerprints and request-time price suggestions. Receipt details validate structure and candidate consistency, paginate rows and hide inconsistent links. Candidate pages show capped, domain-scoped recent receipt clues. Existing receipts are explicitly marked as lacking row details; no backfill is invented. Added synthetic rollback, permissions, corruption, replay, constraints and migration tests.
 
@@ -5693,8 +5107,6 @@ Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL s
 
 ## 2026-11-22 — web intake receipts
 
-
-
 **Changes:** Added minimal successful-web-stage receipts for product/price CSV imports, written transactionally with candidates, plus permission-filtered Persian list/detail pages and links from uploads and queues. Stored counts distinguish created and duplicate rows; price match counts include duplicates and reflect that request's catalog. Added count constraints and synthetic rollback, permission, replay, CSRF and pagination tests.
 
 
@@ -5704,8 +5116,6 @@ Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL s
 
 
 ## 2026-11-22 — offline ingestion-window inspection and input hardening
-
-
 
 **Changes:** Added a pure offline current/next window calculator with configurable per-call IANA timezone and local HH:MM boundaries, default Tehran 23:00–01:00, a JSON management command and a permission-gated Persian debug-only staff view. Rejects ambiguous/nonexistent local boundaries and converts to UTC using timezone rules. Shared validators now reject unsafe source URL edge cases and invalid review text across product, price and source workflows. Added synthetic timezone, permission and validation tests.
 
@@ -5717,8 +5127,6 @@ Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL s
 
 ## 2026-11-22 — source assertions and independent preliminary triage
 
-
-
 **Changes:** Added a development-only internal ledger of source-rights assertions with explicit scopes, owner, evidence URL, claimed dates, recorder, duplicate detection and a separate preliminary reviewer. Added a paginated/filterable Persian staff queue and exact-URL, permission-gated, capped links from product and price candidate details. Validation and synthetic tests cover access boundaries, CSRF, sequential conflicts and integrity, date labels and no public writes.
 
 
@@ -5728,8 +5136,6 @@ Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL s
 
 
 ## 2026-11-22 — price revision triage and safer suggestions
-
-
 
 **Changes:** Added a staff price-queue filter for the latest preliminary review, combinable with the original match-status filter. Detail pages show up to 10 same-source/ID revisions and a conditional exact whole-Rial difference only when source name, unit/category and nonempty normalized identity fields match. Dates and original currencies remain explicit; no price or trend is approved/published. Hardened matching against invalid/normalization-empty identifiers and conservatively marks more than 100 same-IRC indexed presentations ambiguous. Malformed Unicode in stored JSON is not rendered as valid staff data. All 99 Django tests, system/migration checks, pip check and a synthetic price CSV dry run passed.
 
@@ -5741,8 +5147,6 @@ Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL s
 
 ## 2026-11-22 — advisory product comparisons
 
-
-
 **Changes:** Added normalized candidate IRC index with historical backfill and controlled staging population; inconsistent indexes fail closed for preliminary review. Staff product details now show bounded source-record revision differences and normalized IRC comparison clues for other private candidates and eligible public presentations. The view explicitly excludes catalog drafts and warns about truncation, normalization uncertainty and absent IRC. No automatic match, merge or publication is performed. The full 85-test Django suite, historical migration test, local migration, system/migration checks and pip check passed.
 
 
@@ -5752,8 +5156,6 @@ Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL s
 
 
 ## 2026-11-22 — private product candidate intake and triage
-
-
 
 **Changes:** Added a separate development-only product candidate model, CSV preview/staging with explicit internal-storage attestation, submitter provenance and revision deduplication. Added Persian RTL queue, latest-review filtering, independent preliminary review and snapshot history with separate permissions. Product candidates never create or publish a catalog product. Added a fully synthetic CSV example and workflow/security tests. Local migrations, all 78 Django tests, system/migration checks and pip check passed.
 
@@ -5765,8 +5167,6 @@ Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL s
 
 ## 2026-11-22 — forward search pagination and API contract
 
-
-
 **Changes:** Search and API now use query-bound, signed, expiring forward cursors, with a 30-result page limit and up to 150 validated candidates per request plus one lookahead. Empty pages can continue past ineligible rows. Persian UI includes continuation, clear empty and stale-cursor states. Added a bundled OpenAPI 3.0.3 document for actual public endpoints at `/api/v1/openapi.json` and automated response-shape checks. All 63 Django tests, checks, dependency checks and OpenAPI validator 0.7.2 passed; local HTTP smoke checks also passed.
 
 
@@ -5776,8 +5176,6 @@ Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL s
 
 
 ## 2026-11-22 — presentation details and safer public reads
-
-
 
 **Changes:** Added Persian RTL `/products/<id>/` and read-only `/api/v1/products/<id>/` with source, recorded review time, exact presentation fields and explicit clinical/price limitations. Search links to details; both surfaces share bounded eligibility checks, avoid invalid source URLs with embedded credentials, and omit drafts. Search inspects at most 150 candidates and returns at most 30; it cannot claim completeness. Missing, unpublished and invalid items produce the same generic 404; detail responses are noindex/no-store and excluded from the sitemap. Removed unsupported confirmation wording from the home page. Synthetic tests cover the contract and defensive cases. The full 51-test Django suite, system check, migration drift check and pip check passed; local HTTP smoke checks returned the expected search and missing-item responses.
 
@@ -5789,8 +5187,6 @@ Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL s
 
 ## 2026-11-22 — development-only price staging and preliminary review
 
-
-
 **Changes:** Added permission-gated CSV upload with preview or attested staging, authenticated submitter provenance, and a separate preliminary review permission. A different reviewer can record reasoned acceptance of a current unique match, rejection, or deferral. Records include a source snapshot and product fingerprint; sequential stale forms and inconsistent payloads fail closed. Existing/CLI candidates without a submitter cannot be reviewed here. No review publishes or approves prices. Added migrations, Persian UI and synthetic workflow tests. The full 45-test Django suite, local migration/check, migration drift check and pip check passed.
 
 
@@ -5800,8 +5196,6 @@ Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL s
 
 
 ## 2026-11-22 — development-only read-only staff queue
-
-
 
 **Previous state:** staged price candidates were inspectable only by a local CLI; there was no session-based web access.
 
@@ -5821,8 +5215,6 @@ Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL s
 
 ## 2026-11-22 — review-only price candidate staging
 
-
-
 **Previous state:** the development application had no price ingestion or staging. It had an IRC search projection that could become inconsistent on partial model saves.
 
 
@@ -5840,8 +5232,6 @@ Basic GitHub Actions checks were added; the current workflow uses a PostgreSQL s
 
 
 ## 2026-11-22 — first development vertical slice
-
-
 
 **Previous state:** repository contained architecture and research documentation only; no application, tests, database or UI existed. The prior documentation was preserved.
 

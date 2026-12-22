@@ -434,8 +434,8 @@ class DocumentTests(SimpleTestCase):
         headings = [index for index, line in enumerate(lines) if line.startswith('## ')]
         mine = CHANGELOG_HEADING
         self.assertIn(mine, [lines[index] for index in headings], 'the entry lost its heading')
-        # The clinical delivery pins headings[0]; this entry sits directly beneath it.
-        self.assertEqual(headings[1], lines.index(mine),
+        # The AI-04 delivery pins headings[0]; this entry sits directly beneath it.
+        self.assertEqual(headings[2], lines.index(mine),
                          'the entry must sit directly under the clinical entry')
         at = lines.index(mine)
         following = next((index for index in headings if index > at), len(lines))
@@ -523,4 +523,4 @@ class PinReadingTests(SimpleTestCase):
             r'(?m)^- \[(\d{4}):', read(ADR_INDEX))]
         self.assertEqual(numbers, list(range(1, len(numbers) + 1)),
                          'the record numbers are not contiguous')
-        self.assertEqual(numbers[-1], 244, 'this delivery is not the highest record')
+        self.assertEqual(numbers[-1], 245, 'this delivery is not the highest record')

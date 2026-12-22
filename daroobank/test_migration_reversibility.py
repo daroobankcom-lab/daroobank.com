@@ -194,7 +194,7 @@ class MigrationReversibilityTests(TransactionTestCase):
             self.assertEqual(len(foreign_keys(alias)), 64, 'the foreign key count changed')
             self.assertEqual(len(tables(alias)), 38)
             self.assertEqual({kind: len(value) for kind, value in inventory(alias).items()},
-                             {'columns': 355, 'indexes': 137, 'constraints': 180},
+                             {'columns': 356, 'indexes': 137, 'constraints': 180},
                              'the representative schema this rollback plan is measured against changed')
 
     def test_rolling_back_one_app_cascades_to_exactly_its_dependents(self):

@@ -99,6 +99,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-clinical-editorial-publication-lifecycle.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0244-ci-supply-chain-plan.md',
     ROOT / 'docs' / 'CI_SUPPLY_CHAIN_PLAN.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0245-price-update-pipeline.md',
 )
 
 
@@ -306,7 +307,7 @@ STAFF_ROUTE_COUNT = 52
 HEALTH_ROUTE_COUNT = 2
 API_ROUTE_COUNT = 5
 PUBLIC_ROUTE_COUNT = 8
-URLS_LINES = 74
+URLS_LINES = 78
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
 PROJECT_MODULE_COUNT = 125
@@ -358,10 +359,10 @@ WORKFLOW_CURLS = 2
 DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')
 SWEEP_TABLES = 38
-ANONYMOUS_STATUSES = {200: 10, 302: 46, 404: 6, 405: 1}
-AUTHENTICATED_STATUSES = {200: 29, 404: 25, 405: 9}
+ANONYMOUS_STATUSES = {200: 10, 302: 50, 404: 6, 405: 1}
+AUTHENTICATED_STATUSES = {200: 30, 404: 26, 405: 11}
 ANONYMOUS_RECORDS = 7
-AUTHENTICATED_RECORDS = 34
+AUTHENTICATED_RECORDS = 37
 EMAIL_SHAPED = ['checkout@v7.0.1', 'user@evil.example']
 
 
@@ -1224,7 +1225,7 @@ class RequestFootprintTests(TransactionTestCase):
         failures = authenticated['statuses'].get(404, 0) + authenticated['statuses'].get(405, 0)
         self.assertEqual(len(authenticated['records']), failures,
                          'a record no longer corresponds to a failed request')
-        self.assertEqual(authenticated['statuses'][200], 29,
+        self.assertEqual(authenticated['statuses'][200], 30,
                          'the number of successful authenticated reads moved')
         self.assertLess(ANONYMOUS_RECORDS, AUTHENTICATED_RECORDS,
                         'the plan compares the two sweeps in a way the numbers do not support')

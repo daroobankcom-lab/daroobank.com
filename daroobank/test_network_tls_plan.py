@@ -323,7 +323,7 @@ class MeasuredTreeTests(TestCase):
         patterns = get_resolver().url_patterns
         self.assertEqual(len(patterns), 67, 'the route count moved')
         staff = [p for p in patterns if str(p.pattern).startswith('staff')]
-        self.assertEqual(len(staff), 48, 'the staff route count moved')
+        self.assertEqual(len(staff), 52, 'the staff route count moved')
         self.assertEqual(len(patterns) - len(staff), 15, 'the public route count moved')
 
     def test_the_settings_shape_is_the_measured_one(self):

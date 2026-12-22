@@ -1,0 +1,128 @@
+"""One bounded, unauthenticated HTTPS JSON read; reached only through ``run_api_check``.
+
+No redirect is followed, no proxy or credential is used, and only public
+addresses are contacted. A source that needs a key fails as ``access_denied``
+until a reviewed contract and secret handling exist.
+"""
+import http.client
+import ipaddress
+import socket
+import ssl
+import time
+from email.utils import parsedate_to_datetime
+from random import SystemRandom
+from urllib.parse import urlencode, urlsplit
+
+from django.utils import timezone
+
+from .parsing import MAX_FILE_BYTES
+
+TIMEOUT_SECONDS = 20
+TOTAL_SECONDS = 60
+TRIES = 3
+BACKOFF_BASE = 2
+BACKOFF_CAP = 60
+RETRY_AFTER_CAP = 24 * 3600
+TRANSIENT_STATUSES = frozenset({429, 500, 502, 503, 504})
+USER_AGENT = 'Daroobank-source-check/1'
+_random = SystemRandom()
+
+
+class SourceUnavailable(Exception):
+    """A failed read. ``retry_after`` is None when repeating it cannot help."""
+
+    def __init__(self, code, retry_after=None):
+        super().__init__(code)
+        self.code = code
+        self.retry_after = retry_after
+
+
+def _public_address(host, port):
+    """Resolve once and connect to that address, so a name cannot point inside."""
+    found = [info[4][0] for info in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)]
+    if not found or any(not ipaddress.ip_address(address).is_global for address in found):
+        raise SourceUnavailable('address_not_public')
+    return found[0]
+
+
+class _PinnedConnection(http.client.HTTPSConnection):
+    def connect(self):
+        raw = socket.create_connection((_public_address(self.host, self.port), self.port), self.timeout)
+        try:
+            self.sock = self._context.wrap_socket(raw, server_hostname=self.host)
+        except BaseException:
+            raw.close()
+            raise
+
+
+def _retry_after(value):
+    """Seconds from either header form, capped; unreadable values fall back to normal backoff."""
+    if not value:
+        return 0
+    try:
+        seconds = int(value) if value.isascii() and value.isdigit() else (
+            parsedate_to_datetime(value) - timezone.now()).total_seconds()
+    except (TypeError, ValueError, OverflowError):
+        return 0
+    return min(max(seconds, 0), RETRY_AFTER_CAP)
+
+
+def _read(response):
+    deadline, chunks, size = time.monotonic() + TOTAL_SECONDS, [], 0
+    while chunk := response.read1(65536):
+        chunks.append(chunk)
+        size += len(chunk)
+        if size > MAX_FILE_BYTES:
+            raise SourceUnavailable('file_too_large')
+        if time.monotonic() > deadline:
+            raise SourceUnavailable('timeout', 0)
+    if response.length:
+        raise SourceUnavailable('truncated_response', 0)
+    return b''.join(chunks)
+
+
+def fetch_page(endpoint_url, cursor=''):
+    """Return the body of one page or raise ``SourceUnavailable`` with a fixed code."""
+    parts = urlsplit(endpoint_url)
+    target = (parts.path or '/') + ('?' + urlencode({'cursor': cursor}) if cursor else '')
+    connection = _PinnedConnection(parts.hostname, parts.port or 443, timeout=TIMEOUT_SECONDS,
+                                   context=ssl.create_default_context())
+    try:
+        connection.request('GET', target, headers={'Accept': 'application/json', 'Accept-Encoding': 'identity',
+                                                   'User-Agent': USER_AGENT})
+        response = connection.getresponse()
+        if response.status in TRANSIENT_STATUSES:
+            raise SourceUnavailable('rate_limited' if response.status == 429 else 'source_error',
+                                    _retry_after(response.getheader('Retry-After')))
+        if response.status in (401, 403):
+            raise SourceUnavailable('access_denied')
+        if 300 <= response.status < 400:
+            raise SourceUnavailable('redirect_refused')
+        if response.status != 200:
+            raise SourceUnavailable('unexpected_response')
+        if response.getheader('Content-Type', '').split(';')[0].strip().lower() != 'application/json':
+            raise SourceUnavailable('unexpected_content_type')
+        return _read(response)
+    except ssl.SSLCertVerificationError:
+        raise SourceUnavailable('certificate_invalid') from None
+    except TimeoutError:
+        raise SourceUnavailable('timeout', 0) from None
+    except (OSError, http.client.HTTPException, UnicodeError):
+        raise SourceUnavailable('connection_failed', 0) from None
+    finally:
+        connection.close()
+
+
+def fetch_with_retry(endpoint_url, cursor='', *, sleep=time.sleep):
+    """Retry transient failures a few times with capped, jittered backoff."""
+    for attempt in range(1, TRIES + 1):
+        try:
+            return fetch_page(endpoint_url, cursor)
+        except SourceUnavailable as exc:
+            if exc.retry_after is None:
+                raise
+            delay = max(exc.retry_after, _random.uniform(0.5, 1) * min(BACKOFF_BASE ** attempt, BACKOFF_CAP))
+            # A long server-requested wait belongs to a later run, not a sleeping process.
+            if attempt == TRIES or delay > BACKOFF_CAP:
+                raise SourceUnavailable(exc.code, delay) from None
+            sleep(delay)

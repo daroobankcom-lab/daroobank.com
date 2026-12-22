@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}{% include 'staff/form_title.html' %}{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/staff.css' %}">{% endblock %}
+{% block content %}<section class="staff-section"><div class="container">
+  <div class="staff-topline"><div><a class="staff-back" href="{% url 'staff_intelligence_source' source.pk %}">→ بازگشت به منبع</a><div class="kicker"><span></span> {{ source.name }}</div><h1>مجوز بررسی منبع</h1><p>تصمیم صریح یک مسئول، با ارجاع به مدرک ثبت‌شده.</p></div><form method="post" action="{% url 'staff_logout' %}">{% csrf_token %}<button class="staff-logout" type="submit">خروج از حساب</button></form></div>
+  <div class="staff-alert">این تصمیم حق قانونی ایجاد نمی‌کند. ادعا باید برای همین نشانی رسمی، دارای دامنه جمع‌آوری و ذخیره و در آخرین بازبینی ارجاع‌شده باشد. ثبت‌کننده ادعا نمی‌تواند آن را مجاز کند. مجوز حداکثر ۳۶۶ روز اعتبار دارد.</div>
+  {% include 'staff/form_error_summary.html' %}
+  <div class="staff-panel"><p class="staff-panel-note">نشانی رسمی: <bdi dir="ltr">{{ source.official_url }}</bdi> · روش: {{ source.method_label }} · وضعیت فعلی: {{ source.blocked_label|default:'مجاز' }}</p><form method="post" action="{{ request.get_full_path }}" class="staff-review-form">{% csrf_token %}{{ form.non_field_errors }}{% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}{% for field in form.visible_fields %}{% if field.widget_type == 'explicitcheckbox' %}<label class="staff-checkbox">{{ field }} <span>{{ field.label }}</span></label>{% else %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{% endif %}{{ field.errors }}{% endfor %}<button class="staff-button" type="submit">ثبت تصمیم</button></form></div>
+</div></section>{% endblock %}

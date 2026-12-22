@@ -3,8 +3,8 @@
 <dl class="price-observation-times">
 <div><dt>تاریخ مؤثر منبع</dt><dd>{% if observation.source_effective_date %}<time datetime="{{ observation.source_effective_date|date:'Y-m-d' }}">{{ observation.source_effective_date|date:'Y-m-d' }}</time>{% else %}تاریخ مؤثر نامشخص{% endif %}</dd></div>
 <div><dt>تاریخ انتشار منبع</dt><dd><time datetime="{{ observation.source_published_date|date:'Y-m-d' }}">{{ observation.source_published_date|date:'Y-m-d' }}</time></dd></div>
-<div><dt>زمان گردآوری</dt><dd><time datetime="{{ observation.collected_at|date:'c' }}">{{ observation.collected_at|date:'Y-m-d H:i' }}</time></dd></div>
-<div><dt>زمان تأیید</dt><dd><time datetime="{{ observation.verified_at|date:'c' }}">{{ observation.verified_at|date:'Y-m-d H:i' }}</time></dd></div>
-<div><dt>زمان انتشار</dt><dd><time datetime="{{ observation.published_at|date:'c' }}">{{ observation.published_at|date:'Y-m-d H:i' }}</time></dd></div>
+<div><dt>زمان گردآوری</dt><dd><time datetime="{{ observation.collected_at|date:'Y-m-d\TH:iO' }}">{{ observation.collected_at|date:'Y-m-d H:i' }}</time></dd></div>
+<div><dt>زمان تأیید</dt><dd><time datetime="{{ observation.verified_at|date:'Y-m-d\TH:iO' }}">{{ observation.verified_at|date:'Y-m-d H:i' }}</time></dd></div>
+<div><dt>زمان انتشار</dt><dd><time datetime="{{ observation.published_at|date:'Y-m-d\TH:iO' }}">{{ observation.published_at|date:'Y-m-d H:i' }}</time></dd></div>
 </dl>
 <p class="price-observation-change">{% if observation.change_percent != None %}در برابر مشاهده قبلی <data value="{{ observation.previous_amount }}"><bdi>{{ observation.previous_amount_grouped }}</bdi></data> ریال: <bdi>{{ observation.change_percent }}٪</bdi>{% else %}مشاهده قبلی قابل مقایسه وجود ندارد{% endif %}{% if observation.anomaly_flagged %} · تغییر غیرعادی با آستانه پیکربندی‌شده بررسی شد{% endif %}</p>

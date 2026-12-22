@@ -551,6 +551,9 @@ class PublicationPageTests(ObservationFixtureMixin, TestCase):
         published = self.approved(self.stage_candidate('page-1c', amount='۳۳۳'))
         publish(published, actor=self.reviewer)
         page = Client().get(reverse('prices')).content.decode()
+        self.assertNotRegex(page, r'datetime="[^"]*\.\d', 'a time carries microseconds')
+        # A package link holds a primary key, whose digits are not an amount.
+        page = re.sub(r'href="[^"]*"', '', page)
         self.assertIn('333', page)
         self.assertNotIn('111', page)
         self.assertNotIn('222', page)

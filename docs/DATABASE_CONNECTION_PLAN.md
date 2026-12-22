@@ -404,7 +404,7 @@ front of it, a single superuser role that owns the schema and can read every cre
 cluster, no index gap in the 67 foreign keys that exist, and neither a standby nor an archive. Every
 option below is contingent on the decisions it names, and none of them is answered here.
 
-1. **Which role connects, and who owns the schema?** One superuser role owns all 38 tables (33 in the 2026-11-28 measurement) and can
+1. **Which role connects, and who owns the schema?** One superuser role owns all 40 tables (33 in the 2026-11-28 measurement) and can
    read `pg_authid`, drop a table, create a database and install an extension. A runtime role with
    `SELECT, INSERT, UPDATE, DELETE` cannot migrate, cannot create an index, cannot `TRUNCATE`, and its
    `VACUUM` and `GRANT` report success while doing nothing — so whoever answers this also answers who
@@ -440,7 +440,7 @@ option below is contingent on the decisions it names, and none of them is answer
    cadence and objective questions belong to
    [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md); what is missing there and measured here is
    that this environment has no WAL archive and no replica at all.
-8. **Which query plans may be sequential, and who decides an index is worth its write cost?** All 64
+8. **Which query plans may be sequential, and who decides an index is worth its write cost?** All 67
    foreign keys are indexed today (50 in the 2026-11-28 measurement), so no gap exists to close; the synthetic measurement prices the
    next one at 480 kB and 17–18 ms to build against a 39× execution-time difference on one lookup.
    Nothing in the tree asserts that a new referencing column gets an index, and no write-amplification

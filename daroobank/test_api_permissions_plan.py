@@ -92,6 +92,8 @@ from pricing.models import PriceCandidate
 from sources.models import SourceClaimReview
 from sources.services import _lock_latest_review, record_claim, review_claim
 
+from daroobank.error_views import csrf_failure, page_not_found, permission_denied
+
 ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / 'docs' / 'API_PERMISSIONS_PLAN.md'
 ADR = ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0235-api-permissions-plan.md'
@@ -299,7 +301,7 @@ class PlanStructureTests(SimpleTestCase):
                       '17 permissions', '72 rows', '55 rows',
                       '46/46', '56 `CHECK` constraints', '18 of 19 `recheck_actor` sites',
                       '5,000', '6 of 12 management commands', '120', '4,300', '4,301',
-                      '179', '27,656', '1,709', 'Retry-After: 60', 'LOGGING == {}',
+                      '27,656', '3,174', '2,504', 'daroobank/error_views.py', 'Retry-After: 60', 'LOGGING == {}',
                       '`27` `OBJECT_ROUTES`', '`1,344` responses', 'HTTP_X_FORWARDED_FOR'):
             with self.subTest(token=token):
                 self.assertIn(token, flat_plan)
@@ -640,7 +642,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
                 r_4301_false = client.get(f"/api/v1/products/{'9' * 4301}/")
                 self.assertEqual(r_4301_false.status_code, 404)
                 self.assertEqual(r_4301_false.headers['Content-Type'], 'text/html; charset=utf-8')
-                self.assertEqual(len(r_4301_false.content), 179)
+                self.assertEqual(r_4301_false.content, page_not_found(None).content)
 
             with override_settings(DEBUG=True):
                 r_4301_true = client.get(f"/api/v1/products/{'9' * 4301}/")
@@ -656,6 +658,8 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
             'Cross-Origin-Opener-Policy', 'Referrer-Policy', 'X-Content-Type-Options', 'X-Robots-Tag',
         ])
 
+        with override_settings(DEBUG=False):
+            csrf_page = csrf_failure(None).content
         csrf_client = Client(enforce_csrf_checks=True)
         with self.assertLogs('django.security.csrf', level='WARNING'):
             for path in ('/api/v1/search/', '/api/v1/products/1/', '/api/v1/openapi.json'):
@@ -669,7 +673,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
                     resp = getattr(csrf_client, method)(path)
                     self.assertEqual(resp.status_code, 403)
                     self.assertEqual(resp.headers['Content-Type'], 'text/html; charset=utf-8')
-                    self.assertEqual(len(resp.content), 1709)
+                    self.assertEqual(resp.content, csrf_page)
 
         with override_settings(PUBLIC_READ_LIMIT_ENABLED=True):
             for _ in range(120):
@@ -706,7 +710,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
                     reverse('staff_import_manifest_inspection', kwargs={'pk': 999999999}) + '?after=abc&category=%00',
                 ):
                     resp = c_acc.get(url)
-                    self.assertEqual((resp.status_code, len(resp.content)), (403, 135))
+                    self.assertEqual((resp.status_code, resp.content), (403, permission_denied(None).content))
                     denial_bodies.add(resp.content)
         self.assertEqual(len(denial_bodies), 1)
 
@@ -718,9 +722,9 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
                 self.assertEqual(len(c_dbg.post('/staff/products/', {}).content), 2504)
             with override_settings(DEBUG=False):
                 c_nodbg = Client(enforce_csrf_checks=True)
-                self.assertEqual(len(c_nodbg.post('/staff/products/', {}).content), 1709)
+                self.assertEqual(c_nodbg.post('/staff/products/', {}).content, csrf_page)
                 c_nodbg.get('/staff/login/')
-                self.assertEqual(len(c_nodbg.post('/staff/products/', {}).content), 1040)
+                self.assertEqual(c_nodbg.post('/staff/products/', {}).content, csrf_page)
 
         # 3. Superuser bypass (41/41), group grants, and StaffLoginView PUT / redirect override.
         self.assertEqual(super_staff.user_permissions.count(), 0)

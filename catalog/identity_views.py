@@ -2,11 +2,12 @@
 from django.contrib.auth import HASH_SESSION_KEY
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.http import Http404, HttpResponseBadRequest
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from daroobank.account_checks import current_accounts
+from daroobank.error_views import bad_request
 from daroobank.review_content_bounds import bounded_review_fields, materialize_review_fields
 
 from .identity import (
@@ -59,7 +60,7 @@ def _object(kind, pk):
 def listing(request):
     require_staff(request.user, VIEW)
     kind = request.GET.get('kind', 'ingredient')
-    if kind not in KINDS: return HttpResponseBadRequest('Invalid category.')
+    if kind not in KINDS: return bad_request(request)
     model, _, _, snapshot, label = _kind(kind)
     queryset = model.objects.order_by('-pk')
     if kind == 'package': queryset = queryset.select_related('product__formulation')
@@ -136,7 +137,7 @@ def _detail(request, kind, obj, *, review_form=None, status=200):
         if kind == 'package': before = _cursor(request, 'before')
         revisions_before = _cursor(request, 'revisions_before')
     except ValueError:
-        return HttpResponseBadRequest('Invalid cursor.')
+        return bad_request(request)
     if snapshot:
         if kind == 'package':
             links = IdentityPackageRevision.objects.select_related('parent__product__formulation', 'child__product__formulation')
@@ -202,7 +203,7 @@ def lineage(request, kind, pk):
     except LineageNotFound:
         raise Http404('Not found')
     except InvalidLineageCursor:
-        return HttpResponseBadRequest('Invalid or stale cursor; restart the inspection.')
+        return bad_request(request)
     return render(request, 'staff/identity_lineage.html', {'page_title': 'بررسی زنجیره اصلاح | داروبانک',
         'description': 'بازرسی خصوصی پیوندهای اصلاح.', 'private_staff': True, 'noindex': True,
         'label': _kind(kind)[4], 'report': report})
@@ -301,5 +302,5 @@ def review(request, pk):
             raise Http404('Not found')
         return _detail(request, 'package', package, review_form=form, status=409)
     except IdentityPackageDraft.DoesNotExist:
-        return HttpResponseBadRequest('Package no longer exists.')
+        return bad_request(request)
     return redirect('staff_identity_detail', kind='package', pk=pk)

@@ -10,6 +10,7 @@ from .services import (MAX_QUERY_LENGTH, MAX_RESULTS, MAX_SEARCH_CANDIDATES, Inv
 
 SITE_URL = 'https://daroobank.com'
 MAX_PUBLISHED_PRICES = 100
+MAX_PRODUCT_PRICES = 5
 
 def render_page(request, template, *, title, description, canonical=None, noindex=False, **context):
     response = render(request, template, {'page_title': title, 'description': description, 'canonical': canonical, 'noindex': noindex, **context})
@@ -111,10 +112,13 @@ def presentation_detail(request, pk):
         response['Cache-Control'] = 'no-store'
         response['Referrer-Policy'] = 'no-referrer'
         return response
+    # Published observations only, and only for this exact package.
+    published_prices = PriceObservation.objects.filter(
+        package_id=product.pk, status=PriceObservation.STATUS_PUBLISHED).order_by('-published_at', '-pk')[:MAX_PRODUCT_PRICES]
     response = render_page(
         request, 'presentation_detail.html', title=f'{product.name_fa} | داروبانک',
         description='مشخصات فرآورده و بسته‌بندی و منبع ثبت‌شده در داروبانک.',
-        noindex=True, product=product,
+        noindex=True, product=product, prices=list(published_prices),
     )
     response['Cache-Control'] = 'no-store'
     response['Referrer-Policy'] = 'no-referrer'

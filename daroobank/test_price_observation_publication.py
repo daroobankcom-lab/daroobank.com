@@ -580,6 +580,38 @@ class PublicationPageTests(ObservationFixtureMixin, TestCase):
         self.assertIn('هنوز قیمتی برای نمایش نداریم', page)
         self.assertEqual(PriceObservation.objects.count(), 0)
 
+    def test_codes_are_shown_as_persian_labels_and_amounts_are_grouped(self):
+        publish(self.approved(self.stage_candidate('page-5', amount='۱۲۳٫۵')), actor=self.reviewer)
+        page = Client().get(reverse('prices')).content.decode()
+        for text in ('دسته: خرده‌فروشی', 'واحد: بسته', '<bdi>1,235</bdi></data> ریال', 'تومان'):
+            self.assertIn(text, page)
+        for code in ('retail', 'TOMAN'):
+            self.assertNotIn(code, page)
+
+    def test_an_unknown_code_is_unknown_and_never_guessed(self):
+        observation = PriceObservation(price_category='other', unit='box', declared_currency='USD')
+        self.assertEqual((observation.category_label, observation.unit_label, observation.currency_label),
+                         ('نامشخص', 'نامشخص', 'واحد پول نامشخص'))
+
+    def test_a_product_shows_only_its_own_published_prices(self):
+        url = reverse('presentation_detail', args=[self.package.pk])
+        ProductPresentation.objects.filter(pk=self.package.pk).update(
+            published=True, verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+        self.approved(self.stage_candidate('page-6a', amount='۲۲۲'))
+        page = Client().get(url).content.decode()
+        self.assertNotIn('قیمت‌های منتشرشده', page)
+        self.assertIn('قیمت تأییدشده، موجودی', page)
+        publish(self.approved(self.stage_candidate('page-6b', amount='۳۳۳')), actor=self.reviewer)
+        page = Client().get(url).content.decode()
+        self.assertIn('قیمت‌های منتشرشده', page)
+        self.assertIn('3,330', page)
+        self.assertNotIn('2,220', page)
+        self.assertNotIn('قیمت تأییدشده، موجودی', page)
+        other = self.build_package(irc='0000456')
+        ProductPresentation.objects.filter(pk=other.pk).update(
+            published=True, verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+        self.assertNotIn('3,330', Client().get(reverse('presentation_detail', args=[other.pk])).content.decode())
+
 
 class MigrationReversibilityTests(TransactionTestCase):
     def test_pricing_0003_applies_reverses_and_reapplies(self):

@@ -58,7 +58,8 @@
   gap: 16px;
   margin-bottom: 45px;
 }
-.staff-stat-grid > div {
+.staff-stat-grid > div,
+.staff-stat-grid > li {
   background: #fff;
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -191,6 +192,13 @@
   color: var(--brand-dark);
   font-weight: 700;
   font-size: 12px;
+}
+.staff-detail-link,
+.staff-pagination a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
 }
 .staff-detail-link:hover,
 .staff-back:hover {
@@ -393,3 +401,14 @@
 .staff-badge-warning { background: #fdf2f2; border-color: #e4b4b8; color: #73212a; }
 .staff-badge-uncertain { background: #fef6e0; border-color: #d9b86c; color: #543c00; }
 
+.staff-summary { margin-bottom: 40px; }
+.staff-summary h2 { font-size: 19px; margin: 0; }
+.staff-summary h3 { font-size: 15px; margin: 22px 0 10px; }
+.staff-summary .staff-stat-grid { list-style: none; margin: 0; padding: 0; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.staff-stat-grid a { display: block; margin: -19px -22px; padding: 19px 22px; border-radius: 14px; }
+.staff-stat-grid a:hover span { text-decoration: underline; }
+.staff-stat-grid > .staff-stat-attention { border-inline-start: 3px solid #d9b86c; }
+.staff-stat-grid small { color: #543c00; font-size: 12px; font-weight: 700; }
+.staff-destinations { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+.staff-destinations .staff-candidate { grid-template-columns: minmax(0, 1fr); align-content: space-between; gap: 8px; }
+.staff-destinations h2 { font-size: 17px; margin: 0 0 4px; }

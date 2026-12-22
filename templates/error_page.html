@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="section"><div class="container"><div class="empty-state spacious" data-error="{{ error_code }}">
+  <span class="empty-icon" aria-hidden="true">!</span>
+  <h1>{{ heading }}</h1>
+  <p>{{ message }}</p>
+  <div class="error-actions">
+    {% if error_code == 'forbidden' %}<a class="button-outline" href="{% url 'staff_workspace' %}">فضای کاری همکاران <span aria-hidden="true">←</span></a>{% endif %}
+    {% if error_code == 'not_found' %}<a class="button-outline" href="{% url 'search' %}">جست‌وجوی دارو <span aria-hidden="true">←</span></a>{% endif %}
+    <a class="button-outline" href="{% url 'home' %}">صفحه اصلی <span aria-hidden="true">←</span></a>
+  </div>
+</div></div></section>
+{% endblock %}

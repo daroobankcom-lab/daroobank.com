@@ -124,10 +124,10 @@ ARCHITECTURE_DOCUMENT_LINES = {'docs/SYSTEM_ARCHITECTURE.md': 31,
                                'docs/PROJECT_OVERVIEW.md': 18,
                                'docs/API_DESIGN.md': 36,
                                'docs/TECH_STACK_DECISIONS.md': 34,
-                               'docs/DESIGN_SYSTEM.md': 21,
+                               'docs/DESIGN_SYSTEM.md': 29,
                                'docs/DEPLOYMENT.md': 81,
                                'docs/OPERATIONS_RUNBOOK.md': 38}
-DAROObank_MODULES = 40
+DAROObank_MODULES = 41
 IMPORT_EDGES = 25
 TWO_WAY_PAIRS = 11
 ONE_WAY_PAIRS = 3
@@ -141,7 +141,7 @@ HOSTING_FILES = 2
 DOCKERFILE_LINES = 10
 COMPOSE_LINES = 44
 DOCKERIGNORE_LINES = 22
-SETTINGS_LINES = 141
+SETTINGS_LINES = 142
 DEBUG_GATED_SETTINGS_LINES = 7
 READINESS_LINES = 189
 MEASURED_CELL = 'ADRs and a modular Django/PostgreSQL skeleton exist.'
@@ -164,8 +164,8 @@ DOCUMENTS_NAMING_A_PLACE_QUESTION = 24
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
 DOCUMENTS_NAMING_IRAN = 16
 DOCUMENTS_NAMING_A_JURISDICTION = 1
-NON_DOCUMENT_TEXT_FILES = 491
-CODE_AND_CONFIG_FILES = 241
+NON_DOCUMENT_TEXT_FILES = 496
+CODE_AND_CONFIG_FILES = 245
 PLACES_NAMED_IN_NON_TEST_CODE = 2
 QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
                       'daphne', 'whitenoise', 'boto', 'boto3', 'rabbitmq', 'kombu')
@@ -201,7 +201,7 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.19'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 778
+TRACKED_FILES_AFTER = 783
 DOCUMENT_POPULATION = 277
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
@@ -801,7 +801,7 @@ class DiagramTests(SimpleTestCase):
                                  '%s changed length' % relative)
         self.assertFalse((ROOT / 'ARCHITECTURE.md').exists(),
                          'an ARCHITECTURE.md appeared beside the plan')
-        self.assertEqual(sum(ARCHITECTURE_DOCUMENT_LINES.values()), 292,
+        self.assertEqual(sum(ARCHITECTURE_DOCUMENT_LINES.values()), 300,
                          'the architecture documents total a different number of lines')
 
     def test_the_five_empty_nodes_are_still_empty(self):
@@ -898,7 +898,7 @@ class BoundaryTests(SimpleTestCase):
         self.assertEqual(biggest[0], ('catalog', 'daroobank'),
                          'the busiest boundary line is no longer catalog into the project package')
         self.assertEqual(len(biggest[1]), 16, 'the busiest line carries a different number of modules')
-        self.assertEqual(len(edges[('daroobank', 'catalog')]), 4,
+        self.assertEqual(len(edges[('daroobank', 'catalog')]), 5,
                          'the return direction of the busiest line moved')
 
     def test_the_two_way_pairs_are_pinned(self):
@@ -1323,7 +1323,7 @@ class RelationTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
-        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3)
+        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 5)
         self.assertEqual(PROJECT_MODEL_COUNT, 29, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.

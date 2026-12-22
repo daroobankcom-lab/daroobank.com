@@ -56,10 +56,11 @@ database. The two opt-in drills that do need one are cited, not re-run: they bel
 Every number in this section came from one of three places, and each is named so that a reader can
 tell a repository fact from a machine fact.
 
-* **The tree.** Counts of files, lines, records, tests and words are over `git ls-files` after ADRs 0242–0243:
-  778 tracked paths, of which 285 end in `.md` and 493 do not. Of those 493, 200 are
+* **The tree.** Counts of files, lines, records, tests and words are over `git ls-files` on 2026-12-22:
+  783 tracked paths (778 tracked paths after ADRs 0242–0243), of which 285 end in `.md` and 498
+  do not. Of those 498, 204 are
   non-test code, configuration or template files (`.py`, `.cjs`, `.js`, `.yaml`, `.yml`, `.toml`,
-  `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration; 193 at ADR 0241 measurement), and 130 are
+  `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration; 193 at ADR 0241 measurement), and 131 are
   non-test Python modules (127 at ADR 0241 measurement); adding only a test module leaves both populations unchanged.
   Every count phrased as *"N documents"* runs over 271 documents — the 285 tracked ones minus the
   twelve this delivery writes or edits: this plan, its record, the record index, the release-evidence
@@ -250,7 +251,7 @@ follows whoever runs the restore and no grant is ever created, so whether the ap
 can use the result depends entirely on who restored it and on that role's attributes. Nothing in the
 repository checks either. `docs/SECURITY.md` is 149 lines and at line 12 assigns *"Operate backups
 and database"* to a `Database administrator` role; that phrase appears in 0 of the 200 non-test code,
-configuration and template files (194 at ADR 0241 measurement), 0 of the 130 non-test Python modules (127 at ADR 0241 measurement) define such a role, and 0
+configuration and template files (194 at ADR 0241 measurement), 0 of the 131 non-test Python modules (127 at ADR 0241 measurement) define such a role, and 0
 non-test modules create or import `auth.Group` at all, while 20 read `has_perm` or `is_superuser` (19 at ADR 0241 measurement).
 The role exists in one table in one document.
 
@@ -323,7 +324,7 @@ and its key is not independent of anything: `daroobank/test_synthetic_encrypted_
 -days 1 -subj /CN=synthetic-only`, writes the key material inside the same `TemporaryDirectory` as
 the archive, and destroys both when the test ends. The lifetime flag is `-days 1`; 0 key files are
 written to any path outside the test; the words `custodian`, `key custody`, `HSM`, `KMS` and
-`escrow` occur in 0 of the 200 non-test code, configuration and template files (193 at ADR 0241 measurement), and in 3 of the 493
+`escrow` occur in 0 of the 204 non-test code, configuration and template files (193 at ADR 0241 measurement), and in 3 of the 498
 non-document files (480 at ADR 0241 measurement), all of them test suites reporting the same absence. Six of the 269 documents use
 a custody word, and `docs/SECURITY.md` line 12 already carries the measured conclusion:
 *"Measured today: no custodian, cadence, off-host copy or owner exists, and what a local drill proves

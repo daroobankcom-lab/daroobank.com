@@ -1,4 +1,7 @@
 """Permission-scoped navigation tests with synthetic accounts and no business data."""
+from datetime import timedelta
+from unittest.mock import patch
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.contrib.auth.forms import AuthenticationForm
@@ -6,6 +9,13 @@ from django.db import connection
 from django.test import Client, TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
+
+from sources.models import SourceClaim
+
+from .staff_views import workspace_summary
+from .test_staff_authorization_matrix import ALL_PERMISSIONS
+from .test_staff_authorization_objects import build_object_rows
 
 
 @override_settings(STAFF_PORTAL_ENABLED=True)
@@ -250,3 +260,47 @@ class StaffWorkspaceTests(TestCase):
                 response = self.client.get(reverse(route) + '?' + pending_links[route])
                 self.assertEqual(response.status_code, 200)
                 self.assertEqual([item.pk for item in response.context['page']], [rows['unreviewed'][index].pk])
+
+    def test_summary_counts_match_the_queues_and_follow_permissions(self):
+        author = get_user_model().objects.create_user('summary-author', password='synthetic-only', is_staff=True)
+        author.user_permissions.add(*Permission.objects.filter(
+            codename__in=[codename for _app, codename in ALL_PERMISSIONS]))
+        build_object_rows(author)
+        self.client.force_login(author)
+        response = self.client.get(reverse('staff_workspace'))
+        sections = {section['id']: section['metrics'] for section in response.context['summary']}
+        self.assertEqual(set(sections), {'catalog', 'prices', 'sources'})
+        for section, route, query in (('catalog', 'staff_products', 'status=pending'),
+                                      ('prices', 'staff_prices', 'review=pending'),
+                                      ('sources', 'staff_sources', 'status=pending')):
+            with self.subTest(section=section):
+                url = f'{reverse(route)}?{query}'
+                metric = next(item for item in sections[section] if item['url'] == url)
+                total = self.client.get(url).context['page'].paginator.count
+                self.assertGreater(total, 0)
+                self.assertEqual(metric['value'], str(total))
+        for metrics in sections.values():
+            for metric in metrics:
+                if metric['url']:
+                    self.assertEqual(self.client.get(metric['url']).status_code, 200, metric['url'])
+        # One permission shows one section: a count is a read, so it needs the same permission.
+        self.user.user_permissions.add(self.permission('sources', 'view_sourceclaim'))
+        self.client.force_login(self.user)
+        response = self.client.get(reverse('staff_workspace'))
+        self.assertEqual([section['id'] for section in response.context['summary']], ['sources'])
+
+    def test_summary_counting_is_bounded_and_says_so(self):
+        author = get_user_model().objects.create_user('bounded-author', is_staff=True)
+        author.user_permissions.add(self.permission('sources', 'view_sourceclaim'))
+        SourceClaim.objects.bulk_create([SourceClaim(
+            source_name='منبع فرضی', source_url=f'https://example.org/{index}', owner='مالک فرضی',
+            evidence_url='https://example.org/evidence', claims_storage=True, payload_sha256=f'{index:064d}',
+            expires_on=timezone.localdate() - timedelta(days=1), recorded_by=author) for index in range(4)])
+        with patch('daroobank.staff_views.COUNT_LIMIT', 3), CaptureQueriesContext(connection) as queries:
+            metrics = workspace_summary(author)[0]['metrics']
+        self.assertEqual([metric['value'] for metric in metrics], ['3+', '3+', '0'])
+        self.assertEqual([metric['attention'] for metric in metrics], [False, True, False])
+        counted = [query['sql'] for query in queries if 'count(' in query['sql'].lower()]
+        self.assertEqual(len(counted), 3)
+        for sql in counted:
+            self.assertIn('LIMIT 4', sql)

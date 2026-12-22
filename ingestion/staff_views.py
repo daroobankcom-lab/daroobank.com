@@ -6,6 +6,7 @@ from django.utils.timezone import now
 from django.views.decorators.http import require_safe
 
 from daroobank.account_checks import current_accounts
+from daroobank.error_views import bad_request
 
 from .forms import WindowForm
 from .schedule import ScheduleError, inspect_window
@@ -43,7 +44,6 @@ def window(request):
 @require_safe
 def receipts(request):
     from django.core.paginator import Paginator
-    from django.http import HttpResponseBadRequest
     from .models import ImportReceipt
     from .receipts import visible_kinds
 
@@ -52,7 +52,7 @@ def receipts(request):
         raise PermissionDenied
     selected = request.GET.get('kind', '')
     if selected not in ('', ImportReceipt.PRODUCT, ImportReceipt.PRICE):
-        return HttpResponseBadRequest('Invalid filter.')
+        return bad_request(request)
     if selected and selected not in kinds:
         raise PermissionDenied
     rows = ImportReceipt.objects.filter(kind__in=[selected] if selected else kinds).order_by('-pk')

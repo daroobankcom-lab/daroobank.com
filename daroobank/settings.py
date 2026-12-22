@@ -68,6 +68,7 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
     SESSION_COOKIE_SECURE = True
 ROOT_URLCONF = 'daroobank.urls'
+CSRF_FAILURE_VIEW = 'daroobank.error_views.csrf_failure'
 TEMPLATES = [{
     'BACKEND': 'django.template.backends.django.DjangoTemplates',
     'DIRS': [BASE_DIR / 'templates'], 'APP_DIRS': True,

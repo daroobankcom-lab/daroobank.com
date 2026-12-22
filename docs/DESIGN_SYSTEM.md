@@ -18,4 +18,12 @@ Semantic CSS variables define ink, brand, backgrounds, surfaces, border, muted, 
 
 Self-hosted [Vazirmatn](https://github.com/rastikerdar/vazirmatn) variable WOFF2; its SIL OFL licence is included in `static/fonts/OFL.txt`. `font-display: swap` and fallbacks keep text visible. SVG icons are local, no third-party tracking or runtime assets. Persian RTL is default; mixed terms use `bdi`/`dir=auto`. The shared container, search form, navigation, cards, buttons, empty states and responsive CSS are in `static/css/site.css`; reduced-motion and keyboard focus styles are present. Width breakpoints are 700px and 950px. Styles adapt to the viewport, but actual browser/device regression and screen-reader tests are still required.
 
-The stylesheet byte counts belong to the measured edge profile: `site.css` is 25,166 bytes and `staff.css` is 8,245 bytes in the tree [the network and TLS plan](NETWORK_TLS_PLAN.md) measures ([ADR 0234](ARCHITECTURE_DECISIONS/0234-network-tls-plan.md)), which pins both files and the 63-template count without changing them.
+The stylesheet byte counts belong to the measured edge profile: `site.css` is 27,970 bytes and `staff.css` is 9,636 bytes in the tree [the network and TLS plan](NETWORK_TLS_PLAN.md) measures ([ADR 0234](ARCHITECTURE_DECISIONS/0234-network-tls-plan.md)), which pins both files and the 69-template count without changing them.
+
+## Empty, loading, error and denied states
+
+- **Errors:** `daroobank/error_views.py` answers 400, 403, 404, 500 and CSRF failures with one Persian page. It is rendered without the request, the account or a query, so a denial stays identical for everyone. It never gives a reason or repeats what was sent.
+- **Loading:** `static/js/site.js` announces that a submitted form is in progress and ignores a second submit. Every form also works without JavaScript.
+- **Prices:** `templates/partials/price_observation.html` shows one published price on the price list and on the product page. Codes are shown as Persian labels, and an unknown code reads «نامشخص» rather than a guess. A product shows at most five of its own published prices, newest first.
+- **Staff workspace:** counts for catalog, prices and sources appear only with the matching view permission. Counting stops at 1,000 rows and shows `1,000+`. Zero does not mean that the data is complete or correct.
+- **Targets:** links that stand alone are at least 24px high (WCAG 2.2, 2.5.8).

@@ -161,9 +161,9 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ### Templates, stylesheets and the workflow
 
-* **67 HTML templates:** 11 in `templates/`, 55 under `templates/staff/` (including the three
-  identity partials) and 1 in `templates/partials/`.
-* **Two stylesheets:** `static/css/site.css` is 25,995 bytes and `static/css/staff.css` is 8,598
+* **69 HTML templates:** 12 in `templates/`, 55 under `templates/staff/` (including the three
+  identity partials) and 2 in `templates/partials/`.
+* **Two stylesheets:** `static/css/site.css` is 27,970 bytes and `static/css/staff.css` is 9,636
   bytes. `docs/DESIGN_SYSTEM.md` says *"The shared stylesheet `static/css/site.css` is used by
   every current page"* and names *"supplemental `static/css/staff.css`"*.
 * **The workflow says nothing about TLS.** `.github/workflows/checks.yml` is 217 lines with 0
@@ -279,7 +279,7 @@ Prices are counted from the pins and files above, not prototyped.
   strip-and-honor matrix, startup failing without `DAROOBANK_TRUSTED_PROXY_CIDRS`, the
   200/200/200/429 sequence with `Retry-After: 60`, and the one-row-per-address key behavior with
   `X-Forwarded-For` changing nothing.
-- Re-count the static facts: 67 templates, 25,995 and 8,598 stylesheet bytes, 0 non-test
+- Re-count the static facts: 69 templates, 27,970 and 9,636 stylesheet bytes, 0 non-test
   occurrences of `Access-Control`, 0 non-test reads of `HTTP_X_FORWARDED_FOR`, and
   `.github/workflows/checks.yml` still at 217 lines with 0 TLS, HSTS or proxy mentions.
 - Run `daroobank/test_network_tls_plan.py`, `daroobank/test_document_links.py`,

@@ -178,7 +178,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/CI_SUPPLY_CHAIN_PLAN.md',
 )
 # The suites those deliveries wrote. Like the documents, they are files the plan could not count.
-SUITES_ADDED_SINCE_MEASUREMENT = 5
+SUITES_ADDED_SINCE_MEASUREMENT = 6
 
 
 def read(path):
@@ -495,7 +495,7 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual([site for site, _ in writers], ['catalog/models.py:24',
                                                          'catalog/services.py:67',
                                                          'pricing/approvals.py:186',
-                                                         'pricing/models.py:146'],
+                                                         'pricing/models.py:154'],
                          'project code began writing the publication state: %s' % writers)
         self.assertIn('verified_at = models.DateTimeField(null=True, blank=True)', writers[0][1],
                       'the one `verified_at =` is no longer the field declaration')
@@ -1204,13 +1204,14 @@ class DataGovernancePlanTests(SimpleTestCase):
         # The tree now holds more than that, because the suite that pins the number is itself the
         # third file and was written after the plan counted, because later deliveries added
         # documents and suites — all six documents named above — and because the price and clinical
-        # publication slices add nine code/template files beside their documents.
+        # publication slices add nine code/template files beside their documents. The error
+        # pages and shared price rows add four more: a module, a script and two templates.
         tree_files = owner_constant('daroobank/test_database_connection_plan.py', 'TREE_FILE_COUNT')
         self.assertEqual(len(tracked_files()), tree_files + 3,
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 13,
                          'the tree moved by more than later deliveries added')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

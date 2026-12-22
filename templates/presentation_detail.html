@@ -23,9 +23,14 @@
           <div><dt>کد IRC ثبت‌شده</dt><dd>{% if product.irc %}<bdi dir="ltr">{{ product.irc }}</bdi>{% else %}نامشخص{% endif %}</dd></div>
         </dl>
       </section>
-      <section class="presentation-panel" aria-labelledby="limits-heading">
+      {% if prices %}<section class="presentation-panel" aria-labelledby="price-heading">
+        <h2 id="price-heading">قیمت‌های منتشرشده</h2>
+        <p>جدیدترین مشاهده‌های تأییدشده برای همین بسته، از تازه‌ترین انتشار. تاریخ مؤثر هر ردیف را بررسی کنید؛ قیمت امروز ممکن است متفاوت باشد.</p>
+        <ul class="price-observation-list">{% for observation in prices %}<li class="price-observation">{% include 'partials/price_observation.html' %}</li>{% endfor %}</ul>
+      </section>
+      {% endif %}<section class="presentation-panel" aria-labelledby="limits-heading">
         <h2 id="limits-heading">آنچه هنوز در دسترس نیست</h2>
-        <p>برای این فرآورده قیمت تأییدشده، موجودی و اطلاعات بالینی در این صفحه ارائه نمی‌شود. نبود داده به معنی نبود محصول، عدم تأیید، ایمنی یا عدم تداخل نیست.</p>
+        <p>برای این فرآورده {% if not prices %}قیمت تأییدشده، {% endif %}موجودی و اطلاعات بالینی در این صفحه ارائه نمی‌شود. نبود داده به معنی نبود محصول، عدم تأیید، ایمنی یا عدم تداخل نیست.</p>
         <a class="text-link" href="{% url 'prices' %}">وضعیت اطلاعات قیمت <span aria-hidden="true">←</span></a>
       </section>
     </div>

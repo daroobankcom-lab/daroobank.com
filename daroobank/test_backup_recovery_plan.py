@@ -49,7 +49,7 @@ What is measured here, and what the plan says because of it:
   `docker run --rm --network host … postgres:16 … pg_dump`, one of the four mutable base-image
   references ADR 0226 counted;
 * nothing records a dump or a restore. `LOGGING` is `{}`, no application module imports `logging`,
-  `pg_restore` printed 0 bytes, none of the 29 project models is named like a backup record, and the
+  `pg_restore` printed 0 bytes, none of the 37 project models is named like a backup record, and the
   runbook's instruction is that a human *"Record the outcome without sensitive details"*.
 
 The prices in the plan are counted from these measurements, not prototyped: no backup control was built

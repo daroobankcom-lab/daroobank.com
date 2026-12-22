@@ -87,7 +87,7 @@ OPTIONS = ['A. Leave authentication as documented',
 # The counted price of the option an owner is most likely to choose, pinned cell by cell, and the
 # measured sentence the schema prices are quoted from.
 OPTION_B_PRICE = ('project migrations 20 → 21, `staff_security` 2 → 3, applied 35 → 36, schema '
-                  '38 → 39 tables and 24 → 25 attributed models of 30; `requirements.in` 4 → 5 '
+                  '46 → 47 tables and 29 → 30 attributed models of 38; `requirements.in` 4 → 5 '
                   'pins, `requirements.txt` 94 lines / 7 names / 78 hashes all move, `pip-audit '
                   '--strict` and `tools.verify_runtime_lock` re-run; `AUTHENTICATION_BACKENDS` '
                   'and `CACHES` become project settings; `.env.example` 12 → 13+ variables, '

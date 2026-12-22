@@ -1,0 +1,162 @@
+"""AI-02: manual catalog entry, duplicates, synonyms, history, CSV aid."""
+import io
+from decimal import Decimal
+
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.test import TestCase, override_settings
+from django.urls import reverse
+from django.utils import timezone
+
+from .duplicates import find_duplicates
+from .manual_entry import (DuplicateAcknowledgementRequired, ManualEntryError, create_presentation,
+                           import_rows, update_presentation)
+from .models import PresentationRevision, ProductPresentation
+from .normalization import normalize_search
+from .services import search_products
+
+DATA = {
+    'name_fa': 'استامینوفن', 'name_en': 'Acetaminophen', 'generic_name_fa': 'استامینوفن',
+    'generic_name_en': 'Paracetamol', 'brand_name': '', 'active_ingredients': 'استامینوفن',
+    'manufacturer': 'سازنده فرضی', 'registration_holder': 'دارنده فرضی', 'strength': '500 mg',
+    'dosage_form': 'قرص', 'route': 'خوراکی', 'package_description': 'بلیستر ۲۰ عددی',
+    'package_quantity': Decimal('20'), 'package_unit': 'عدد', 'irc': '1234567890123',
+    'source_name': 'ورود دستی مدیر', 'source_url': 'https://example.org/manual',
+    'verified_at': None, 'published': False,
+}
+REASON = 'ثبت دستی توسط مالک کاتالوگ'
+
+
+def make_user(name, *perms):
+    user = get_user_model().objects.create_user(name, password='test-only', is_staff=True)
+    user.user_permissions.add(*Permission.objects.filter(
+        content_type__app_label='catalog', codename__in=perms))
+    return user
+
+
+class ManualEntryTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = make_user('owner', 'view_productpresentation', 'add_productpresentation',
+                              'change_productpresentation')
+        cls.viewer = make_user('viewer', 'view_productpresentation')
+
+    def test_create_records_history_and_stays_unpublished(self):
+        item = create_presentation(actor=self.owner, data=DATA, synonyms=['پاراستامول'], reason=REASON)
+        self.assertFalse(item.published)
+        self.assertIsNone(item.verified_at)
+        revision = PresentationRevision.objects.get(presentation=item)
+        self.assertEqual(revision.action, 'create')
+        self.assertEqual(revision.editor, self.owner)
+        self.assertEqual(item.synonyms.get().term, 'پاراستامول')
+        with self.assertRaises(ValidationError):
+            revision.reason = 'x'
+            revision.save()
+
+    def test_duplicate_irc_requires_acknowledgement(self):
+        create_presentation(actor=self.owner, data=DATA, reason=REASON)
+        with self.assertRaises(DuplicateAcknowledgementRequired) as ctx:
+            create_presentation(actor=self.owner, data={**DATA, 'name_fa': 'نام دیگر'}, reason=REASON)
+        self.assertEqual(ctx.exception.duplicates[0]['kind'], 'irc')
+        item = create_presentation(actor=self.owner, data={**DATA, 'name_fa': 'نام دیگر'}, reason=REASON,
+                                   acknowledge_duplicates=True)
+        revision = PresentationRevision.objects.get(presentation=item, action='create')
+        self.assertIn('duplicates_acknowledged', revision.changes)
+
+    def test_identity_duplicate_and_possible_detection(self):
+        create_presentation(actor=self.owner, data={**DATA, 'irc': ''}, reason=REASON)
+        kinds = {item['kind'] for item in find_duplicates({**DATA, 'irc': ''})}
+        self.assertIn('identity', kinds)
+        possible = find_duplicates({**DATA, 'irc': '', 'strength': '250 mg'})
+        self.assertEqual(possible[0]['kind'], 'possible')
+
+    def test_update_records_only_changed_fields(self):
+        item = create_presentation(actor=self.owner, data=DATA, reason=REASON)
+        update_presentation(actor=self.owner, presentation=item,
+                            data={**DATA, 'strength': '250 mg'}, reason='اصلاح قدرت')
+        revision = PresentationRevision.objects.filter(presentation=item, action='update').get()
+        self.assertEqual(set(revision.changes), {'strength'})
+        with self.assertRaises(ManualEntryError):
+            update_presentation(actor=self.owner, presentation=item, data={**DATA, 'strength': '250 mg'},
+                                reason='بدون تغییر')
+
+    def test_publish_requires_verified_at(self):
+        with self.assertRaises(ManualEntryError):
+            create_presentation(actor=self.owner, data={**DATA, 'published': True}, reason=REASON)
+
+    def test_permissions_enforced(self):
+        with self.assertRaises(PermissionDenied):
+            create_presentation(actor=self.viewer, data=DATA, reason=REASON)
+
+    def test_synonym_is_searchable_publicly_after_verification(self):
+        item = create_presentation(actor=self.owner, data=DATA, synonyms=['پاراستامول'], reason=REASON)
+        update_presentation(actor=self.owner, presentation=item,
+                            data={**DATA, 'verified_at': timezone.now(), 'published': True},
+                            reason='راستی‌آزمایی و انتشار')
+        self.assertEqual([p.pk for p in search_products('پاراستامول')], [item.pk])
+        self.assertEqual([p.pk for p in search_products('استامينوفن')], [item.pk])  # Arabic ي/ك variants
+
+    def test_csv_import_creates_only_unpublished_and_skips_duplicates(self):
+        create_presentation(actor=self.owner, data=DATA, reason=REASON)
+        rows = [
+            {'source_record_id': '1', 'name_fa': DATA['name_fa'], 'name_en': '', 'manufacturer': DATA['manufacturer'],
+             'strength': DATA['strength'], 'dosage_form': DATA['dosage_form'],
+             'package_description': DATA['package_description'], 'irc': DATA['irc']},
+            {'source_record_id': '2', 'name_fa': 'داروی دوم', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '10 mg', 'dosage_form': 'کپسول', 'package_description': 'بسته ۱۰ عددی', 'irc': ''},
+        ]
+        result = import_rows(actor=self.owner, rows=rows, source_name='فایل مدیر',
+                             source_url='https://example.org/manual', reason='ورود کمکی')
+        self.assertEqual(len(result['created']), 1)
+        self.assertEqual(result['skipped'][0]['kind'], 'irc')
+        created = ProductPresentation.objects.get(pk=result['created'][0])
+        self.assertFalse(created.published)
+        self.assertIsNone(created.verified_at)
+
+
+class NormalizationTests(TestCase):
+    def test_persian_arabic_variants(self):
+        self.assertEqual(normalize_search('استامينوفن'), normalize_search('استامینوفن'))
+        self.assertEqual(normalize_search('داروهــا'), normalize_search('داروها'))  # tatweel
+        self.assertEqual(normalize_search('مدرسة'), normalize_search('مدرسه'))  # teh marbuta
+        self.assertEqual(normalize_search('۵۰۰'), '500')
+
+
+@override_settings(STAFF_PORTAL_ENABLED=True)
+class ManualViewTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = make_user('web-owner', 'view_productpresentation', 'add_productpresentation',
+                              'change_productpresentation')
+        cls.viewer = make_user('web-viewer', 'view_productpresentation')
+
+    def test_create_view_flow_and_duplicate_warning(self):
+        self.client.force_login(self.owner)
+        payload = {key: ('' if value is None else str(value)) for key, value in DATA.items()}
+        payload.update({'reason': REASON, 'synonyms': 'پاراستامول', 'package_quantity': '20'})
+        response = self.client.post(reverse('staff_catalog_manual_create'), payload)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(ProductPresentation.objects.count(), 1)
+        response = self.client.post(reverse('staff_catalog_manual_create'), payload)
+        self.assertEqual(response.status_code, 409)
+        self.assertContains(response, 'رکورد مشابه دقیق', status_code=409)
+
+    def test_viewer_cannot_create(self):
+        self.client.force_login(self.viewer)
+        response = self.client.get(reverse('staff_catalog_manual_create'))
+        self.assertEqual(response.status_code, 403)
+
+    def test_csv_two_step_import(self):
+        self.client.force_login(self.owner)
+        csv_data = ('source_record_id,name_fa,name_en,manufacturer,strength,dosage_form,package_description,irc\n'
+                    '1,داروی آزمایشی,,سازنده فرضی,10 mg,قرص,بسته ۱۰ عددی,\n')
+        response = self.client.post(reverse('staff_catalog_manual_import'), {
+            'source_name': 'فایل مدیر', 'source_url': 'https://example.org/manual', 'reason': 'ورود کمکی',
+            'csv_file': io.BytesIO(csv_data.encode('utf-8'))})
+        self.assertContains(response, 'آماده است')
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+        response = self.client.post(reverse('staff_catalog_manual_import'), {'action': 'confirm'})
+        self.assertContains(response, 'ساخته‌شده')
+        item = ProductPresentation.objects.get()
+        self.assertFalse(item.published)

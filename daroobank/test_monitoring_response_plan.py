@@ -301,8 +301,8 @@ ABSENT_DIRECTORIES = ['ops', 'operations', 'runbooks', 'oncall', 'incidents', 'a
                       'dashboards', 'terraform', 'ansible', 'k8s', 'helm', 'deploy']
 CONFIG_TOKENS = ['alert', 'monitor', 'sentry', 'datadog', 'prometheus', 'grafana', 'opentelemetry',
                  'logzio', 'papertrail', 'slack', 'pagerduty']
-ROUTE_COUNT = 63
-STAFF_ROUTE_COUNT = 48
+ROUTE_COUNT = 69
+STAFF_ROUTE_COUNT = 54
 HEALTH_ROUTE_COUNT = 2
 API_ROUTE_COUNT = 5
 PUBLIC_ROUTE_COUNT = 8

@@ -69,14 +69,14 @@ APPS = ('catalog', 'clinical', 'pricing', 'ingestion', 'sources', 'staff_securit
 # it; the constant exists so that the plan and the tree cannot drift apart quietly.
 WORKFLOW_STEPS = 6
 STEPS_WITH_ROUTES = 5
-DRAFT_ROUTES = 7
+DRAFT_ROUTES = 8
 EVIDENCE_ROUTES = 1
 REVIEW_ROUTES = 5
 APPROVAL_ROUTES = 0
 PUBLICATION_ROUTES = 1
 RE_REVIEW_ROUTES = 1
 WITHDRAW_ROUTES = 1
-STAFF_ROUTES = 48
+STAFF_ROUTES = 54
 QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profession', 'licence',
                             'license', 'credential', 'certif')
 QUALIFICATION_LINES = 30
@@ -94,14 +94,14 @@ ATTESTATION_GATES = 4
 STAGED_PRODUCT_CANDIDATES = 2
 STAGED_PRICE_CANDIDATES = 2
 PUBLISHED_UNDER_A_REJECTED_CLAIM = 4
-PRESENTATION_COLUMNS = 14
+PRESENTATION_COLUMNS = 23
 PRESENTATION_ACTOR_COLUMNS = 0
 PRESENTATION_RIGHTS_COLUMNS = 0
 PRESENTATION_FOREIGN_KEYS = 0
 REFUSED_PUBLICATION_LAYERS = 5
 ACCEPTED_DATE_VARIANTS = 4
-IMMUTABLE_MODELS = 18
-GUARD_MESSAGES = 36
+IMMUTABLE_MODELS = 19
+GUARD_MESSAGES = 38
 BYPASS_LAYERS = 4
 DATABASE_TRIGGERS = 0
 DATABASE_EVENT_TRIGGERS = 0
@@ -111,7 +111,7 @@ DATABASE_NON_OWNER_GRANTS = 0
 # The record states the count it measured on 2026-11-28; the plan states today's, which the
 # API and permissions suite measures live and owns.
 CHECK_CONSTRAINTS_AT_MEASUREMENT = 37
-DEFERRABLE_FOREIGN_KEYS = 64
+DEFERRABLE_FOREIGN_KEYS = 67
 ON_DELETE_ACTIONS = 0
 DIGEST_FIELDS = 31
 DIGEST_COMPARISONS = 15
@@ -119,7 +119,7 @@ DIGEST_COMPARISONS_OUTSIDE_FIXTURE = 11
 REVIEW_INSPECTION_MODULES = 4
 REVIEW_SERVICES = 5
 CHAINED_RECORDS = 0
-PROTECT_OCCURRENCES = 52
+PROTECT_OCCURRENCES = 55
 DELETION_PATHS = 2
 DUE_DATE_FIELDS = 2
 SCHEDULERS = 0
@@ -468,7 +468,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                                                      'test_monitoring_response_plan.py')
         self.assertEqual(len([item for item in routes() if 'staff' in item[0]]), STAFF_ROUTES)
         section = self.plan.split('### The standard\'s own sentence, clause by clause')[1].split('###')[0]
-        for phrase in ('three had routes at ADR 0239 measurement', 'draft (7 routes)',
+        for phrase in ('three had routes at ADR 0239 measurement', 'draft (8 routes)',
                        'evidence attachment (1)', 'review (5)', 'editorial approval, publication',
                        'scheduled re-review had 0', 'staff/clinical/<int:pk>/publish/',
                        'staff/clinical/publications/<int:pk>/withdraw/',
@@ -492,7 +492,7 @@ class DataGovernancePlanTests(SimpleTestCase):
             for number, line in enumerate(project_text(path).splitlines(), 1):
                 if re.search(r'published\s*=\s*True|verified_at\s*=', line):
                     writers.append(('%s:%d' % (path, number), line.strip()))
-        self.assertEqual([site for site, _ in writers], ['catalog/models.py:24',
+        self.assertEqual([site for site, _ in writers], ['catalog/models.py:44',
                                                          'catalog/services.py:67',
                                                          'pricing/approvals.py:186',
                                                          'pricing/models.py:146'],
@@ -700,11 +700,11 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertNotIn('cannot be edited', models.split('class ProductPresentation(')[1]
                          .split('\nclass ')[0], 'the published row gained an immutability guard')
         section = self.plan.split('### Publication approval is a non-null timestamp')[1].split('###')[0]
-        for phrase in ('14 columns', 'Zero of them name an account', 'zero foreign keys',
+        for phrase in ('23 columns', 'Zero of them name an account', 'zero foreign keys',
                        'refuses nothing', 'the one governance row that can be edited in place'):
             with self.subTest(phrase=phrase):
                 self.assertIn(flat(phrase), flat(section), 'the column measurement was rewritten')
-        self.assertIn('14 columns, 0 naming an account', flat(self.record))
+        self.assertIn('23 columns, 0 naming an account', flat(self.record))
 
     def test_the_public_read_path_never_names_the_ledger(self):
         services = read(CATALOG_SERVICES)
@@ -728,8 +728,8 @@ class DataGovernancePlanTests(SimpleTestCase):
                                   'ClinicalPublication', 'ClinicalPublicationWithdrawal',
                                   'ClinicalReferenceAssertion', 'FormulationComponent',
                                   'IdentityPackageReview', 'IdentityPackageRevision',
-                                  'ImportReceipt', 'ImportReceiptItem', 'PriceCandidateReview',
-                                  'PriceObservationDecision', 'PrivateIdentityRecord',
+                                  'ImportReceipt', 'ImportReceiptItem', 'PresentationRevision',
+                                  'PriceCandidateReview', 'PriceObservationDecision', 'PrivateIdentityRecord',
                                   'PrivateIdentityRevision', 'ProductCandidateReview',
                                   'SourceClaim', 'SourceClaimReview'])
         edits = [item for item in found if 'cannot be edited' in item[3]]
@@ -737,8 +737,8 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(len(edits), IMMUTABLE_MODELS, 'a model stopped refusing an edit')
         self.assertEqual(len(deletes), IMMUTABLE_MODELS, 'a model stopped refusing a delete')
         section = self.plan.split('### Protected audit: fourteen models refuse')[1].split('###')[0]
-        for phrase in ('Eighteen models refuse an in-place edit and a delete at the model layer, '
-                       'with 36 guard messages', 'Review records cannot be edited; add a new review '
+        for phrase in ('Nineteen models refuse an in-place edit and a delete at the model layer, '
+                       'with 38 guard messages', 'Review records cannot be edited; add a new review '
                        'instead.', 'Source claims cannot be deleted through this model.',
                        'Import receipts cannot be edited through this model.',
                        'PriceObservationDecision', 'ClinicalPublication',

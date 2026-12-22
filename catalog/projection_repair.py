@@ -22,7 +22,9 @@ MAX_SEARCH_LENGTH = 8192
 TOKEN_AGE = 600
 SALT = 'catalog.synthetic-projection-repair.v1'
 DB_ALIAS = 'default'
-REQUIRED_FIELDS = set(PRESENTATION_SEARCH_FIELDS) - {'name_en', 'irc'}
+# Only the historically required display fields must be non-empty; structured
+# fields added later (AI-02) are optional and blank on legacy rows.
+REQUIRED_FIELDS = {'name_fa', 'manufacturer', 'strength', 'dosage_form', 'package_description'}
 
 
 class ProjectionRepairError(ValueError):

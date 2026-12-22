@@ -20,7 +20,7 @@ migrations"* in Phase 1, and `docs/PHASE1_RELEASE_EVIDENCE.md` carries the subje
 *"a staging upgrade and rollback **plan** — environment, order, backup and restore step, owner and
 authorization for a destructive operation."*
 
-So the repository has 19 migration modules across six apps, two drills that measure the rollback
+So the repository has 20 migration modules across six apps, two drills that measure the rollback
 direction on synthetic databases, and one deployment paragraph about lock timeouts — and no answer to
 the four questions a staging migration actually raises: **which environment, in which order, with
 what copied beforehand, and who says go?**
@@ -51,7 +51,7 @@ throwaway databases that each experiment created and dropped. Durations and byte
 
 ### What the tree migrates
 
-* **19 project migration modules in six linear chains, and 15 more from Django.** `catalog` 8,
+* **20 project migration modules in six linear chains, and 15 more from Django.** `catalog` 9,
   `clinical` 3, `ingestion` 2, `pricing` 3, `sources` 1, `staff_security` 2 — the counts
   `daroobank/test_migration_reversibility.py` pins as `MIGRATION_COUNTS` — plus `auth` 12,
   `contenttypes` 2 and `sessions` 1, which is the 34 rows a freshly migrated `django_migrations`

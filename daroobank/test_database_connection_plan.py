@@ -286,7 +286,7 @@ SETTINGS_ENVIRONMENT_READS = 15
 COMMAND_COUNT = 12
 PROJECT_MODEL_COUNT = 29
 DATABASE_ALIASES = ('default',)
-FOREIGN_KEYS = 64
+FOREIGN_KEYS = 67
 UNINDEXED_FOREIGN_KEYS = 0
 EXTENSIONS_FORBIDDEN = ('pg_stat_statements', 'pgcrypto', 'pg_trgm', 'btree_gin', 'pg_buffercache')
 

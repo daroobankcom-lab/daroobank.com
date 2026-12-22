@@ -124,7 +124,10 @@ def search_product_page(query, cursor=''):
             # A bulk update or direct SQL can leave the stored projection stale.
             # Recheck the current fetched fields before presenting a SQL match.
             # This cannot find candidates omitted by a stale projection.
-            current_text = normalize_search(' '.join(getattr(product, field) for field in PRESENTATION_SEARCH_FIELDS))
+            # synonyms_text is a concrete field already fetched with the row,
+            # so including owner synonyms in the recheck adds no query.
+            current_text = normalize_search(' '.join(getattr(product, field) for field in PRESENTATION_SEARCH_FIELDS)
+                                            + ' ' + product.synonyms_text)
             if normalized not in current_text:
                 continue
             results.append(product)

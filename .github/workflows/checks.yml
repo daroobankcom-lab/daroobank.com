@@ -89,7 +89,7 @@ jobs:
           DAROOBANK_RESTORE_TESTS: '1'
         run: |
           set +e
-          python manage.py test daroobank.test_synthetic_restore --settings=daroobank.restore_test_settings -v 1 --noinput > "$RUNNER_TEMP/synthetic-restore-test.log" 2>&1
+          python manage.py test daroobank.test_synthetic_restore daroobank.test_backup_recovery_plan.StaleArchiveReplayTests --settings=daroobank.restore_test_settings -v 1 --noinput > "$RUNNER_TEMP/synthetic-restore-test.log" 2>&1
           result=$?
           set -e
           cat "$RUNNER_TEMP/synthetic-restore-test.log"

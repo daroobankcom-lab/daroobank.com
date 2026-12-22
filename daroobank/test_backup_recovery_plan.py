@@ -207,6 +207,7 @@ OPT_IN_SWITCHES = {'DAROOBANK_RESTORE_TESTS': 'daroobank/test_synthetic_restore.
                    'DAROOBANK_ENCRYPTED_RESTORE_TESTS': 'daroobank/test_synthetic_encrypted_restore.py',
                    'DAROOBANK_BROWSER_TESTS': 'daroobank/test_browser.py',
                    'DAROOBANK_SEARCH_BENCHMARK': 'catalog/test_synthetic_search_benchmark.py'}
+# The three drill modules only; the replay in this file is one more test in the same CI step.
 DRILL_TOTAL = 16
 # The envelope drill builds its openssl commands as argument lists, so they are pinned as source.
 ENVELOPE_COMMANDS = ["'openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1'",
@@ -516,8 +517,11 @@ class DocumentedRestorePathTests(SimpleTestCase):
                      'DAROOBANK_ENCRYPTED_RESTORE_TESTS'):
             with self.subTest(step=step):
                 self.assertIn(step, read(WORKFLOW))
-        self.assertIn('daroobank.test_synthetic_restore --settings=daroobank.restore_test_settings',
-                      read(WORKFLOW))
+        # The replay below skips itself unless a step opts in and names it (issue #31), so the
+        # step must name both the drill and the replay, on one command.
+        self.assertIn('daroobank.test_synthetic_restore '
+                      f'{StaleArchiveReplayTests.__module__}.{StaleArchiveReplayTests.__qualname__} '
+                      '--settings=daroobank.restore_test_settings', read(WORKFLOW))
 
 
 class ArchiveContentsTests(SimpleTestCase):

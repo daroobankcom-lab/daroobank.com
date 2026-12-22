@@ -142,7 +142,7 @@ against it.
   `DAROOBANK_BROWSER_TESTS` (1) and `DAROOBANK_SEARCH_BENCHMARK` (1) — which is 9 of the 10 skips an
   ordinary run reports; the tenth is the replay test in this plan's own suite, gated on the same
   switch as the drill and on a `pg_dump` being on `PATH`. Put the bundled clients on `PATH` and set the two restore switches, and all 16 of
-  those tests pass locally in 23.8 s against the synthetic server and leave no database behind.
+  those tests pass locally in 23.8 s against the synthetic server and leave no database behind. The CI restore-drill step also names the replay class, so CI runs it.
 * **Nothing records a dump or a restore.** `LOGGING` is `{}`, no application module imports
   `logging` — the only importer in the tree is `daroobank/test_secret_rotation_plan.py`, which
   measures the absence of handlers — no

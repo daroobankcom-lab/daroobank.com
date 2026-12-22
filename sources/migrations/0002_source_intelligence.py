@@ -35,7 +35,7 @@ class Migration(migrations.Migration):
             ],
             options={
                 'ordering': ['code'],
-                'permissions': [('view_sourceintelligence', 'Can view official-source intelligence'), ('manage_sourceintelligence', 'Can register and configure monitored sources'), ('authorize_sourceintelligence', 'Can record or revoke monitored source authorizations'), ('run_sourceintelligence', 'Can start checks of authorized sources'), ('review_sourceintelligence', 'Can review source findings and held checks')],
+                'permissions': [('view_sourceintelligence', 'Can view official-source intelligence'), ('manage_sourceintelligence', 'Can register and configure monitored sources'), ('authorize_sourceintelligence', 'Can record or revoke monitored source authorizations'), ('run_sourceintelligence', 'Can start checks of authorized sources'), ('review_sourceintelligence', 'Can record preliminary reviews of source findings and held checks')],
                 'default_permissions': (),
             },
         ),

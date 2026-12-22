@@ -7,7 +7,7 @@ from catalog.models import ProductPresentation
 
 from .intelligence.models import MonitoredSource, SourceCheck
 from .intelligence.runner import run_file_check
-from .intelligence_fixtures import REASON, IntelligenceFixture, entries, entry, json_file, staff
+from .test_intelligence_support import REASON, IntelligenceFixture, entries, entry, json_file, staff
 
 
 @override_settings(STAFF_PORTAL_ENABLED=True)

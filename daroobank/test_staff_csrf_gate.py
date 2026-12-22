@@ -37,13 +37,17 @@ POST_ONLY_ROUTES = frozenset({'staff_source_review', 'staff_product_review', 'st
                               'staff_clinical_review', 'staff_clinical_publish',
                               'staff_clinical_publication_rereview', 'staff_clinical_publication_withdraw',
                               'staff_identity_review', 'staff_catalog_manual_import_cancel',
-                              'staff_price_observation_action', 'staff_price_promote'})
+                              'staff_price_observation_action', 'staff_price_promote',
+                              'staff_intelligence_source_check',
+                              'staff_intelligence_check_decide', 'staff_intelligence_finding_review'})
 DUAL_METHOD_ROUTES = frozenset({'staff_source_create', 'staff_product_upload', 'staff_price_upload',
                                 'staff_clinical_create', 'staff_clinical_revise',
                                 'staff_clinical_reference_create', 'staff_identity_create',
                                 'staff_identity_revise', 'staff_identity_revise_component',
                                 'staff_catalog_manual_create', 'staff_catalog_manual_edit',
-                                'staff_catalog_manual_import', 'staff_catalog_manual_swap'})
+                                'staff_catalog_manual_import', 'staff_catalog_manual_swap',
+                                'staff_intelligence_source_create', 'staff_intelligence_source_edit',
+                                'staff_intelligence_source_authorize'})
 EVIL_ORIGIN = 'https://evil.example'
 
 
@@ -63,7 +67,7 @@ class StaffCsrfGateTests(TestCase):
         cls.rows = build_object_rows(author)
 
     def all_routes(self):
-        """All 43 staff routes with real kwargs where a route takes a row."""
+        """All staff routes with real kwargs where a route takes a row."""
         rows = self.rows
         real = {
             'staff_source_detail': {'pk': rows.claim.pk},
@@ -99,6 +103,14 @@ class StaffCsrfGateTests(TestCase):
             'staff_catalog_manual_edit': {'pk': rows.presentation.pk},
             'staff_import_receipt_detail': {'pk': rows.receipt.pk},
             'staff_import_manifest_inspection': {'pk': rows.receipt.pk},
+            'staff_intelligence_source': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_source_edit': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_source_authorize': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_source_check': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_check': {'pk': rows.intelligence_check.pk},
+            'staff_intelligence_check_decide': {'pk': rows.intelligence_check.pk},
+            'staff_intelligence_finding': {'pk': rows.intelligence_finding.pk},
+            'staff_intelligence_finding_review': {'pk': rows.intelligence_finding.pk},
         }
         for name, kwargs, _method, _requirement in ROUTES:
             yield name, real.get(name, kwargs)

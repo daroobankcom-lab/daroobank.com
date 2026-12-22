@@ -60,7 +60,7 @@ class MonitoredSource(models.Model):
             ('manage_sourceintelligence', 'Can register and configure monitored sources'),
             ('authorize_sourceintelligence', 'Can record or revoke monitored source authorizations'),
             ('run_sourceintelligence', 'Can start checks of authorized sources'),
-            ('review_sourceintelligence', 'Can review source findings and held checks'),
+            ('review_sourceintelligence', 'Can record preliminary reviews of source findings and held checks'),
         ]
         ordering = ['code']
         constraints = [

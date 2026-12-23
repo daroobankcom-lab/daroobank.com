@@ -22,10 +22,15 @@ from ingestion.exceptions import StagingConflict
 from ingestion.receipts import related_receipts, stage_price_with_receipt
 from daroobank.forms import StaffAuthenticationForm
 
+from .approvals import ObservationConflict, approve, publish, reject, submit_for_review
 from .comparisons import price_revision_context, valid_candidate
-from .forms import PriceReviewForm, PriceUploadForm
+from .forms import (PriceObservationActionForm, PricePromoteForm, PriceReviewForm,
+                    PriceUploadForm)
 from .importer import ImportValidationError, match_fields_valid, stage_csv, suggest_product
-from .models import PriceCandidate, PriceCandidateReview
+from .models import PriceCandidate, PriceCandidateReview, PriceObservation
+from .pipeline import (accepted_awaiting_draft, anomaly_approved_updates,
+                       pending_price_updates, promote_accepted_candidate,
+                       rejected_matches, unmatched_candidates)
 from .review_inspection import classify_review
 from .reviews import ReviewConflict, ensure_candidate_integrity, product_fingerprint, record_preliminary_review
 
@@ -97,7 +102,7 @@ def _current_suggestion(candidate):
     return suggest_product(fields)
 
 
-def _detail_response(request, candidate, *, form=None, status=200):
+def _detail_response(request, candidate, *, form=None, status=200, promote_form=None):
     current_status, current_product = _current_suggestion(candidate)
     reviews = recent_reviews_with_reviewers(candidate.reviews.all())
     candidate.display_stager = current_accounts([candidate.staged_by_id], using=candidate._state.db).get(candidate.staged_by_id)
@@ -116,6 +121,14 @@ def _detail_response(request, candidate, *, form=None, status=200):
             'expected_product': current_product.pk if current_product else 0,
             'expected_product_hash': product_fingerprint(current_product) if current_product else '',
         })
+    latest_decision = (PriceCandidateReview.objects.filter(candidate_id=candidate.pk)
+                       .order_by('-pk').values('decision').first() or {}).get('decision')
+    existing_observation = (PriceObservation.objects.filter(candidate_id=candidate.pk)
+                            .order_by('-pk').values('pk').first() or {}).get('pk')
+    can_promote = bool(latest_decision == PriceCandidateReview.ACCEPT_SUGGESTION
+                       and not existing_observation
+                       and request.user.has_perm('pricing.add_pricecandidate')
+                       and not getattr(candidate, 'content_oversized', False))
     return render(request, 'staff/price_detail.html', {
         'page_title': 'جزئیات نامزد قیمت | داروبانک', 'description': 'جزئیات داده قیمت برای بررسی داخلی.',
         'noindex': True, 'private_staff': True, 'candidate': candidate, 'source_fields': _display_source_fields(candidate.source_fields), 'current_product': current_product,
@@ -127,6 +140,9 @@ def _detail_response(request, candidate, *, form=None, status=200):
         'review_form': form, 'can_review': can_review, 'comparison': price_revision_context(candidate),
         'source_claims': related_claims(request.user, candidate.source_url),
         'receipt_refs': related_receipts(request.user, candidate, 'price'),
+        'can_promote': can_promote, 'existing_observation_id': existing_observation,
+        'promote_form': promote_form if promote_form is not None else (
+            PricePromoteForm(initial={'intent': 'promote'}) if can_promote else None),
     }, status=status)
 
 
@@ -239,3 +255,144 @@ def price_review(request, pk):
     except PriceCandidate.DoesNotExist:
         return HttpResponseBadRequest('Candidate no longer exists.')
     return redirect('staff_price_detail', pk=pk)
+
+
+OBSERVATION_STATUS_LABELS = {
+    'draft': 'پیش‌نویس', 'submitted': 'ارسال‌شده برای بررسی',
+    'approved': 'تأییدشده، منتشرنشده', 'published': 'منتشرشده',
+}
+ANOMALY_LABELS = {
+    'missing_effective_date': 'تاریخ مؤثر نامشخص', 'currency_change': 'تغییر ارز',
+    'category_change': 'تغییر دسته قیمت', 'unit_change': 'تغییر واحد قیمت',
+    'backdated': 'تاریخ مؤثر قدیمی‌تر از مشاهده قبلی', 'change_above_threshold': 'تغییر فراتر از آستانه',
+}
+OBSERVATION_FILTERS = ('', 'pending', 'draft', 'submitted', 'approved', 'published', 'anomaly')
+
+
+def _observation_queryset(status):
+    if status == 'pending':
+        return pending_price_updates()
+    if status == 'anomaly':
+        return anomaly_approved_updates()
+    if status:
+        return (PriceObservation.objects.filter(status=status)
+                .select_related('package', 'candidate', 'author')
+                .order_by('-created_at', '-pk'))
+    return (PriceObservation.objects.select_related('package', 'candidate', 'author')
+            .order_by('-created_at', '-pk'))
+
+
+@login_required(login_url='staff_login')
+@require_safe
+def price_observations(request):
+    _require_permission(request.user)
+    status = request.GET.get('status', '')
+    if status not in OBSERVATION_FILTERS:
+        return HttpResponseBadRequest('Invalid filter.')
+    page = Paginator(_observation_queryset(status), 20).get_page(request.GET.get('page', 1))
+    for item in page.object_list:
+        item.status_label = OBSERVATION_STATUS_LABELS.get(item.status, 'نامشخص')
+    rejected = list(rejected_matches()[:20])
+    for item in rejected:
+        materialize_candidate(item)
+    awaiting = list(accepted_awaiting_draft()[:20])
+    for item in awaiting:
+        materialize_candidate(item)
+    unmatched = list(unmatched_candidates()[:20])
+    for item in unmatched:
+        materialize_candidate(item)
+    return render(request, 'staff/price_observations.html', {
+        'page_title': 'صف به‌روزرسانی قیمت | داروبانک',
+        'description': 'مشاهده‌های در انتظار تصمیم و تطبیق‌های ردشده یا مبهم.',
+        'noindex': True, 'private_staff': True, 'page': page, 'status': status,
+        'pending_count': pending_price_updates().count(),
+        'anomaly_count': anomaly_approved_updates().count(),
+        'rejected': rejected, 'awaiting': awaiting, 'unmatched': unmatched,
+        'can_promote': request.user.has_perm('pricing.add_pricecandidate'),
+        'status_labels': OBSERVATION_STATUS_LABELS, 'category_labels': CATEGORY_LABELS,
+        'unit_labels': UNIT_LABELS, 'anomaly_labels': ANOMALY_LABELS,
+    })
+
+
+def _get_observation(pk):
+    if not 1 <= pk <= 9_223_372_036_854_775_807:
+        raise Http404('Observation not found')
+    return get_object_or_404(
+        PriceObservation.objects.select_related('package', 'candidate', 'author'), pk=pk)
+
+
+def _observation_detail_response(request, observation, *, form=None, status=200):
+    decisions = (observation.decisions.select_related('actor').order_by('-pk')[:50])
+    if form is None:
+        form = PriceObservationActionForm(initial={'expected_status': observation.status})
+    return render(request, 'staff/price_observation_detail.html', {
+        'page_title': 'جزئیات مشاهده قیمت | داروبانک',
+        'description': 'جزئیات مشاهده قیمت برای تصمیم داخلی.',
+        'noindex': True, 'private_staff': True, 'observation': observation,
+        'decisions': decisions, 'form': form,
+        'status_label': OBSERVATION_STATUS_LABELS.get(observation.status, 'نامشخص'),
+        'category_label': CATEGORY_LABELS.get(observation.price_category, 'نامشخص'),
+        'unit_label': UNIT_LABELS.get(observation.unit, 'نامشخص'),
+        'anomaly_labels': ANOMALY_LABELS,
+    }, status=status)
+
+
+@login_required(login_url='staff_login')
+@require_safe
+def price_observation_detail(request, pk):
+    _require_permission(request.user)
+    return _observation_detail_response(request, _get_observation(pk))
+
+
+@login_required(login_url='staff_login')
+@require_POST
+def price_observation_action(request, pk):
+    _require_permission(request.user)
+    observation = _get_observation(pk)
+    form = PriceObservationActionForm(request.POST)
+    if not form.is_valid():
+        return _observation_detail_response(request, observation, form=form, status=400)
+    if form.cleaned_data['expected_status'] != observation.status:
+        return _observation_detail_response(request, observation, form=form, status=409)
+    action = form.cleaned_data['action']
+    reason = form.cleaned_data.get('reason', '')
+    session_auth_hash = request.session.get(HASH_SESSION_KEY)
+    try:
+        if action == 'submit':
+            submit_for_review(observation, actor=request.user,
+                              session_auth_hash=session_auth_hash)
+        elif action == 'approve':
+            approve(observation, reviewer=request.user, reason=reason,
+                    session_auth_hash=session_auth_hash)
+        elif action == 'reject':
+            reject(observation, reviewer=request.user, reason=reason,
+                   session_auth_hash=session_auth_hash)
+        elif action == 'publish':
+            publish(observation, actor=request.user, reason=reason,
+                    session_auth_hash=session_auth_hash)
+        else:
+            return _observation_detail_response(request, observation, form=form, status=400)
+    except ObservationConflict as exc:
+        form.add_error(None, str(exc))
+        return _observation_detail_response(request, _get_observation(pk), form=form, status=409)
+    except PriceObservation.DoesNotExist:
+        return HttpResponseBadRequest('Observation no longer exists.')
+    return redirect('staff_price_observation_detail', pk=pk)
+
+
+@login_required(login_url='staff_login')
+@require_POST
+def price_promote(request, pk):
+    _require_permission(request.user, 'pricing.add_pricecandidate')
+    form = PricePromoteForm(request.POST)
+    if not form.is_valid():
+        return _detail_response(request, _get_candidate(pk), status=400, promote_form=form)
+    try:
+        observation = promote_accepted_candidate(
+            candidate_id=pk, actor=request.user,
+            session_auth_hash=request.session.get(HASH_SESSION_KEY))
+    except ObservationConflict:
+        return _detail_response(request, _get_candidate(pk), status=409)
+    except PriceCandidate.DoesNotExist:
+        return HttpResponseBadRequest('Candidate no longer exists.')
+    return redirect('staff_price_observation_detail', pk=observation.pk)

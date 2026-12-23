@@ -51,3 +51,42 @@ class PriceReviewForm(RawControlsMixin, RawMultilineControlsMixin, forms.Form):
         if value and not re.fullmatch(r'[0-9a-f]{64}', value):
             raise forms.ValidationError('شناسه تطبیق معتبر نیست.')
         return value
+
+
+class PricePromoteForm(forms.Form):
+    """Explicit confirmation that a candidate should become a draft."""
+
+    intent = forms.CharField(widget=forms.HiddenInput)
+
+    def clean_intent(self):
+        if self.cleaned_data['intent'] != 'promote':
+            raise forms.ValidationError('Promotion was not explicitly confirmed.')
+        return self.cleaned_data['intent']
+
+
+class PriceObservationActionForm(RawControlsMixin, RawMultilineControlsMixin, forms.Form):
+    """One decision on an observation: submit, approve, reject or publish."""
+
+    raw_control_fields = ('action', 'expected_status')
+    raw_multiline_control_fields = ('reason',)
+    action = forms.ChoiceField(label='اقدام', choices=[
+        ('', 'یک اقدام انتخاب کنید'),
+        ('submit', 'ارسال برای بررسی'),
+        ('approve', 'تأیید مشاهده'),
+        ('reject', 'رد و بازگشت به پیش‌نویس'),
+        ('publish', 'انتشار مشاهده'),
+    ])
+    reason = forms.CharField(label='توضیح و دلیل', required=False,
+                             min_length=0, max_length=1000,
+                             widget=forms.Textarea(attrs={'rows': 4}))
+    expected_status = forms.ChoiceField(
+        label='وضعیت مورد انتظار', widget=forms.HiddenInput,
+        choices=[('draft', 'Draft'), ('submitted', 'Submitted'), ('approved', 'Approved')],
+    )
+
+    def clean(self):
+        values = super().clean()
+        if values.get('action') == 'reject' and not (isinstance(values.get('reason'), str)
+                                                     and 12 <= len(values['reason'].strip()) <= 1000):
+            self.add_error('reason', 'دلیل رد باید بین ۱۲ تا ۱۰۰۰ نویسه باشد.')
+        return values

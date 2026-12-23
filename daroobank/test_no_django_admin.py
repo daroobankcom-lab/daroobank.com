@@ -130,7 +130,7 @@ class NoDjangoAdminTests(TestCase):
         self.assertEqual({row['name'] for row in public_rows()}, public,
                          'the review lists a non-staff route the privacy matrix does not probe')
         staff = {name for name in names if name.startswith('staff_')}
-        self.assertEqual(len(staff), 48)
+        self.assertEqual(len(staff), 52)
         self.assertEqual(names - staff - public, set(),
                          'a route appeared that is neither a staff portal route nor a public one')
         self.assertEqual(staff & public, set())

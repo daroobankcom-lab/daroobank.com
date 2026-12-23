@@ -111,7 +111,7 @@ SECRETS_CADENCE_ACCESS_LINES = ('docs/API_PERMISSIONS_PLAN.md:13',
                                 'docs/ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md:22',
                                 'docs/CRAWLER_ARCHITECTURE.md:15',
                                 'docs/DATA_SOURCES.md:20',
-                                'docs/DEVELOPMENT_GUIDE.md:316')
+                                'docs/DEVELOPMENT_GUIDE.md:320')
 SECRETS_COUNTED_DOCUMENTS = ('docs/ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md',
                              'docs/ARCHITECTURE_DECISIONS/0241-backup-operating-service-plan.md',
                              'docs/BACKUP_OPERATING_SERVICE_PLAN.md',
@@ -128,6 +128,7 @@ WRITTEN_FILES = NEW_FILES + tuple(path.relative_to(ROOT).as_posix()
 DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
+    'docs/ARCHITECTURE_DECISIONS/0245-price-update-pipeline.md',
 )
 
 SECTIONS = ['What is true today, measured',
@@ -197,16 +198,16 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 778
+TRACKED_FILES = 788
 DOCUMENT_TOTAL_AT_MEASUREMENT = 285
-DOCUMENT_TOTAL = 285
-NON_DOCUMENT_TOTAL = 493
+DOCUMENT_TOTAL = 286
+NON_DOCUMENT_TOTAL = 502
 DOCUMENT_POPULATION = 271
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
-NON_TEST_CODE_FILES = 200
-NON_TEST_PYTHON_MODULES = 130
+NON_TEST_CODE_FILES = 204
+NON_TEST_PYTHON_MODULES = 132
 DOCUMENTS_WITH_A_BACKUP_TERM = 89
 DOCUMENTS_WITH_A_RETENTION_WORD = 81
 DOCUMENTS_WITH_AN_OWNER_WORD = 47
@@ -288,9 +289,9 @@ CONSEQUENCES = ('The gate row is honest about two things at once.',
 DIRECT_PACKAGES = ('Django', 'asgiref', 'sqlparse', 'psycopg-binary', 'typing-extensions', 'tzdata')
 
 # ── the documents that ask for the service ──
-GUIDE_LINES = 477
-GUIDE_SECTION_LINE = 290
-GUIDE_LISTING_LINE = 308
+GUIDE_LINES = 481
+GUIDE_SECTION_LINE = 294
+GUIDE_LISTING_LINE = 312
 RUNBOOK_LINES = 38
 RUNBOOK_RESTORE_SECTION_LINE = 15
 RUNBOOK_OBJECTIVE_LINE = 17
@@ -425,7 +426,7 @@ LINK_COUNT = owner_constant(LINKS_SUITE, 'LINK_COUNT')
 LINK_COUNT_BEFORE = 1409
 LINKS_THIS_DELIVERY_ADDS = 42
 LINKS_AFTER_THIS_DELIVERY = 17
-LINKS_ADDED_SINCE_MEASUREMENT = 40
+LINKS_ADDED_SINCE_MEASUREMENT = 48
 ADR_COUNT = owner_constant(LINKS_SUITE, 'ADR_COUNT')
 SUITE_LINE_COUNT = owner_constant(LINKS_SUITE, 'SUITE_LINE_COUNT')
 DOCS_MARKDOWN_COUNT = owner_constant(MIGRATION_SUITE, 'DOCS_MARKDOWN_COUNT')
@@ -726,7 +727,7 @@ class RecordTests(SimpleTestCase):
         self.assertEqual([path.name for path in all_records if path.name > ADR.name],
                          ['0242-price-observation-publication.md',
                           '0243-clinical-editorial-publication-lifecycle.md',
-                         '0244-ci-supply-chain-plan.md'],
+                         '0244-ci-supply-chain-plan.md', '0245-price-update-pipeline.md'],
                          'a record appeared after this one that is not accounted for')
         self.assertEqual(ADR_COUNT, RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the record total moved and its owner pin was not updated')
@@ -1488,7 +1489,7 @@ class PinRecountTests(SimpleTestCase):
     def test_the_neighbouring_tree_pins_are_recounted(self):
         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
                          'the hosting suite still pins the tracked total from before this delivery')
-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 491,
+        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 500,
                          'the non-document population this suite joins was not recounted')
         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),
@@ -1545,14 +1546,14 @@ class PinRecountTests(SimpleTestCase):
                               'the corpus does not exclude ADR 0243')
                 self.assertIn('0244-ci-supply-chain-plan.md', names,
                               'the corpus does not exclude ADR 0244')
-                self.assertEqual(len(names), 8,
+                self.assertEqual(len(names), 9,
                                  'the documents added since that measurement moved')
         markdown = len(list((ROOT / 'docs').rglob('*.md')))
         self.assertEqual(markdown, DOCS_MARKDOWN_COUNT,
                          'the markdown total under docs/ is not the owner pin')
-        self.assertEqual(CONNECTION_CORPUS_COUNT, markdown - 11 - 8,
+        self.assertEqual(CONNECTION_CORPUS_COUNT, markdown - 11 - 9,
                          'the connection corpus is not docs/ minus the documents it excludes')
-        self.assertEqual(MONITORING_CORPUS_COUNT, markdown + 1 - 9 - 8,
+        self.assertEqual(MONITORING_CORPUS_COUNT, markdown + 1 - 9 - 9,
                          'the monitoring corpus is not the documents minus the ones it excludes')
         # The governance suite counts retention lines over every document but its own and the four
         # named above. Two clauses this delivery appends use the word "retention" to say that no

@@ -82,7 +82,7 @@ MISSING_PK = 999_999_999
 KIND = 'ingredient'
 SESSION_TABLE = 'django_session'
 # Pinned after measurement; a change here means the read surface changed shape.
-STAFF_STATUSES = Counter({200: 20, 404: 19, 405: 9})
+STAFF_STATUSES = Counter({200: 21, 404: 20, 405: 11})
 PUBLIC_STATUSES = Counter({200: 9, 404: 6})
 
 
@@ -222,7 +222,7 @@ class ReadSweepTests(TestCase):
             sessions_after_login = cursor.fetchone()[0]
         paths, statuses = self.sweep(self.client, names)
 
-        self.assertEqual(len(paths), 48, 'the staff read surface changed size')
+        self.assertEqual(len(paths), 52, 'the staff read surface changed size')
         self.assertEqual(statuses, STAFF_STATUSES)
         self.assertEqual(statuses[403], 0, 'a fully permitted account was denied a read; the sweep proves nothing')
         self.assertEqual(table_counts(), before, 'reading a staff route wrote a row')

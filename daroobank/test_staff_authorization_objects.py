@@ -34,8 +34,11 @@ from clinical.publications import publish_draft
 from clinical.services import create_draft, review_draft
 from ingestion.models import ImportReceipt, ImportReceiptItem
 from ingestion.receipts import stage_product_with_receipt
+from pricing.approvals import create_draft as create_price_draft
 from pricing.importer import stage_csv
-from pricing.models import PriceCandidate, PriceCandidateReview
+from pricing.models import (PriceCandidate, PriceCandidateReview, PriceObservation,
+                             PriceObservationDecision)
+from pricing.reviews import product_fingerprint, record_preliminary_review
 from pricing.test_workflow import csv_bytes
 from sources.models import SourceClaim, SourceClaimReview
 from sources.services import record_claim
@@ -63,7 +66,8 @@ PRESENTATION_FIELDS = dict(name_fa='نام ساختگی محرمانه', name_en
                            source_url='https://example.org/private',
                            verified_at=datetime(2026, 1, 1, tzinfo=dt_timezone.utc))
 COUNTED_MODELS = (SourceClaim, SourceClaimReview, ProductCandidate, ProductCandidateReview, PriceCandidate,
-                  PriceCandidateReview, ClinicalDraft, ClinicalDraftReview, ClinicalReferenceAssertion,
+                  PriceCandidateReview, PriceObservation, PriceObservationDecision,
+                  ClinicalDraft, ClinicalDraftReview, ClinicalReferenceAssertion,
                   ClinicalPublication, ClinicalPublicationWithdrawal, ClinicalPeriodicReview,
                   IngredientDraft, IdentityPackageDraft, IdentityPackageReview, ImportReceipt, ImportReceiptItem,
                   ProductPresentation)
@@ -83,6 +87,30 @@ def build_object_rows(author):
     stage_csv(io.BytesIO(csv_bytes([PRICE_ROW])), 'منبع ساختگی', 'https://example.org/matrix-price',
               staged_by=author, commit=True, rights_attested=True)
     rows.price = PriceCandidate.objects.get()
+    # A dated, accepted candidate carried to a draft observation, so the
+    # observation routes are probed against a real row as well.
+    observation_package = ProductPresentation.objects.create(
+        name_fa='فرآورده قیمت فرضی', manufacturer='سازنده فرضی', strength='5 mg',
+        dosage_form='قرص', package_description='10 عدد', irc='001',
+        source_name='منبع ساختگی', source_url='https://example.org/obs-product')
+    stage_csv(io.BytesIO(csv_bytes([dict(PRICE_ROW, source_record_id='obs-one',
+                                         effective_date='2026-01-02',
+                                         source_published_date='2026-01-01')])),
+              'منبع ساختگی', 'https://example.org/obs-price',
+              staged_by=author, commit=True, rights_attested=True)
+    obs_candidate = PriceCandidate.objects.get(source_record_id='obs-one')
+    obs_reviewer = get_user_model().objects.create_user('obj-obs-reviewer', password='synthetic-only',
+                                                        is_staff=True)
+    obs_reviewer.user_permissions.add(*Permission.objects.filter(
+        content_type__app_label='pricing',
+        codename__in=['view_pricecandidate', 'review_pricecandidate']))
+    record_preliminary_review(
+        candidate_id=obs_candidate.pk, actor=obs_reviewer,
+        decision=PriceCandidateReview.ACCEPT_SUGGESTION,
+        reason='پذیرش صرفاً آزمایشی برای ماتریس اشیاء است.', expected_review=0,
+        expected_product=observation_package.pk,
+        expected_product_hash=product_fingerprint(observation_package))
+    rows.observation = create_price_draft(candidate=obs_candidate, author=author)
     rows.draft = create_draft(actor=author, data=dict(DRAFT_DATA))
     User = get_user_model()
     pub_reviewer = User.objects.create_user('obj-pub-reviewer-' + str(rows.draft.pk), password='synthetic-only',
@@ -115,6 +143,7 @@ OBJECT_ROUTES = (
         'staff_source_detail', 'staff_source_review_inspection', 'staff_source_review',
         'staff_product_detail', 'staff_product_review_inspection', 'staff_product_review',
         'staff_price_detail', 'staff_price_review_inspection', 'staff_price_review',
+        'staff_price_observation_detail', 'staff_price_observation_action', 'staff_price_promote',
         'staff_clinical_detail', 'staff_clinical_review_inspection', 'staff_clinical_lineage',
         'staff_clinical_revise', 'staff_clinical_reference_create', 'staff_clinical_review',
         'staff_clinical_publish', 'staff_clinical_publication_detail',
@@ -144,6 +173,7 @@ class StaffAuthorizationObjectTests(TestCase):
         cls.publication = rows.publication
         cls.ingredient, cls.package = rows.ingredient, rows.package
         cls.presentation, cls.receipt = rows.presentation, rows.receipt
+        cls.observation = rows.observation
 
     OBJECT_ROUTES = OBJECT_ROUTES
 
@@ -158,6 +188,9 @@ class StaffAuthorizationObjectTests(TestCase):
             'staff_price_detail': {'pk': self.price.pk},
             'staff_price_review_inspection': {'pk': self.price.pk},
             'staff_price_review': {'pk': self.price.pk},
+            'staff_price_observation_detail': {'pk': self.observation.pk},
+            'staff_price_observation_action': {'pk': self.observation.pk},
+            'staff_price_promote': {'pk': self.price.pk},
             'staff_clinical_detail': {'pk': self.draft.pk},
             'staff_clinical_review_inspection': {'pk': self.draft.pk},
             'staff_clinical_lineage': {'pk': self.draft.pk},
@@ -196,7 +229,7 @@ class StaffAuthorizationObjectTests(TestCase):
         return client.get(url) if method == 'GET' else client.post(url, {})
 
     def test_object_routes_are_exactly_the_routes_that_take_a_primary_key(self):
-        self.assertEqual(len(self.object_routes()), 27)
+        self.assertEqual(len(self.object_routes()), 30)
         self.assertEqual(set(self.OBJECT_ROUTES),
                          {name for name, kwargs, _method, _requirement in ROUTES if 'pk' in kwargs})
         self.assertEqual(len(set(self.OBJECT_ROUTES)), len(self.OBJECT_ROUTES))

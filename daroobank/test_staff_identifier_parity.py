@@ -79,7 +79,10 @@ class StaffIdentifierParityTests(TestCase):
             'staff_source_review': (rows.claim.pk, {}), 'staff_product_detail': (rows.candidate.pk, {}),
             'staff_product_review_inspection': (rows.candidate.pk, {}), 'staff_product_review': (rows.candidate.pk, {}),
             'staff_price_detail': (rows.price.pk, {}), 'staff_price_review_inspection': (rows.price.pk, {}),
-            'staff_price_review': (rows.price.pk, {}), 'staff_clinical_detail': (rows.draft.pk, {}),
+            'staff_price_review': (rows.price.pk, {}),
+            'staff_price_observation_detail': (rows.observation.pk, {}),
+            'staff_price_observation_action': (rows.observation.pk, {}),
+            'staff_price_promote': (rows.price.pk, {}), 'staff_clinical_detail': (rows.draft.pk, {}),
             'staff_clinical_review_inspection': (rows.draft.pk, {}), 'staff_clinical_lineage': (rows.draft.pk, {}),
             'staff_clinical_revise': (rows.draft.pk, {}), 'staff_clinical_reference_create': (rows.draft.pk, {}),
             'staff_clinical_review': (rows.draft.pk, {}),
@@ -113,8 +116,8 @@ class StaffIdentifierParityTests(TestCase):
         return {model: model.objects.count() for model in COUNTED_MODELS}
 
     def test_the_variant_lists_are_what_the_pins_describe(self):
-        self.assertEqual(len(OBJECT_ROUTES), 27)
-        self.assertEqual(len(self.object_routes()), 27)
+        self.assertEqual(len(OBJECT_ROUTES), 30)
+        self.assertEqual(len(self.object_routes()), 30)
         self.assertEqual(len(RESOLVING), 4)
         self.assertEqual(len(NON_MATCHING), 9)
         self.assertEqual(len(ALL_INVALID), 13)
@@ -229,8 +232,8 @@ class StaffIdentifierParityTests(TestCase):
             groups['dual' if name in DUAL_METHOD_ROUTES else 'post-only' if method == 'POST'
                    else 'safe-only'].append(name)
         self.assertEqual(len(groups['dual']), 4)
-        self.assertEqual(len(groups['post-only']), 8)
-        self.assertEqual(len(groups['safe-only']), 15)
+        self.assertEqual(len(groups['post-only']), 10)
+        self.assertEqual(len(groups['safe-only']), 16)
         self.assertEqual(set(groups['dual']), set(DUAL_METHOD_ROUTES))
 
     def test_probing_every_identifier_and_method_variant_writes_nothing(self):

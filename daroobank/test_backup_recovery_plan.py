@@ -195,7 +195,7 @@ GUIDE_PROTECTIONS = ('set -C', 'umask 077', 'An absolute archive path is require
                      'A simple synthetic database name is required.', '-le 63')
 # The flags a recovery into an existing database would need, and the only documents that name them.
 LIVE_RESTORE_TOKENS = ('--clean', '--if-exists', '--create', 'dropdb', 'DROP DATABASE')
-DOCS_MARKDOWN_COUNT = 284
+DOCS_MARKDOWN_COUNT = 285
 DRILL_LINES = 315
 ENCRYPTED_DRILL_LINES = 225
 FIXTURE_LINES = 273
@@ -248,7 +248,7 @@ PROJECT_MODEL_COUNT = 29
 ATTRIBUTED_MODEL_COUNT = 24
 POPULATED_TABLES = 29
 POPULATED_ROWS = 36
-MIGRATION_MODULES = 19
+MIGRATION_MODULES = 20
 APPLIED_MIGRATIONS = 34
 COMMAND_COUNT = 12
 REQUIREMENTS_LINES = 94

@@ -161,10 +161,10 @@ class AuthorizationReviewDriftTests(SimpleTestCase):
                 shapes['staff-only'] += 1
             else:
                 shapes['prose'] += 1
-        self.assertEqual(shapes, {'all': 41, 'any': 4, 'staff-only': 1, 'prose': 2})
+        self.assertEqual(shapes, {'all': 47, 'any': 4, 'staff-only': 1, 'prose': 2})
         self.assertEqual(sum(shapes.values()), len(rows))
-        self.assertEqual(sum(row['writes'].startswith('yes') for row in rows), 17)
-        self.assertEqual(sum(row['writes'].startswith('no') for row in rows), 31)
+        self.assertEqual(sum(row['writes'].startswith('yes') for row in rows), 20)
+        self.assertEqual(sum(row['writes'].startswith('no') for row in rows), 34)
 
     def test_the_staff_table_covers_exactly_the_resolver(self):
         block = generated_block(document())

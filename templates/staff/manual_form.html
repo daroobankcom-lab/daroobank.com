@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% load static %}
+{% block title %}{% include 'staff/form_title.html' %}{% endblock %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/staff.css' %}">{% endblock %}
+{% block content %}<section class="staff-section"><div class="container"><p><a href="{% url 'staff_catalog_manual_list' %}">بازگشت ←</a></p>
+<h1>{% if presentation %}ویرایش دستی دارو{% else %}ثبت دستی دارو{% endif %}</h1>
+<div class="staff-alert">ورود دستی مدیر است؛ داده از هیچ منبع خارجی به‌صورت خودکار ساخته نمی‌شود. انتشار عمومی فقط با تاریخ راستی‌آزمایی ممکن است و جایگزین بازبینی بالینی نیست.</div>
+{% if duplicates %}<div class="staff-alert"><strong>رکورد مشابه دقیق یافت شد:</strong><ul>{% for item in duplicates %}<li>#{{ item.presentation.pk }} — {{ item.presentation.name_fa }} ({{ item.kind }})</li>{% endfor %}</ul>برای ادامه، گزینه آگاهی از موارد تکراری را در فرم تأیید کنید.</div>{% endif %}
+{% include 'staff/form_error_summary.html' %}
+<div class="staff-panel"><form method="post" action="{{ request.get_full_path }}" class="staff-review-form">{% csrf_token %}{{ form.non_field_errors }}
+{% for field in form %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}{% endfor %}
+<button class="staff-button" type="submit">ثبت و ذخیره تاریخچه</button></form></div></div></section>{% endblock %}

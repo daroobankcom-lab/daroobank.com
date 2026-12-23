@@ -1,0 +1,15 @@
+{% extends 'base.html' %}{% load static %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/staff.css' %}">{% endblock %}
+{% block content %}<section class="staff-section"><div class="container"><p><a href="{% url 'staff_catalog_manual_list' %}">بازگشت ←</a></p>
+<h1>{{ presentation.name_fa }}</h1>
+<div class="staff-panel"><p>{{ presentation.manufacturer }} · {{ presentation.strength }} · {{ presentation.dosage_form }}{% if presentation.route %} · {{ presentation.route }}{% endif %}</p>
+<p>نام انگلیسی: {{ presentation.name_en|default:'—' }} · ژنریک: {{ presentation.generic_name_fa|default:'—' }} / {{ presentation.generic_name_en|default:'—' }} · برند: {{ presentation.brand_name|default:'—' }}</p>
+<p>مواد مؤثره: {{ presentation.active_ingredients|default:'—' }} · دارنده پروانه: {{ presentation.registration_holder|default:'—' }}</p>
+<p>بسته: {{ presentation.package_description }}{% if presentation.package_quantity %} · {{ presentation.package_quantity }} {{ presentation.package_unit }}{% endif %}{% if presentation.irc %} · IRC: {{ presentation.irc }}{% endif %}</p>
+<p>منبع: {{ presentation.source_name }} ({{ presentation.source_url }}) · راستی‌آزمایی: {{ presentation.verified_at|default:'—' }} · {% if presentation.published %}منتشرشده{% else %}منتشرنشده{% endif %}</p>
+<p>مترادف‌ها: {% for s in synonyms %}{{ s.term }}{% if not forloop.last %}، {% endif %}{% empty %}—{% endfor %}</p>
+{% if can_change %}<p><a class="staff-detail-link" href="{% url 'staff_catalog_manual_edit' presentation.pk %}">ویرایش ←</a></p>{% endif %}</div>
+{% if possible_duplicates %}<h2>موارد مشابه احتمالی</h2><ul>{% for item in possible_duplicates %}<li>#{{ item.presentation.pk }} — {{ item.presentation.name_fa }} ({{ item.kind }})</li>{% endfor %}</ul>{% endif %}
+<h2>تاریخچه ویرایش</h2>
+<div class="staff-candidate-list">{% for rev in revisions %}<article class="staff-candidate"><div><h2>{{ rev.get_action_display }} — {{ rev.editor }}</h2><p>{{ rev.created_at }} · {{ rev.reason }}</p><p>{{ rev.changes }}</p></div></article>{% empty %}<p>تاریخچه‌ای ثبت نشده است (رکوردهای قدیمی‌تر از این قابلیت).</p>{% endfor %}</div>
+</div></section>{% endblock %}

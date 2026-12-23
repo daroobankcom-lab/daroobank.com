@@ -102,7 +102,7 @@ of which 43 are staff routes, 12 management commands, 33 tables.
 | --- | --- | --- |
 | author and final reviewer must differ | 6 guards in 4 apps | enforced; self-review refused twice, cross-review accepted |
 | each action has actor, time, reason, version | review models | enforced for reviews; the published row has none of them |
-| the publication shows qualifications | nothing | 14 columns, 0 naming an account, 0 naming a qualification |
+| the publication shows qualifications | nothing | 23 columns, 0 naming an account, 0 naming a qualification |
 | last reviewed and next review policy | `verified_at`, nullable | a date is required; no next-review field exists anywhere |
 | urgent regulatory change triggers earlier review | nothing | 0 triggers, 0 event triggers, 0 schedulers, 0 due dates |
 | corrections are immutable new versions | 14 models, 28 guard messages | enforced at the model layer, bypassed at four others |
@@ -148,7 +148,7 @@ date at 5 layers: model `create()`, model `save()`, `bulk_create()`, raw SQL `IN
 `QuerySet.update()`. Accepted with a date at every layer, for all 4 of: now, 3000-01-01,
 1970-01-02, and 2024-01-01 which precedes the claim above. `public_candidates()` served 4 of 4 and
 `is_public_presentation()` returned `True` for all 4. `catalog/services.py` does not contain the
-word `sources`. `catalog_productpresentation`: 14 columns, 0 naming an account, 0 naming a right,
+word `sources`. `catalog_productpresentation`: 23 columns, 0 naming an account, 0 naming a right,
 licence, attestation, approval or claim, 0 foreign keys. Its `save()` maintains projections under
 `select_for_update()` and refuses nothing.
 

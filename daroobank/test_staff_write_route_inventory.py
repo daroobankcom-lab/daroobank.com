@@ -30,6 +30,9 @@ COVERED_WRITE_ROUTES = {
     'staff_identity_review': 'daroobank/test_staff_inflight_identity_writes.py',
     'staff_identity_revise': 'daroobank/test_staff_inflight_revision_writes.py',
     'staff_identity_revise_component': 'daroobank/test_staff_inflight_revision_writes.py',
+    'staff_catalog_manual_create': 'daroobank/test_staff_inflight_manual_writes.py',
+    'staff_catalog_manual_edit': 'daroobank/test_staff_inflight_manual_writes.py',
+    'staff_catalog_manual_import': 'daroobank/test_staff_inflight_manual_writes.py',
 }
 
 # Route name -> why no in-flight write test applies.
@@ -61,6 +64,9 @@ NON_WRITE_ROUTES = {
     'staff_identity_lineage': 'read-only lineage',
     'staff_catalog_quality': 'read-only quality queue',
     'staff_catalog_quality_irc': 'read-only IRC inspection',
+    'staff_catalog_manual_list': 'read-only list',
+    'staff_catalog_manual_detail': 'read-only detail',
+    'staff_catalog_manual_import_cancel': 'session-only preview teardown, no database write',
     'staff_import_receipts': 'read-only receipt list',
     'staff_import_receipt_detail': 'read-only receipt detail',
     'staff_import_manifest_inspection': 'read-only manifest inspection',

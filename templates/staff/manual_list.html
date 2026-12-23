@@ -1,0 +1,10 @@
+{% extends 'base.html' %}{% load static %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/staff.css' %}">{% endblock %}
+{% block content %}<section class="staff-section"><div class="container">
+<div class="staff-topline"><div><div class="kicker"><span></span> کاتالوگ · ورود دستی مدیر</div><h1>کاتالوگ داروها (ورود دستی)</h1></div><form method="post" action="{% url 'staff_logout' %}">{% csrf_token %}<button class="staff-logout">خروج</button></form></div>
+<div class="staff-alert">رکوردها فقط با ورود دستی مدیر ساخته و ویرایش می‌شوند؛ هیچ منبع خارجی به‌صورت خودکار رکورد نمی‌سازد یا منتشر نمی‌کند. رکوردهای منتشرنشده عمومی نیستند و انتشار نیازمند تاریخ راستی‌آزمایی است.</div>
+<form method="get"><label for="q">جست‌وجو (فارسی/عربی/انگلیسی، IRC، مترادف)</label><input id="q" name="q" value="{{ q }}"><button class="staff-button" type="submit">جست‌وجو</button></form>
+{% if can_add %}<p><a class="staff-detail-link" href="{% url 'staff_catalog_manual_create' %}">ثبت داروی جدید ←</a> · <a class="staff-detail-link" href="{% url 'staff_catalog_manual_import' %}">ورود کمکی CSV ←</a></p>{% endif %}
+<div class="staff-candidate-list">{% for item in page %}<article class="staff-candidate"><div><h2>{{ item.name_fa }}</h2><p>{{ item.manufacturer }} · {{ item.strength }} · {{ item.dosage_form }}{% if item.irc %} · IRC: {{ item.irc }}{% endif %} · {% if item.published %}منتشرشده{% else %}منتشرنشده{% endif %}</p></div><a class="staff-detail-link" href="{% url 'staff_catalog_manual_detail' item.pk %}">جزئیات ←</a></article>{% empty %}<p>رکوردی وجود ندارد.</p>{% endfor %}</div>
+<nav class="staff-pagination">{% if page.has_previous %}<a href="?q={{ q }}&amp;page={{ page.previous_page_number }}">قبلی</a>{% endif %} صفحه {{ page.number }} از {{ page.paginator.num_pages }} {% if page.has_next %}<a href="?q={{ q }}&amp;page={{ page.next_page_number }}">بعدی</a>{% endif %}</nav>
+</div></section>{% endblock %}

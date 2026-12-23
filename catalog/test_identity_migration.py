@@ -1,4 +1,5 @@
 """Verify the additive identity migration preserves pre-existing catalog data."""
+from django.core.exceptions import FieldDoesNotExist
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
@@ -101,4 +102,28 @@ class IdentityPackageIRCMigrationTests(TransactionTestCase):
                  for pk in self.ids]
         # The ligature expands past 80 characters when normalized, so it fails
         # closed to '' rather than truncating into a false identifier match.
+        self.assertEqual(found, [('۰۰۱۲۳', '00123'), ('ﬃ' * 40, ''), ('', '')])
+
+    def test_populated_rollback_to_0009_keeps_raw_irc_and_reforward_restores_copy(self):
+        """0010 -> 0009_manual_entry with rows present drops only the projection.
+
+        The reverse is a schema drop of the lookup column: the asserted raw
+        IRC strings (leading zeros included) survive the rollback untouched,
+        and migrating forward again re-derives the same normalized copy.
+        """
+        executor = MigrationExecutor(connection)
+        executor.migrate([('catalog', '0009_manual_entry')])
+        apps = executor.loader.project_state([('catalog', '0009_manual_entry')]).apps
+        Package = apps.get_model('catalog', 'IdentityPackageDraft')
+        with self.assertRaises(FieldDoesNotExist):
+            Package._meta.get_field('irc_normalized')
+        self.assertEqual([Package.objects.get(pk=pk).irc for pk in self.ids],
+                         ['۰۰۱۲۳', 'ﬃ' * 40, ''])
+        executor = MigrationExecutor(connection)
+        executor.migrate([('catalog', '0010_identitypackage_irc_normalized')])
+        apps = executor.loader.project_state(
+            [('catalog', '0010_identitypackage_irc_normalized')]).apps
+        Package = apps.get_model('catalog', 'IdentityPackageDraft')
+        found = [(Package.objects.get(pk=pk).irc, Package.objects.get(pk=pk).irc_normalized)
+                 for pk in self.ids]
         self.assertEqual(found, [('۰۰۱۲۳', '00123'), ('ﬃ' * 40, ''), ('', '')])

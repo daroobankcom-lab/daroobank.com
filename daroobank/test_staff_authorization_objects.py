@@ -121,6 +121,7 @@ OBJECT_ROUTES = (
         'staff_clinical_publication_rereview', 'staff_clinical_publication_withdraw',
         'staff_identity_detail', 'staff_identity_lineage', 'staff_identity_revise_component',
         'staff_identity_revise', 'staff_identity_review', 'staff_catalog_quality_irc',
+        'staff_catalog_manual_detail', 'staff_catalog_manual_edit',
         'staff_import_receipt_detail', 'staff_import_manifest_inspection',
 )
 
@@ -174,6 +175,8 @@ class StaffAuthorizationObjectTests(TestCase):
             'staff_identity_revise': {'pk': self.package.pk},
             'staff_identity_review': {'pk': self.package.pk},
             'staff_catalog_quality_irc': {'pk': self.presentation.pk},
+            'staff_catalog_manual_detail': {'pk': self.presentation.pk},
+            'staff_catalog_manual_edit': {'pk': self.presentation.pk},
             'staff_import_receipt_detail': {'pk': self.receipt.pk},
             'staff_import_manifest_inspection': {'pk': self.receipt.pk},
         }
@@ -196,7 +199,7 @@ class StaffAuthorizationObjectTests(TestCase):
         return client.get(url) if method == 'GET' else client.post(url, {})
 
     def test_object_routes_are_exactly_the_routes_that_take_a_primary_key(self):
-        self.assertEqual(len(self.object_routes()), 27)
+        self.assertEqual(len(self.object_routes()), 29)
         self.assertEqual(set(self.OBJECT_ROUTES),
                          {name for name, kwargs, _method, _requirement in ROUTES if 'pk' in kwargs})
         self.assertEqual(len(set(self.OBJECT_ROUTES)), len(self.OBJECT_ROUTES))

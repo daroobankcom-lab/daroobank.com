@@ -158,7 +158,7 @@ Re-listing a custom-format archive on the current tree (after ADRs 0242–0243) 
 
 What has never been measured is whether anything reads the header. It does not.
 
-* `docs/DEVELOPMENT_GUIDE.md` is 477 lines and its `## PostgreSQL backup and isolated restore`
+* `docs/DEVELOPMENT_GUIDE.md` is 493 lines and its `## PostgreSQL backup and isolated restore`
   section starts at line 290. Its sequence is six steps — dump, list, createdb, restore, migrate,
   check — and step two is `pg_restore --list --no-password -- "$SYNTHETIC_DUMP_FILE" > /dev/null` at
   line 308. The listing, and with it the creation time and the source database name, is redirected

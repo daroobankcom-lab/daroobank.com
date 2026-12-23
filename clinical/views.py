@@ -10,7 +10,7 @@ from .publications import (CHANGE_KIND_LABELS_FA, INTERACTION_LABELS_FA, INTERAC
                            effective_review_state, get_active_publication_for_public)
 from .qualifications import PROFESSION_LABELS_FA
 from .services import UNCERTAIN_INTERACTION_STATUSES
-from .statements import CLAIMS, grouped_sections
+from .statements import CLAIMS, UNSECTIONED_NOTICE_FA, grouped_sections
 
 REVIEW_STATUS_LABELS_FA = {
     'current': 'معتبر تا سررسید بازنگری دوره‌ای',
@@ -95,6 +95,7 @@ def serialize_monograph(publication, *, review_state=None):
             for entry in publication.citations_snapshot
         ],
         'sections': serialize_sections(publication),
+        'sections_notice': '' if publication.statements_snapshot else UNSECTIONED_NOTICE_FA,
         'reviewer_profession': publication.reviewer_profession or None,
         'reviewed_at': publication.reviewed_at.isoformat(),
         'published_at': publication.published_at.isoformat(),
@@ -141,6 +142,7 @@ def monograph_detail(request, pk):
              'citations': [{**cite, 'relation_label': RELATION_LABELS_FA[cite['relation']]} for cite in item['citations']]}
             for item in section['statements']]} for section in grouped_sections(publication.statements_snapshot)]
         if publication.statements_snapshot else [],
+        'sections_notice': '' if publication.statements_snapshot else UNSECTIONED_NOTICE_FA,
         'change_label': CHANGE_KIND_LABELS_FA.get(publication.change_kind, ''),
         'profession_label': PROFESSION_LABELS_FA.get(publication.reviewer_profession, ''),
     }))

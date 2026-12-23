@@ -1,5 +1,6 @@
 """PostgreSQL concurrent evidence and triage checks with synthetic data."""
 from concurrent.futures import ThreadPoolExecutor
+from datetime import timedelta
 from threading import Barrier, Event, current_thread
 from unittest.mock import patch
 
@@ -7,10 +8,16 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.db import OperationalError, close_old_connections, connection
 from django.test import TransactionTestCase
+from django.utils import timezone
 
 from .evidence import MAX_REFERENCES, add_reference, evidence_state, reference_fingerprint, reviewed_evidence
-from .models import ClinicalDraftReview, ClinicalReferenceAssertion
+from .models import (ClinicalCitationCheck, ClinicalDraftReview, ClinicalPublication, ClinicalReferenceAssertion,
+                     ClinicalReviewerQualification, ClinicalStatement)
+from .publications import publish_draft, record_periodic_review
+from .qualifications import current_qualification, record_qualification
 from .services import DraftConflict, create_draft, review_draft
+from .statements import add_statement, record_citation_check
+from .synthetic_test_support import check_citation, make_statement, qualify_reviewer, statement_payload
 
 
 class ClinicalConcurrentEvidenceTests(TransactionTestCase):
@@ -165,3 +172,167 @@ class ClinicalConcurrentEvidenceTests(TransactionTestCase):
         else:
             self.assertEqual(review_result, 'conflict')
             self.assertFalse(ClinicalDraftReview.objects.filter(draft=self.draft).exists())
+
+
+class ClinicalConcurrentGovernanceTests(TransactionTestCase):
+    """Two staff members act on the same typed evidence at once. ADR 0245."""
+    race = ClinicalConcurrentEvidenceTests.race
+    REASON = 'دلیل ساختگی برای آزمون هم‌زمانی گزاره‌ها'
+
+    def setUp(self):
+        User = get_user_model()
+        permissions = list(Permission.objects.filter(content_type__app_label='clinical'))
+        self.author, self.reviewer, *self.actors = [
+            User.objects.create_user(f'concurrent-governance-{index}', is_staff=True) for index in range(4)]
+        for account in (self.author, self.reviewer, *self.actors):
+            account.user_permissions.add(*permissions)
+        for account in (self.reviewer, *self.actors):
+            qualify_reviewer(account)
+        self.draft = create_draft(actor=self.author, data={
+            'subject': 'موضوع فرضی گزاره', 'audience': 'patient', 'title': 'عنوان ساختگی',
+            'statement': 'متن ساختگی جهت آزمایش هم‌زمانی.', 'reference_title': 'ارجاع اصلی ساختگی',
+            'reference_url': 'https://example.org/primary', 'reference_location': 'بخش فرضی',
+            'reference_author': '', 'reference_version': '', 'reference_published_on': None,
+            'reference_accessed_on': None})
+        self.statement, self.citation = make_statement(self.author, self.draft)
+
+    def check(self, outcome, expected=0):
+        return lambda actor: record_citation_check(
+            actor=actor, citation_id=self.citation.pk, outcome=outcome, note=self.REASON,
+            expected_citation_hash=self.citation.payload_sha256, expected_check_id=expected)
+
+    def approved(self):
+        check = check_citation(self.reviewer, self.citation)
+        fingerprint = evidence_state(self.draft)['fingerprint']
+        review = review_draft(actor=self.reviewer, draft_id=self.draft.pk, decision='approve', reason=self.REASON,
+                              expected_review=0, expected_hash=self.draft.payload_sha256,
+                              expected_evidence_hash=fingerprint)
+        return check, dict(
+            draft_id=self.draft.pk, expected_draft_hash=self.draft.payload_sha256,
+            expected_evidence_hash=fingerprint, expected_review_id=review.pk, expected_supersedes_id=None,
+            scope_notice='محدوده ساختگی فقط برای آزمون.',
+            next_review_due_on=timezone.localdate() + timedelta(days=30))
+
+    def test_two_opposite_source_checks_keep_only_the_first(self):
+        self.assertCountEqual(self.race([self.check('confirmed'), self.check('mismatch')]), ['created', 'conflict'])
+        self.assertEqual(ClinicalCitationCheck.objects.count(), 1)
+
+    def test_release_holds_the_draft_until_it_commits(self):
+        """Pause a release after it has read the evidence: a mismatch has to wait, not slip in between."""
+        check, publish = self.approved()
+        ready, resume, releasing = Event(), Event(), []
+
+        def paused(draft, **kwargs):
+            state = evidence_state(draft, **kwargs)
+            if releasing and current_thread() is releasing[0]:
+                ready.set()
+                if not resume.wait(8):
+                    raise TimeoutError('Synthetic release did not resume')
+            return state
+
+        def worker(fn, actor, lock_timeout):
+            close_old_connections()
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute("SELECT set_config('lock_timeout', %s, false)", [lock_timeout])
+                    cursor.execute("SET statement_timeout = '10s'")
+                return fn(get_user_model().objects.get(pk=actor.pk))
+            finally:
+                connection.close()
+
+        def release(actor):
+            releasing.append(current_thread())
+            return publish_draft(actor=actor, **publish)
+        mismatch = self.check('mismatch', expected=check.pk)
+        with patch('clinical.publications.evidence_state', side_effect=paused), \
+                ThreadPoolExecutor(max_workers=2) as pool:
+            future = pool.submit(worker, release, self.actors[0], '2s')
+            try:
+                self.assertTrue(ready.wait(8), 'Release did not reach the evidence read')
+                with self.assertRaises((DraftConflict, OperationalError)):
+                    pool.submit(worker, mismatch, self.actors[1], '300ms').result(timeout=10)
+                self.assertEqual(ClinicalCitationCheck.objects.count(), 1)
+            finally:
+                resume.set()
+            publication = future.result(timeout=10)
+            self.assertEqual(pool.submit(worker, mismatch, self.actors[1], '2s').result(timeout=10).outcome,
+                             'mismatch')
+        self.assertEqual(publication.statements_snapshot[0]['citations'][0]['check']['id'], check.pk)
+
+    def test_a_mismatch_recorded_during_release_is_never_published_over(self):
+        check, publish = self.approved()
+        published, mismatch = self.race([lambda actor: publish_draft(actor=actor, **publish),
+                                         self.check('mismatch', expected=check.pk)])
+        # The draft lock orders them: either the release came first, or the mismatch stopped it.
+        self.assertEqual(mismatch, 'created')
+        self.assertEqual(ClinicalPublication.objects.count(), 1 if published == 'created' else 0)
+        for publication in ClinicalPublication.objects.all():
+            frozen = publication.statements_snapshot[0]['citations'][0]['check']
+            self.assertEqual((frozen['id'], frozen['outcome']), (check.pk, 'confirmed'))
+
+    def test_two_publishers_release_one_version(self):
+        _check, publish = self.approved()
+        self.assertCountEqual(self.race([lambda actor: publish_draft(actor=actor, **publish)] * 2),
+                              ['created', 'conflict'])
+        self.assertEqual(ClinicalPublication.objects.count(), 1)
+
+    def test_two_stale_statement_additions_create_only_one(self):
+        """Only the draft lock orders these: a new row is not there yet for a row lock to hold."""
+        initial = evidence_state(self.draft)['fingerprint']
+
+        def add(body):
+            return lambda actor: add_statement(
+                actor=actor, draft_id=self.draft.pk, data=statement_payload(body=body),
+                expected_draft_hash=self.draft.payload_sha256, expected_evidence_hash=initial)
+        self.assertCountEqual(self.race([add('گزاره ساختگی الف.'), add('گزاره ساختگی ب.')]), ['created', 'conflict'])
+        self.assertEqual(ClinicalStatement.objects.count(), 2)
+
+    def test_a_statement_added_during_approval_is_never_covered_by_it(self):
+        check_citation(self.reviewer, self.citation)
+        initial = evidence_state(self.draft)['fingerprint']
+
+        def approve(actor):
+            review_draft(actor=actor, draft_id=self.draft.pk, decision='approve', reason=self.REASON,
+                         expected_review=0, expected_hash=self.draft.payload_sha256, expected_evidence_hash=initial)
+
+        def add(actor):
+            add_statement(actor=actor, draft_id=self.draft.pk, data=statement_payload(body='گزاره ساختگی هم‌زمان.'),
+                          expected_draft_hash=self.draft.payload_sha256, expected_evidence_hash=initial)
+        approval, addition = self.race([approve, add])
+        self.assertEqual(addition, 'created')
+        self.assertEqual(ClinicalStatement.objects.count(), 2)
+        reviews = list(ClinicalDraftReview.objects.all())
+        self.assertEqual(len(reviews), 1 if approval == 'created' else 0)
+        for review in reviews:
+            self.assertEqual(len(review.review_snapshot['statement_snapshot']), 1)
+            self.assertNotEqual(evidence_state(self.draft)['fingerprint'],
+                                review.review_snapshot['evidence_fingerprint'])
+
+    def test_two_managers_cannot_both_change_one_reviewers_qualification(self):
+        entry = current_qualification(self.reviewer.pk)
+
+        def withdraw(actor):
+            record_qualification(actor=actor, reviewer_id=self.reviewer.pk, profession='pharmacist',
+                                 decision='withdrawn', basis=self.REASON, expected_entry_id=entry.pk)
+
+        def renew(actor):
+            record_qualification(actor=actor, reviewer_id=self.reviewer.pk, profession='pharmacist',
+                                 decision='recognized', basis=self.REASON, expected_entry_id=entry.pk,
+                                 valid_until=timezone.localdate() + timedelta(days=60))
+        self.assertCountEqual(self.race([withdraw, renew]), ['created', 'conflict'])
+        self.assertEqual(ClinicalReviewerQualification.objects.filter(reviewer=self.reviewer).count(), 2)
+
+    def test_two_reaffirmations_extend_the_due_date_once(self):
+        _check, publish = self.approved()
+        publisher = get_user_model().objects.create_user('concurrent-governance-publisher', is_staff=True)
+        publisher.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'publish_clinicaldraft']))
+        publication = publish_draft(actor=publisher, **publish)
+
+        def reaffirm(actor):
+            record_periodic_review(
+                actor=actor, publication_id=publication.pk, decision='reaffirmed', reason=self.REASON,
+                expected_publication_hash=publication.publication_sha256, expected_periodic_review_id=0,
+                next_review_due_on=timezone.localdate() + timedelta(days=90))
+        self.assertCountEqual(self.race([reaffirm, reaffirm]), ['created', 'conflict'])
+        self.assertEqual(publication.periodic_reviews.count(), 1)

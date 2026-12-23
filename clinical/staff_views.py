@@ -34,7 +34,7 @@ from .qualifications import PROFESSION_LABELS_FA, current_qualification
 from .review_inspection import CATEGORIES as REVIEW_CATEGORIES, ReviewInspectionNotFound, classify_review, inspect_reviews
 from .services import (ADD, FIELDS, PUBLISH, REVIEW, VIEW, DraftConflict, DraftError, create_draft, draft_data,
                        require_staff, review_draft, valid_draft)
-from .statements import checker_ids, contributor_ids, grouped_sections, publication_problem
+from .statements import checker_ids, checker_problem, contributor_ids, grouped_sections, publication_problem
 
 
 def form_data(form):
@@ -205,7 +205,8 @@ def detail_response(request, draft, *, form=None, publish_form=None, status=200)
 
     existing_publication = ClinicalPublication.objects.filter(draft_id=draft.pk).first()
     latest_review = reviews[0] if reviews else None
-    statement_problem = (publication_problem(evidence['statement_entries'], draft.interaction_status)
+    statement_problem = ((publication_problem(evidence['statement_entries'], draft.interaction_status)
+                          or checker_problem(evidence['statement_entries']))
                          if evidence['status'] == 'available' else None)
     reviewer_qualified = (latest_review is not None and getattr(latest_review, 'qualification_id', None) is not None
                           and current_qualification(latest_review.reviewer_id) is not None)
@@ -424,7 +425,8 @@ def publications(request):
         return HttpResponseBadRequest('Invalid filter.')
     today = timezone.localdate()
     rows = with_effective_due(bounded_publication_text(
-        ClinicalPublication.objects.select_related('draft', 'approving_review', 'withdrawal', 'superseded_by')
+        ClinicalPublication.objects.select_related('draft', 'approving_review__qualification', 'withdrawal',
+                                                   'superseded_by')
     )).order_by('-pk')
     if status == 'active':
         rows = rows.filter(withdrawal__isnull=True, superseded_by__isnull=True)

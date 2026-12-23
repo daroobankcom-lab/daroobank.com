@@ -9,6 +9,7 @@ import json
 from datetime import date, datetime
 
 from django.core.exceptions import PermissionDenied
+from django.db.models import Exists, OuterRef
 
 from catalog.normalization import normalize_search
 from daroobank.account_checks import current_accounts
@@ -20,7 +21,7 @@ from .draft_reads import bounded_draft_own_text, materialize_draft_own_text
 from .evidence import ASSERTION_FIELDS, evidence_state, reference_data, serialize, validate_reference
 from .models import (ClinicalCitationCheck, ClinicalDraft, ClinicalPublication, ClinicalStatement,
                      ClinicalStatementCitation)
-from .qualifications import require_qualification
+from .qualifications import current_qualification, require_qualification
 from .services import (ADD, HASH, MAX_PK, REVIEW, VIEW, DraftConflict, DraftError, _valid_draft_for_update,
                        require_staff)
 
@@ -68,6 +69,8 @@ OUTCOME_LABELS_FA = {
     ClinicalCitationCheck.MISMATCH: 'منبع باز شد اما محل یا رابطه ذکرشده درست نیست',
     ClinicalCitationCheck.INACCESSIBLE: 'منبع در دسترس نبود',
 }
+UNSECTIONED_NOTICE_FA = ('این مطلب بخش‌های جداگانه برای موارد مصرف، منع مصرف، هشدارها، عوارض جانبی، تداخل‌ها، مقدار مصرف و '
+                         'گروه‌های خاص ندارد؛ نبود این بخش‌ها به معنی ایمن بودن نیست.')
 MISSING_SECTION_NOTICE_FA = 'برای این بخش اطلاعاتی ثبت نشده است؛ نبود اطلاعات به معنی ایمن بودن نیست.'
 
 
@@ -205,6 +208,9 @@ def statement_state(draft, *, lock=False):
         return {'status': 'over_limit'}
     checks = {check.citation_id: check for check in ClinicalCitationCheck.objects
               .filter(citation_id__in=[item.pk for item in citations])
+              .annotate(earlier_mismatch=Exists(ClinicalCitationCheck.objects.filter(
+                  citation_id=OuterRef('citation_id'), pk__lt=OuterRef('pk'),
+                  outcome=ClinicalCitationCheck.MISMATCH)))
               .order_by('citation_id', '-pk').distinct('citation_id')} if citations else {}
     by_statement = {item.pk: item for item in items}
     for item in items:
@@ -258,13 +264,14 @@ def freeze(item):
 
 
 def compact(entries):
-    """IDs, fingerprints and check outcomes only, small enough to embed in every review snapshot."""
+    """IDs, fingerprints, checkers and check outcomes only, small enough to embed in every review snapshot."""
     return [{
         'id': entry['id'], 'recorded_by_id': entry['recorded_by_id'], 'payload_sha256': entry['payload_sha256'],
         'citations': [{
             'id': citation['id'], 'recorded_by_id': citation['recorded_by_id'],
             'payload_sha256': citation['payload_sha256'],
             'check_id': citation['check']['id'] if citation['check'] else None,
+            'checked_by_id': citation['check']['checked_by_id'] if citation['check'] else None,
             'outcome': citation['check']['outcome'] if citation['check'] else None,
         } for citation in entry['citations']],
     } for entry in entries]
@@ -277,7 +284,7 @@ def contributor_ids(entries):
 
 
 def checker_ids(entries):
-    """Frozen entries only; compact ones do not carry the checker."""
+    """Frozen entries only; compact ones keep the checker in another place."""
     return {citation['check']['checked_by_id'] for entry in entries for citation in entry['citations']
             if citation['check'] is not None}
 
@@ -293,11 +300,12 @@ def valid_compact(entries):
             return False
         for citation in entry['citations']:
             if (not isinstance(citation, dict)
-                    or set(citation) != {'id', 'recorded_by_id', 'payload_sha256', 'check_id', 'outcome'}
+                    or set(citation) != {'id', 'recorded_by_id', 'payload_sha256', 'check_id', 'checked_by_id', 'outcome'}
                     or not _id(citation['id']) or not _id(citation['recorded_by_id'])
                     or not _hash(citation['payload_sha256'])
-                    or not ((citation['check_id'] is None and citation['outcome'] is None)
-                            or (_id(citation['check_id']) and isinstance(citation['outcome'], str)
+                    or not ((citation['check_id'] is None and citation['checked_by_id'] is None
+                             and citation['outcome'] is None)
+                            or (_id(citation['check_id']) and _id(citation['checked_by_id']) and isinstance(citation['outcome'], str)
                                 and citation['outcome'] in OUTCOMES))):
                 return False
     ids = [entry['id'] for entry in entries]
@@ -345,11 +353,31 @@ def publication_problem(entries, interaction_status):
     if (interaction_status == ClinicalDraft.INTERACTION_VERIFIED_NONE
             and interactions - {ClinicalStatement.VERIFIED_NEGATIVE}):
         return 'وضعیت کلی «عدم تداخل» با گزاره‌های تداخل ارزیابی‌نشده، نامشخص یا ناکافی هم‌خوان نیست.'
+    # A version written as typed statements must show the checked evidence behind its overall status.
+    # Versions without any keep the ADR 0243 rule: one supporting supplementary reference.
+    if entries and not interactions and interaction_status == ClinicalDraft.INTERACTION_VERIFIED_NONE:
+        return 'وضعیت کلی «عدم تداخل» به حداقل یک گزاره منفی مستند در بخش تداخل‌ها نیاز دارد.'
+    if (interactions and ClinicalStatement.VERIFIED_FINDING not in interactions
+            and interaction_status == ClinicalDraft.INTERACTION_KNOWN):
+        return 'وضعیت کلی «تداخل شناخته‌شده» با گزاره‌های بخش تداخل‌ها هم‌خوان نیست؛ یافته مستندی ثبت نشده است.'
     return None
 
 
-def valid_frozen(entries, interaction_status):
-    """Fail closed on any malformed or no-longer-publishable frozen statement list."""
+def checker_problem(entries):
+    """Return why the source checks behind a new approval or release no longer count, or None.
+
+    Never applied to a stored publication: a colleague's entry ending later does not undo a release.
+    """
+    checkers = {citation['check']['checked_by_id'] for entry in entries for citation in entry['citations']
+                if citation['check'] is not None
+                and citation['check']['outcome'] == ClinicalCitationCheck.CONFIRMED}
+    if any(current_qualification(pk) is None for pk in sorted(checkers)):
+        return 'صلاحیت حرفه‌ای یکی از بررسی‌کنندگان منبع منقضی یا لغو شده است؛ منبع باید دوباره بررسی شود.'
+    return None
+
+
+def valid_frozen(entries, interaction_status, draft_id, draft_hash):
+    """Fail closed on any malformed, altered or no-longer-publishable frozen statement list."""
     if not isinstance(entries, list) or len(entries) > MAX_STATEMENTS:
         return False
     try:
@@ -361,6 +389,8 @@ def valid_frozen(entries, interaction_status):
                     or len(entry['citations']) > MAX_CITATIONS_PER_STATEMENT):
                 return False
             validate_statement(entry['statement'])
+            if statement_fingerprint(entry['statement'], draft_id, draft_hash) != entry['payload_sha256']:
+                return False
             for citation in entry['citations']:
                 if (not isinstance(citation, dict)
                         or set(citation) != {'id', 'recorded_by_id', 'payload_sha256', 'reference', 'check'}

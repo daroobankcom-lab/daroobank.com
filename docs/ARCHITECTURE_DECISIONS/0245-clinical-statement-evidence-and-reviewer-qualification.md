@@ -1,6 +1,6 @@
 # 0245 — typed clinical statements with checked sources, recorded reviewer qualifications, content expiry and stated corrections
 
-Date: 2026-12-22
+Date: 2026-12-22, audited 2026-12-23
 Status: development-only implementation; extends [ADR 0243](0243-clinical-editorial-publication-lifecycle.md)
 Suite: `clinical/test_statement_governance.py`
 
@@ -45,7 +45,8 @@ The staff draft forms also dropped the chosen interaction status: a draft submit
    revocations with a profession, a basis and an end date of at most 730 days. It needs the new
    `manage_clinicalqualification` permission, and nobody can record their own. Approving a draft,
    checking a source and reaffirming a publication need a current entry. Publishing needs the approving
-   reviewer's entry to be current still. Raising a concern (reject, defer, `revision_needed`,
+   reviewer's entry to be current still, and approving or publishing needs the same of everyone who
+   confirmed a source for that version. An entry ending later does not hide a published version. Raising a concern (reject, defer, `revision_needed`,
    `withdraw_recommended`) never needs one.
 4. **Expiry.** Content more than 90 days past its re-review date leaves the detail page, the API and
    search until it is reaffirmed or replaced. Up to then it stays public with the overdue label.
@@ -59,8 +60,17 @@ The staff draft forms also dropped the chosen interaction status: a draft submit
    independent reviewer. Drafts without typed statements keep the narrower ADR 0243 rule.
 7. **Public output.** The page and API list all seven sections and say so where nothing was recorded.
    Search also matches interaction counterparts and populations. Staff identities, check notes and
-   private reasons are not exposed.
-8. **Compatibility.** Existing rows are not rewritten. New fields enter a fingerprint only when set,
+   private reasons are not exposed. The published profession is the one recorded when the review was
+   approved. A monograph without typed statements says that its sections were not assessed separately
+   (`sections_notice` in the API).
+8. **Overall interaction status.** In a version with typed statements, "no interaction" needs a checked
+   negative interaction statement, and "known interaction" cannot stand beside interaction statements
+   none of which is a finding. Drafts without typed statements keep the ADR 0243 rule. A revision form
+   that omits the status is refused when the earlier version had one.
+9. **Frozen evidence.** Every public read recomputes the fingerprint of each frozen statement, citation
+   and reference and compares the set with the approved evidence, so changing the stored copy hides it
+   even if the publication's own fingerprint is recomputed.
+10. **Compatibility.** Existing rows are not rewritten. New fields enter a fingerprint only when set,
    so earlier publications still verify and stay public. Approvals recorded before this change have no
    qualification and cannot be published until the approval is repeated.
 
@@ -79,8 +89,13 @@ The staff draft forms also dropped the chosen interaction status: a draft submit
 * Reading a draft's evidence takes three queries instead of two. Typed statements with citations add up
   to three more, and on a revision one per earlier version plus two, up to 50 versions.
 * A qualification entry records that a colleague checked someone. It does not query a licensing body.
-* Choices the owner should confirm: the seven sections, pharmacist and physician as the accepted
-  professions, 90 days of grace, 30 days of notice and 730 days of qualification validity.
+* The seven sections, the two accepted professions, 90 days of grace, 30 days of notice and 730 days of
+  qualification validity are proposals. The owner has not approved them; the options are in
+  [the policy memo](../CLINICAL_POLICY_DECISIONS.md).
+* The patient group and the other substance are free text on every statement, including a gap. Software
+  cannot tell a group name from a reassuring sentence, so the independent reviewer has to.
+* A revision keeps its subject. A wrong subject needs a withdrawal and a new draft, which starts at
+  version 1 without a link to the withdrawn one.
 * A direct SQL write, or `QuerySet.update()`, still bypasses the model guards. Reads detect a changed
   row, but someone who also recomputes the unkeyed fingerprint is caught only where a rule is broken.
 * A mismatch recorded after publication does not hide the published version by itself. It blocks
@@ -111,3 +126,25 @@ Each single-change mutation below was applied and broke the named test in
 * content never expires: `test_expired_content_leaves_every_public_read_until_reaffirmed`
 * search still returns expired content: `test_expired_content_leaves_every_public_read_until_reaffirmed`
 * the detail read still returns expired content: `test_expired_content_leaves_every_public_read_until_reaffirmed`
+
+Added by the audit of 2026-12-23:
+
+* a frozen statement's text, or the frozen evidence set, is not compared: `test_tampered_snapshot_fails_closed_even_with_a_recomputed_fingerprint`
+* a frozen extra reference is not compared: `test_frozen_extra_reference_is_bound_to_the_approved_evidence`
+* the profession comes from the current entry: `test_public_profession_is_the_one_held_when_the_review_was_approved`
+* an approval may carry another person's entry, at release or in the stored chain: `test_an_approval_cannot_rest_on_someone_elses_qualification`
+* a lost qualification of a source checker is ignored, at approval or at release: `test_source_check_stops_counting_when_the_checkers_qualification_ends`
+* an entry ends a day early or a day late: `test_qualification_covers_its_last_day_and_not_the_next`
+* an altered entry stays current: `test_tampered_entry_is_not_current`
+* the overall status needs no matching statement: `test_overall_interaction_status_needs_its_own_checked_statement_in_a_typed_version`
+* an omitted interaction status is reset: `test_a_revision_never_drops_the_interaction_status_silently`
+* an overridden mismatch is hidden from staff: `test_an_overridden_mismatch_stays_visible_to_staff`
+* the missing-sections warning is empty: `test_monograph_without_typed_statements_reports_no_sections`
+
+In `clinical/test_concurrency.py`, removing the lock each one names broke:
+
+* the draft lock: `test_two_stale_statement_additions_create_only_one`
+* the draft and evidence locks: `test_two_opposite_source_checks_keep_only_the_first`
+* the draft, evidence and review locks: `test_release_holds_the_draft_until_it_commits`
+* the reviewer's account lock: `test_two_managers_cannot_both_change_one_reviewers_qualification`
+* the publication lock: `test_two_reaffirmations_extend_the_due_date_once`

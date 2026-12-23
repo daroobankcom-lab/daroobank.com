@@ -70,6 +70,12 @@ class RevisionForm(DraftForm):
                       f'{" · " + item.counterpart if item.counterpart else ""}') for item in statements]
         self.fields['carry_statement_ids'].initial = [item.pk for item in statements]
 
+    def clean_interaction_status(self):
+        value = self.cleaned_data.get('interaction_status')
+        if not value and self.initial.get('interaction_status', '') not in ('', ClinicalDraft.INTERACTION_NOT_ASSESSED):
+            raise forms.ValidationError('وضعیت تداخل نسخه پیشین ارسال نشده است؛ آن را صریح انتخاب کنید.')
+        return value or ClinicalDraft.INTERACTION_NOT_ASSESSED
+
     def clean(self):
         data = super().clean()
         data.setdefault('carry_statement_ids', [])

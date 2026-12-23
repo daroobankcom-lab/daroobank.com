@@ -26,7 +26,7 @@ Supplementary reference relationships (support, contradiction, context or unclea
 
 ## Implemented development-only statement evidence and reviewer qualification
 
-[ADR 0245](ARCHITECTURE_DECISIONS/0245-clinical-statement-evidence-and-reviewer-qualification.md) replaces two limits described above. Clinical claims can now be recorded as typed statements, each with its own evidence status and citations, and approval requires a recorded reviewer qualification.
+[ADR 0245](ARCHITECTURE_DECISIONS/0245-clinical-statement-evidence-and-reviewer-qualification.md) replaces two limits described above. Clinical claims can now be recorded as typed statements, each with its own evidence status and citations, and approval requires a recorded reviewer qualification. The sections, professions and time limits are proposals that [nobody has approved yet](CLINICAL_POLICY_DECISIONS.md).
 
 Rules an editor will meet:
 

@@ -79,7 +79,7 @@ WITHDRAW_ROUTES = 1
 STAFF_ROUTES = 54
 QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profession', 'licence',
                             'license', 'credential', 'certif')
-QUALIFICATION_LINES = 157
+QUALIFICATION_LINES = 165
 QUALIFICATION_DISCLAIMERS = 2
 CUSTOM_REVIEW_PERMISSIONS = 5
 PERMISSION_ROWS_IN_A_FRESH_DATABASE = 73
@@ -176,6 +176,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
     'docs/ARCHITECTURE_DECISIONS/0245-clinical-statement-evidence-and-reviewer-qualification.md',
+    'docs/CLINICAL_POLICY_DECISIONS.md',
     'docs/CI_SUPPLY_CHAIN_PLAN.md',
 )
 # The suites those deliveries wrote. Like the documents, they are files the plan could not count.
@@ -536,7 +537,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                       if re.search(r'auth\.models import.*\bGroup\b|Group\.objects', project_text(path))]
         self.assertEqual(group_uses, [], 'project code began assigning groups: %s' % group_uses)
         section = self.plan.split('### A qualification is recorded for clinical reviewers only')[1].split('###')[0]
-        for phrase in ('157 project lines', 'fields on the user model beyond Django\'s own',
+        for phrase in ('165 project lines', 'fields on the user model beyond Django\'s own',
                        'groups in a freshly migrated database', 'the other 4 say *"preliminary"*',
                        '`django.contrib.admin`', 'not installed'):
             with self.subTest(phrase=phrase):
@@ -587,9 +588,9 @@ class DataGovernancePlanTests(SimpleTestCase):
                           'clinical/services.py', 'clinical/statements.py', 'pricing/reviews.py', 'sources/services.py'])
         section = self.plan.split('### Separation of duties is the one control')[1].split('###')[0]
         for site in ('catalog/intake.py:191-192', 'catalog/identity.py:560',
-                     'clinical/services.py:241', 'clinical/services.py:252',
-                     'clinical/publications.py:496', 'clinical/publications.py:505',
-                     'clinical/statements.py:486',
+                     'clinical/services.py:242', 'clinical/services.py:253',
+                     'clinical/publications.py:519', 'clinical/publications.py:528',
+                     'clinical/statements.py:517',
                      'pricing/reviews.py:106-107', 'sources/services.py:156-157'):
             with self.subTest(site=site):
                 self.assertIn(site, flat(section), 'the guard table lost a site')

@@ -32,7 +32,7 @@ class StatementForm(_HashChecksMixin, RawControlsMixin, RawMultilineControlsMixi
     section = forms.ChoiceField(label='بخش بالینی', choices=EMPTY + list(SECTION_LABELS_FA.items()))
     evidence_status = forms.ChoiceField(label='وضعیت شواهد', choices=EMPTY + list(STATUS_LABELS_FA.items()))
     counterpart = forms.CharField(label='طرف مقابل تداخل (فقط برای بخش تداخل‌ها)', max_length=MAX_LABEL_LENGTH, required=False)
-    population = forms.CharField(label='گروه بیماران یا محدوده (برای مقدار مصرف و گروه‌های خاص الزامی)',
+    population = forms.CharField(label='گروه بیماران یا محدوده (فقط نام گروه، بدون توصیه یا نتیجه‌گیری؛ برای مقدار مصرف و گروه‌های خاص الزامی)',
                                  max_length=MAX_LABEL_LENGTH, required=False)
     body = forms.CharField(label='متن گزاره (برای «ارزیابی‌نشده» و «نامشخص» خالی بماند)', max_length=MAX_BODY_LENGTH,
                            required=False, widget=forms.Textarea(attrs={'rows': 5}))

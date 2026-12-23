@@ -100,6 +100,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0244-ci-supply-chain-plan.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' /
     '0245-clinical-statement-evidence-and-reviewer-qualification.md',
+    ROOT / 'docs' / 'CLINICAL_POLICY_DECISIONS.md',
     ROOT / 'docs' / 'CI_SUPPLY_CHAIN_PLAN.md',
 )
 

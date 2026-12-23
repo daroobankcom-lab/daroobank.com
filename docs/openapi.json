@@ -414,6 +414,7 @@
           "change_kind",
           "change_note",
           "sections",
+          "sections_notice",
           "reviewer_profession"
         ],
         "properties": {
@@ -519,6 +520,10 @@
               "$ref": "#/components/schemas/ClinicalSection"
             },
             "description": "All seven sections, or an empty list for a monograph published without typed statements."
+          },
+          "sections_notice": {
+            "type": "string",
+            "description": "Empty when sections are listed. Otherwise a Persian warning that no section was assessed separately; clients must show it."
           },
           "reviewer_profession": {
             "type": "string",

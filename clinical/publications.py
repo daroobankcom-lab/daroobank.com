@@ -16,17 +16,18 @@ from daroobank.account_checks import current_account_exists
 from daroobank.actor_recheck import recheck_actor
 from daroobank.validation import has_control_or_surrogate, valid_private_source_url, valid_review_reason
 from daroobank.write_conflict_boundary import write_conflict_boundary
-from .evidence import (ASSERTION_FIELDS, RELATION_LABELS, evidence_state, reference_data,
+from .evidence import (ASSERTION_FIELDS, RELATION_LABELS, evidence_fingerprint, evidence_state, reference_data,
+                       reference_fingerprint,
                        serialize as serialize_reference)
 from .models import (ClinicalCitationCheck, ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview,
                      ClinicalPublication, ClinicalPublicationWithdrawal)
-from .qualifications import PROFESSION_LABELS_FA, current_qualification, require_qualification
+from .qualifications import PROFESSION_LABELS_FA, current_qualification, is_recognition_of, require_qualification
 from .review_inspection import classify_review
 from .services import (FIELDS, HASH, INTERACTION_STATUSES, LIMITS, MAX_PK, PUBLISH, REVIEW, VIEW,
                        DraftConflict, DraftError, _valid_draft_for_update, bounded_draft_own_text,
                        draft_data, materialize_draft_own_text, require_staff, validate_reference_data)
-from .statements import (checker_ids, contributor_ids, lineage_contributor_ids, publication_problem, search_terms,
-                         statement_state, valid_frozen)
+from .statements import (checker_ids, checker_problem, compact, contributor_ids, lineage_contributor_ids,
+                         publication_problem, search_terms, statement_state, valid_frozen)
 
 MAX_SCOPE_NOTICE_LENGTH = 300
 MIN_SCOPE_NOTICE_LENGTH = 12
@@ -160,6 +161,20 @@ def publication_search_text(publication):
                             f'{search_terms(publication.statements_snapshot)}')
 
 
+def frozen_evidence_matches(publication):
+    """The frozen citations and statements must still be the exact evidence that was approved.
+
+    Needs no extra query, so public reads use it too. Call it after both snapshots passed their
+    structural checks.
+    """
+    references = publication.citations_snapshot
+    return (all(reference_fingerprint(entry['reference'], publication.draft_id, publication.draft_payload_sha256)
+                == entry['payload_sha256'] for entry in references)
+            and evidence_fingerprint([{'id': entry['id'], 'payload_sha256': entry['payload_sha256'],
+                                       'recorded_by_id': entry['recorded_by_id']} for entry in references],
+                                     compact(publication.statements_snapshot)) == publication.evidence_fingerprint)
+
+
 def valid_change(publication):
     """Versions superseded before ADR 0245 have neither a kind nor a note."""
     kind, note = publication.change_kind, publication.change_note
@@ -268,7 +283,8 @@ def valid_publication(publication, *, check_editorial_chain=False):
         if (publication.subject_normalized != normalize_search(publication.subject)
                 or not publication.subject_normalized):
             return False
-        if (not valid_frozen(publication.statements_snapshot, publication.interaction_status)
+        if (not valid_frozen(publication.statements_snapshot, publication.interaction_status,
+                             publication.draft_id, publication.draft_payload_sha256)
                 or not valid_change(publication)
                 or publication.reviewer_profession not in ('', *PROFESSION_LABELS_FA)
                 or (publication.statements_snapshot and not publication.reviewer_profession)
@@ -283,7 +299,8 @@ def valid_publication(publication, *, check_editorial_chain=False):
                 require_support=(publication.interaction_status == ClinicalDraft.INTERACTION_VERIFIED_NONE),
         ):
             return False
-        if any(entry['recorded_by_id'] == publication.published_by_id for entry in publication.citations_snapshot):
+        if (any(entry['recorded_by_id'] == publication.published_by_id for entry in publication.citations_snapshot)
+                or not frozen_evidence_matches(publication)):
             return False
         if check_editorial_chain:
             review = publication.approving_review
@@ -296,7 +313,12 @@ def valid_publication(publication, *, check_editorial_chain=False):
                 return False
             if (any(entry['recorded_by_id'] == review.reviewer_id for entry in publication.citations_snapshot)
                     or review.reviewer_id in contributor_ids(publication.statements_snapshot)
-                    or bool(publication.reviewer_profession) != (review.qualification_id is not None)):
+                    or bool(publication.reviewer_profession) != (review.qualification_id is not None)
+                    or review.review_snapshot.get('evidence_fingerprint') != publication.evidence_fingerprint):
+                return False
+            if review.qualification_id is not None and (
+                    not is_recognition_of(review.qualification, review.reviewer_id)
+                    or review.qualification.profession != publication.reviewer_profession):
                 return False
         # Recompute canonical fingerprint using normalized search_text reconstructed from verified fields.
         reconstructed = ClinicalPublication(
@@ -523,7 +545,9 @@ def publish_draft(*, actor, draft_id, expected_draft_hash, expected_evidence_has
         qualification = current_qualification(latest.reviewer_id)
         if latest.qualification_id is None or qualification is None:
             raise DraftConflict('صلاحیت حرفه‌ای بازبین تأییدکننده ثبت نشده، منقضی یا لغو شده است؛ بازبینی تأیید باید تکرار شود.')
-        problem = publication_problem(entries, draft.interaction_status)
+        if not is_recognition_of(latest.qualification, latest.reviewer_id):
+            raise DraftConflict('صلاحیت پیوست‌شده به بازبینی تأیید با بازبین آن هم‌خوانی ندارد؛ بازبینی تأیید باید تکرار شود.')
+        problem = publication_problem(entries, draft.interaction_status) or checker_problem(entries)
         if problem:
             raise DraftConflict(problem)
         if ClinicalPublication.objects.filter(draft_id=draft.pk).exists():
@@ -543,7 +567,7 @@ def publish_draft(*, actor, draft_id, expected_draft_hash, expected_evidence_has
                     audience=draft.audience,
                     withdrawal__isnull=True,
                     superseded_by__isnull=True,
-                ).select_related('draft', 'approving_review').select_for_update(of=('self',)).order_by('-pk')
+                ).select_related('draft', 'approving_review__qualification').select_for_update(of=('self',)).order_by('-pk')
             )
         )
         if len(active_priors) > 1:
@@ -583,7 +607,7 @@ def publish_draft(*, actor, draft_id, expected_draft_hash, expected_evidence_has
             statements_snapshot=entries,
             change_kind=change_kind,
             change_note=change_note,
-            reviewer_profession=qualification.profession,
+            reviewer_profession=latest.qualification.profession,
             reviewed_at=latest.created_at,
             published_by=actor,
             next_review_due_on=clean_due,
@@ -640,7 +664,7 @@ def record_periodic_review(*, actor, publication_id, expected_publication_hash, 
     with write_conflict_boundary(DraftConflict):
         try:
             publication = (bounded_publication_text(
-                ClinicalPublication.objects.select_related('draft', 'approving_review').select_for_update(of=('self',))
+                ClinicalPublication.objects.select_related('draft', 'approving_review__qualification').select_for_update(of=('self',))
             ).get(pk=publication_id))
         except ClinicalPublication.DoesNotExist as exc:
             raise DraftConflict('نسخه منتشرشده یافت نشد.') from exc

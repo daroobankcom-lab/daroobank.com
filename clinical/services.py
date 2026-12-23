@@ -261,9 +261,10 @@ def review_draft(*, actor, draft_id, decision, reason, expected_review, expected
         qualification = None
         if decision == ClinicalDraftReview.APPROVE:
             from .qualifications import require_qualification
-            from .statements import publication_problem
+            from .statements import checker_problem, publication_problem
             qualification = require_qualification(actor)
-            problem = publication_problem(evidence['statement_entries'], draft.interaction_status)
+            problem = (publication_problem(evidence['statement_entries'], draft.interaction_status)
+                       or checker_problem(evidence['statement_entries']))
             if problem:
                 raise DraftConflict(problem)
         latest = _lock_latest_review(draft)

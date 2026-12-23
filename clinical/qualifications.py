@@ -39,14 +39,20 @@ def latest_entry(reviewer_id):
     return ClinicalReviewerQualification.objects.filter(reviewer_id=reviewer_id).order_by('-pk').first()
 
 
-def is_current(entry, *, today=None):
-    """Only the newest entry counts, so callers must pass `latest_entry` rows."""
-    return (entry is not None and entry.decision == ClinicalReviewerQualification.RECOGNIZED
+def is_recognition_of(entry, reviewer_id):
+    """An unaltered recognition of this person, whether or not it still runs."""
+    return (entry is not None and entry.reviewer_id == reviewer_id
+            and entry.decision == ClinicalReviewerQualification.RECOGNIZED
             and entry.profession in PROFESSION_LABELS_FA
-            and isinstance(entry.valid_until, date) and entry.valid_until >= (today or timezone.localdate())
-            and entry.recorded_by_id != entry.reviewer_id
+            and isinstance(entry.valid_until, date) and entry.recorded_by_id != entry.reviewer_id
             and isinstance(entry.qualification_sha256, str) and bool(HASH.fullmatch(entry.qualification_sha256))
             and qualification_fingerprint(entry) == entry.qualification_sha256)
+
+
+def is_current(entry, *, today=None):
+    """Only the newest entry counts, so callers must pass `latest_entry` rows."""
+    return (entry is not None and is_recognition_of(entry, entry.reviewer_id)
+            and entry.valid_until >= (today or timezone.localdate()))
 
 
 def current_qualification(reviewer_id, *, today=None):

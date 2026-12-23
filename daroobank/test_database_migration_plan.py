@@ -249,7 +249,7 @@ COMMAND_COUNT = 13
 PROJECT_MODEL_COUNT = 34
 REQUIREMENTS_LINES = 94
 SETTINGS_MODULES = 4
-DOCS_MARKDOWN_COUNT = 285
+DOCS_MARKDOWN_COUNT = 286
 TEST_MODULE_COUNT = 252
 WORKFLOW_MIGRATE_STEPS = ['python manage.py migrate --noinput', 'python manage.py check',
                           'python manage.py makemigrations --check --dry-run',

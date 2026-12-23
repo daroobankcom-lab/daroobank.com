@@ -129,7 +129,10 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
     'docs/ARCHITECTURE_DECISIONS/0245-clinical-statement-evidence-and-reviewer-qualification.md',
+    'docs/CLINICAL_POLICY_DECISIONS.md',
 )
+RECORDS_ADDED_SINCE_MEASUREMENT = tuple(path for path in DOCS_ADDED_SINCE_MEASUREMENT
+                                         if '/ARCHITECTURE_DECISIONS/' in path)
 
 SECTIONS = ['What is true today, measured',
             'Candidate approach and decisions required',
@@ -198,9 +201,9 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 796
+TRACKED_FILES = 797
 DOCUMENT_TOTAL_AT_MEASUREMENT = 285
-DOCUMENT_TOTAL = 286
+DOCUMENT_TOTAL = 287
 NON_DOCUMENT_TOTAL = 510
 DOCUMENT_POPULATION = 271
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
@@ -426,7 +429,7 @@ LINK_COUNT = owner_constant(LINKS_SUITE, 'LINK_COUNT')
 LINK_COUNT_BEFORE = 1409
 LINKS_THIS_DELIVERY_ADDS = 42
 LINKS_AFTER_THIS_DELIVERY = 17
-LINKS_ADDED_SINCE_MEASUREMENT = 52
+LINKS_ADDED_SINCE_MEASUREMENT = 57
 ADR_COUNT = owner_constant(LINKS_SUITE, 'ADR_COUNT')
 SUITE_LINE_COUNT = owner_constant(LINKS_SUITE, 'SUITE_LINE_COUNT')
 DOCS_MARKDOWN_COUNT = owner_constant(MIGRATION_SUITE, 'DOCS_MARKDOWN_COUNT')
@@ -722,7 +725,7 @@ class RecordTests(SimpleTestCase):
         numbers = sorted(int(path.name[:4]) for path in all_records)
         self.assertEqual(numbers, list(range(1, len(numbers) + 1)),
                          'the record numbers are not contiguous from 0001')
-        self.assertEqual(len(numbers), RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT),
+        self.assertEqual(len(numbers), RECORD_COUNT + len(RECORDS_ADDED_SINCE_MEASUREMENT),
                          'the record count moved')
         self.assertEqual([path.name for path in all_records if path.name > ADR.name],
                          ['0242-price-observation-publication.md',
@@ -730,7 +733,7 @@ class RecordTests(SimpleTestCase):
                           '0244-ci-supply-chain-plan.md',
                           '0245-clinical-statement-evidence-and-reviewer-qualification.md'],
                          'a record appeared after this one that is not accounted for')
-        self.assertEqual(ADR_COUNT, RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT),
+        self.assertEqual(ADR_COUNT, RECORD_COUNT + len(RECORDS_ADDED_SINCE_MEASUREMENT),
                          'the record total moved and its owner pin was not updated')
 
 
@@ -1454,14 +1457,14 @@ class PinRecountTests(SimpleTestCase):
         self.assertEqual(BACKUP_DOCS_MARKDOWN_COUNT, DOCS_MARKDOWN_COUNT,
                          'the backup suite and the migration suite disagree about the markdown '
                          'total')
-        self.assertEqual(ADR_COUNT, RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT))
-        self.assertEqual(SUITE_LINE_COUNT, 32 + len(DOCS_ADDED_SINCE_MEASUREMENT),
+        self.assertEqual(ADR_COUNT, RECORD_COUNT + len(RECORDS_ADDED_SINCE_MEASUREMENT))
+        self.assertEqual(SUITE_LINE_COUNT, 32 + len(RECORDS_ADDED_SINCE_MEASUREMENT),
                          'the number of records naming a suite moved and its owner pin was not '
                          'updated')
         # The price observation slice added 17 links, clinical editorial publication added 24,
         # the CI and supply-chain plan and its record added 14, and the API permission plan's
         # recount of `auth_permission` rows and `CHECK` constraints added the 2 that name them;
-        # ADR 0245 and the plans that name it added 12.
+        # ADR 0245 and the plans that name it added 12, and its policy memo 5 more.
         self.assertEqual(LINK_COUNT,
                          LINK_COUNT_BEFORE + LINKS_THIS_DELIVERY_ADDS
                          + LINKS_AFTER_THIS_DELIVERY + LINKS_ADDED_SINCE_MEASUREMENT,
@@ -1550,14 +1553,16 @@ class PinRecountTests(SimpleTestCase):
                               'the corpus does not exclude ADR 0244')
                 self.assertIn('0245-clinical-statement-evidence-and-reviewer-qualification.md', names,
                               'the corpus does not exclude ADR 0245')
-                self.assertEqual(len(names), 9,
+                self.assertIn('CLINICAL_POLICY_DECISIONS.md', names,
+                              'the corpus does not exclude the clinical policy memo')
+                self.assertEqual(len(names), 10,
                                  'the documents added since that measurement moved')
         markdown = len(list((ROOT / 'docs').rglob('*.md')))
         self.assertEqual(markdown, DOCS_MARKDOWN_COUNT,
                          'the markdown total under docs/ is not the owner pin')
-        self.assertEqual(CONNECTION_CORPUS_COUNT, markdown - 11 - 9,
+        self.assertEqual(CONNECTION_CORPUS_COUNT, markdown - 11 - 10,
                          'the connection corpus is not docs/ minus the documents it excludes')
-        self.assertEqual(MONITORING_CORPUS_COUNT, markdown + 1 - 9 - 9,
+        self.assertEqual(MONITORING_CORPUS_COUNT, markdown + 1 - 9 - 10,
                          'the monitoring corpus is not the documents minus the ones it excludes')
         # The governance suite counts retention lines over every document but its own and the four
         # named above. Two clauses this delivery appends use the word "retention" to say that no

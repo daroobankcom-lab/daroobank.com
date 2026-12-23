@@ -75,7 +75,7 @@ measured by calling the project's own service functions with the repository's ow
 reconstruction of them. Tree facts at ADR 0239 measurement came from the 753 tracked files standing before that delivery,
 and from the 756 files that delivery left behind: 276 documents under `docs/`, 239 decision
 records, 246 test modules, 55 routes of which 43 were staff routes, 12 management commands and 33
-tables. On the current tree (after ADRs 0242–0245): 796 tracked files, 285 documents under `docs/`,
+tables. On the current tree (after ADRs 0242–0245): 797 tracked files, 286 documents under `docs/`,
 245 decision records, 252 test modules, 69 routes of which 54 are staff routes (and 15 non-staff),
 13 management commands, 34 project models and 43 tables. Phrase counts over documents are stated against the 271 this delivery does not write,
 because a sentence written here would otherwise move its own count.
@@ -109,7 +109,7 @@ At ADR 0239 measurement a qualification could not be written down at all. [ADR 0
 added `ClinicalReviewerQualification`: one staff member states another's profession and the basis for
 it, with an end date. It is a recorded claim, not verification, because nobody here can check a licence.
 
-Today 157 project lines (25 at ADR 0239 measurement) contain one of `pharmacist`, `physician`, `qualification`, `profession`,
+Today 165 project lines (25 at ADR 0239 measurement) contain one of `pharmacist`, `physician`, `qualification`, `profession`,
 `licence`, `license`, `credential` or `certif`. Outside the clinical qualification code every one of them is a comment about a session
 credential racing a point-in-time check, a disclaimer that an instrument is *"not a
 certification"*, or the word `professional` as a draft's *audience* (in `clinical/models.py`). Two lines disclaim the idea outright: `catalog/identity.py:309`
@@ -141,11 +141,11 @@ Nine guards refuse an account the record it wrote, across four apps (six at ADR 
 | --- | --- |
 | `catalog/intake.py:191-192` | reviewing a candidate one staged |
 | `catalog/identity.py:560` | reviewing an identity graph one authored |
-| `clinical/services.py:241` | reviewing a draft one authored (line 214 at ADR 0239) |
-| `clinical/services.py:252` | reviewing a draft whose evidence one contributed (line 225 at ADR 0239) |
-| `clinical/publications.py:496` | publishing or acting against one's own clinical draft (ADR 0243) |
-| `clinical/publications.py:505` | publishing clinical evidence one contributed or checked (ADR 0243, ADR 0245) |
-| `clinical/statements.py:486` | checking a source on a draft one authored or contributed to (ADR 0245) |
+| `clinical/services.py:242` | reviewing a draft one authored (line 214 at ADR 0239) |
+| `clinical/services.py:253` | reviewing a draft whose evidence one contributed (line 225 at ADR 0239) |
+| `clinical/publications.py:519` | publishing or acting against one's own clinical draft (ADR 0243) |
+| `clinical/publications.py:528` | publishing clinical evidence one contributed or checked (ADR 0243, ADR 0245) |
+| `clinical/statements.py:517` | checking a source on a draft one authored or contributed to (ADR 0245) |
 | `pricing/reviews.py:106-107` | reviewing a price candidate one staged |
 | `sources/services.py:156-157` | reviewing a claim one recorded |
 

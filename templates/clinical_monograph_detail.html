@@ -37,6 +37,10 @@
         </p>
         <p>{{ interaction_notice }}</p>
       </section>
+      {% if sections_notice %}<section class="presentation-panel" aria-labelledby="sections-heading">
+        <h2 id="sections-heading">بخش‌های ثبت‌نشده</h2>
+        <p>{{ sections_notice }}</p>
+      </section>{% endif %}
       {% include 'clinical_sections.html' %}
       <section class="presentation-panel" aria-labelledby="scope-heading">
         <h2 id="scope-heading">محدوده کاربرد</h2>

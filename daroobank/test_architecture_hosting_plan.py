@@ -83,7 +83,10 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
     'docs/ARCHITECTURE_DECISIONS/0245-clinical-statement-evidence-and-reviewer-qualification.md',
+    'docs/CLINICAL_POLICY_DECISIONS.md',
 )
+RECORDS_ADDED_SINCE_MEASUREMENT = tuple(path for path in DOCS_ADDED_SINCE_MEASUREMENT
+                                         if '/ARCHITECTURE_DECISIONS/' in path)
 
 # Counts this lane measured on 2026-11-28 against `origin/main` at `1867af4`. Each one is
 # re-derived from the tree by the test that uses it; the constant exists so that the plan and the
@@ -202,7 +205,7 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.19'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 796
+TRACKED_FILES_AFTER = 797
 DOCUMENT_POPULATION = 277
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
@@ -696,7 +699,7 @@ class DecisionRecordTests(SimpleTestCase):
         self.assertEqual(numbers, list(range(1, ADR_COUNT + 1)),
                          'a record number is missing or duplicated')
         found = self.records()
-        self.assertEqual(len(found), ADR_COUNT - len(DOCS_ADDED_SINCE_MEASUREMENT),
+        self.assertEqual(len(found), ADR_COUNT - len(RECORDS_ADDED_SINCE_MEASUREMENT),
                          'the record population excluding 0242 moved')
         self.assertEqual(len(found) - RECORDS_ADDED_SINCE_THE_PLAN, 239,
                          'the plan quotes the 239 records measured before 0240 and 0241')
@@ -1303,7 +1306,7 @@ class RelationTests(SimpleTestCase):
                          'the tracked markdown total is not the owner pin')
         self.assertEqual(ADR_COUNT, len(list(ADR_DIR.glob('[0-9][0-9][0-9][0-9]-*.md'))),
                          'the record total moved and its owner pin was not updated')
-        self.assertEqual(SUITE_LINE_COUNT, 32 + len(DOCS_ADDED_SINCE_MEASUREMENT),
+        self.assertEqual(SUITE_LINE_COUNT, 32 + len(RECORDS_ADDED_SINCE_MEASUREMENT),
                          'the number of records naming a suite moved and its owner pin was not '
                          'updated')
         self.assertEqual(len(documents()), DOCUMENT_POPULATION,
@@ -1325,7 +1328,7 @@ class RelationTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
-        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 18)
+        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 19)
         self.assertEqual(PROJECT_MODEL_COUNT, 34, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.

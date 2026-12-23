@@ -19,10 +19,10 @@ from .models import (ClinicalCitationCheck, ClinicalDraft, ClinicalPeriodicRevie
 from .notices import open_notices, record_review_notices
 from .publications import (REVIEW_EXPIRY_GRACE_DAYS, get_active_publication_for_public, publication_fingerprint,
                            publish_draft, record_periodic_review, valid_publication, withdraw_publication)
-from .qualifications import current_qualification, record_qualification
+from .qualifications import current_qualification, qualification_fingerprint, record_qualification
 from .services import DraftConflict, DraftError, create_draft, review_draft
 from .statements import (MAX_CITATIONS_PER_STATEMENT, MAX_STATEMENTS, MISSING_SECTION_NOTICE_FA, STATUS_NOTICES_FA,
-                         validate_statement)
+                         UNSECTIONED_NOTICE_FA, validate_statement)
 from .synthetic_test_support import (SYNTHETIC_REFERENCE, check_citation, make_statement, qualify_reviewer,
                                      statement_payload)
 
@@ -268,6 +268,27 @@ class ApprovalGateTests(GovernanceCase):
                                evidence_status=status, body=body)
                 self.assert_blocked(draft, 'عدم تداخل')
 
+    def test_overall_interaction_status_needs_its_own_checked_statement_in_a_typed_version(self):
+        from .evidence import add_reference
+        draft = self.draft(interaction_status='verified_no_interaction')
+        add_reference(actor=self.author, draft_id=draft.pk, data=dict(SYNTHETIC_REFERENCE),
+                      expected_draft_hash=draft.payload_sha256,
+                      expected_evidence_hash=evidence_state(draft)['fingerprint'])
+        _statement, citation = make_statement(self.author, draft)
+        check_citation(self.reviewer, citation)
+        self.assert_blocked(draft, 'گزاره منفی مستند')
+        _statement, citation = make_statement(self.author, draft, section='interaction', counterpart='ماده دوم',
+                                              evidence_status='verified_negative')
+        check_citation(self.reviewer, citation)
+        latest = draft.reviews.order_by('-pk').first()
+        self.publish(draft, self.approve(draft, expected_review=latest.pk if latest else 0))
+
+        known = self.draft(subject='موضوع ساختگی دیگر', interaction_status='known_interaction')
+        _statement, citation = make_statement(self.author, known, section='interaction', counterpart='ماده دوم',
+                                              evidence_status='verified_negative')
+        check_citation(self.reviewer, citation)
+        self.assert_blocked(known, 'تداخل شناخته‌شده')
+
     def test_approval_binds_the_statements_and_any_later_evidence_change_voids_it(self):
         draft = self.draft()
         _statement, citation = make_statement(self.author, draft)
@@ -330,6 +351,44 @@ class QualificationTests(GovernanceCase):
                 reviewer=self.manager, recorded_by=self.manager, profession='physician', decision='recognized',
                 basis='دور زدن سرویس', valid_until=timezone.localdate(), qualification_sha256='0' * 64)
 
+    def test_public_profession_is_the_one_held_when_the_review_was_approved(self):
+        draft = self.draft()
+        review = self.approve(draft)
+        self.record(self.reviewer, profession='physician', expected_entry_id=current_qualification(self.reviewer.pk).pk)
+        self.assertEqual(self.publish(draft, review).reviewer_profession, 'pharmacist')
+
+    def test_an_approval_cannot_rest_on_someone_elses_qualification(self):
+        draft = self.draft()
+        review = self.approve(draft)
+        reviews = type(review).objects.filter(pk=review.pk)
+        reviews.update(qualification=current_qualification(self.second.pk))
+        with self.assertRaises(DraftConflict):
+            self.publish(draft, review)
+        reviews.update(qualification=review.qualification_id)
+        publication = self.publish(draft, review)
+        reviews.update(qualification=current_qualification(self.second.pk))
+        stored = ClinicalPublication.objects.get(pk=publication.pk)
+        self.assertFalse(valid_publication(stored, check_editorial_chain=True))
+
+    def test_qualification_records_stay_with_the_people_who_manage_them(self):
+        publication = self.published()
+        entry = current_qualification(self.reviewer.pk)
+        staff_pages = [reverse('staff_clinical_detail', args=[publication.draft_id]),
+                       reverse('staff_clinical_publication_detail', args=[publication.pk]),
+                       reverse('staff_clinical_publications'), reverse('staff_clinical_notices')]
+        with override_settings(STAFF_PORTAL_ENABLED=True):
+            for account in (self.author, self.reviewer, self.publisher, self.everything):
+                self.client.force_login(account)
+                for url in staff_pages:
+                    with self.subTest(account=account.username, url=url):
+                        page = self.client.get(url)
+                        self.assertEqual(page.status_code, 200)
+                        self.assertNotContains(page, entry.basis)
+                for url in (reverse('staff_clinical_qualifications'),
+                            reverse('staff_clinical_qualification_detail', args=[self.reviewer.pk])):
+                    with self.subTest(account=account.username, url=url):
+                        self.assertEqual(self.client.get(url).status_code, 403)
+
     def test_input_bounds_and_stale_history(self):
         today = timezone.localdate()
         for values in ({'valid_until': today}, {'valid_until': today + timedelta(days=731)}, {'valid_until': None},
@@ -372,6 +431,47 @@ class QualificationTests(GovernanceCase):
         with self.assertRaises(DraftConflict):
             self.publish(draft, review)
         self.assertFalse(ClinicalPublication.objects.exists())
+
+    def test_source_check_stops_counting_when_the_checkers_qualification_ends(self):
+        for ending in ('withdrawn', 'expired'):
+            with self.subTest(ending=ending), transaction.atomic():
+                draft = self.draft(subject=f'موضوع ساختگی {ending}')
+                _statement, citation = make_statement(self.author, draft)
+                check_citation(self.second, citation)
+                review = self.approve(draft)
+                entry = current_qualification(self.second.pk)
+                if ending == 'withdrawn':
+                    self.record(self.second, decision='withdrawn', valid_until=None, expected_entry_id=entry.pk)
+                else:
+                    entry.valid_until = timezone.localdate() - timedelta(days=1)
+                    ClinicalReviewerQualification.objects.filter(pk=entry.pk).update(
+                        valid_until=entry.valid_until, qualification_sha256=qualification_fingerprint(entry))
+                with self.assertRaisesMessage(DraftConflict, 'بررسی‌کنندگان منبع'):
+                    self.publish(draft, review)
+                with self.assertRaisesMessage(DraftConflict, 'بررسی‌کنندگان منبع'):
+                    self.approve(draft, expected_review=review.pk)
+                with override_settings(STAFF_PORTAL_ENABLED=True):
+                    self.client.force_login(self.publisher)
+                    page = self.client.get(reverse('staff_clinical_detail', args=[draft.pk]))
+                self.assertContains(page, 'بررسی‌کنندگان منبع')
+                # Another qualified reviewer opens the source again, and the approval is repeated.
+                check_citation(self.reviewer, citation)
+                self.publish(draft, self.approve(draft, expected_review=review.pk))
+                transaction.set_rollback(True)
+
+    def test_a_release_stays_public_when_a_checkers_qualification_ends_later(self):
+        draft = self.draft()
+        _statement, citation = make_statement(self.author, draft)
+        check_citation(self.second, citation)
+        publication = self.publish(draft, self.approve(draft))
+        self.record(self.second, decision='withdrawn', valid_until=None,
+                    expected_entry_id=current_qualification(self.second.pk).pk)
+        self.assertIsNotNone(get_active_publication_for_public(publication.pk)[0])
+
+    def test_qualification_covers_its_last_day_and_not_the_next(self):
+        entry = current_qualification(self.reviewer.pk)
+        self.assertIsNotNone(current_qualification(self.reviewer.pk, today=entry.valid_until))
+        self.assertIsNone(current_qualification(self.reviewer.pk, today=entry.valid_until + timedelta(days=1)))
 
     def test_tampered_entry_is_not_current(self):
         entry = current_qualification(self.reviewer.pk)
@@ -424,7 +524,11 @@ class PublicProjectionTests(GovernanceCase):
     def test_monograph_without_typed_statements_reports_no_sections(self):
         publication = self.published(statements=())
         data = self.client.get(reverse('clinical_monograph_api', args=[publication.pk])).json()['data']
-        self.assertEqual(data['sections'], [])
+        self.assertEqual((data['sections'], data['sections_notice']), ([], UNSECTIONED_NOTICE_FA))
+        page = self.client.get(reverse('clinical_monograph_detail', args=[publication.pk]))
+        self.assertContains(page, UNSECTIONED_NOTICE_FA)
+        typed = self.published(subject='داروی ساختگی بخش‌دار')
+        self.assertEqual(self.client.get(reverse('clinical_monograph_api', args=[typed.pk])).json()['data']['sections_notice'], '')
 
     def test_a_publication_from_before_this_change_keeps_its_fingerprint_and_stays_readable(self):
         publication = self.published(statements=())
@@ -451,8 +555,17 @@ class PublicProjectionTests(GovernanceCase):
         def moved_source(entries):
             entries[0]['citations'][0]['reference']['reference_location'] = 'جای دیگر'
 
+        def reworded_claim(entries):
+            entries[0]['statement']['body'] = 'متن ساختگی دیگر.'
+
+        def other_checker(entries):
+            entries[0]['citations'][0]['check']['checked_by_id'] = self.second.pk
+
+        def dropped_gap(entries):
+            del entries[1]
+
         import copy
-        for change in (claim_without_check, gap_with_text, moved_source):
+        for change in (claim_without_check, gap_with_text, moved_source, reworded_claim, other_checker, dropped_gap):
             with self.subTest(change=change.__name__):
                 entries = copy.deepcopy(original)
                 change(entries)
@@ -461,6 +574,20 @@ class PublicProjectionTests(GovernanceCase):
                     statements_snapshot=entries, publication_sha256=publication_fingerprint(publication))
                 self.assertEqual(
                     self.client.get(reverse('clinical_monograph_api', args=[publication.pk])).status_code, 404)
+
+
+    def test_frozen_extra_reference_is_bound_to_the_approved_evidence(self):
+        from .evidence import add_reference
+        draft = self.draft()
+        add_reference(actor=self.author, draft_id=draft.pk, data=dict(SYNTHETIC_REFERENCE),
+                      expected_draft_hash=draft.payload_sha256,
+                      expected_evidence_hash=evidence_state(draft)['fingerprint'])
+        publication = self.publish(draft, self.approve(draft))
+        self.assertIsNotNone(get_active_publication_for_public(publication.pk)[0])
+        publication.citations_snapshot[0]['reference']['reference_location'] = 'جای دیگر'
+        ClinicalPublication.objects.filter(pk=publication.pk).update(
+            citations_snapshot=publication.citations_snapshot, publication_sha256=publication_fingerprint(publication))
+        self.assertIsNone(get_active_publication_for_public(publication.pk)[0])
 
 
 class LifecycleTests(GovernanceCase):
@@ -546,6 +673,20 @@ class LifecycleTests(GovernanceCase):
         child = self.revise(publication, carry=[publication.draft.statements.get().pk])
         self.assertEqual(child.statements.get().citations.count(), 0)
 
+    def test_withdrawn_content_is_gone_and_its_draft_cannot_be_released_again(self):
+        publication = self.published()
+        withdraw_publication(actor=self.publisher, publication_id=publication.pk,
+                             expected_publication_hash=publication.publication_sha256, reason=REASON)
+        for route in ('clinical_monograph_detail', 'clinical_monograph_api'):
+            response = self.client.get(reverse(route, args=[publication.pk]))
+            self.assertEqual(response.status_code, 404)
+            self.assertNotIn(REASON, response.content.decode())
+        self.assertEqual(self.client.get(reverse('clinical_search_api'), {'q': 'ساختگی'}).json()['data'], [])
+        with self.assertRaises(DraftConflict):
+            self.publish(publication.draft, publication.approving_review)
+        self.assertTrue(valid_publication(ClinicalPublication.objects.get(pk=publication.pk),
+                                          check_editorial_chain=True))
+
     def test_expired_content_leaves_every_public_read_until_reaffirmed(self):
         publication = self.published(days=10)
         routes = [reverse('clinical_monograph_detail', args=[publication.pk]),
@@ -624,6 +765,35 @@ class StaffPageTests(GovernanceCase):
                              {**self.form_values(interaction_status='incomplete_evidence'), 'change_reason': REASON})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(ClinicalDraft.objects.get(parent=draft).interaction_status, 'incomplete_evidence')
+
+    def test_a_revision_never_drops_the_interaction_status_silently(self):
+        draft = self.draft(interaction_status='known_interaction')
+        url = reverse('staff_clinical_revise', args=[draft.pk])
+        self.client.force_login(self.author)
+        self.assertEqual(self.client.get(url).context['form']['interaction_status'].value(), 'known_interaction')
+        values = {**self.form_values(), 'change_reason': REASON}
+        for sent in ({}, {'interaction_status': ''}):
+            data = {key: value for key, value in values.items() if key != 'interaction_status'}
+            with self.subTest(sent=sent):
+                response = self.post(self.author, url, {**data, **sent})
+                self.assertIn('interaction_status', response.context['form'].errors)
+        self.assertFalse(ClinicalDraft.objects.filter(parent=draft).exists())
+        # Choosing it explicitly is an editorial decision and stays possible.
+        self.assertEqual(self.post(self.author, url, values).status_code, 302)
+
+    def test_an_overridden_mismatch_stays_visible_to_staff(self):
+        draft = self.draft()
+        _statement, citation = make_statement(self.author, draft)
+        warning = 'پیش‌تر برای همین ارجاع نادرستی منبع ثبت شده بود'
+        pages = (reverse('staff_clinical_detail', args=[draft.pk]),
+                 reverse('staff_clinical_citation_check', args=[citation.pk]))
+        self.client.force_login(self.reviewer)
+        check_citation(self.reviewer, citation, 'mismatch')
+        for url in pages:
+            self.assertNotContains(self.client.get(url), warning)
+        check_citation(self.second, citation)
+        for url in pages:
+            self.assertContains(self.client.get(url), warning)
 
     def test_full_browser_path_from_statement_to_correction(self):
         draft = self.draft()
@@ -719,6 +889,54 @@ class StaffPageTests(GovernanceCase):
             for pk in (999_999, 10 ** 30):
                 with self.subTest(route=route, pk=pk):
                     self.assertEqual(self.client.get(reverse(route, args=[pk])).status_code, 404)
+
+
+class DatabaseConstraintTests(GovernanceCase):
+    """Rules PostgreSQL enforces even when code writes around the services."""
+
+    def test_every_constraint_added_by_adr_0245_refuses_its_bad_row(self):
+        publication = self.published()
+        statement = publication.draft.statements.get()
+        citation = statement.citations.get()
+        check = citation.checks.get()
+        entry = current_qualification(self.reviewer.pk)
+        notice = ClinicalReviewNotice.objects.create(publication=publication, kind='due_soon',
+                                                     due_on=publication.next_review_due_on)
+        rows = {ClinicalStatement: statement, ClinicalStatementCitation: citation, ClinicalCitationCheck: check,
+                ClinicalReviewerQualification: entry, ClinicalPublication: publication, ClinicalReviewNotice: notice}
+        updates = {
+            'clinical_statement_valid_section': (ClinicalStatement, {'section': 'price'}),
+            'clinical_statement_status_body': (ClinicalStatement, {'evidence_status': 'not_assessed'}),
+            'clinical_statement_dosage_status': (ClinicalStatement, {
+                'section': 'dosage', 'population': 'بزرگسال', 'evidence_status': 'verified_negative'}),
+            'clinical_statement_counterpart': (ClinicalStatement, {'counterpart': 'ماده دوم'}),
+            'clinical_statement_population': (ClinicalStatement, {'section': 'special_population'}),
+            'clinical_citation_valid_relation': (ClinicalStatementCitation, {'relation': 'proves'}),
+            'clinical_check_valid_outcome': (ClinicalCitationCheck, {'outcome': 'skipped'}),
+            'clinical_check_nonempty_note': (ClinicalCitationCheck, {'note': ''}),
+            'clinical_qual_valid_profession': (ClinicalReviewerQualification, {'profession': 'other'}),
+            'clinical_qual_decision_expiry': (ClinicalReviewerQualification, {'valid_until': None}),
+            'clinical_qual_nonempty_basis': (ClinicalReviewerQualification, {'basis': ''}),
+            'clinical_qual_not_self_recorded': (ClinicalReviewerQualification, {'recorded_by': self.reviewer}),
+            'clinical_pub_change_consistent': (ClinicalPublication, {
+                'change_kind': 'correction', 'change_note': 'نخستین نسخه چیزی را اصلاح نمی‌کند.'}),
+            'clinical_pub_valid_profession': (ClinicalPublication, {'reviewer_profession': 'other'}),
+            'clinical_notice_valid_kind': (ClinicalReviewNotice, {'kind': 'emailed'}),
+        }
+        duplicates = {'unique_clinical_statement': statement, 'unique_clinical_statement_citation': citation,
+                      'unique_clinical_review_notice': notice}
+        declared = {constraint.name for model in rows for constraint in model._meta.constraints}
+        older = {'clinical_pub_valid_audience', 'clinical_pub_valid_interaction', 'clinical_pub_positive_version',
+                 'clinical_pub_supersedes_consistent', 'clinical_pub_nonempty_scope'}
+        self.assertEqual(declared - older, set(updates) | set(duplicates), 'a constraint has no bad row here')
+        for name, (model, values) in updates.items():
+            with self.subTest(constraint=name), self.assertRaisesMessage(IntegrityError, name), transaction.atomic():
+                model.objects.filter(pk=rows[model].pk).update(**values)
+        for name, row in duplicates.items():
+            copy = type(row).objects.get(pk=row.pk)
+            copy.pk = None
+            with self.subTest(constraint=name), self.assertRaisesMessage(IntegrityError, name), transaction.atomic():
+                copy.save()
 
 
 class SchemaTests(TestCase):

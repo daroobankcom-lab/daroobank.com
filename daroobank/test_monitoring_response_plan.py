@@ -358,10 +358,10 @@ WORKFLOW_CURLS = 2
 DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')
 SWEEP_TABLES = 40
-ANONYMOUS_STATUSES = {200: 10, 302: 52, 404: 6, 405: 1}
-AUTHENTICATED_STATUSES = {200: 32, 404: 27, 405: 10}
+ANONYMOUS_STATUSES = {200: 10, 302: 53, 404: 6, 405: 1}
+AUTHENTICATED_STATUSES = {200: 32, 404: 27, 405: 11}
 ANONYMOUS_RECORDS = 7
-AUTHENTICATED_RECORDS = 37
+AUTHENTICATED_RECORDS = 38
 EMAIL_SHAPED = ['checkout@v7.0.1', 'user@evil.example']
 
 

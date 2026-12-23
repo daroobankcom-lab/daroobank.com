@@ -1,11 +1,14 @@
 """AI-02: manual catalog entry, duplicates, synonyms, history, CSV aid."""
 import io
+import threading
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.test import TestCase, override_settings
+from django.db import connection
+from django.test import TestCase, TransactionTestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
 
@@ -113,6 +116,71 @@ class ManualEntryTests(TestCase):
         created = ProductPresentation.objects.get(pk=result['created'][0])
         self.assertFalse(created.published)
         self.assertIsNone(created.verified_at)
+
+
+    def test_csv_retry_is_idempotent_and_never_overwrites(self):
+        rows = [
+            {'source_record_id': '1', 'name_fa': 'داروی اول', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '10 mg', 'dosage_form': 'کپسول', 'package_description': 'بسته ۱۰ عددی', 'irc': '999'},
+            {'source_record_id': '2', 'name_fa': 'داروی دوم', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '20 mg', 'dosage_form': 'قرص', 'package_description': 'بسته ۲۰ عددی', 'irc': ''},
+        ]
+        first = import_rows(actor=self.owner, rows=rows, source_name='فایل مدیر',
+                            source_url='https://example.org/manual', reason='ورود کمکی')
+        self.assertEqual(len(first['created']), 2)
+        total = ProductPresentation.objects.count()
+        second = import_rows(actor=self.owner, rows=rows, source_name='فایل مدیر',
+                             source_url='https://example.org/manual', reason='تلاش مجدد همان فایل')
+        self.assertEqual(second['created'], [])
+        self.assertEqual(len(second['skipped']), 2)
+        self.assertEqual(ProductPresentation.objects.count(), total)
+
+    def test_csv_import_ignores_publication_columns_in_the_file(self):
+        rows = [{'source_record_id': '1', 'name_fa': 'داروی سوم', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+                 'strength': '5 mg', 'dosage_form': 'شربت', 'package_description': 'بطری', 'irc': '',
+                 'published': 'true', 'verified_at': '2026-01-01'}]
+        result = import_rows(actor=self.owner, rows=rows, source_name='فایل مدیر',
+                             source_url='https://example.org/manual', reason='ورود کمکی')
+        created = ProductPresentation.objects.get(pk=result['created'][0])
+        self.assertFalse(created.published)
+        self.assertIsNone(created.verified_at)
+
+    def test_public_search_by_synonym_uses_a_bounded_number_of_queries(self):
+        item = create_presentation(actor=self.owner, data=DATA, synonyms=['پاراستامول'], reason=REASON)
+        update_presentation(actor=self.owner, presentation=item,
+                            data={**DATA, 'verified_at': timezone.now(), 'published': True}, reason='تأیید مالک')
+        with CaptureQueriesContext(connection) as captured:
+            results = search_products('پاراستامول')
+        self.assertIn(item.pk, [row.pk for row in results])
+        self.assertLessEqual(len(captured), 2, 'synonym search must not add per-record queries')
+
+
+class ConcurrentManualWriteTests(TransactionTestCase):
+    def test_concurrent_updates_serialize_and_keep_the_full_history(self):
+        owner = make_user('concurrent-owner', 'view_productpresentation', 'add_productpresentation',
+                          'change_productpresentation')
+        item = create_presentation(actor=owner, data=DATA, reason=REASON)
+        errors = []
+
+        def edit(field, value, reason):
+            try:
+                update_presentation(actor=owner, presentation=item,
+                                    data={**DATA, field: value}, reason=reason)
+            except Exception as exc:  # collected and asserted below
+                errors.append(exc)
+            finally:
+                connection.close()
+
+        threads = [threading.Thread(target=edit, args=('strength', '250 mg', 'ویرایش قدرت')),
+                   threading.Thread(target=edit, args=('brand_name', 'برند همزمان', 'ویرایش برند'))]
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join()
+        self.assertEqual(errors, [])
+        revisions = PresentationRevision.objects.filter(presentation=item).order_by('pk')
+        self.assertEqual([row.action for row in revisions], ['create', 'update', 'update'])
+        self.assertEqual({row.reason for row in revisions[1:]}, {'ویرایش قدرت', 'ویرایش برند'})
 
 
 class NormalizationTests(TestCase):

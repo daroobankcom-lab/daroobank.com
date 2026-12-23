@@ -111,7 +111,7 @@ SECRETS_CADENCE_ACCESS_LINES = ('docs/API_PERMISSIONS_PLAN.md:13',
                                 'docs/ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md:22',
                                 'docs/CRAWLER_ARCHITECTURE.md:15',
                                 'docs/DATA_SOURCES.md:20',
-                                'docs/DEVELOPMENT_GUIDE.md:316')
+                                'docs/DEVELOPMENT_GUIDE.md:332')
 SECRETS_COUNTED_DOCUMENTS = ('docs/ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md',
                              'docs/ARCHITECTURE_DECISIONS/0241-backup-operating-service-plan.md',
                              'docs/BACKUP_OPERATING_SERVICE_PLAN.md',
@@ -288,9 +288,9 @@ CONSEQUENCES = ('The gate row is honest about two things at once.',
 DIRECT_PACKAGES = ('Django', 'asgiref', 'sqlparse', 'psycopg-binary', 'typing-extensions', 'tzdata')
 
 # ── the documents that ask for the service ──
-GUIDE_LINES = 477
-GUIDE_SECTION_LINE = 290
-GUIDE_LISTING_LINE = 308
+GUIDE_LINES = 493
+GUIDE_SECTION_LINE = 306
+GUIDE_LISTING_LINE = 324
 RUNBOOK_LINES = 38
 RUNBOOK_RESTORE_SECTION_LINE = 15
 RUNBOOK_OBJECTIVE_LINE = 17

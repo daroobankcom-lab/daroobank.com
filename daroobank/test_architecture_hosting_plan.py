@@ -1015,11 +1015,12 @@ class HostingTests(SimpleTestCase):
         self.assertIn('--require-hashes', text, 'the image stopped requiring hashes')
 
     def test_the_compose_stack_defaults_debug_on_and_publishes_every_interface(self):
+        # ADR 0240 cites this name; since 2026-12-23 the stack publishes on loopback only.
         text = read(COMPOSE)
         self.assertIn('DAROOBANK_DEBUG: ${DAROOBANK_DEBUG:-1}', text,
                       'the compose stack no longer defaults the debug switch on')
-        self.assertIn("- '8000:8000'", text,
-                      'the web service no longer publishes on every interface')
+        self.assertEqual(re.findall(r"(?m)^ +- '(.*:8000)'$", text), ['127.0.0.1:8000:8000'],
+                         'the debug server and its staff portal became reachable from the network')
         self.assertIn("- '127.0.0.1:${POSTGRES_PORT:-5432}:5432'", text,
                       'the database service no longer publishes on loopback only')
         self.assertIn('DAROOBANK_ALLOWED_HOSTS: ${DAROOBANK_ALLOWED_HOSTS:-localhost,127.0.0.1}',

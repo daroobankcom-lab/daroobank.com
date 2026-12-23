@@ -38,7 +38,7 @@ services:
       db:
         condition: service_healthy
     ports:
-      - '8000:8000'
+      - '127.0.0.1:8000:8000'
     restart: on-failure
 volumes:
   postgres_data:

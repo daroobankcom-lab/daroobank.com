@@ -237,8 +237,8 @@ runserver 0.0.0.0:8000`. Counted against what a production image needs:
 `compose.yaml`, **44 lines**, two services. `db` is `postgres:16`, publishes on
 `127.0.0.1:${POSTGRES_PORT:-5432}:5432` so it is reachable from the host loopback only, has the
 file's one `healthcheck` (`pg_isready`, 5 s interval, 12 retries) and `restart: unless-stopped`.
-`web` is `build: .`, depends on `db` with `condition: service_healthy`, publishes `'8000:8000'`
-on every interface, and has `restart: on-failure`. Its environment sets
+`web` is `build: .`, depends on `db` with `condition: service_healthy`, publishes `'127.0.0.1:8000:8000'`
+on the host loopback only, and has `restart: on-failure`. Its environment sets
 `DAROOBANK_DEBUG: ${DAROOBANK_DEBUG:-1}` — debug **on** unless the operator says otherwise — and
 `DAROOBANK_ALLOWED_HOSTS: ${DAROOBANK_ALLOWED_HOSTS:-localhost,127.0.0.1}`. Seven variables are
 required with no default (`:?Set …`) and seven have one (`:-`). Counted against what a production
@@ -254,7 +254,7 @@ is not repeated here.
 
 The consequence is exact: **there is no path from this repository to a running production
 process.** `Dockerfile.production`, added on 2026-12-22, is built in CI and never published. The development image starts Django's development server as root,
-migrates on start, serves no collected static files and publishes its port on every interface
+migrates on start, serves no collected static files and publishes its port on the host loopback only
 with debug on by default. Every one of those is deliberate and documented as such; the plan's
 job is to price what replacing them costs.
 

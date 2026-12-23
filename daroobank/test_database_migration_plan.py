@@ -537,7 +537,7 @@ class EnvironmentInventoryTests(SimpleTestCase):
                          'the compose migration checks the plan counts moved')
         self.assertEqual(len(re.findall(r'(?m)^\s*environment:', workflow)), 0,
                          'the workflow grew an environment, so a staging environment exists')
-        self.assertEqual(read(COMPOSE).count('127.0.0.1'), 2,
+        self.assertEqual(read(COMPOSE).count('127.0.0.1'), 3,
                          'the development stack stopped being bound to localhost')
         self.assertEqual(len(list((ROOT / 'daroobank').glob('*settings*.py'))), SETTINGS_MODULES,
                          'a settings module appeared, which is what a staging environment would need')

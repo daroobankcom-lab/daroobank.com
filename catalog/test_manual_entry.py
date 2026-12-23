@@ -2,6 +2,7 @@
 import io
 import threading
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -88,6 +89,18 @@ class ManualEntryTests(TestCase):
         with self.assertRaises(ManualEntryError):
             create_presentation(actor=self.owner, data={**DATA, 'published': True}, reason=REASON)
 
+    def test_add_only_staff_cannot_assert_verification_or_publish(self):
+        add_only = make_user('add-only', 'view_productpresentation', 'add_productpresentation')
+        for data in ({**DATA, 'verified_at': timezone.now()},
+                     {**DATA, 'verified_at': timezone.now(), 'published': True}):
+            with self.subTest(published=data['published']):
+                with self.assertRaises(PermissionDenied):
+                    create_presentation(actor=add_only, data=data, reason=REASON)
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+        draft = create_presentation(actor=add_only, data=DATA, reason=REASON)
+        self.assertFalse(draft.published)
+        self.assertIsNone(draft.verified_at)
+
     def test_permissions_enforced(self):
         with self.assertRaises(PermissionDenied):
             create_presentation(actor=self.viewer, data=DATA, reason=REASON)
@@ -134,6 +147,31 @@ class ManualEntryTests(TestCase):
         self.assertEqual(second['created'], [])
         self.assertEqual(len(second['skipped']), 2)
         self.assertEqual(ProductPresentation.objects.count(), total)
+
+    def test_csv_import_rolls_back_all_rows_on_an_unexpected_write_failure(self):
+        rows = [
+            {'source_record_id': '1', 'name_fa': 'داروی اول', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '10 mg', 'dosage_form': 'کپسول', 'package_description': 'بسته ۱۰ عددی', 'irc': ''},
+            {'source_record_id': '2', 'name_fa': 'داروی دوم', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '20 mg', 'dosage_form': 'قرص', 'package_description': 'بسته ۲۰ عددی', 'irc': ''},
+        ]
+        from . import manual_entry
+        create = manual_entry.create_presentation
+        calls = 0
+
+        def fail_on_second_write(**kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise RuntimeError('synthetic write failure')
+            return create(**kwargs)
+
+        with patch('catalog.manual_entry.create_presentation', side_effect=fail_on_second_write):
+            with self.assertRaisesRegex(RuntimeError, 'synthetic write failure'):
+                import_rows(actor=self.owner, rows=rows, source_name='فایل مدیر',
+                            source_url='https://example.org/manual', reason='ورود گروهی')
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+        self.assertEqual(PresentationRevision.objects.count(), 0)
 
     def test_csv_import_ignores_publication_columns_in_the_file(self):
         rows = [{'source_record_id': '1', 'name_fa': 'داروی سوم', 'name_en': '', 'manufacturer': 'سازنده فرضی',

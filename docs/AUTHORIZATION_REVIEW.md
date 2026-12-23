@@ -156,6 +156,8 @@ are unreachable, and this review describes code that is not exposed. The two `he
 routes are likewise behind `DAROOBANK_HEALTH_PROBES_ENABLED` and answer 404 without it,
 which is why their expected status is 404 rather than 200.
 
+The generated route rows show the endpoint-level guard. Manual-catalog state changes add a service-level check: an active staff member with view+add may create an unpublished draft, but setting `verified_at` or `published` on create also requires `catalog.change_productpresentation`; editing requires change already. CSV confirmation always creates unverified, unpublished rows. These conditional checks are re-verified immediately before writing and are covered by `catalog.test_manual_entry`.
+
 The 15 non-staff routes are the public surface and carry no authorization at all by
 design; ADR 0202 probes each of them for private-data leakage rather than for
 permissions, and every one of them is probed both anonymously and as a fully permitted

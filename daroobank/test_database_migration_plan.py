@@ -47,8 +47,8 @@ What is measured here, and what the plan says because of it:
   row it failed after 0.052 s writing 0 bytes, leaving the constraint absent and the migration
   unrecorded — a forward failure restores the schema it found, while a blocked rollback does not;
 * rolling back Django's own apps is the most destructive command in the tree. `migrate sessions zero`
-  is one migration and costs `django_session`; `migrate contenttypes zero` derives a cascade of 29
-  migrations today (15 project migrations plus `auth` and `contenttypes`, leaving six tables — five
+  is one migration and costs `django_session`; `migrate contenttypes zero` derives a cascade of 30
+  migrations today (16 project migrations plus `auth` and `contenttypes`, leaving six tables — five
   once `django_session` is removed; 26 and 24 in the 2026-11-28 run); `migrate auth zero`
   afterwards finds nothing left to take, and an ORM read still returns rows from a schema that is
   mostly gone;
@@ -225,21 +225,21 @@ MEASURED_PLAN = ['0.345 s', '50,000 rows', '1,344 bytes', '1,408 bytes', '0.007 
                  '28 unresolved tables', '49 missing foreign keys', '239 missing columns',
                  '1 unresolved table', '3 missing foreign keys', '10 missing columns']
 # The inventory a migration change would move, quoted by four other suites as well as by this plan.
-CURRENT_SCHEMA = {'tables': 40, 'columns': 375, 'indexes': 145, 'constraints': 188,
-                  'foreign keys': 67, 'applied migrations': 35}
+CURRENT_SCHEMA = {'tables': 40, 'columns': 376, 'indexes': 147, 'constraints': 188,
+                  'foreign keys': 67, 'applied migrations': 36}
 SCHEMA_SUITES = (MFA_PLAN, READ_AUDIT_PLAN, BACKUP_SUITE)
 DJANGO_MIGRATIONS = {'auth': 12, 'contenttypes': 2, 'sessions': 1}
-CONTENTTYPES_CASCADE = {'auth': 12, 'contenttypes': 2, 'catalog': 7, 'clinical': 3, 'ingestion': 2,
+CONTENTTYPES_CASCADE = {'auth': 12, 'contenttypes': 2, 'catalog': 8, 'clinical': 3, 'ingestion': 2,
                         'pricing': 2, 'sources': 1}
 CONTENTTYPES_CASCADE_COUNT = sum(CONTENTTYPES_CASCADE.values())
-AUTH_CASCADE_PROJECT = {'catalog': 7, 'clinical': 3, 'ingestion': 2, 'pricing': 2, 'sources': 1}
+AUTH_CASCADE_PROJECT = {'catalog': 8, 'clinical': 3, 'ingestion': 2, 'pricing': 2, 'sources': 1}
 # What survives `migrate contenttypes zero`, and what survives rolling all six project apps back.
 SURVIVORS = ['catalog_productpresentation', 'django_migrations', 'pricing_pricecandidate',
              'staff_security_publicreadwindow', 'staff_security_staffloginwindow']
 DJANGO_SURVIVORS = ['auth_group', 'auth_group_permissions', 'auth_permission', 'auth_user',
                     'auth_user_groups', 'auth_user_user_permissions', 'django_content_type',
                     'django_migrations', 'django_session']
-HALF_UNDONE = {'tables': 38, 'applied': 34, 'rows': 36}
+HALF_UNDONE = {'tables': 38, 'applied': 35, 'rows': 36}
 UNAPPLIED_AFTER_BLOCK = ('pricing', '0003_priceobservation_priceobservationdecision_and_more')
 CONSTRAINT_NAME = 'catalog_published_requires_verified'
 LOCK_TIMEOUT_MODULES = ('staff_security/management/commands/cleanup_staff_login_windows.py',
@@ -462,12 +462,12 @@ class RecordStructureTests(SimpleTestCase):
 
 
 class MigrationInventoryTests(SimpleTestCase):
-    def test_the_tree_has_twenty_atomic_project_migration_modules(self):
+    def test_the_tree_has_twentyone_atomic_project_migration_modules(self):
         modules = migration_modules()
         counts = {app: len(paths) for app, paths in modules.items()}
         self.assertEqual(counts, dict(MIGRATION_COUNTS),
                          'the per-app migration counts the plan quotes moved')
-        self.assertEqual(sum(counts.values()), 20, 'the project migration module count moved')
+        self.assertEqual(sum(counts.values()), 21, 'the project migration module count moved')
         non_atomic = [path.name for paths in modules.values() for path in paths
                       if 'atomic = False' in read(path)]
         self.assertEqual(non_atomic, [], 'a migration stopped being atomic, which is option D')
@@ -479,7 +479,7 @@ class MigrationInventoryTests(SimpleTestCase):
     def test_the_three_data_operations_reverse_to_noops(self):
         noop = {('catalog', '0002_productpresentation_irc_normalized'),
                 ('catalog', '0004_productcandidate_irc_normalized'),
-                ('catalog', '0009_identitypackage_irc_normalized')}
+                ('catalog', '0010_identitypackage_irc_normalized')}
         self.assertEqual(noop, set(NOOP_REVERSES), 'the no-op reverses the plan names moved')
         with_data = []
         for app, paths in migration_modules().items():
@@ -575,12 +575,12 @@ class PinnedInventoryTests(SimpleTestCase):
         self.assertEqual(sum(assignment(read(DRILL), 'POPULATED').values()), sum(POPULATED.values()),
                          'the drill fixture the plan quotes rows from moved')
         self.assertEqual(sum(POPULATED.values()), 38, 'the drill no longer fills 38 rows')
-        for value in ('40 tables', '375 columns', '145 indexes', '188 constraints',
+        for value in ('40 tables', '376 columns', '147 indexes', '188 constraints',
                       '67 foreign keys'):
             with self.subTest(value=value):
                 self.assertIn(value, flat(read(PLAN)), 'the plan dropped a schema count it quotes')
                 self.assertIn(value, flat(read(SCHEMA_DOC)), 'the schema doc dropped a live count')
-        self.assertIn('20 project migration modules', flat(read(SCHEMA_DOC)))
+        self.assertIn('21 project migration modules', flat(read(SCHEMA_DOC)))
         self.assertIn(f'{CONTENTTYPES_CASCADE_COUNT} migrations', flat(read(SCHEMA_DOC)))
 
     def test_the_pins_that_count_the_tree_moved_with_this_plan(self):
@@ -700,7 +700,7 @@ class DerivedCascadeTests(TransactionTestCase):
             per_app[app] = per_app.get(app, 0) + 1
         self.assertEqual(per_app, dict(CATALOG_CASCADE),
                          'the single-app cascade the plan and the reversibility suite pin moved')
-        self.assertEqual(len(catalog), 13, 'rolling catalog back is no longer 13 migrations')
+        self.assertEqual(len(catalog), 14, 'rolling catalog back is no longer 14 migrations')
 
         sessions = rollback_plan('default', 'sessions')
         self.assertEqual(len(sessions), 1, 'a session rollback stopped being one migration')
@@ -713,8 +713,8 @@ class DerivedCascadeTests(TransactionTestCase):
         self.assertEqual(counts, CONTENTTYPES_CASCADE,
                          'the contenttypes cascade the plan quotes moved')
         self.assertEqual(len(contenttypes), CONTENTTYPES_CASCADE_COUNT)
-        self.assertEqual(len(contenttypes) - counts['contenttypes'], 27,
-                         'rolling contenttypes back no longer takes 27 migrations with it')
+        self.assertEqual(len(contenttypes) - counts['contenttypes'], 28,
+                         'rolling contenttypes back no longer takes 28 migrations with it')
         self.assertGreater(len(contenttypes), len(catalog),
                            'the plan says a Django app rollback is wider than a catalog one')
 
@@ -725,7 +725,7 @@ class DerivedCascadeTests(TransactionTestCase):
         self.assertEqual(auth_counts['auth'], DJANGO_MIGRATIONS['auth'])
         self.assertEqual({app: count for app, count in auth_counts.items() if app != 'auth'},
                          AUTH_CASCADE_PROJECT, 'the auth cascade the plan quotes moved')
-        self.assertEqual(len(auth), 27)
+        self.assertEqual(len(auth), 28)
 
     def test_the_validated_constraint_migration_refuses_one_row_without_being_recorded(self):
         with throwaway_database() as alias:
@@ -764,7 +764,7 @@ class DerivedCascadeTests(TransactionTestCase):
             migrate(alias, 'catalog')
             self.assertEqual(self.constraint_count(alias), 1,
                              'the constraint migration did not apply once the row was gone')
-            self.assertEqual(len(applied(alias)), 34)
+            self.assertEqual(len(applied(alias)), 35)
 
     def constraint_count(self, alias):
         return query(alias, 'SELECT count(*) FROM pg_constraint WHERE conname = %s',
@@ -835,13 +835,13 @@ class HalfUndoneDetectionTests(TransactionTestCase):
             migrate(alias)
             self.assertEqual(inventory(alias), schema_before,
                              'repairing forward no longer returns an identical schema')
-            self.assertEqual(len(applied(alias)), 35)
+            self.assertEqual(len(applied(alias)), 36)
             self.assertEqual(total(alias), HALF_UNDONE['rows'],
                              'repairing forward started restoring rows, which nothing claims it does')
             with mock.patch.object(readiness, 'connection', connections[alias]):
                 applied_ok, applied_detail = readiness.migrations_applied()
             self.assertTrue(applied_ok)
-            self.assertEqual(applied_detail, '35 migrations applied, none pending')
+            self.assertEqual(applied_detail, '36 migrations applied, none pending')
 
     def test_no_standby_and_no_replication_exists_to_measure(self):
         with throwaway_database() as alias:

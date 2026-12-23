@@ -197,10 +197,10 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 789
+TRACKED_FILES = 790
 DOCUMENT_TOTAL_AT_MEASUREMENT = 285
 DOCUMENT_TOTAL = 285
-NON_DOCUMENT_TOTAL = 504
+NON_DOCUMENT_TOTAL = 505
 DOCUMENT_POPULATION = 271
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
@@ -1014,7 +1014,7 @@ class ArchiveHeaderTests(SimpleTestCase):
                         f"{REPLAY_LIVE_SHAPE['sequences']} `SEQUENCE`",
                         f"{REPLAY_LIVE_SHAPE['sequence sets']} `SEQUENCE SET`",
                         f"{REPLAY_LIVE_SHAPE['public tables']} relations",
-                        '141 empty-migration baseline rows'):
+                        '152 empty-migration baseline rows'):
             with self.subTest(current=current):
                 self.assertIn(loose(current), plan,
                               'the plan stopped reporting the current 38-table archive shape')
@@ -1488,7 +1488,7 @@ class PinRecountTests(SimpleTestCase):
     def test_the_neighbouring_tree_pins_are_recounted(self):
         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
                          'the hosting suite still pins the tracked total from before this delivery')
-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 502,
+        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 503,
                          'the non-document population this suite joins was not recounted')
         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),

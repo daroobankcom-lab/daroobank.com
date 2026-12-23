@@ -51,19 +51,19 @@ throwaway databases that each experiment created and dropped. Durations and byte
 
 ### What the tree migrates
 
-* **20 project migration modules in six linear chains, and 15 more from Django.** `catalog` 9,
+* **21 project migration modules in six linear chains, and 15 more from Django.** `catalog` 10,
   `clinical` 3, `ingestion` 2, `pricing` 3, `sources` 1, `staff_security` 2 — the counts
   `daroobank/test_migration_reversibility.py` pins as `MIGRATION_COUNTS` — plus `auth` 12,
-  `contenttypes` 2 and `sessions` 1, which is the 35 rows a freshly migrated `django_migrations`
-  holds. The schema they produce is 40 tables, 375 columns, 145 indexes, 188 constraints and 67
+  `contenttypes` 2 and `sessions` 1, which is the 36 rows a freshly migrated `django_migrations`
+  holds. The schema they produce is 40 tables, 376 columns, 147 indexes, 188 constraints and 67
   foreign keys.
 * **Every migration is atomic, so none of them can hold a concurrent index build.** The string
-  `atomic = False` appears in **zero** of the 20 modules, and `CREATE INDEX CONCURRENTLY` inside a
+  `atomic = False` appears in **zero** of the 21 modules, and `CREATE INDEX CONCURRENTLY` inside a
   transaction is refused by PostgreSQL itself — measured as
   `ActiveSqlTransaction: CREATE INDEX CONCURRENTLY cannot run inside a transaction block`. Run
   outside a transaction on the same 2-row table it took 0.003 s and blocked no writer.
 * **Three data operations exist and all reverse to nothing.** `catalog 0002`, `catalog 0004` and
-  `catalog 0009` are the only `RunPython` modules in the tree, and all three pass
+  `catalog 0010` are the only `RunPython` modules in the tree, and all three pass
   `migrations.RunPython.noop` as their reverse, which the reversibility suite names explicitly:
   rolling 0002 or 0004 back keeps its column and loses the normalization it wrote, while 0009's
   column is removed with the field its own reverse drops.
@@ -312,7 +312,7 @@ option below is contingent on the decisions it names, and none of them is answer
    forward took 0.198 s and returned an identical schema with 29 of 31 rows; restoring back is the
    0.327 s restore above, into a database whose target shape no document names.
 8. **Which migrations may never be rolled back in place?** All 19 modules are atomic, so none can host
-   a `CREATE INDEX CONCURRENTLY`; two data operations reverse to no-ops, so their rollback is a silent
+   a `CREATE INDEX CONCURRENTLY`; three data operations reverse to no-ops, so their rollback is a silent
    loss of normalized data; and one validated constraint migration refuses to apply while a single
    violating row exists, which is a forward failure an operator has to fix in data, not in schema.
 
@@ -367,7 +367,7 @@ Prices are counted from the pins and files above, not prototyped.
   of the cascade — `ingestion 0002` — already committed, that `check`, `makemigrations --check` and
   `showmigrations` still exit 0 on it, and that repairing forward still restores the schema without
   restoring a row.
-- Confirm that no migration module has gained `atomic = False`, that the two `RunPython` reverses are
+- Confirm that no migration module has gained `atomic = False`, that the three `RunPython` reverses are
   still no-ops, that `db_options` is still `{'connect_timeout': 5}`, and that no staging environment,
   migration-order control or copy step has appeared.
 - Confirm that the two existing drills still pass unchanged — 14 tests, about 32 s against the

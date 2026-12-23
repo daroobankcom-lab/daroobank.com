@@ -174,12 +174,13 @@ REPLAY = {'stale bytes': 136001, 'fresh bytes': 136541, 'stale dump seconds': 0.
           'acl entries': 0, 'public tables': 33, 'applied migrations': 32, 'accounts': 2,
           'sessions': 0, 'stale packages': 1, 'stale reviews': 1, 'source packages': 2,
           'source reviews': 2}
-# Current live-schema expectations for StaleArchiveReplayTests after ADRs 0242 and 0243 and the
-# catalog 0009 identity-package IRC projection (one column, its index and that index's LIKE partner).
-REPLAY_LIVE_SHAPE = {'toc entries': 349, 'header toc entries': 353, 'table data': 38, 'tables': 38,
-                     'sequences': 35, 'sequence sets': 35, 'indexes': 79, 'constraints': 60,
-                     'foreign key constraints': 64, 'acl entries': 0, 'public tables': 38,
-                     'applied migrations': 35, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
+# Current live-schema expectations for StaleArchiveReplayTests after ADRs 0242 and 0243, the
+# catalog 0009 manual-entry delivery and the catalog 0010 identity-package IRC projection
+# (one column, its index and that index's LIKE partner).
+REPLAY_LIVE_SHAPE = {'toc entries': 368, 'header toc entries': 372, 'table data': 40, 'tables': 40,
+                     'sequences': 37, 'sequence sets': 37, 'indexes': 84, 'constraints': 63,
+                     'foreign key constraints': 67, 'acl entries': 0, 'public tables': 40,
+                     'applied migrations': 36, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
                      'stale reviews': 1, 'source packages': 2, 'source reviews': 2}
 REPLAY_STAMP = '; Archive created at 2026-11-26 23:37:44 UTC'
 SECOND_RESTORE_ERROR = 'ERROR:  relation "auth_group" already exists'
@@ -238,8 +239,8 @@ IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'Dockerfile': {'python:3.11-slim': 1}}
 CI_GATE_FACTS = {'STEP_COUNT': 22, 'RUN_STEP_COUNT': 17, 'USES_COUNT': 5, 'ERROR_ANNOTATIONS': 10,
                  'RUNNER_TEMP_REFERENCES': 35}
-CURRENT_SCHEMA = {'tables': 40, 'columns': 375, 'indexes': 145, 'constraints': 188,
-                  'foreign keys': 67, 'applied migrations': 35}
+CURRENT_SCHEMA = {'tables': 40, 'columns': 376, 'indexes': 147, 'constraints': 188,
+                  'foreign keys': 67, 'applied migrations': 36}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
 SCHEMA_TABLE_COUNT = 40
 UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynonym', 'catalog.FormulationComponent',
@@ -249,8 +250,8 @@ PROJECT_MODEL_COUNT = 31
 ATTRIBUTED_MODEL_COUNT = 25
 POPULATED_TABLES = 31
 POPULATED_ROWS = 38
-MIGRATION_MODULES = 20
-APPLIED_MIGRATIONS = 34
+MIGRATION_MODULES = 21
+APPLIED_MIGRATIONS = 36
 COMMAND_COUNT = 12
 REQUIREMENTS_LINES = 94
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
@@ -653,9 +654,9 @@ class PinnedInventoryTests(SimpleTestCase):
         audit = read(READ_AUDIT_PLAN)
         for path, text in ((MFA_PLAN, mfa), (READ_AUDIT_PLAN, audit)):
             with self.subTest(suite=path.name):
-                self.assertIn("CURRENT_SCHEMA = {'tables': 40, 'columns': 375, 'indexes': 145, "
+                self.assertIn("CURRENT_SCHEMA = {'tables': 40, 'columns': 376, 'indexes': 147, "
                               "'constraints': 188,\n                  'foreign keys': 67, "
-                              "'applied migrations': 35}", text,
+                              "'applied migrations': 36}", text,
                               'the measured schema a new table would move changed on its own')
         self.assertIn("'tables': 33, 'columns': 283, 'indexes': 113", audit,
                       'the read-audit prototype measurement the plan prices option C against moved')
@@ -667,7 +668,7 @@ class PinnedInventoryTests(SimpleTestCase):
                               if re.search(r'(?i)backup|dump|archive|recover', name)]), 0)
         flat_plan = flat(read(PLAN))
         self.assertIn('40 tables', flat_plan)
-        self.assertIn('375', flat_plan)
+        self.assertIn('376', flat_plan)
         self.assertIn('283 columns and 113 indexes', flat_plan)
 
     def test_the_attribution_and_rollback_pins_a_backup_record_would_move(self):

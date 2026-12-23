@@ -86,7 +86,7 @@ OPTIONS = ['A. Leave authentication as documented',
            'F. Declare MFA out of Phase 1 scope']
 # The counted price of the option an owner is most likely to choose, pinned cell by cell, and the
 # measured sentence the schema prices are quoted from.
-OPTION_B_PRICE = ('project migrations 20 → 21, `staff_security` 2 → 3, applied 35 → 36, schema '
+OPTION_B_PRICE = ('project migrations 21 → 22, `staff_security` 2 → 3, applied 36 → 37, schema '
                   '40 → 41 tables and 25 → 26 attributed models of 31; `requirements.in` 4 → 5 '
                   'pins, `requirements.txt` 94 lines / 7 names / 78 hashes all move, `pip-audit '
                   '--strict` and `tools.verify_runtime_lock` re-run; `AUTHENTICATION_BACKENDS` '
@@ -112,9 +112,9 @@ PUBLIC_ROWS = 15
 USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'first_name',
                 'last_name', 'email', 'is_staff', 'is_active', 'date_joined']
 # The schema and migration counts the plan prices a factor table against, measured on this tree.
-CURRENT_SCHEMA = {'tables': 40, 'columns': 375, 'indexes': 145, 'constraints': 188,
-                  'foreign keys': 67, 'applied migrations': 35}
-MIGRATION_COUNTS = {'catalog': 9, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1,
+CURRENT_SCHEMA = {'tables': 40, 'columns': 376, 'indexes': 147, 'constraints': 188,
+                  'foreign keys': 67, 'applied migrations': 36}
+MIGRATION_COUNTS = {'catalog': 10, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1,
                     'staff_security': 2}
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
@@ -465,13 +465,13 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         counts = {app: len(list((ROOT / app / 'migrations').glob('0*.py')))
                   for app in MIGRATION_COUNTS}
         self.assertEqual(counts, MIGRATION_COUNTS, 'the migration inventory changed')
-        self.assertEqual(sum(counts.values()), 20, 'the project migration count moved')
-        self.assertIn("the project's 20 migrations", plan)
+        self.assertEqual(sum(counts.values()), 21, 'the project migration count moved')
+        self.assertIn("the project's 21 migrations", plan)
         self.assertIn(MEASURED_SCHEMA_SENTENCE, plan,
                       'the plan quotes a schema sentence that is not the measured one')
-        self.assertIn('project migrations 20 → 21', plan,
+        self.assertIn('project migrations 21 → 22', plan,
                       'the plan stopped pricing a factor migration')
-        self.assertIn('applied 35 → 36', plan)
+        self.assertIn('applied 36 → 37', plan)
 
 
 class NothingImplementedTests(SimpleTestCase):

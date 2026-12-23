@@ -1207,13 +1207,14 @@ class DataGovernancePlanTests(SimpleTestCase):
         # third file and was written after the plan counted, because later deliveries added
         # documents and suites — all six documents named above — and because the price and clinical
         # publication slices add nine code/template files beside their documents, and the
-        # manual catalog entry delivery (AI-02) adds nine more code/template/migration files.
+        # manual catalog entry delivery (AI-02) adds nine more code/template/migration files, and
+        # the catalog identity-package IRC migration adds one more code file.
         tree_files = owner_constant('daroobank/test_database_connection_plan.py', 'TREE_FILE_COUNT')
         self.assertEqual(len(tracked_files()), tree_files + 3,
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1,
                          'the tree moved by more than later deliveries added')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

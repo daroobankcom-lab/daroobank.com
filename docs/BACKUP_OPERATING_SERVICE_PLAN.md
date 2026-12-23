@@ -140,7 +140,7 @@ The gate asks for *"scheduled isolated restore drills"*. Nothing in this reposit
 ### The archive states its own creation time, database and shape, and no code reads any of it
 
 `pg_restore --list` on the 2026-11-29 archive printed 15 comment lines before 287 table-of-contents
-entries (on the current 38-table schema it prints 15 comment lines before 349 selected entries and `TOC Entries: 353`). The first six, from that 2026-11-29 archive:
+entries (on the current 40-table schema it prints 15 comment lines before 368 selected entries and `TOC Entries: 372`). The first six, from that 2026-11-29 archive:
 
 ```
 ;
@@ -154,7 +154,7 @@ entries (on the current 38-table schema it prints 15 comment lines before 349 se
 with `Format: CUSTOM` and `Integer: 4 bytes` among the rest. In that 2026-11-29 run, the 287 entries divided into 33 `TABLE`,
 33 `TABLE DATA`, 60 `INDEX`, 51 `CONSTRAINT`, 50 `FK CONSTRAINT`, 30 `SEQUENCE` and 30
 `SEQUENCE SET`, and the header claimed `TOC Entries: 291`, matching ADR 0232's 33-table baseline at the time.
-Re-listing a custom-format archive on the current tree (after ADRs 0242–0243) reflects the five added tables and produces `TOC Entries: 353` and 349 selected entries: 38 `TABLE`, 38 `TABLE DATA`, 79 `INDEX`, 60 `CONSTRAINT`, 64 `FK CONSTRAINT`, 35 `SEQUENCE` and 35 `SEQUENCE SET`.
+Re-listing a custom-format archive on the current tree (after ADRs 0242–0243) reflects the five added tables and produces `TOC Entries: 372` and 368 selected entries: 40 `TABLE`, 40 `TABLE DATA`, 84 `INDEX`, 63 `CONSTRAINT`, 67 `FK CONSTRAINT`, 37 `SEQUENCE` and 37 `SEQUENCE SET`.
 
 What has never been measured is whether anything reads the header. It does not.
 
@@ -234,7 +234,7 @@ experiments on the synthetic cluster, each of which dropped everything it create
   `has_schema_privilege('daroobank', 'public', 'CREATE')` returns true because the role is a
   superuser, not because anything was granted. The 124 rows and 32 `django_migrations` rows came
   back, and 27 of the 30 sequences have a null `last_value` while 3 do not — the three belonging to
-  the three tables that hold rows (on the current 38-table schema: 38 relations, 35 sequences — 32 with null `last_value` and 3 non-null — and 141 empty-migration baseline rows). A restore of a database with no application data therefore cannot
+  the three tables that hold rows (on the current 40-table schema: 40 relations, 37 sequences — 34 with null `last_value` and 3 non-null — and 152 empty-migration baseline rows). A restore of a database with no application data therefore cannot
   demonstrate sequence state at all, which is why the drill needs the fixture ADR 0079 and ADR 0090
   built.
 * **A least-privilege restore cannot even start here, and when it is started it changes the owner.**
@@ -479,7 +479,7 @@ no price includes a provider, a licence or a person.
   that writes to a temporary directory is a drill that runs more often and proves the same thing.
 * **H. Drill a least-privilege restore.** One more opt-in test of roughly 80 lines: create a role
   without `createdb`, have a superuser create and hand over the target database, restore as that
-  role, and assert which role ends up owning the 38 relations (33 at ADR 0241 measurement) and whether the application's role can
+  role, and assert which role ends up owning the 40 relations (33 at ADR 0241 measurement) and whether the application's role can
   still read them. Measured cost: 0.124 s for the restore itself. It is the only option that would
   detect a privilege failure, and today none can.
 * **I. Quantify the objectives and record the approval.** No code. Two numbers, one signature, and

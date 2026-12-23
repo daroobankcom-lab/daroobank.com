@@ -28,7 +28,7 @@ MISSING_PK = 999_999_999
 # Headers that legitimately differ between two requests for reasons unrelated to
 # authorization: the session cookie is rotated per login and the date moves.
 # `Date` and `Set-Cookie` differ per response. `Expires` differs per *second* on the
-# two class-based auth endpoints, whose views are wrapped in `never_cache`; the 41
+# two class-based auth endpoints, whose views are wrapped in `never_cache`; the 53
 # function-view routes never emit it. Comparing it made every parity assertion that
 # included logout timing-dependent, which failed in CI and passed locally (ADR 0212).
 VOLATILE_HEADERS = frozenset({'date', 'set-cookie', 'expires'})

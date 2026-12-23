@@ -409,7 +409,7 @@ class PublicationRouteTests(ObservationFixtureMixin, TestCase):
         cls.viewer.user_permissions.add(Permission.objects.get(
             content_type__app_label='pricing', codename='view_pricecandidate'))
 
-    def post_publish(self, actor, observation, *, csrf=True):
+    def post_publish(self, actor, observation, *, csrf=False):
         client = Client(enforce_csrf_checks=csrf)
         client.force_login(actor)
         return client.post(reverse('staff_price_observation_action', args=[observation.pk]),

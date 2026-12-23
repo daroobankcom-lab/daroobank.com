@@ -326,7 +326,7 @@ deletes nothing.)
 | scheduled jobs of any kind | 0 — no line in project code names cron, celery, APScheduler or a periodic task, and the two `interval` lines are `tools/wait_for_database.py` waiting for a server to start |
 | `on_delete` strategies in the models | 55 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
 | foreign keys in the database with an `ON DELETE` action | 0 of 67 — all are `NO ACTION` |
-| document lines that mention retention or retaining, over the 271 documents this delivery does not write | 177 (175 at ADR 0239 measurement) |
+| document lines that mention retention or retaining, over the 271 documents this delivery does not write | 180 (175 at ADR 0239 measurement) |
 | of those, lines stating a period for a governance record | 0 |
 
 The two document lines that do pair keeping with a duration — in

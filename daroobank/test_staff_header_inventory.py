@@ -5,7 +5,7 @@ header set, on successes as well as errors, so a response that quietly lost
 `no-store`, gained a debugging header, or served a CSV attachment from an
 unexpected route would have passed every existing test.
 
-This suite sweeps all 43 `staff_*` routes with seven methods and four account
+This suite sweeps all 55 `staff_*` routes with seven methods and four account
 shapes and asserts:
 
 * seven pinned headers with exact values on every response, whatever its status;

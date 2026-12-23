@@ -1,6 +1,6 @@
 """`django.contrib.admin` is not installed, and nothing may add it silently.
 
-The whole administrative surface of this project is the hand-built staff portal, whose 43
+The whole administrative surface of this project is the hand-built staff portal, whose 55
 routes are measured across ADRs 0199–0217: authorization, denial parity, identifier and
 method parity, query parity, the CSRF gate, session lifecycle, the header inventory,
 redirect targets, durable session invalidation and the generated review document.
@@ -10,7 +10,7 @@ model, its own login path, its own `django_admin_log` writes and none of that me
 So its absence is a decision, and this suite is the drift guard for it: the app must not be
 installed, no admin path may resolve or answer anything but a plain 404 for any account
 shape, no admin table may exist, no project module may import it, the resolver must hold no
-third surface beyond the staff portal and the twelve public routes, and the operational
+third surface beyond the staff portal and the fifteen public routes, and the operational
 commands that replace admin's everyday role must still be there.
 
 This pins an absence. It does not make the staff portal adequate, and it is not a review of
@@ -130,7 +130,7 @@ class NoDjangoAdminTests(TestCase):
         self.assertEqual({row['name'] for row in public_rows()}, public,
                          'the review lists a non-staff route the privacy matrix does not probe')
         staff = {name for name in names if name.startswith('staff_')}
-        self.assertEqual(len(staff), 54)
+        self.assertEqual(len(staff), 55)
         self.assertEqual(names - staff - public, set(),
                          'a route appeared that is neither a staff portal route nor a public one')
         self.assertEqual(staff & public, set())

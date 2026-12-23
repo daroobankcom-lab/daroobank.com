@@ -128,7 +128,7 @@ BATCH_LIMIT = 500
 # Two clauses a later delivery appended to the backup and recovery plan and its record each use the
 # word "retention" while saying that no retention rule exists, which is the only movement here: the
 # duration lines and the stated periods below are unchanged, so the claim this suite makes holds.
-RETENTION_DOCUMENT_LINES = 177
+RETENTION_DOCUMENT_LINES = 180
 RETENTION_PERIODS_STATED = 0
 RETENTION_DURATION_LINES = 2
 DOCUMENTS_SAYING_RETENTION_PERIOD = 5

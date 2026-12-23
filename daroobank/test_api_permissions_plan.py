@@ -8,15 +8,15 @@ tests pinning the plan to the live tree:
 
 * 70 named routes (55 `staff_*` under `STAFF_PORTAL_ENABLED = DEBUG`, 15 non-staff including
   5 `/api/v1/*` and 2 `health_*`), with **0** `@permission_required` or `@staff_member_required`
-  decorators (`41` inline, `2` `scan_response`-delegated, `3` downstream-service `inspect_lineage`/
+  decorators (`48` inline, `2` `scan_response`-delegated, `3` downstream-service `inspect_lineage`/
   `inspect_manifest` guards, `2` decorator-free auth CBVs, `2` decorator-free health probes);
 * 48 `all of`, 4 `any of` and 1 `is_staff`-only matrix route using 19 of 80 `auth_permission` rows,
   `StaffLoginView` accepting `PUT` (HTTP 200, unauthenticated) and overriding `LOGIN_REDIRECT_URL`;
-* closed parity, CSRF, method-sweep, header and cursor/token inventories (`27` `OBJECT_ROUTES`, `13`
+* closed parity, CSRF, method-sweep, header and cursor/token inventories (`30` `OBJECT_ROUTES`, `13`
   identifier shapes, `9` caller query shapes with `KIND_FILTER_ROUTE = 'staff_import_receipts'`,
   `31` safe-only / `12` dual / `10` POST-only matrix routes, CSRF bodies set by `DEBUG` and the CSRF
   cookie alone (`3,174`/`2,504` and `1,709`/`1,040` bytes), `5` `EXPECTED_ALLOW` strings across
-  `1,344` responses with `7` pinned and `9` variable headers, `4` `loads_nonfuture` signed cursors
+  `1,540` responses with `7` pinned and `9` variable headers, `4` `loads_nonfuture` signed cursors
   + `1` repair token + `0` API tokens);
 * `docs/openapi.json` (5 paths, 0 headers, 0 `securitySchemes`, missing parameter bounds and error
   code enum) vs `docs/API_DESIGN.md`'s 11 unbuilt paths and live HTTP drift (`8` undocumented live

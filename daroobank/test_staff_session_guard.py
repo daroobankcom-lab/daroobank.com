@@ -13,7 +13,7 @@ This suite pins the guarantee and its edges:
 * deactivation, staff-flag removal, permission removal, group changes, account deletion
   and a password change each end the session, and restoring the state does not;
 * a session that names an account but carries no fingerprint is not trusted;
-* the effect is walked across all 41 staff routes behind a positive control;
+* the effect is walked across all 53 authorization-matrix routes behind a positive control;
 * the guard is scoped to staff paths, so public reads are untouched;
 * the `revoke_staff_sessions` command covers the transition no request observes;
 * revocation deletes sessions and touches no domain row.

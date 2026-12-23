@@ -164,7 +164,7 @@ class StaffCsrfGateTests(TestCase):
 
     def test_the_rejection_depends_on_the_cookie_not_on_the_account_or_the_route(self):
         # A client that holds a CSRF cookie but sends no token gets one answer on
-        # all 43 routes, and that answer is the same for an account with every
+        # all 55 routes, and that answer is the same for an account with every
         # permission and for one with none, so the body reveals the client's own
         # cookie state and nothing about authorization.
         bodies = {}

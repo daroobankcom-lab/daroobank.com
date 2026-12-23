@@ -456,17 +456,17 @@ Prices are counted from the pins and files above, not prototyped.
 ## Verification before any enablement
 
 - Re-run the resolver, view-AST, OpenAPI, parity/header/cursor/token and HTTP probes on synthetic
-  data in throwaway PostgreSQL 16.2 databases and verify every measured count in this plan: `63`
-  routes (`48` staff, `15` non-staff), `0` view permission decorators (`47` inline, `2` `scan_response`
-  helper, `3` downstream service), `46` matrix routes (`41` `all of`, `4` `any of`, `1` `is_staff`),
-  `72` `auth_permission` rows vs `17` `ALL_PERMISSIONS`, `29` `OBJECT_ROUTES`, `13` identifier shapes,
-  `9` query shapes, `1,512` closed-header responses, `4` `loads_nonfuture` signed cursors + `1` repair
+  data in throwaway PostgreSQL 16.2 databases and verify the current integration counts: `70`
+  routes (`55` staff, `15` non-staff), `0` view permission decorators (`48` inline, `2` `scan_response`
+  helper, `3` downstream service), `53` matrix routes (`48` `all of`, `4` `any of`, `1` `is_staff`),
+  `80` `auth_permission` rows vs `19` `ALL_PERMISSIONS`, `30` `OBJECT_ROUTES`, `13` identifier shapes,
+  `9` query shapes, `1,540` closed-header responses, `4` `loads_nonfuture` signed cursors + `1` repair
   token + `0` API tokens, `5` OpenAPI paths, `8` undocumented live `200` headers, HTML
   `405`/`403`/`429` bodies, `120`-character query truncation preceding `\x00` filtering, and JSON vs
   HTML split at `4,300` vs `4,301` digits on `/api/v1/products/{id}/`.
-- Re-verify the permission, group and concurrency measurements: active superuser `52/52` access,
-  non-staff superuser `52/52` `403` refusal, `StaffLoginView` `PUT` HTTP 200 and `/staff/` redirect,
-  group parity (`52/52` and `29/29`) and sequential `recheck_actor` refusal on group removal, `0` of
+- Re-verify the current permission, group and concurrency measurements: active superuser `53/53` access,
+  non-staff superuser `53/53` `403` refusal, `StaffLoginView` `PUT` HTTP 200 and `/staff/` redirect,
+  group parity (`53/53` and `29/29`) and sequential `recheck_actor` refusal on group removal, `0` of
   `56` PostgreSQL `CHECK` constraints covering actor separation, `clinical` v1-author reviewing `v2`,
   `identity` v1-package author reviewing `pkg_v2`, and the unlocked `sources.review_claim` race
   committing after reviewer deactivation and password invalidation.

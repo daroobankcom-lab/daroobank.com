@@ -89,7 +89,7 @@ GOVERNANCE_OWN_DOCUMENTS = ('docs/DATA_GOVERNANCE_PLAN.md',
                             'docs/PHASE1_RELEASE_EVIDENCE.md',
                             'docs/CHANGELOG.md',
                             'docs/TESTING_STRATEGY.md')
-GOVERNANCE_RETENTION_LINES = 177
+GOVERNANCE_RETENTION_LINES = 180
 HOSTING_SUITE = 'daroobank/test_architecture_hosting_plan.py'
 THIS_SUITE = Path(__file__).resolve().relative_to(ROOT).as_posix()
 
@@ -426,6 +426,7 @@ LINK_COUNT_BEFORE = 1409
 LINKS_THIS_DELIVERY_ADDS = 42
 LINKS_AFTER_THIS_DELIVERY = 17
 LINKS_ADDED_SINCE_MEASUREMENT = 40
+LINKS_IN_CURRENT_INTEGRATION_NOTE = 2
 ADR_COUNT = owner_constant(LINKS_SUITE, 'ADR_COUNT')
 SUITE_LINE_COUNT = owner_constant(LINKS_SUITE, 'SUITE_LINE_COUNT')
 DOCS_MARKDOWN_COUNT = owner_constant(MIGRATION_SUITE, 'DOCS_MARKDOWN_COUNT')
@@ -1459,9 +1460,12 @@ class PinRecountTests(SimpleTestCase):
         # The price observation slice added 17 links, clinical editorial publication added 24,
         # the CI and supply-chain plan and its record added 14, and the API permission plan's
         # recount of `auth_permission` rows and `CHECK` constraints added the 2 that name them.
+        # This integration note added two links from the release evidence to the current route
+        # inventory and generated authorization review.
         self.assertEqual(LINK_COUNT,
                          LINK_COUNT_BEFORE + LINKS_THIS_DELIVERY_ADDS
-                         + LINKS_AFTER_THIS_DELIVERY + LINKS_ADDED_SINCE_MEASUREMENT,
+                         + LINKS_AFTER_THIS_DELIVERY + LINKS_ADDED_SINCE_MEASUREMENT
+                         + LINKS_IN_CURRENT_INTEGRATION_NOTE,
                          'the document-link total moved by something other than the links later '
                          'deliveries add')
         for document in (PLAN, ADR):
@@ -1554,9 +1558,10 @@ class PinRecountTests(SimpleTestCase):
                          'the connection corpus is not docs/ minus the documents it excludes')
         self.assertEqual(MONITORING_CORPUS_COUNT, markdown + 1 - 9 - 8,
                          'the monitoring corpus is not the documents minus the ones it excludes')
-        # The governance suite counts retention lines over every document but its own and the four
-        # named above. Two clauses this delivery appends use the word "retention" to say that no
-        # retention rule exists, so that count moves by two and nothing else in it moves at all.
+        # The governance suite counts retention-related lines over every document but its own and
+        # the four named above. Three integration notes use "retained/retain" only to label historical
+        # route counts: two in API_PERMISSIONS_PLAN.md and one in NETWORK_TLS_PLAN.md. They are not
+        # retention promises, and no stated governance period is introduced.
         source = read(ROOT / GOVERNANCE_SUITE)
         block = source.split('DOCS_ADDED_SINCE_MEASUREMENT = (', 1)[1].split(')', 1)[0]
         excluded = set(GOVERNANCE_OWN_DOCUMENTS) | set(re.findall(r"'([^']+\.md)'", block))

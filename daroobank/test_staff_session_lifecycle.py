@@ -2,7 +2,7 @@
 
 The write services bind a session hash (ADR 0193–0198) and the login/logout views
 are covered where they live, but nothing pinned what an *ended* session means for
-every route. This suite drives four lifecycle events and then walks all 41 staff
+every route. This suite drives four lifecycle events and then walks all 53 staff
 routes from the authorization matrix:
 
 * an explicit logout;

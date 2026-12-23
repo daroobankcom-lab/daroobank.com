@@ -5,8 +5,11 @@ application records that a read happened: [ADR 0221](ARCHITECTURE_DECISIONS/0221
 measured that from four directions — `LOGGING` is `{}`, no project module imports `logging`, the
 middleware entries set headers, delete sessions and, since
 [ADR 0228](ARCHITECTURE_DECISIONS/0228-public-read-limit.md), count reads for an opt-in limiter,
-but write no record; the tables include no access-like table; and sweeping all 43 staff routes and
-all 12 public routes changes no row count. The staff portal stays debug-only, all data stays synthetic, and an operator must not
+but write no record; the tables include no access-like table; and the pre-publication-route sweep
+of 43 staff routes and 12 public routes changed no row count. The current integration resolver has 55
+staff routes and 15 public routes; its updated read sweep includes the new publish-only price action
+route (answered as method-not-allowed on GET). The historical sweep counts above are not current
+route counts. The staff portal stays debug-only, all data stays synthetic, and an operator must not
 treat this plan, the existing write-side history or the login window as an audit log. Owners still
 have to decide scope, identity, retention, tamper-resistance and enablement, and to record those
 decisions in an accepted ADR before any implementation.

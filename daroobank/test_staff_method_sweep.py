@@ -1,7 +1,7 @@
 """HTTP method sweep across every staff route; synthetic evidence, not a review.
 
 ADR 0200 and ADR 0205 exercised GET and POST. This suite sweeps HEAD, OPTIONS,
-PUT, PATCH and DELETE as well, over all 43 `staff_*` routes and three account
+PUT, PATCH and DELETE as well, over all 55 `staff_*` routes and three account
 shapes, and pins what the surface accepts:
 
 * no route in the matrix, and neither authentication endpoint except the login
@@ -10,8 +10,8 @@ shapes, and pins what the surface accepts:
   considered;
 * `Allow` names exactly the methods the view decorators declare, so a rejected
   method does not advertise one the route does not have;
-* HEAD mirrors GET in status with an empty body on the 27 `require_safe` routes and
-  on the class-based login view, while the 9 dual-method routes, the 5 POST-only
+* HEAD mirrors GET in status with an empty body on the 31 safe-only routes and
+  on the class-based login view, while the 12 dual-method routes, the 10 POST-only
   routes and logout answer 405, because their decorators do not list HEAD;
 * the method gate runs before authorization: an unauthorized account and a fully
   permitted one receive the identical 405;

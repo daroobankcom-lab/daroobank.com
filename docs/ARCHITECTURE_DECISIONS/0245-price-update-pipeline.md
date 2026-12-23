@@ -71,6 +71,18 @@ payload_sha256)`.
 * `docs/PRICE_DATA_MODEL.md` and `docs/DEVELOPMENT_GUIDE.md` describe the
   pipeline as implemented, development-only and synthetic-only.
 
+## Numbering note
+
+Number 0245 is claimed on sibling branches too (PR #37 and PR #38 each carry
+a different 0245 record). No AI-00 assignment was recorded on any PR, so
+this branch keeps 0245 and the contiguous-numbering pins stay green; the
+deterministic tie-break is PR order — #37 keeps 0245, #38 takes 0246 and
+this record takes 0247. Renumbering here before the siblings merge would
+leave a gap at 0245/0246 in this branch alone. **Before merge**, if #37 or
+#38 lands first, renumber this record to 0247 (file, index entry, every
+`0245-price-update-pipeline` reference) and confirm the assignment with
+AI-00; the change is mechanical and no test logic depends on the number.
+
 ## Limitations
 
 * **Still development-only and synthetic.** The staff portal is gated on

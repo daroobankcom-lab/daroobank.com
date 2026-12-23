@@ -17,6 +17,8 @@ from ingestion.receipts import stage_price_with_receipt
 from pricing.approvals import (ObservationConflict, approve, create_draft,
                                publish, submit_for_review)
 from pricing.models import PriceObservation, PriceObservationDecision
+from pricing.pipeline import promote_accepted_candidate
+from pricing.reviews import product_fingerprint, record_preliminary_review
 from pricing.test_workflow import csv_bytes
 
 ROW = dict(source_record_id='conc-1', irc='۰۰۰۰۱۲۳', manufacturer='شركت فرضی',
@@ -131,4 +133,27 @@ class ObservationConcurrencyTests(TransactionTestCase):
             (lambda actor: create_draft(candidate=candidate, author=actor), self.author),
         ])
         self.assertCountEqual(results, ['ok', 'conflict'])
+        self.assertEqual(PriceObservation.objects.filter(candidate_id=candidate.pk).count(), 1)
+
+    def test_two_promotions_of_one_candidate_create_one_draft(self):
+        import io
+        from pricing.models import PriceCandidate
+        stage_price_with_receipt(io.BytesIO(csv_bytes([dict(ROW, source_record_id='conc-3')])),
+                                 'منبع ساختگی', 'https://example.org/feed',
+                                 actor=self.stager, rights_attested=True)
+        candidate = PriceCandidate.objects.get(source_record_id='conc-3')
+        record_preliminary_review(
+            candidate_id=candidate.pk, actor=self.reviewers[0],
+            decision='accept_suggestion', reason='پذیرش صرفاً آزمایشی است.',
+            expected_review=0, expected_product=self.package.pk,
+            expected_product_hash=product_fingerprint(self.package))
+        results = self.race([
+            (lambda actor: promote_accepted_candidate(candidate_id=candidate.pk, actor=actor),
+             self.author),
+            (lambda actor: promote_accepted_candidate(candidate_id=candidate.pk, actor=actor),
+             self.author),
+        ])
+        # Both callers succeed with the same draft: the loser of the
+        # candidate lock returns the winner's observation, never a second.
+        self.assertCountEqual(results, ['ok', 'ok'])
         self.assertEqual(PriceObservation.objects.filter(candidate_id=candidate.pk).count(), 1)

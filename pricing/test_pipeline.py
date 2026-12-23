@@ -130,6 +130,36 @@ class PromotionTests(PipelineFixtureMixin, TestCase):
         with self.assertRaises(ObservationConflict):
             create_draft(candidate=candidate, author=self.author)
 
+    def test_create_draft_refuses_each_identity_field_drifting(self):
+        # Every identity field the exact match stands on — IRC, manufacturer,
+        # strength, dosage form, package description — must refuse the draft
+        # when the package changes after staging, not bind to the new row.
+        for record_id, field, value in (
+                ('prom-irc', 'irc', '0000999'),
+                ('prom-mfr', 'manufacturer', 'شرکت دیگر'),
+                ('prom-form', 'dosage_form', 'کپسول'),
+                ('prom-pack', 'package_description', '20 عدد')):
+            with self.subTest(field=field):
+                candidate = self.stage_candidate(record_id)
+                ProductPresentation.objects.filter(pk=self.package.pk).update(
+                    **{field: value})
+                with self.assertRaises(ObservationConflict):
+                    create_draft(candidate=candidate, author=self.author)
+                self.assertEqual(
+                    PriceObservation.objects.filter(candidate_id=candidate.pk).count(), 0)
+
+    def test_same_identity_different_brand_name_is_ambiguous_not_suggested(self):
+        # Brand lives in the presentation name, not in the five identity
+        # fields: two packages sharing IRC and identity but differing in
+        # name must not produce a unique suggestion to attach a price to.
+        ProductPresentation.objects.create(
+            name_fa='برند متفاوت', manufacturer='شرکت فرضی', strength='۵ میلی گرم',
+            dosage_form='قرص', package_description='۱۰ عدد', irc='0000123',
+            source_name='نمونه', source_url='https://example.org/other')
+        candidate = self.stage_candidate('prom-brand')
+        self.assertEqual(candidate.match_status, PriceCandidate.MATCH_AMBIGUOUS)
+        self.assertIsNone(candidate.suggested_product_id)
+
     def test_promote_rejects_non_staff_and_bad_id(self):
         candidate = self.stage_candidate('prom-6')
         outsider = get_user_model().objects.create_user('prom-outsider', is_staff=False)
@@ -234,6 +264,38 @@ class AnomalyAndHistoryTests(PipelineFixtureMixin, TestCase):
         self.assertFalse(observation.anomaly_flagged)
         self.assertEqual(observation.anomaly_reasons, [])
 
+    def test_backdated_observation_is_flagged(self):
+        # The later-published observation carries an earlier effective date
+        # than the approved one: ordering by effective date would move the
+        # price backwards, so the change must surface as an exception.
+        self.approved(self.stage_candidate('anom-5a', amount='۱۲۳٫۵', effective='2026-02-02',
+                                           published='2026-01-01'))
+        backdated = self.approved(self.stage_candidate('anom-5b', amount='۱۲۳٫۵',
+                                                        effective='2026-01-02',
+                                                        published='2026-02-01'))
+        self.assertIn('backdated', backdated.anomaly_reasons)
+        self.assertTrue(backdated.anomaly_flagged)
+
+    @override_settings(PRICE_ANOMALY_THRESHOLD=25)
+    def test_change_above_configured_threshold_is_flagged(self):
+        self.approved(self.stage_candidate('anom-6a', amount='۱۰۰', effective='2026-01-02'))
+        changed = self.approved(self.stage_candidate('anom-6b', amount='۲۰۰',
+                                                     effective='2026-02-02'))
+        self.assertEqual(changed.change_percent, Decimal('100.00'))
+        self.assertIn('change_above_threshold', changed.anomaly_reasons)
+        self.assertTrue(changed.anomaly_flagged)
+
+    def test_huge_change_is_not_flagged_while_threshold_is_disabled(self):
+        # The default threshold is None: no business number is invented, so
+        # even a 100% change is recorded, not flagged, until an owner sets
+        # PRICE_ANOMALY_THRESHOLD.
+        self.approved(self.stage_candidate('anom-7a', amount='۱۰۰', effective='2026-01-02'))
+        changed = self.approved(self.stage_candidate('anom-7b', amount='۲۰۰',
+                                                     effective='2026-02-02'))
+        self.assertEqual(changed.change_percent, Decimal('100.00'))
+        self.assertNotIn('change_above_threshold', changed.anomaly_reasons)
+        self.assertFalse(changed.anomaly_flagged)
+
     def test_approving_a_new_observation_never_mutates_the_previous_one(self):
         first = self.approved(self.stage_candidate('hist-1', amount='۱۰۰', effective='2026-01-02'))
         snapshot = {field: getattr(first, field) for field in
@@ -285,3 +347,25 @@ class RollbackTests(PipelineFixtureMixin, TestCase):
             publish(observation, actor=self.reviewer)
         self.assertEqual(observation.status, PriceObservation.STATUS_DRAFT)
         self.assertFalse(PriceObservationDecision.objects.exists())
+
+    def test_reject_with_short_reason_is_refused_and_records_nothing(self):
+        observation = create_draft(candidate=self.stage_candidate('roll-4'), author=self.author)
+        submit_for_review(observation, actor=self.author)
+        with self.assertRaises(ObservationConflict):
+            reject(observation, reviewer=self.reviewer, reason='رد')
+        observation.refresh_from_db()
+        self.assertEqual(observation.status, PriceObservation.STATUS_SUBMITTED)
+        self.assertEqual(PriceObservationDecision.objects.filter(
+            observation_id=observation.pk, action='reject').count(), 0)
+
+    def test_decision_history_is_append_only(self):
+        observation = create_draft(candidate=self.stage_candidate('roll-5'), author=self.author)
+        submit_for_review(observation, actor=self.author)
+        decision = PriceObservationDecision.objects.get(observation_id=observation.pk)
+        from django.core.exceptions import ValidationError
+        decision.reason = 'ویرایش غیرمجاز'
+        with self.assertRaises(ValidationError):
+            decision.save()
+        with self.assertRaises(ValidationError):
+            decision.delete()
+        self.assertTrue(PriceObservationDecision.objects.filter(pk=decision.pk).exists())

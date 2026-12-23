@@ -87,6 +87,29 @@ class StaffInflightPriceObservationWriteTests(PipelineFixtureMixin, TransactionT
         self.assertEqual(PriceObservationDecision.objects.filter(
             action=PriceObservationDecision.APPROVE).count(), 0)
 
+    def test_password_invalidation_before_publish_denies_inflight_publish(self):
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.reviewer)
+        self.assertEqual(client.get(
+            reverse('staff_price_observation_detail', args=[self.observation.pk])).status_code, 200)
+        # Move the observation into the state publish acts on, directly, and
+        # record an approval by this reviewer so only the recheck can stop it.
+        from django.utils import timezone
+        PriceObservation.objects.filter(pk=self.observation.pk).update(
+            status='approved', verified_at=timezone.now())
+        self.observation.refresh_from_db()
+        PriceObservationDecision.objects.create(
+            observation=self.observation, actor=self.reviewer,
+            action=PriceObservationDecision.APPROVE)
+        response = self.paused_post(
+            client, reverse('staff_price_observation_action', args=[self.observation.pk]),
+            {'action': 'publish', 'expected_status': 'approved', 'reason': ''},
+            'pricing.staff_views.publish', __import__('pricing.approvals', fromlist=['publish']).publish,
+            self.reviewer)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(PriceObservationDecision.objects.filter(
+            action=PriceObservationDecision.PUBLISH).count(), 0)
+
     def test_password_invalidation_before_promote_denies_inflight_promote(self):
         candidate = self.stage_candidate('inflight-2')
         record_preliminary_review(

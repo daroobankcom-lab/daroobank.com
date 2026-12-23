@@ -230,7 +230,7 @@ WORKFLOW_SHIM = ('exec docker run --rm --network host -v /tmp:/tmp -v "$RUNNER_T
                  '-e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE -e PGSSLMODE '
                  '--entrypoint $tool postgres:16 "\\$@"')
 WORKFLOW_FACTS = {'postgres:16': 2, 'python:3.11-slim': 0, '@sha256:': 0, 'secrets.': 0,
-                  '::error::': 10, 'RUNNER_TEMP': 35, 'GITHUB_PATH': 1, 'GITHUB_OUTPUT': 0,
+                  '::error::': 10, 'RUNNER_TEMP': 37, 'GITHUB_PATH': 1, 'GITHUB_OUTPUT': 0,
                   'needs:': 0, 'environment:': 0}
 # The four mutable base-image references ADR 0226 counted and the production image's, by file.
 IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
@@ -238,7 +238,7 @@ IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'Dockerfile': {'python:3.11-slim': 1},
                     'Dockerfile.production': {'python:3.11-slim': 1}}
 CI_GATE_FACTS = {'STEP_COUNT': 23, 'RUN_STEP_COUNT': 18, 'USES_COUNT': 5, 'ERROR_ANNOTATIONS': 10,
-                 'RUNNER_TEMP_REFERENCES': 35}
+                 'RUNNER_TEMP_REFERENCES': 37}
 CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, 'constraints': 180,
                   'foreign keys': 64, 'applied migrations': 34}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}

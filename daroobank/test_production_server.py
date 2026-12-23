@@ -6,6 +6,7 @@ container and do not claim that the image is deployed or approved.
 import json
 import logging
 import os
+import re
 import runpy
 import secrets
 import subprocess
@@ -16,8 +17,11 @@ from types import SimpleNamespace
 from django.conf import settings
 from django.test import SimpleTestCase
 
+from catalog.models import ProductPresentation
+from clinical.models import ClinicalPeriodicReview, ClinicalPublication, ClinicalPublicationWithdrawal
 from daroobank.log_format import EventFormatter, production_logging
-from tools.check_lock_metadata import parse_lock
+from pricing.models import PriceObservation
+from tools.check_lock_metadata import LOCKS, parse_lock
 from tools.verify_runtime_lock import verify
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -127,7 +131,17 @@ class ServerSettingsTests(SimpleTestCase):
         records = parse_lock(read('requirements-production.txt'))
         self.assertEqual([(name, len(hashes)) for name, _version, hashes in records], [('gunicorn', 2)])
         self.assertNotIn('gunicorn', read('requirements.txt'))
-        self.assertIn('-r requirements.txt -r requirements-production.txt', read('.github/workflows/checks.yml'))
+        self.assertIn(ROOT / 'requirements-production.txt', LOCKS)
+
+    def test_ci_audits_every_lock_and_both_images(self):
+        workflow = read('.github/workflows/checks.yml')
+        for path in ROOT.glob('requirements*.txt'):
+            with self.subTest(lock=path.name):
+                self.assertRegex(workflow, rf'pip-audit" --strict .* -r {re.escape(path.name)}( |\n)')
+        for name in ('image-packages.txt', 'production-packages.txt'):
+            with self.subTest(packages=name):
+                self.assertRegex(workflow, rf'pip list --format=freeze > "\$RUNNER_TEMP/{re.escape(name)}"')
+                self.assertRegex(workflow, rf'pip-audit" --strict .* -r "\$RUNNER_TEMP/{re.escape(name)}"')
 
 
 class BuildFileTests(SimpleTestCase):
@@ -154,7 +168,19 @@ class BuildFileTests(SimpleTestCase):
         # A later exception could bring an excluded secret or test back.
         self.assertEqual([row for row in production[len(shared):] if row.startswith('!')], [])
 
+    def test_the_image_check_uses_a_role_that_only_reads_the_public_tables(self):
+        script = read('deploy/check_image.sh')
+        granted = re.search(r'GRANT SELECT ON ([\w,\s]+) TO \$role;', script).group(1)
+        # The same models as in test_readonly_runtime_role.py, which proves them on real rows.
+        models = (ProductPresentation, ClinicalPublication, ClinicalPublicationWithdrawal,
+                  ClinicalPeriodicReview, PriceObservation)
+        self.assertEqual({name.strip() for name in granted.split(',')},
+                         {model._meta.db_table for model in models} | {'django_migrations'})
+        self.assertEqual(script.count('GRANT '), 2)
+        self.assertIn('NOSUPERUSER NOCREATEDB NOCREATEROLE', script)
+        self.assertIn('--env POSTGRES_USER="$role"', script)
+
     def test_ci_builds_and_probes_the_image_before_the_audit_that_may_stop_the_job(self):
         workflow = read('.github/workflows/checks.yml')
         self.assertLess(workflow.index('run: sh deploy/check_image.sh'),
-                        workflow.index('Audit Python packages installed in development image'))
+                        workflow.index('Audit Python packages installed in both images'))

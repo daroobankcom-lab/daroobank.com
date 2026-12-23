@@ -267,7 +267,7 @@ class RecordTests(SimpleTestCase):
 class WorkflowInventoryTests(SimpleTestCase):
     def test_the_workflow_inventory_is_pinned(self):
         text = read(WORKFLOW)
-        self.assertEqual(len(text.splitlines()), 219, 'the workflow line count moved')
+        self.assertEqual(len(text.splitlines()), 220, 'the workflow line count moved')
         self.assertEqual(re.search(r'^name: (.*)$', text, re.M).group(1), 'Development checks')
         triggers = text.split('\npermissions:')[0].partition('\non:\n')[2]
         self.assertEqual(tuple(re.findall(r'^  ([\w-]+):', triggers, re.M)),

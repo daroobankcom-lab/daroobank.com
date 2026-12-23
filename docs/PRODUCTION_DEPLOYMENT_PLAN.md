@@ -14,7 +14,7 @@ at a time, and adds the Iran hosting evaluation that none of them contains.
 | 3 | The image collects static files, but no proxy serves them | Copy `/app/staticfiles` from the same image to the proxy and serve it at `/static/` | CSS, fonts and `js/site.js` load with debug off |
 | 4 | The staff portal exists only in debug, because there is no second factor or login audit, and the login limit is opt-in and counts addresses only | Build a second factor, an account-aware login limit and a security event log, then decouple the portal from debug | A password alone cannot open a staff session outside debug |
 | 5 | Failed requests are logged to stderr, but nothing keeps or watches the lines | Collect the container's stderr with a retention limit; log staff sign-ins with item 4 | A failed login, a denial and a 500 can each be found in the logs |
-| 6 | The application connects as a database superuser | Use separate owner, migration and runtime roles | The runtime role cannot create, alter or drop a table |
+| 6 | The application connects as a database superuser | Use separate owner, migration and runtime roles; CI proves the runtime role on synthetic data | The runtime role cannot create, alter or drop a table |
 | 7 | No scheduled or off-host backup exists | Take encrypted daily backups, keep a copy with a second provider, and rehearse restores | A restore on a clean host meets the agreed recovery targets |
 | 8 | No monitoring and no named responder | Watch the probes, 5xx rate, disk, backup age and certificate expiry | A test alert reaches a named person |
 
@@ -33,6 +33,11 @@ and a read-only filesystem, and probes it with `deploy/check_image.sh`. Nothing 
   migration role, then replace the containers.
 - **Proxy.** Set `DAROOBANK_TRUST_PROXY_SSL_HEADER=1` and list the proxy's network in
   `DAROOBANK_TRUSTED_PROXY_CIDRS`. Without both, every request is redirected to HTTPS forever.
+- **Database role.** With the staff portal off, the server only reads. It needs `SELECT` on five tables
+  (`catalog_productpresentation`, `clinical_clinicalpublication`, `clinical_clinicalpublicationwithdrawal`,
+  `clinical_clinicalperiodicreview`, `pricing_priceobservation`) and on `django_migrations` for the
+  readiness report. CI runs the image with exactly that role and proves that it cannot create a table,
+  write a price or read an account. No such role exists in a real database yet.
 - **Health.** The container check proves that the process answers. It does not test the database.
 - **Logs.** Each failed request is one JSON line on stderr: time, status, method, route pattern, and
   for an exception its type and code location. Paths, search terms, addresses, accounts and exception
@@ -47,8 +52,10 @@ visitor -> TLS proxy (limits, static files) -> Django (WSGI, non-root) -> Postgr
 ```
 
 - The proxy terminates TLS, removes any forwarded headers it receives, refuses oversized bodies
-  before buffering them, and limits requests per client. The application limiters stay on as a
-  second layer: they are opt-in, and the public one allows reads when its own window fails.
+  before buffering them, and limits requests per client.
+- Leave `DAROOBANK_PUBLIC_READ_LIMIT` off behind a proxy. It counts by connection address, which is then
+  the proxy's, so all visitors would share one limit of 120 pages a minute. The staff login window has
+  the same limit of ten sign-ins; both need a trusted client address before they can help here.
 - Only the proxy is reachable from the internet. PostgreSQL has no public address.
 - Start with a single web host. PostgreSQL connections, not CPU, are the first limit: the
   [connection plan](DATABASE_CONNECTION_PLAN.md) measured refusal at the 98th ordinary connection.

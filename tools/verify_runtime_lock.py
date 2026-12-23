@@ -9,6 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+LOCKS = ('requirements', 'requirements-production')
 PIN = re.compile(r'^([A-Za-z0-9][A-Za-z0-9_.-]*)(?:\[([A-Za-z0-9_,.-]+)\])?==([A-Za-z0-9][A-Za-z0-9_.+-]*)(?:\s*;\s*.+)?$')
 
 
@@ -52,12 +53,13 @@ def verify(direct_text, lock_text):
 
 def main():
     try:
-        verify((ROOT / 'requirements.in').read_text(encoding='utf-8'),
-               (ROOT / 'requirements.txt').read_text(encoding='utf-8'))
+        for name in LOCKS:
+            verify((ROOT / f'{name}.in').read_text(encoding='utf-8'),
+                   (ROOT / f'{name}.txt').read_text(encoding='utf-8'))
     except (OSError, ValueError) as exc:
         print(f'Runtime lock check failed: {exc}', file=sys.stderr)
         return 1
-    print('Direct runtime pins match the artifact lock.')
+    print('Direct runtime pins match the artifact locks.')
     return 0
 
 

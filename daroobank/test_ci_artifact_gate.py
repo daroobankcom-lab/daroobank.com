@@ -62,7 +62,7 @@ RUN_STEP_COUNT = 18
 USES_COUNT = 5
 DISTINCT_ACTIONS = ('actions/checkout', 'actions/setup-node', 'actions/setup-python')
 ERROR_ANNOTATIONS = 10
-RUNNER_TEMP_REFERENCES = 35
+RUNNER_TEMP_REFERENCES = 37
 # Every base image this repository references, by mutable tag, and how often.
 MUTABLE_IMAGES = {'postgres:16': 3, 'python:3.11-slim': 2}
 # Nothing that would build, publish, describe or sign an artifact appears anywhere in CI.

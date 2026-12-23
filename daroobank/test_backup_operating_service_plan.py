@@ -237,7 +237,7 @@ TRANSFER_TOOLS = ('rclone', 'a' + 'ws', 's' + '3', 'gsutil', 'azcopy', 'rsync', 
 CUSTODY_WORDS = ('custodian', 'key custody', r'\bHSM\b', r'\bKMS\b', 'escrow')
 
 # ── the workflow, the ignore file and the locks ──
-WORKFLOW_LINES = 219
+WORKFLOW_LINES = 220
 WORKFLOW_TRIGGERS = ('push:', 'pull_request:')
 WORKFLOW_ABSENT_TRIGGERS = ('schedule:', 'cron', 'workflow_dispatch:', 'release:')
 WORKFLOW_TEST_INVOCATIONS = 4

@@ -622,8 +622,16 @@ async function run() {
       assert.equal(await page.locator('.result-card').count(), 1);
       response = await page.goto(base + '/prices/');
       assert.equal(response.status(), 200);
+      assert.equal(await page.locator('.price-observation').count(), 1);
+      assert.match(await page.locator('.price-observation').innerText(), /1,234,567/);
       await checkLayout(page, `prices ${width}`);
       if (width === 390) await auditAccessibility(page, 'prices');
+      response = await page.goto(base + '/missing-canary-page/?q=missing-canary');
+      assert.equal(response.status(), 404);
+      assert.match(await page.locator('h1').innerText(), /صفحه پیدا نشد/);
+      assert(!(await page.locator('main').innerText()).includes('missing-canary'));
+      await checkLayout(page, `not found ${width}`);
+      if (width === 390) await auditAccessibility(page, 'not found');
       response = await page.goto(base + '/about/');
       assert.equal(response.status(), 200);
       await checkLayout(page, `about ${width}`);
@@ -923,7 +931,7 @@ async function run() {
       await checkKeyboardFocus(page, '.staff-filter button', `quality submit ${width}`, '.staff-section');
       await Promise.all([page.waitForURL('**/staff/catalog/quality/?after=0'), page.keyboard.press('Enter')]);
       const qualityText = await page.locator('main').innerText();
-      assert.match(qualityText, /بررسی‌شده در این بخش: 1/);
+      assert.match(qualityText, /بررسی‌شده در این بخش: 2 · دارای هشدار: 1/);
       assert.match(qualityText, /شاخص جست‌وجو برای این بازرسی بیش از حد طولانی است/);
       assert.match(qualityText, /فیلتر فنی عمومی: نامشخص/);
       assert.doesNotMatch(qualityText, /browser-private-canary/);

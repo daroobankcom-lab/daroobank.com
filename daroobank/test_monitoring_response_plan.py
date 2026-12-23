@@ -268,7 +268,7 @@ MEASURED = [
     '0 occurrences of `os.environ` in its 189 lines',
     '16 distinct settings it does read',
     'performs 15 `os.environ` reads naming 13 distinct variables',
-    '219 lines across two jobs',
+    '220 lines across two jobs',
     '`clinical lead`, `clinical owner`, `on-call chain`, `clinical incident protocol` and '
     '`escalation contact` each appear in 0 and `data steward` appears in 1',
     'the only two email-shaped strings in those 264 documents are `checkout@v7.0.1`',
@@ -356,7 +356,7 @@ ENVIRONMENT_NAMES = 16
 COMPOSE_LINES = 44
 COMPOSE_SERVICES = ['db', 'web']
 COMPOSE_HEALTHCHECKS = 1
-WORKFLOW_LINES = 219
+WORKFLOW_LINES = 220
 WORKFLOW_CURLS = 2
 DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')

@@ -446,7 +446,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         self.assertIn('signing.loads(token, salt=SALT, max_age=TOKEN_AGE)', repair)
         self.assertIn('signing.loads', read(ROOT / 'daroobank' / 'signed_cursors.py'))
         smoke = read(SMOKE)
-        self.assertEqual(len(smoke.splitlines()), 1580, 'the browser harness changed size')
+        self.assertEqual(len(smoke.splitlines()), 1588, 'the browser harness changed size')
         self.assertEqual(len(re.findall(r'(?i)webauthn|authenticator', smoke)), 0,
                          'the browser harness grew an authenticator, which is an implementation')
         dependencies = json.loads(read(BROWSER_PACKAGE))['devDependencies']

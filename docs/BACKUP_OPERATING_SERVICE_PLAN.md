@@ -98,7 +98,7 @@ needed.
 
 The gate asks for *"scheduled isolated restore drills"*. Nothing in this repository is scheduled.
 
-* `.github/workflows/checks.yml` is 219 lines and declares exactly two triggers, `push:` and
+* `.github/workflows/checks.yml` is 220 lines and declares exactly two triggers, `push:` and
   `pull_request:`. It contains 0 occurrences of `schedule:`, 0 of `cron`, 0 of `workflow_dispatch:`
   and 0 of `release:`. Its permissions block is `contents: read`. It runs `manage.py test` four
   times across 18 `run:` steps and 5 `uses:` steps.

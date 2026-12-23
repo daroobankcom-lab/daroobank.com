@@ -29,7 +29,7 @@ file rather than copied.
 
 ### The workflow's shape
 
-* **`.github/workflows/checks.yml` is 219 lines: 2 jobs, 23 steps, 18 `run:` steps and 5 `uses:`
+* **`.github/workflows/checks.yml` is 220 lines: 2 jobs, 23 steps, 18 `run:` steps and 5 `uses:`
   references.** The jobs are `django` and `compose`; every step is one of `- name:`, `- uses:`,
   `- run:` or `- if:`, matched at its six-space indent; both jobs carry `timeout-minutes: 30`.
 * **Every action reference is pinned.** The five `uses:` lines resolve to three distinct actions —
@@ -44,8 +44,8 @@ file rather than copied.
   jobs start in parallel and neither waits for the other or runs in a protected environment.
 * **Exports are job-local.** 0 `GITHUB_OUTPUT`, 0 `GITHUB_ENV` and 1 `GITHUB_PATH` (the
   `pg16-tools` shim directory, appended inside the `django` job only, and no later job reads it).
-  The workflow emits 10 `::error::` annotations and refers to `RUNNER_TEMP` 35 times; the word
-  `docker` appears 15 times.
+  The workflow emits 10 `::error::` annotations and refers to `RUNNER_TEMP` 37 times; the word
+  `docker` appears 16 times.
 
 ### What one run produces
 
@@ -250,7 +250,7 @@ then proved — that CI *outputs annotations and temporary files and nothing els
 
 ## Candidate approach and decisions required
 
-The measured starting point is a 219-line workflow of 2 jobs and 23 steps whose five action
+The measured starting point is a 220-line workflow of 2 jobs and 23 steps whose five action
 references are SHA-pinned, whose locks are hash-pinned and negatively controlled, and which
 produces 0 artifacts, 0 exports, 0 environment gates and 0 digests across 5 mutable base-image
 references, at 707–885 s per `django` job against the cap then in force (900 s, now 1800 s).
@@ -324,10 +324,10 @@ Prices are counted from the pins and files above, not prototyped.
 ## Verification before any enablement
 
 - Re-derive every count in this document from the checked-in files rather than trusting it: the
-  219-line workflow's 2 jobs, 23 steps, 18 `run:` steps, 5 SHA-pinned `uses:` references, the
+  220-line workflow's 2 jobs, 23 steps, 18 `run:` steps, 5 SHA-pinned `uses:` references, the
   single `contents: read` permission, the push/pull_request triggers, the one `if: always()`, both
   30-minute timeouts, 0 `environment:` keys, 0 `needs:`, 0 `GITHUB_OUTPUT`, 0 `GITHUB_ENV`, 1
-  `GITHUB_PATH`, 10 annotations, 35 `RUNNER_TEMP` references and 15 `docker` invocations.
+  `GITHUB_PATH`, 10 annotations, 37 `RUNNER_TEMP` references and 16 `docker` invocations.
 - Re-read a completed run's step timestamps and re-run both audits locally: the 854 s and 62 s
   jobs of run `46301345818`, the six-run duration table above, the negative control's exit code 1
   with its hash-mismatch marker, `No known vulnerabilities found` from the lock audit and

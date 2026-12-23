@@ -76,7 +76,7 @@ APPROVAL_ROUTES = 0
 PUBLICATION_ROUTES = 1
 RE_REVIEW_ROUTES = 1
 WITHDRAW_ROUTES = 1
-STAFF_ROUTES = 54
+STAFF_ROUTES = 55
 QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profession', 'licence',
                             'license', 'credential', 'certif')
 QUALIFICATION_LINES = 30
@@ -477,12 +477,17 @@ class DataGovernancePlanTests(SimpleTestCase):
                 self.assertIn(flat(phrase), flat(section), 'the step counts no longer match the tree')
         self.assertIn('3 of 6', flat(self.record), 'the record stopped counting the steps')
 
-    def test_no_route_publishes_approves_or_schedules_a_review(self):
+    def test_only_documented_routes_publish_or_withdraw(self):
         found = routes()
+        observation_publication = 'staff/prices/observations/<int:pk>/action/'
+        self.assertIn((observation_publication, 'staff_views.price_observation_action'), found)
+        # The separately authorized price-observation workflow is not part of the clinical
+        # publication/re-review count measured by this plan.
+        clinical_and_other_routes = [item for item in found if item[0] != observation_publication]
         expected = {'publish': ['staff/clinical/<int:pk>/publish/'],
                     'withdraw': ['staff/clinical/publications/<int:pk>/withdraw/']}
         for word in ('publish', 'approv', 'verify', 'withdraw', 're-review', 'schedule'):
-            matches = [pattern for pattern, view in found
+            matches = [pattern for pattern, view in clinical_and_other_routes
                        if word in pattern or word in view]
             with self.subTest(word=word):
                 self.assertEqual(matches, expected.get(word, []),

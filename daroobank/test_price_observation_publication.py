@@ -3,7 +3,9 @@ import hashlib
 import io
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime, timezone
+from threading import Event
 from decimal import Decimal
 from pathlib import Path
 from unittest.mock import patch
@@ -11,7 +13,7 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import IntegrityError, connection, transaction
+from django.db import IntegrityError, close_old_connections, connection, transaction
 from django.db.models import PROTECT
 from django.test import Client, SimpleTestCase, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
@@ -394,6 +396,177 @@ class WorkflowTests(ObservationFixtureMixin, TestCase):
         self.draft(candidate)
         with self.assertRaises(ObservationConflict):
             self.draft(candidate)
+
+
+@override_settings(STAFF_PORTAL_ENABLED=True)
+class PublicationRouteTests(ObservationFixtureMixin, TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.build_actors()
+        cls.package = cls.build_package()
+        User = get_user_model()
+        cls.viewer = User.objects.create_user('obs-route-viewer', password='synthetic-only', is_staff=True)
+        cls.viewer.user_permissions.add(Permission.objects.get(
+            content_type__app_label='pricing', codename='view_pricecandidate'))
+
+    def post_publish(self, actor, observation, *, csrf=True):
+        client = Client(enforce_csrf_checks=csrf)
+        client.force_login(actor)
+        return client.post(reverse('staff_price_observation_action', args=[observation.pk]),
+                           {'action': 'publish', 'reason': ''})
+
+    def test_view_only_staff_cannot_publish_and_denial_preserves_history(self):
+        candidate = self.stage_candidate('route-view-only')
+        observation = self.approved(candidate)
+        before = observation.decisions.count()
+
+        response = self.post_publish(self.viewer, observation)
+
+        self.assertEqual(response.status_code, 403)
+        observation.refresh_from_db()
+        self.assertEqual(observation.status, PriceObservation.STATUS_APPROVED)
+        self.assertEqual(observation.decisions.count(), before)
+
+    def test_approving_reviewer_can_publish_through_the_protected_route(self):
+        candidate = self.stage_candidate('route-authorized')
+        observation = self.approved(candidate)
+
+        response = self.post_publish(self.reviewer, observation)
+
+        self.assertRedirects(response, reverse('staff_price_detail', args=[candidate.pk]))
+        observation.refresh_from_db()
+        self.assertEqual(observation.status, PriceObservation.STATUS_PUBLISHED)
+        self.assertEqual(list(observation.decisions.order_by('pk').values_list('action', flat=True)),
+                         ['submit', 'approve', 'publish'])
+        self.assertEqual(observation.decisions.latest('pk').actor_id, self.reviewer.pk)
+
+    def test_route_permission_revoked_after_approval_denies_and_keeps_audit_history(self):
+        candidate = self.stage_candidate('route-revoked')
+        observation = self.approved(candidate)
+        permission = Permission.objects.get(content_type__app_label='pricing',
+                                            codename='review_pricecandidate')
+        self.reviewer.user_permissions.remove(permission)
+        before = observation.decisions.count()
+
+        response = self.post_publish(self.reviewer, observation)
+
+        self.assertEqual(response.status_code, 403)
+        observation.refresh_from_db()
+        self.assertEqual(observation.status, PriceObservation.STATUS_APPROVED)
+        self.assertEqual(observation.decisions.count(), before)
+        self.assertFalse(observation.decisions.filter(action=PriceObservationDecision.PUBLISH).exists())
+
+    def test_inactive_approver_cannot_publish_through_the_route(self):
+        candidate = self.stage_candidate('route-inactive')
+        observation = self.approved(candidate)
+        get_user_model().objects.filter(pk=self.reviewer.pk).update(is_active=False)
+        before = observation.decisions.count()
+
+        response = self.post_publish(self.reviewer, observation)
+
+        self.assertIn(response.status_code, (302, 403))
+        observation.refresh_from_db()
+        self.assertEqual(observation.status, PriceObservation.STATUS_APPROVED)
+        self.assertEqual(observation.decisions.count(), before)
+
+    def test_different_reviewer_cannot_publish_another_users_approval(self):
+        candidate = self.stage_candidate('route-other-reviewer')
+        observation = self.approved(candidate)
+        before = observation.decisions.count()
+
+        response = self.post_publish(self.other_reviewer, observation)
+
+        self.assertEqual(response.status_code, 403)
+        observation.refresh_from_db()
+        self.assertEqual(observation.status, PriceObservation.STATUS_APPROVED)
+        self.assertEqual(observation.decisions.count(), before)
+
+    def test_route_rejects_non_publication_actions_without_changing_state(self):
+        candidate = self.stage_candidate('route-unsupported-action')
+        observation = self.approved(candidate)
+        before = observation.decisions.count()
+        client = Client()
+        client.force_login(self.reviewer)
+
+        response = client.post(reverse('staff_price_observation_action', args=[observation.pk]),
+                               {'action': 'approve', 'reason': 'synthetic'})
+
+        self.assertEqual(response.status_code, 400)
+        observation.refresh_from_db()
+        self.assertEqual(observation.status, PriceObservation.STATUS_APPROVED)
+        self.assertEqual(observation.decisions.count(), before)
+
+    def test_publication_route_requires_csrf(self):
+        candidate = self.stage_candidate('route-csrf')
+        observation = self.approved(candidate)
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.reviewer)
+
+        response = client.post(reverse('staff_price_observation_action', args=[observation.pk]),
+                               {'action': 'publish', 'reason': ''})
+
+        self.assertEqual(response.status_code, 403)
+        observation.refresh_from_db()
+        self.assertEqual(observation.status, PriceObservation.STATUS_APPROVED)
+
+
+@override_settings(STAFF_PORTAL_ENABLED=True,
+                   AUTHENTICATION_BACKENDS=['django.contrib.auth.backends.ModelBackend'],
+                   SESSION_ENGINE='django.contrib.sessions.backends.db')
+class PublicationRouteInflightTests(ObservationFixtureMixin, TransactionTestCase):
+    def setUp(self):
+        self.build_actors()
+        self.package = self.build_package()
+        candidate = self.stage_candidate('inflight-publication-route')
+        self.observation = self.approved(candidate)
+        self.client = Client(enforce_csrf_checks=True)
+        self.client.force_login(self.reviewer)
+        self.assertEqual(self.client.get(reverse('staff_price_detail', args=[candidate.pk])).status_code, 200)
+        self.path = reverse('staff_price_observation_action', args=[self.observation.pk])
+        self.payload = {'action': 'publish', 'reason': ''}
+
+    def invalidate_and_reactivate(self):
+        current = get_user_model().objects.get(pk=self.reviewer.pk)
+        current.is_active = False
+        current.set_unusable_password()
+        current.save(update_fields=['is_active', 'password'])
+        get_user_model().objects.filter(pk=self.reviewer.pk).update(is_active=True)
+
+    def test_password_invalidation_before_service_recheck_denies_inflight_publication(self):
+        original_publish = __import__('pricing.approvals', fromlist=['publish']).publish
+        ready, resume = Event(), Event()
+
+        def pause_after_route_authorization(*args, **kwargs):
+            ready.set()
+            if not resume.wait(10):
+                raise TimeoutError('Synthetic in-flight publication did not resume')
+            return original_publish(*args, **kwargs)
+
+        def post():
+            close_old_connections()
+            try:
+                return self.client.post(
+                    self.path, self.payload,
+                    HTTP_X_CSRFTOKEN=self.client.cookies['csrftoken'].value,
+                )
+            finally:
+                close_old_connections()
+
+        with patch('pricing.staff_views.publish', side_effect=pause_after_route_authorization):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                future = pool.submit(post)
+                try:
+                    self.assertTrue(ready.wait(10), 'Request did not reach the publication service')
+                    self.invalidate_and_reactivate()
+                finally:
+                    resume.set()
+                response = future.result(timeout=20)
+
+        self.assertEqual(response.status_code, 403)
+        self.observation.refresh_from_db()
+        self.assertEqual(self.observation.status, PriceObservation.STATUS_APPROVED)
+        self.assertFalse(self.observation.decisions.filter(
+            action=PriceObservationDecision.PUBLISH).exists())
 
 
 class ComparisonTests(ObservationFixtureMixin, TestCase):

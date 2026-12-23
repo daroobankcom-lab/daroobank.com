@@ -1,8 +1,8 @@
 """The CSRF gate on every staff route; synthetic evidence, not a review.
 
 Django's CSRF middleware runs before authentication, authorization and the
-per-view method decorators. This suite measures that ordering across all 43
-`staff_*` routes rather than assuming it, and pins what each route does once a
+per-view method decorators. This suite measures that ordering across every
+`staff_*` route rather than assuming it, and pins what each route does once a
 valid same-session token is presented.
 
 Recorded expectations:
@@ -14,9 +14,9 @@ Recorded expectations:
 * a cross-origin POST carrying a valid token, and a mangled, foreign or empty
   token, are rejected with the same response;
 * with a valid same-session token the answer becomes route-specific and matches
-  the method classification read from the view decorators: 405 on the 27
-  safe-only routes, a rendered form on the 9 dual-method routes, 400 on the 5
-  POST-only review routes;
+  the method classification read from the view decorators: 405 on safe-only
+  routes, a rendered form on dual-method routes, and form validation on
+  POST-only routes;
 * none of these probes writes a row.
 
 It is not a CSRF review, a penetration test or an approval.
@@ -34,6 +34,7 @@ from .test_staff_denial_parity import comparable
 # `require_POST` views, `require_http_methods(['GET', 'POST'])` views and
 # `require_safe` views.
 POST_ONLY_ROUTES = frozenset({'staff_source_review', 'staff_product_review', 'staff_price_review',
+                              'staff_price_observation_action',
                               'staff_clinical_review', 'staff_clinical_publish',
                               'staff_clinical_publication_rereview', 'staff_clinical_publication_withdraw',
                               'staff_identity_review', 'staff_catalog_manual_import_cancel'})
@@ -62,7 +63,7 @@ class StaffCsrfGateTests(TestCase):
         cls.rows = build_object_rows(author)
 
     def all_routes(self):
-        """All 43 staff routes with real kwargs where a route takes a row."""
+        """All named staff routes with real kwargs where a route takes a row."""
         rows = self.rows
         real = {
             'staff_source_detail': {'pk': rows.claim.pk},
@@ -74,6 +75,7 @@ class StaffCsrfGateTests(TestCase):
             'staff_price_detail': {'pk': rows.price.pk},
             'staff_price_review_inspection': {'pk': rows.price.pk},
             'staff_price_review': {'pk': rows.price.pk},
+    'staff_price_observation_action': {'pk': 1},
             'staff_clinical_detail': {'pk': rows.draft.pk},
             'staff_clinical_review_inspection': {'pk': rows.draft.pk},
             'staff_clinical_lineage': {'pk': rows.draft.pk},
@@ -120,18 +122,18 @@ class StaffCsrfGateTests(TestCase):
 
     def test_the_method_classification_matches_the_route_inventory(self):
         names = {name for name in get_resolver().reverse_dict if isinstance(name, str) and name.startswith('staff_')}
-        self.assertEqual(len(names), 54)
+        self.assertEqual(len(names), 55)
         self.assertEqual(POST_ONLY_ROUTES | DUAL_METHOD_ROUTES | AUTH_ROUTES,
                          {'staff_source_review', 'staff_product_review', 'staff_price_review', 'staff_clinical_review',
                           'staff_clinical_publish', 'staff_clinical_publication_rereview',
                           'staff_clinical_publication_withdraw',
-                          'staff_identity_review', 'staff_source_create', 'staff_product_upload',
+                          'staff_identity_review', 'staff_price_observation_action', 'staff_source_create', 'staff_product_upload',
                           'staff_price_upload', 'staff_clinical_create', 'staff_clinical_revise',
                           'staff_clinical_reference_create', 'staff_identity_create', 'staff_identity_revise',
                           'staff_identity_revise_component', 'staff_catalog_manual_create',
                           'staff_catalog_manual_edit', 'staff_catalog_manual_import',
                           'staff_catalog_manual_import_cancel', 'staff_login', 'staff_logout'})
-        self.assertEqual(len(POST_ONLY_ROUTES), 9)
+        self.assertEqual(len(POST_ONLY_ROUTES), 10)
         self.assertEqual(len(DUAL_METHOD_ROUTES), 12)
         self.assertEqual(POST_ONLY_ROUTES & DUAL_METHOD_ROUTES, frozenset())
         self.assertEqual(len(names - POST_ONLY_ROUTES - DUAL_METHOD_ROUTES - AUTH_ROUTES), 31)
@@ -154,7 +156,7 @@ class StaffCsrfGateTests(TestCase):
                              f'{[(key[0], len(value)) for key, value in seen.items()]}')
         status, body, headers = next(iter(seen))
         self.assertEqual(status, 403)
-        self.assertEqual(len(seen[next(iter(seen))]), 5 * 54)
+        self.assertEqual(len(seen[next(iter(seen))]), 5 * 55)
         header_map = dict(headers)
         self.assertIn('no-store', header_map['cache-control'])
         self.assertEqual(header_map['x-robots-tag'], 'noindex, nofollow')

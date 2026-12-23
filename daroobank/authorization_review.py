@@ -62,7 +62,7 @@ AUTH_REQUIREMENT = {
     'staff_logout': 'an authenticated session; POST only',
 }
 # The ADR 0200 matrix deliberately excludes the two authentication endpoints, and the
-# ADR 0213 guard measures the other 46 routes plus the binding that happens at login, so
+# ADR 0213 guard measures the other 53 routes plus the binding that happens at login, so
 # the evidence for these two is listed explicitly rather than inherited.
 # `AUTH_ROUTES` is a frozenset, and set iteration order depends on the interpreter's
 # hash seed, so the generated block would render these two rows in either order between

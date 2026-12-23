@@ -26,35 +26,64 @@ throttling, [the network and TLS plan](NETWORK_TLS_PLAN.md)
 `docs/DEPLOYMENT.md`: *"Rate and size limits still have to be provisioned by the reverse proxy, a CDN
 or the host before this service faces the public internet"*.
 
-So the repository has a 69-route URL surface with zero view-level permission decorators, 19 declared
-staff permissions out of 80 `auth_permission` rows, a static OpenAPI 3.0.3 file for 5 read-only
-endpoints, extensive route-parity and header suites, and an unowned judgement table — and until this
-plan, no end-to-end measurement of what sits outside those parity suites: **where view code delegates
-authorization to helpers or services rather than decorators, how OpenAPI diverges from live
-responses, what signed cursors and session tokens carry, whether permissions stop active superusers,
-group grants or cross-revision self-review, and where unlocked in-flight rechecks, dormant sessions
-and CLI tools bypass the web boundary.**
+The measured baseline in this document preceded the explicit PriceObservation publication route. The
+current integration measurement and route security delta are recorded below; the detailed 69-route
+baseline is retained as historical evidence and must not be mistaken for today's count.
 [ADR 0235](ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md) records what this document says and
 what it measures. It is not a threat model, not an endpoint sign-off, not a token design and not an
 approved authorization policy.
 
 This document is a **proposal**. It has no owner and no approval, so it must not be read as a
 decision, and it must not treat route-parity tests or development OpenAPI documents as production
-authorization. Its prices are counted from the pins and files below, not prototyped: no API token,
-OpenAPI edit or permission boundary change was implemented and reverted, so no cascade of pin
-failures was run — but the route/decorator inventory, OpenAPI contract drift, denial/CSRF/method/
+authorization. Its proposed API-token, OpenAPI and broad permission-boundary options are priced from the pins and
+files below, not prototyped or implemented and reverted; no cascade of proposal pin failures was
+run. Separately, this integration adds the narrowly scoped PriceObservation publication route
+recorded below. The route/decorator inventory, OpenAPI contract drift, denial/CSRF/method/
 header/cursor shapes, superuser and group-grant boundaries, single-account accumulation,
 revision-lineage separation of duties, in-flight locking race, dormant-session bound and CLI bypass
 experiments **were** performed on synthetic data in throwaway PostgreSQL 16.2 databases, and every
 number below is the result of those runs.
 
-**Nothing is implemented.** No API token model, no OAuth/JWT dependency, no role-exclusivity policy,
-no OpenAPI schema change, no database `CHECK` trigger on actor/reviewer separation and no change to
-`STAFF_PORTAL_ENABLED` or CLI gating exists in this tree because of this file.
+**No proposal-level control is implemented.** No API token model, OAuth/JWT dependency,
+role-exclusivity policy, OpenAPI schema change, database `CHECK` trigger on actor/reviewer separation
+or `STAFF_PORTAL_ENABLED`/CLI-gate change exists in this tree because of this proposal. The separate
+PriceObservation publication endpoint and its current checks are described in the integration
+measurement above; they do not resolve or approve the broader decisions priced here.
 
-## What is true today, measured
+## Current integration measurement — 2026-12-23
 
-Counted and measured on this tree by reading the live URL resolver, view ASTs, `docs/openapi.json`,
+This is the authoritative route inventory after adding the explicit staff publication action route.
+The previous count blocks below are retained as a dated pre-route baseline for comparison only.
+
+- Resolver: **70 named routes** — **55 `staff_*` routes** and 15 non-staff routes. The staff callbacks group as
+  `daroobank: 3`, `catalog: 31`, `pricing: 9`, `ingestion: 4`, `clinical: 17`, `sources: 6`.
+- Authorization inventory: **53 matrix routes** plus the two authentication CBVs; **48 staff routes
+  require `all of`**, 4 require one of the cross-domain permission sets, and 1 requires staff status.
+  There are **0 view permission decorators (`48` inline, `2` helper-delegated, `3` downstream-service
+  guards)**; the authorization requirement matrix remains test-declared, not owner-approved.
+  There are exactly **`30` `OBJECT_ROUTES`**. Permission declarations and DB permission-row counts
+  are unchanged. Django's active staff superuser bypass therefore remains **53/53** routes; the
+  proposal in this document has not changed that behavior.
+- Staff method inventory: 31 safe-only, 12 dual-method and 10 POST-only routes, plus the two auth
+  CBVs. The method/header matrix covers **`1,540` responses** (55 named routes × 7 methods × 4 account
+  shapes); this is the authoritative current response count.
+- New publication endpoint: `POST /staff/prices/observations/<pk>/action/`, route name
+  `staff_price_observation_action`. It accepts only the explicit `publish` action in this integration
+  slice. The view requires authenticated active staff with both `pricing.view_pricecandidate` and
+  `pricing.review_pricecandidate`, validates the request form, and passes the session authentication
+  hash to `pricing.approvals.publish()`. Global CSRF middleware and `StaffSessionGuardMiddleware`
+  remain in effect. The service then locks the observation, rechecks current actor status/permission,
+  and allows only the recorded approver to publish. Other actions are rejected; no alternate
+  PriceObservation publication route exists in this tree. Publication remains a manual POST, never
+  automatic.
+- Route-level, service-level, and in-flight denial regression tests are in
+  `daroobank/test_price_observation_publication.py`; the shared route authorization, CSRF, object,
+  denial-parity, method and session inventories include the new endpoint. These are synthetic
+  safeguards, not production authorization approval. No real pricing record was published.
+
+## Historical baseline measurement (pre-publication-route snapshot)
+
+Counted and measured on the baseline tree by reading the live URL resolver, view ASTs, `docs/openapi.json`,
 `docs/API_DESIGN.md`, `daroobank/settings.py`, `daroobank/middleware.py`,
 `daroobank/session_guard.py`, `daroobank/signed_cursors.py`, the 123 non-test project modules and the
 12 management commands, and by executing live HTTP, ORM and two-connection concurrency probes against
@@ -341,8 +370,8 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
 
 ## Candidate approach and decisions required
 
-The measured boundary is 48 debug-gated staff routes (0 permission decorators; 41 inline, 2 helper
-and 3 downstream-service guards pinned only by suites) plus 15 non-staff routes, 17 checked permissions
+The current measured boundary is 55 debug-gated staff routes (0 permission decorators; 48 inline, 2 helper
+and 3 downstream-service guards pinned only by suites) plus 15 non-staff routes, 19 checked permissions
 out of 80 `auth_permission` rows bypassed completely by active staff superusers, immediate-only SoD
 that crosses neither revision chains nor DB constraints, 4 signed cursors alongside 0 API tokens,
 ADR 0191's residual blockers and 5,000-row session scan cap, 18 unlocked in-flight rechecks, 6
@@ -353,15 +382,15 @@ lane 2 in `docs/NETWORK_TLS_PLAN.md`.)
 
 1. **Expose more of the sketched API or keep the five read endpoints — and what replaces
    `STAFF_PORTAL_ENABLED = DEBUG`?** Today `docs/API_DESIGN.md` sketches 11 unbuilt routes while only
-   the 5 `/api/v1/*` read endpoints exist, and all 48 staff routes disappear outside `DEBUG=1`.
-2. **Enforce endpoint/object permissions for future API endpoints, and approve the current 46-route
-   matrix and 55 unreferenced permissions?** Today 0 routes carry permission decorators, 3 routes check
+   the 5 `/api/v1/*` read endpoints exist, and all 55 staff routes disappear outside `DEBUG=1`.
+2. **Enforce endpoint/object permissions for future API endpoints, and approve the current 53-route
+   matrix and 61 unreferenced permissions?** Today 0 routes carry permission decorators, 3 routes check
    authorization only inside downstream services, `staff_workspace` checks `is_staff` only, 4 routes
-   check `any of`, and 55 `auth_permission` rows have no route; institutional token scopes and object
+   check `any of`, and 61 `auth_permission` rows have no route; institutional token scopes and object
    rules remain undesigned.
 3. **Settle whether `is_superuser` keeps its staff bypass, or must clinical, source and catalog
    review deny superusers without explicit scoped grants?** Today zero explicit grants suffice for
-   52/52 routes (`docs/SECURITY.md` proposes no automatic clinical approval bypass).
+   53/53 routes (`docs/SECURITY.md` proposes no automatic clinical approval bypass).
 4. **May one account accumulate author and reviewer permissions (directly or via groups), or must
    mutually exclusive roles be enforced at grant time and in the database?** Today one user or group
    can hold all 17 matrix permissions at once.
@@ -385,7 +414,7 @@ Prices are counted from the pins and files above, not prototyped.
 
 | Option | What changes | Price, counted | What it still does not answer |
 | --- | --- | --- | --- |
-| **A. Leave the API and permission boundary as documented** | nothing | 0 code files, 0 OpenAPI changes, 0 migrations and 0 pins move; `docs/openapi.json` (5 paths), 0 permission decorators, the 52/52 superuser bypass, 19-permission user/group accumulation, immediate-only revision SoD, 21 unlocked rechecks, 5,000-row session scan cap and 6 un-gated CLI commands stay as measured | decisions 1–8 and the unsigned `docs/AUTHORIZATION_REVIEW.md` table that keeps `API and permissions` **Open** in `docs/PHASE1_RELEASE_EVIDENCE.md` |
+| **A. Leave the API and permission boundary as documented** | nothing | 0 code files, 0 OpenAPI changes, 0 migrations and 0 pins move; `docs/openapi.json` (5 paths), 0 permission decorators, the 53/53 superuser bypass, 19-permission user/group accumulation, immediate-only revision SoD, 21 unlocked rechecks, 5,000-row session scan cap and 6 un-gated CLI commands stay as measured | decisions 1–8 and the unsigned `docs/AUTHORIZATION_REVIEW.md` table that keeps `API and permissions` **Open** in `docs/PHASE1_RELEASE_EVIDENCE.md` |
 | **B. Keep the 5 read endpoints only and reconcile `docs/openapi.json` against live error, header and throttle behavior** | update `docs/openapi.json` (`q` `maxLength: 120`, `id` `maximum: 9223372036854775807`, `Error.error.code` enum, documented 8 headers and `403`/`405`/`429` responses), move `catalog/views.py` `MAX_QUERY_LENGTH` slicing after control-char validation, add a regex/JSON 404 handler for >4300-digit `/api/v1/products/` IDs, and emit JSON on API `405`/`429` paths | `docs/openapi.json` (624 lines, 5 paths, 9 responses, 7 schemas), `catalog/views.py`, `clinical/views.py`, `daroobank/urls.py`, `daroobank/middleware.py`, `docs/API_DESIGN.md`, and 6 test suites (`catalog/test_api_contract.py`, `catalog/test_public_read_privacy.py`, `catalog/test_search_invalid_query.py`, `catalog/test_public_detail_id.py`, `daroobank/test_public_route_privacy_matrix.py`, `daroobank/test_public_read_limit.py`); 0 migrations and 0 dependency changes (`36` tables, `325` columns, `33` applied migrations intact) | decisions 1 (staff gate & 11 sketched routes), 2–5, 7 and 8 (`REMOTE_ADDR` throttle proxy trust stays priced in `docs/NETWORK_TLS_PLAN.md`) |
 | **C. Settle `is_superuser` bypass, block user/group add+review accumulation, harden `StaffLoginView` and promote downstream service guards to view entry** | replace default `ModelBackend` or route-level `has_perm` superuser shortcut on staff review/write routes, reject incompatible add+review direct/group grants, move `inspect_lineage`/`inspect_manifest` checks ahead of view-level parsing or into uniform wrappers, disable `PUT` on `StaffLoginView`, and align `settings.LOGIN_REDIRECT_URL` with `staff_workspace` | `daroobank/settings.py` (`AUTHENTICATION_BACKENDS` currently unset, `LOGIN_REDIRECT_URL = 'staff_prices'`), `pricing/staff_views.py` (`StaffLoginView`), `clinical/staff_views.py`, `catalog/identity_views.py`, `ingestion/staff_views.py`, `daroobank/test_staff_grant_paths.py` (`test_a_superuser_reaches_every_route_without_any_explicit_grant`), `daroobank/test_staff_method_sweep.py` (login `PUT`), `daroobank/test_staff_header_inventory.py`, `daroobank/test_authorization_review_drift.py`, `daroobank/test_mfa_implementation_plan.py` (which pins `AUTHENTICATION_BACKENDS` unset) and `daroobank/test_secret_rotation_plan.py` | decisions 5, 6 and 7: historical revision lineage SoD, PostgreSQL constraints, unlocked `recheck_actor` races and public API contract drift |
 | **D. Enforce lineage-wide separation of duties, lock-ordered `recheck_actor` across user/group tables, and PostgreSQL `CHECK` or trigger constraints** | traverse ancestor creators in `clinical/services.py` and `catalog/identity.py` review checks, review lock order across `auth_user`, `auth_user_groups`, `auth_group_permissions` and multi-table graphs so `21` `lock=False` `recheck_actor` sites serialize account/group/permission changes safely, and add database constraints/triggers beyond today's `50` `public` `CHECK` constraints (`172` total constraints) | `daroobank/actor_recheck.py` plus the 5 domain review/service modules, `1`–`5` migrations (`18` → `19+` project migrations, `33` → `34+` applied) moving schema pins in `daroobank/test_migration_reversibility.py`, `daroobank/test_populated_rollback_drill.py`, `daroobank/test_postgresql_inspection.py`, `daroobank/test_mfa_implementation_plan.py`, `daroobank/test_read_audit_plan.py`, `daroobank/test_backup_recovery_plan.py` and `docs/PHASE1_RELEASE_EVIDENCE.md`, plus concurrency suites under `catalog/`, `clinical/`, `pricing/` and `sources/` | decisions 1, 3, 6 and 7: what replaces `STAFF_PORTAL_ENABLED = DEBUG`, future API tokens, OpenAPI drift and whether DB triggers hold under bulk/ORM repair |
@@ -395,7 +424,7 @@ Prices are counted from the pins and files above, not prototyped.
 
 ## Required behavior before any enablement
 
-1. **Eliminate superuser and single-user/group role accumulation bypasses.** Replace implicit 52/52
+1. **Eliminate superuser and single-user/group role accumulation bypasses.** Replace implicit 53/53
    superuser permission grant with explicit, least-privilege permission enforcement on review/approval
    paths, prevent one account or group from accumulating incompatible author and reviewer permissions
    across all 19 matrix grants, and remove reliance on view-absent downstream service guards.

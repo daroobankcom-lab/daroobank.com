@@ -75,6 +75,7 @@ class StaffHeaderInventoryTests(TestCase):
             'staff_product_review_inspection': {'pk': rows.candidate.pk},
             'staff_product_review': {'pk': rows.candidate.pk}, 'staff_price_detail': {'pk': rows.price.pk},
             'staff_price_review_inspection': {'pk': rows.price.pk}, 'staff_price_review': {'pk': rows.price.pk},
+            'staff_price_observation_action': {'pk': rows.observation.pk},
             'staff_clinical_detail': {'pk': rows.draft.pk}, 'staff_clinical_review_inspection': {'pk': rows.draft.pk},
             'staff_clinical_lineage': {'pk': rows.draft.pk}, 'staff_clinical_revise': {'pk': rows.draft.pk},
             'staff_clinical_reference_create': {'pk': rows.draft.pk}, 'staff_clinical_review': {'pk': rows.draft.pk},
@@ -118,7 +119,7 @@ class StaffHeaderInventoryTests(TestCase):
                                   account='anonymous' if account is None else account.username):
                     self.assertEqual(headers.get(header), expected)
             checked += 1
-        self.assertEqual(checked, 54 * 4 * len(SWEEP_METHODS))
+        self.assertEqual(checked, 55 * 4 * len(SWEEP_METHODS))
 
     def test_no_response_carries_a_header_outside_the_inventory(self):
         seen = {}

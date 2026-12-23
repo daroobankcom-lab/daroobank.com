@@ -72,7 +72,8 @@ class StaffDenialParityTests(TestCase):
             'staff_source_review': rows.claim, 'staff_product_detail': rows.candidate,
             'staff_product_review_inspection': rows.candidate, 'staff_product_review': rows.candidate,
             'staff_price_detail': rows.price, 'staff_price_review_inspection': rows.price,
-            'staff_price_review': rows.price, 'staff_clinical_detail': rows.draft,
+            'staff_price_review': rows.price, 'staff_price_observation_action': rows.observation,
+            'staff_clinical_detail': rows.draft,
             'staff_clinical_review_inspection': rows.draft, 'staff_clinical_lineage': rows.draft,
             'staff_clinical_revise': rows.draft, 'staff_clinical_reference_create': rows.draft,
             'staff_clinical_review': rows.draft, 'staff_clinical_publish': rows.draft,
@@ -105,8 +106,8 @@ class StaffDenialParityTests(TestCase):
         return {model: model.objects.count() for model in COUNTED_MODELS}
 
     def test_the_row_set_is_the_one_the_parity_checks_compare(self):
-        self.assertEqual(len(OBJECT_ROUTES), 29)
-        self.assertEqual(len(list(self.object_routes())), 29)
+        self.assertEqual(len(OBJECT_ROUTES), 30)
+        self.assertEqual(len(list(self.object_routes())), 30)
         for name, _method, _requirement in self.object_routes():
             with self.subTest(route=name):
                 self.assertTrue(reverse(name, kwargs=self.kwargs_for(name)))

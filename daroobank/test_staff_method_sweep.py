@@ -86,6 +86,7 @@ class StaffMethodSweepTests(TestCase):
             'staff_product_review_inspection': {'pk': rows.candidate.pk},
             'staff_product_review': {'pk': rows.candidate.pk}, 'staff_price_detail': {'pk': rows.price.pk},
             'staff_price_review_inspection': {'pk': rows.price.pk}, 'staff_price_review': {'pk': rows.price.pk},
+            'staff_price_observation_action': {'pk': rows.observation.pk},
             'staff_clinical_detail': {'pk': rows.draft.pk}, 'staff_clinical_review_inspection': {'pk': rows.draft.pk},
             'staff_clinical_lineage': {'pk': rows.draft.pk}, 'staff_clinical_revise': {'pk': rows.draft.pk},
             'staff_clinical_reference_create': {'pk': rows.draft.pk}, 'staff_clinical_review': {'pk': rows.draft.pk},
@@ -133,9 +134,9 @@ class StaffMethodSweepTests(TestCase):
             groups.setdefault(self.group_of(name), []).append(name)
         self.assertEqual(len(groups['safe-only']), 31)
         self.assertEqual(len(groups['dual']), 12)
-        self.assertEqual(len(groups['post-only']), 9)
+        self.assertEqual(len(groups['post-only']), 10)
         self.assertEqual(sorted(groups['staff_login'] + groups['staff_logout']), list(AUTH_ROUTES))
-        self.assertEqual(sum(len(value) for value in groups.values()), 54)
+        self.assertEqual(sum(len(value) for value in groups.values()), 55)
 
     def test_no_route_accepts_a_destructive_method(self):
         login = reverse('staff_login')

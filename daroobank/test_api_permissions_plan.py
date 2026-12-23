@@ -6,15 +6,15 @@ measuring everything outside the parity suites. This suite keeps twelve database
 (`SimpleTestCase`) invariant checks and two live PostgreSQL 16.2 (`TransactionTestCase`)
 tests pinning the plan to the live tree:
 
-* 69 named routes (54 `staff_*` under `STAFF_PORTAL_ENABLED = DEBUG`, 15 non-staff including
+* 70 named routes (55 `staff_*` under `STAFF_PORTAL_ENABLED = DEBUG`, 15 non-staff including
   5 `/api/v1/*` and 2 `health_*`), with **0** `@permission_required` or `@staff_member_required`
   decorators (`41` inline, `2` `scan_response`-delegated, `3` downstream-service `inspect_lineage`/
   `inspect_manifest` guards, `2` decorator-free auth CBVs, `2` decorator-free health probes);
-* 47 `all of`, 4 `any of` and 1 `is_staff`-only matrix route using 19 of 80 `auth_permission` rows,
+* 48 `all of`, 4 `any of` and 1 `is_staff`-only matrix route using 19 of 80 `auth_permission` rows,
   `StaffLoginView` accepting `PUT` (HTTP 200, unauthenticated) and overriding `LOGIN_REDIRECT_URL`;
 * closed parity, CSRF, method-sweep, header and cursor/token inventories (`27` `OBJECT_ROUTES`, `13`
   identifier shapes, `9` caller query shapes with `KIND_FILTER_ROUTE = 'staff_import_receipts'`,
-  `31` safe-only / `12` dual / `9` POST-only matrix routes, CSRF bodies set by `DEBUG` and the CSRF
+  `31` safe-only / `12` dual / `10` POST-only matrix routes, CSRF bodies set by `DEBUG` and the CSRF
   cookie alone (`3,174`/`2,504` and `1,709`/`1,040` bytes), `5` `EXPECTED_ALLOW` strings across
   `1,344` responses with `7` pinned and `9` variable headers, `4` `loads_nonfuture` signed cursors
   + `1` repair token + `0` API tokens);
@@ -22,7 +22,7 @@ tests pinning the plan to the live tree:
   code enum) vs `docs/API_DESIGN.md`'s 11 unbuilt paths and live HTTP drift (`8` undocumented live
   `200` headers, HTML 405/403/429, 120-char `q` slicing before `\x00` validation, and the
   `4,300`/`4,301`-digit JSON/HTML split);
-* active superusers bypassing 52/52 routes, sequential `Group` equivalence with no exclusivity or
+* active superusers bypassing 53/53 routes, sequential `Group` equivalence with no exclusivity or
   lock protection, 19-permission accumulation, 0 of 58 `CHECK` constraints enforcing SoD,
   cross-revision self-review in `clinical` and `catalog.identity`, 21 of 22 `lock=False`
   `recheck_actor` calls (`sources.review_claim` committing after deactivation + password rotation),
@@ -117,7 +117,8 @@ SKIP_PARTS = frozenset({'.venv', '.cache', '.git', 'node_modules', '__pycache__'
                         'staticfiles'})
 PROJECT_APPS = ('catalog', 'clinical', 'ingestion', 'pricing', 'sources', 'staff_security')
 SECTIONS = [
-    'What is true today, measured',
+    'Current integration measurement — 2026-12-23',
+    'Historical baseline measurement (pre-publication-route snapshot)',
     'Candidate approach and decisions required',
     'Options and what each costs',
     'Required behavior before any enablement',
@@ -132,7 +133,7 @@ SUBSECTIONS = [
 ]
 DECISIONS = [
     'Expose more of the sketched API or keep the five read endpoints — and what replaces `STAFF_PORTAL_ENABLED = DEBUG`?',
-    'Enforce endpoint/object permissions for future API endpoints, and approve the current 46-route matrix and 55 unreferenced permissions?',
+    'Enforce endpoint/object permissions for future API endpoints, and approve the current 53-route matrix and 61 unreferenced permissions?',
     'Settle whether `is_superuser` keeps its staff bypass, or must clinical, source and catalog review deny superusers without explicit scoped grants?',
     'May one account accumulate author and reviewer permissions (directly or via groups), or must mutually exclusive roles be enforced at grant time and in the database?',
     'Should separation of duties extend across revision lineages and into PostgreSQL constraints, or stay bound to immediate drafts and graphs?',
@@ -153,9 +154,9 @@ PROPOSAL_PHRASES = [
     'This document is a **proposal**',
     'It has no owner and no approval',
     'must not be read as a decision',
-    '**Nothing is implemented.**',
-    'OpenAPI edit or permission boundary change was implemented and reverted',
-    'no cascade of pin failures was run',
+    '**No proposal-level control is implemented.**',
+    'not prototyped or implemented and reverted',
+    'no cascade of proposal pin failures was run',
 ]
 QUOTED_REQUIREMENTS = [
     (EVIDENCE, 'Versioned OpenAPI and selected server-side authorization tests exist'),
@@ -294,13 +295,13 @@ class PlanStructureTests(SimpleTestCase):
     def test_the_plan_states_the_measured_counts_and_existing_targets(self):
         text = read(PLAN)
         flat_plan = flat(text)
-        for token in ('69 named routes', '54 `staff_*` routes', '15 non-staff routes',
-                      '47 staff routes require `all of`', '4 routes require `any of`',
+        for token in ('70 named routes', '55 `staff_*` routes', '15 non-staff routes',
+                      '48 staff routes require `all of`', '4 routes require `any of`',
                       '19 permissions', '80 rows', '61 rows',
-                      '52/52', '58 `CHECK` constraints', '21 of 22 `recheck_actor` sites',
+                      '53/53', '58 `CHECK` constraints', '21 of 22 `recheck_actor` sites',
                       '5,000', '6 of 12 management commands', '120', '4,300', '4,301',
                       '179', '28,919', '1,709', 'Retry-After: 60', 'LOGGING == {}',
-                      '`29` `OBJECT_ROUTES`', '`1,512` responses', 'HTTP_X_FORWARDED_FOR'):
+                      '`30` `OBJECT_ROUTES`', '`1,540` responses', 'HTTP_X_FORWARDED_FOR'):
             with self.subTest(token=token):
                 self.assertIn(token, flat_plan)
         for name in set(re.findall(r'`([\w./-]+\.py)`', text)):
@@ -320,10 +321,10 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         names = {name for name, _pat, _cb in entries}
         staff_names = {name for name in names if name.startswith('staff_')}
         public_names = {name for name in names if not name.startswith('staff_')}
-        self.assertEqual(len(entries), 69)
-        self.assertEqual(len(staff_names), 54)
+        self.assertEqual(len(entries), 70)
+        self.assertEqual(len(staff_names), 55)
         self.assertEqual(len(public_names), 15)
-        self.assertEqual(len(ROUTES), 52)
+        self.assertEqual(len(ROUTES), 53)
         self.assertEqual(len(ALL_PERMISSIONS), 19)
         self.assertEqual(len(VIEW_PERMISSIONS), 6)
 
@@ -370,13 +371,13 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
             elif 'inspect_lineage' in src or 'inspect_manifest' in src:
                 service_routes.add(name)
 
-        self.assertEqual(by_app, {'daroobank': 3, 'catalog': 31, 'pricing': 8, 'ingestion': 4, 'clinical': 17, 'sources': 6})
+        self.assertEqual(by_app, {'daroobank': 3, 'catalog': 31, 'pricing': 9, 'ingestion': 4, 'clinical': 17, 'sources': 6})
         self.assertEqual(perm_decorators, [])
-        self.assertEqual(login_required_count, 52)
-        self.assertEqual((safe_count, dual_count, post_count), (44, 12, 9))
+        self.assertEqual(login_required_count, 53)
+        self.assertEqual((safe_count, dual_count, post_count), (44, 12, 10))
         self.assertEqual(cbv_names, {'staff_login', 'staff_logout'})
         self.assertEqual(health_names, {'health_live', 'health_ready'})
-        self.assertEqual(len(inline_routes), 47)
+        self.assertEqual(len(inline_routes), 48)
         self.assertEqual(helper_routes, HELPER_DELEGATED_ROUTES)
         self.assertEqual(service_routes, SERVICE_DELEGATED_ROUTES)
 
@@ -388,7 +389,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         counts = {'all': 0, 'any': 0, 'staff': 0}
         for _name, _kwargs, _method, req in ROUTES:
             counts[req[0]] += 1
-        self.assertEqual(counts, {'all': 47, 'any': 4, 'staff': 1})
+        self.assertEqual(counts, {'all': 48, 'any': 4, 'staff': 1})
         self.assertEqual([row['name'] for row in authorization_review.public_rows()
                           if row['pattern'].startswith('api/v1/')],
                          ['search_api', 'openapi_document', 'presentation_api',
@@ -427,13 +428,13 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
                 self.assertIn(path, api_design)
 
     def test_denial_parity_csrf_method_sweep_and_header_inventory_shapes(self):
-        self.assertEqual(len(OBJECT_ROUTES), 29)
+        self.assertEqual(len(OBJECT_ROUTES), 30)
         self.assertEqual(len(ID_DUAL_ROUTES), 5)
-        self.assertEqual(len(OBJECT_ROUTES) - len(ID_DUAL_ROUTES), 24)
+        self.assertEqual(len(OBJECT_ROUTES) - len(ID_DUAL_ROUTES), 25)
         self.assertEqual((len(RESOLVING), len(NON_MATCHING)), (4, 9))
         self.assertEqual(len(QUERY_VARIANTS), 9)
         self.assertEqual(KIND_FILTER_ROUTE, 'staff_import_receipts')
-        self.assertEqual((len(POST_ONLY_ROUTES), len(DUAL_METHOD_ROUTES)), (9, 12))
+        self.assertEqual((len(POST_ONLY_ROUTES), len(DUAL_METHOD_ROUTES)), (10, 12))
         self.assertEqual(len(ROUTES) - len(POST_ONLY_ROUTES) - len(DUAL_METHOD_ROUTES), 31)
         self.assertEqual(METHODS, ('GET', 'HEAD', 'OPTIONS', 'PUT', 'PATCH', 'DELETE'))
         self.assertEqual(DESTRUCTIVE, ('PUT', 'PATCH', 'DELETE'))
@@ -445,7 +446,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         self.assertEqual(len(VARIABLE_HEADERS), 9)
         self.assertEqual(len(VOLATILE_HEADERS), 3)
         self.assertEqual(sorted(SAMPLE_ROUTES), ['staff_price_sample', 'staff_product_sample'])
-        self.assertEqual(54 * (len(METHODS) + 1) * 4, 1512)
+        self.assertEqual(55 * (len(METHODS) + 1) * 4, 1540)
         self.assertEqual(len(PUBLIC_ROUTES), 27)
         self.assertEqual(len(PUBLIC_HEADER_ROUTES), 8)
         self.assertIn('XFrameOptionsMiddleware', read(SETTINGS))
@@ -533,7 +534,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
 class NothingImplementedTests(SimpleTestCase):
     def test_no_api_token_role_sod_or_audit_control_exists_while_the_plan_says_so(self):
         flat_plan = flat(read(PLAN))
-        for phrase in ('**Nothing is implemented.**', '**0** `securitySchemes`', '0 of 58'):
+        for phrase in ('**No proposal-level control is implemented.**', '**0** `securitySchemes`', '0 of 58'):
             self.assertIn(phrase, flat_plan)
         req_in = read(REQUIREMENTS_IN)
         req_txt = read(REQUIREMENTS)

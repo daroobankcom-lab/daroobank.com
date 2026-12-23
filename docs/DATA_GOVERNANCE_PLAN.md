@@ -75,10 +75,14 @@ measured by calling the project's own service functions with the repository's ow
 reconstruction of them. Tree facts at ADR 0239 measurement came from the 753 tracked files standing before that delivery,
 and from the 756 files that delivery left behind: 276 documents under `docs/`, 239 decision
 records, 246 test modules, 55 routes of which 43 were staff routes, 12 management commands and 33
-tables. On the current tree (after ADRs 0242–0243): 779 tracked files, 284 documents under `docs/`,
-244 decision records, 251 test modules, 63 routes of which 48 are staff routes (and 15 non-staff),
-12 management commands, 29 project models and 38 tables. Phrase counts over documents are stated against the 271 this delivery does not write,
-because a sentence written here would otherwise move its own count.
+tables. At the prior tree snapshot (after ADRs 0242–0243 and before the PriceObservation publication endpoint):
+779 tracked files, 284 documents under `docs/`, 244 decision records, 251 test modules, 63 routes
+(48 staff and 15 non-staff), 12 management commands, 29 project models and 38 tables. The current
+integration route inventory is 70 named routes (55 staff, 15 non-staff) after adding the explicitly
+gated PriceObservation publication action; its owner pin is
+`daroobank/test_monitoring_response_plan.py`. Other tree facts remain unchanged. Phrase counts over
+documents are stated against the 271 this delivery does not write, because a sentence written here
+would otherwise move its own count.
 
 ### The standard's own sentence, clause by clause
 
@@ -101,7 +105,10 @@ review), publication (`staff/clinical/<int:pk>/publish/`), withdrawal
 review routes (`staff/clinical/<pk>/review/`, `staff/sources/<pk>/review/`,
 `staff/catalog/identity/package/<pk>/review/`, `staff/products/<pk>/review/` and
 `staff/prices/<pk>/review/`), while legacy `ProductPresentation` still has 0 publish or withdraw
-routes and not one of them asks a qualification.
+routes and not one of them asks a qualification. The separate staff price-observation workflow has
+an explicit publish-only action route (`staff/prices/observations/<int:pk>/action/`); it is not one
+of the clinical publication/re-review routes counted above, and it does not alter legacy
+`ProductPresentation` behavior.
 
 ### A qualification cannot be written down
 

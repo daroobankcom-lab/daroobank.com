@@ -22,10 +22,11 @@ from ingestion.exceptions import StagingConflict
 from ingestion.receipts import related_receipts, stage_price_with_receipt
 from daroobank.forms import StaffAuthenticationForm
 
+from .approvals import ObservationConflict, publish
 from .comparisons import price_revision_context, valid_candidate
-from .forms import PriceReviewForm, PriceUploadForm
+from .forms import PriceObservationPublishForm, PriceReviewForm, PriceUploadForm
 from .importer import ImportValidationError, match_fields_valid, stage_csv, suggest_product
-from .models import PriceCandidate, PriceCandidateReview
+from .models import PriceCandidate, PriceCandidateReview, PriceObservation
 from .review_inspection import classify_review
 from .reviews import ReviewConflict, ensure_candidate_integrity, product_fingerprint, record_preliminary_review
 
@@ -239,3 +240,28 @@ def price_review(request, pk):
     except PriceCandidate.DoesNotExist:
         return HttpResponseBadRequest('Candidate no longer exists.')
     return redirect('staff_price_detail', pk=pk)
+
+
+@login_required(login_url='staff_login')
+@require_POST
+def price_observation_action(request, pk):
+    """Publish one approved observation through an explicitly gated staff route.
+
+    Only publication is exposed on the integration branch: the wider action
+    workflow is not part of this route yet. Keep the review-permission check at
+    the boundary as well as in the service so a view-only account cannot invoke
+    a state-changing publication request.
+    """
+    _require_permission(request.user, 'pricing.review_pricecandidate')
+    form = PriceObservationPublishForm(request.POST)
+    if not form.is_valid():
+        return HttpResponseBadRequest('Invalid observation action.')
+    observation = get_object_or_404(PriceObservation.objects.all(), pk=pk)
+    try:
+        publish(
+            observation, actor=request.user, reason=form.cleaned_data['reason'],
+            session_auth_hash=request.session.get(HASH_SESSION_KEY),
+        )
+    except ObservationConflict as exc:
+        return HttpResponse(str(exc), status=409, content_type='text/plain; charset=utf-8')
+    return redirect('staff_price_detail', pk=observation.candidate_id)

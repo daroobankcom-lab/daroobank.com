@@ -32,6 +32,14 @@ class PriceUploadForm(SourceUploadRawControlsMixin, forms.Form):
         return values
 
 
+class PriceObservationPublishForm(RawControlsMixin, RawMultilineControlsMixin, forms.Form):
+    """Narrow route input: this integration exposes publication only."""
+    raw_control_fields = ('action',)
+    raw_multiline_control_fields = ('reason',)
+    action = forms.ChoiceField(choices=[('publish', 'Publish observation')])
+    reason = forms.CharField(required=False, max_length=1000, widget=forms.Textarea)
+
+
 class PriceReviewForm(RawControlsMixin, RawMultilineControlsMixin, forms.Form):
     raw_control_fields = ('decision', 'expected_review', 'expected_product', 'expected_product_hash')
     raw_multiline_control_fields = ('reason',)

@@ -23,7 +23,7 @@ def backfill_package_irc(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('catalog', '0008_presentation_published_date_constraint'),
+        ('catalog', '0009_manual_entry'),
     ]
 
     operations = [

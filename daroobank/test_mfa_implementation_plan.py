@@ -87,7 +87,7 @@ OPTIONS = ['A. Leave authentication as documented',
 # The counted price of the option an owner is most likely to choose, pinned cell by cell, and the
 # measured sentence the schema prices are quoted from.
 OPTION_B_PRICE = ('project migrations 20 → 21, `staff_security` 2 → 3, applied 35 → 36, schema '
-                  '38 → 39 tables and 24 → 25 attributed models of 30; `requirements.in` 4 → 5 '
+                  '40 → 41 tables and 25 → 26 attributed models of 31; `requirements.in` 4 → 5 '
                   'pins, `requirements.txt` 94 lines / 7 names / 78 hashes all move, `pip-audit '
                   '--strict` and `tools.verify_runtime_lock` re-run; `AUTHENTICATION_BACKENDS` '
                   'and `CACHES` become project settings; `.env.example` 12 → 13+ variables, '
@@ -103,17 +103,17 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
                 'daroobank/management/commands/check_deployment_readiness.py',
                 'daroobank/session_guard.py',
                 'daroobank/settings.py']
-PROJECT_MODULE_COUNT = 130
-TEST_MODULE_COUNT = 250
+PROJECT_MODULE_COUNT = 134
+TEST_MODULE_COUNT = 252
 LOGIN_ROUTE_TESTS = 47
-ROUTE_COUNT = 63
-STAFF_ROWS = 48
+ROUTE_COUNT = 69
+STAFF_ROWS = 54
 PUBLIC_ROWS = 15
 USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'first_name',
                 'last_name', 'email', 'is_staff', 'is_active', 'date_joined']
 # The schema and migration counts the plan prices a factor table against, measured on this tree.
-CURRENT_SCHEMA = {'tables': 38, 'columns': 356, 'indexes': 139, 'constraints': 180,
-                  'foreign keys': 64, 'applied migrations': 35}
+CURRENT_SCHEMA = {'tables': 40, 'columns': 375, 'indexes': 145, 'constraints': 188,
+                  'foreign keys': 67, 'applied migrations': 35}
 MIGRATION_COUNTS = {'catalog': 9, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1,
                     'staff_security': 2}
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
@@ -324,12 +324,12 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         project_models = [model for model in apps.get_models()
                           if model._meta.app_label not in
                           ('auth', 'contenttypes', 'sessions', 'admin', 'staticfiles')]
-        self.assertEqual(len(project_models), 29, 'the project model count the plan quotes moved')
+        self.assertEqual(len(project_models), 31, 'the project model count the plan quotes moved')
         attributed = [model for model in project_models
                       if any(getattr(field, 'remote_field', None)
                              and field.remote_field.model._meta.label == settings.AUTH_USER_MODEL
                              for field in model._meta.get_fields())]
-        self.assertEqual(len(attributed), 24, 'the attributed-model count the plan quotes moved')
+        self.assertEqual(len(attributed), 25, 'the attributed-model count the plan quotes moved')
 
     def test_nothing_interposes_between_the_password_and_the_session(self):
         project = project_modules()

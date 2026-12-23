@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% load static %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/staff.css' %}">{% endblock %}
+{% block content %}<section class="staff-section"><div class="container"><p><a href="{% url 'staff_catalog_manual_list' %}">بازگشت ←</a></p>
+<h1>ورود کمکی CSV (دستی)</h1>
+<div class="staff-alert">ابزار کمکی مدیر است: ابتدا پیش‌نمایش نشان داده می‌شود، هیچ رکوردی ساخته نمی‌شود تا تأیید کنید، رکوردهای ساخته‌شده منتشرنشده‌اند و ردیف‌های تکراری دقیق رد و گزارش می‌شوند؛ هیچ ردیفی روی رکورد موجود نوشته نمی‌شود.</div>
+{% if result %}<div class="staff-panel"><p>ساخته‌شده (منتشرنشده): {{ result.created|length }} رکورد</p><p>ردشده: {{ result.skipped|length }} ردیف</p><ul>{% for item in result.skipped %}<li>ردیف {{ item.row }}: {{ item.reason }}{% if item.duplicate_of %} (مشابه رکورد #{{ item.duplicate_of }}){% endif %}</li>{% endfor %}</ul></div>
+{% elif preview %}<div class="staff-panel"><p>{{ preview.rows|length }} ردیف آماده است. منبع: {{ preview.source_name }}</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="confirm"><button class="staff-button" type="submit">تأیید و ساخت رکوردهای منتشرنشده</button></form>
+<form method="post" action="{% url 'staff_catalog_manual_import_cancel' %}">{% csrf_token %}<input type="hidden" name="confirm" value="1"><button type="submit">لغو</button></form></div>
+{% elif form %}{% include 'staff/form_error_summary.html' %}<div class="staff-panel"><form method="post" enctype="multipart/form-data" class="staff-review-form">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}{% endfor %}<button class="staff-button" type="submit">پیش‌نمایش</button></form></div>{% endif %}
+</div></section>{% endblock %}

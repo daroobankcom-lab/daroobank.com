@@ -190,13 +190,13 @@ class MigrationReversibilityTests(TransactionTestCase):
             self.assertEqual(report['unresolved_tables'], 0)
             per_app = project_tables(alias)
             self.assertEqual({app: len(names) for app, names in per_app.items()},
-                             {'catalog': 13, 'clinical': 6, 'ingestion': 2, 'pricing': 4,
+                             {'catalog': 15, 'clinical': 6, 'ingestion': 2, 'pricing': 4,
                               'sources': 2, 'staff_security': 2})
             self.assertEqual(len(applied(alias)), 35, 'the applied migration count changed')
-            self.assertEqual(len(foreign_keys(alias)), 64, 'the foreign key count changed')
-            self.assertEqual(len(tables(alias)), 38)
+            self.assertEqual(len(foreign_keys(alias)), 67, 'the foreign key count changed')
+            self.assertEqual(len(tables(alias)), 40)
             self.assertEqual({kind: len(value) for kind, value in inventory(alias).items()},
-                             {'columns': 356, 'indexes': 139, 'constraints': 180},
+                             {'columns': 375, 'indexes': 145, 'constraints': 188},
                              'the representative schema this rollback plan is measured against changed')
 
     def test_rolling_back_one_app_cascades_to_exactly_its_dependents(self):

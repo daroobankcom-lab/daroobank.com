@@ -6,13 +6,33 @@ from django.core.validators import URLValidator
 from django.db import models, router, transaction
 from .normalization import normalize_search
 
-PRESENTATION_SEARCH_FIELDS = ('name_fa', 'name_en', 'manufacturer', 'strength', 'dosage_form', 'package_description', 'irc')
+PRESENTATION_SEARCH_FIELDS = ('name_fa', 'name_en', 'generic_name_fa', 'generic_name_en', 'brand_name',
+                              'active_ingredients', 'manufacturer', 'registration_holder', 'strength',
+                              'dosage_form', 'route', 'package_description', 'irc')
+# Fields the owner maintains through the manual-entry workflow (AI-02).
+PRESENTATION_EDITABLE_FIELDS = ('name_fa', 'name_en', 'generic_name_fa', 'generic_name_en', 'brand_name',
+                                'active_ingredients', 'manufacturer', 'registration_holder', 'strength',
+                                'dosage_form', 'route', 'package_description', 'package_quantity', 'package_unit',
+                                'irc', 'source_name', 'source_url', 'verified_at', 'published')
 
 
 class ProductPresentation(models.Model):
     """A limited, source-backed package record, not a drug monograph or price."""
     name_fa = models.CharField(max_length=200)
     name_en = models.CharField(max_length=200, blank=True)
+    # Structured manual-entry fields; blank for records predating AI-02 so no
+    # historical row is rewritten or given invented content.
+    generic_name_fa = models.CharField(max_length=200, blank=True)
+    generic_name_en = models.CharField(max_length=200, blank=True)
+    brand_name = models.CharField(max_length=200, blank=True)
+    active_ingredients = models.TextField(max_length=1000, blank=True)
+    registration_holder = models.CharField(max_length=200, blank=True)
+    route = models.CharField(max_length=100, blank=True)
+    package_quantity = models.DecimalField(max_digits=12, decimal_places=4, null=True, blank=True)
+    package_unit = models.CharField(max_length=50, blank=True)
+    # Denormalized synonym terms maintained by the manual-entry service so the
+    # public search recheck needs no extra query per search (bounded reads).
+    synonyms_text = models.TextField(blank=True, default='', editable=False)
     manufacturer = models.CharField(max_length=200)
     strength = models.CharField(max_length=100)
     dosage_form = models.CharField(max_length=100)
@@ -26,10 +46,23 @@ class ProductPresentation(models.Model):
     search_text = models.TextField(editable=False, default='')
 
     class Meta:
-        constraints = [models.CheckConstraint(
-            condition=models.Q(published=False) | models.Q(verified_at__isnull=False),
-            name='catalog_published_requires_verified',
-        )]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(published=False) | models.Q(verified_at__isnull=False),
+                name='catalog_published_requires_verified',
+            ),
+            models.CheckConstraint(
+                condition=models.Q(package_quantity__isnull=True) | models.Q(package_quantity__gt=0),
+                name='catalog_package_quantity_positive',
+            ),
+        ]
+
+    def _search_projection(self, values):
+        """Normalized lookup text; owner-entered synonyms are included when present."""
+        text = normalize_search(' '.join(values[field] for field in PRESENTATION_SEARCH_FIELDS))
+        if self.synonyms_text:
+            text = normalize_search(f'{text} {self.synonyms_text}')
+        return text
 
     def clean(self):
         super().clean()
@@ -88,7 +121,7 @@ class ProductPresentation(models.Model):
                         setattr(prospective, field.attname, getattr(stored, field.attname))
                     values = {field: getattr(prospective, field) for field in fields}
                     prospective.irc_normalized = normalize_search(values['irc'])
-                    prospective.search_text = normalize_search(' '.join(values[field] for field in fields))
+                    prospective.search_text = prospective._search_projection(values)
                     prospective.full_clean()
                     # full_clean can coerce values; keep the written fields and
                     # derived projections on the original signal-bearing object.
@@ -102,7 +135,7 @@ class ProductPresentation(models.Model):
 
     def _save_with_projection(self, values, **kwargs):
         self.irc_normalized = normalize_search(values['irc'])
-        self.search_text = normalize_search(' '.join(values[field] for field in PRESENTATION_SEARCH_FIELDS))
+        self.search_text = self._search_projection(values)
         self.full_clean()
         return super().save(**kwargs)
 
@@ -369,3 +402,45 @@ class ProductRevision(PrivateIdentityRevision):
         ordering = ['-pk']
         constraints = [models.CheckConstraint(condition=models.Q(parent_id__lt=models.F('child_id')),
                                                name='product_revision_parent_before_child')]
+
+
+class PresentationSynonym(models.Model):
+    """An owner-entered synonym/spelling variant used only for lookup."""
+    presentation = models.ForeignKey(ProductPresentation, on_delete=models.PROTECT, related_name='synonyms')
+    term = models.CharField(max_length=200)
+    term_normalized = models.CharField(max_length=200, db_index=True, editable=False)
+
+    class Meta:
+        ordering = ['pk']
+        constraints = [models.UniqueConstraint(fields=['presentation', 'term_normalized'],
+                                               name='catalog_synonym_unique_per_presentation')]
+
+    def save(self, *args, **kwargs):
+        self.term_normalized = normalize_search(self.term)
+        return super().save(*args, **kwargs)
+
+
+class PresentationRevision(models.Model):
+    """Immutable manual-entry edit history; not a tamper-proof audit log."""
+    CREATE = 'create'
+    UPDATE = 'update'
+    ACTIONS = [(CREATE, 'Create'), (UPDATE, 'Update')]
+    presentation = models.ForeignKey(ProductPresentation, on_delete=models.PROTECT, related_name='revisions')
+    editor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name='+')
+    action = models.CharField(max_length=10, choices=ACTIONS)
+    changes = models.JSONField(default=dict)
+    reason = models.TextField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-pk']
+        constraints = [models.CheckConstraint(condition=models.Q(action__in=['create', 'update']),
+                                              name='catalog_revision_valid_action')]
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError('Revision records cannot be edited; add a new revision instead.')
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError('Revision records cannot be deleted through this model.')

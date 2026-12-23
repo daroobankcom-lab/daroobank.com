@@ -225,8 +225,8 @@ MEASURED_PLAN = ['0.345 s', '50,000 rows', '1,344 bytes', '1,408 bytes', '0.007 
                  '28 unresolved tables', '49 missing foreign keys', '239 missing columns',
                  '1 unresolved table', '3 missing foreign keys', '10 missing columns']
 # The inventory a migration change would move, quoted by four other suites as well as by this plan.
-CURRENT_SCHEMA = {'tables': 38, 'columns': 356, 'indexes': 139, 'constraints': 180,
-                  'foreign keys': 64, 'applied migrations': 35}
+CURRENT_SCHEMA = {'tables': 40, 'columns': 375, 'indexes': 145, 'constraints': 188,
+                  'foreign keys': 67, 'applied migrations': 35}
 SCHEMA_SUITES = (MFA_PLAN, READ_AUDIT_PLAN, BACKUP_SUITE)
 DJANGO_MIGRATIONS = {'auth': 12, 'contenttypes': 2, 'sessions': 1}
 CONTENTTYPES_CASCADE = {'auth': 12, 'contenttypes': 2, 'catalog': 7, 'clinical': 3, 'ingestion': 2,
@@ -239,18 +239,18 @@ SURVIVORS = ['catalog_productpresentation', 'django_migrations', 'pricing_pricec
 DJANGO_SURVIVORS = ['auth_group', 'auth_group_permissions', 'auth_permission', 'auth_user',
                     'auth_user_groups', 'auth_user_user_permissions', 'django_content_type',
                     'django_migrations', 'django_session']
-HALF_UNDONE = {'tables': 36, 'applied': 34, 'rows': 34}
+HALF_UNDONE = {'tables': 38, 'applied': 34, 'rows': 36}
 UNAPPLIED_AFTER_BLOCK = ('pricing', '0003_priceobservation_priceobservationdecision_and_more')
 CONSTRAINT_NAME = 'catalog_published_requires_verified'
 LOCK_TIMEOUT_MODULES = ('staff_security/management/commands/cleanup_staff_login_windows.py',
                         'staff_security/read_limit.py', 'staff_security/throttle.py')
 STATEMENT_TIMEOUT_PLACES = 4
 COMMAND_COUNT = 12
-PROJECT_MODEL_COUNT = 29
+PROJECT_MODEL_COUNT = 31
 REQUIREMENTS_LINES = 94
 SETTINGS_MODULES = 4
 DOCS_MARKDOWN_COUNT = 284
-TEST_MODULE_COUNT = 251
+TEST_MODULE_COUNT = 253
 WORKFLOW_MIGRATE_STEPS = ['python manage.py migrate --noinput', 'python manage.py check',
                           'python manage.py makemigrations --check --dry-run',
                           'python manage.py inspect_postgresql_schema']
@@ -574,9 +574,9 @@ class PinnedInventoryTests(SimpleTestCase):
                          'the single-app cascade the reversibility suite pins moved')
         self.assertEqual(sum(assignment(read(DRILL), 'POPULATED').values()), sum(POPULATED.values()),
                          'the drill fixture the plan quotes rows from moved')
-        self.assertEqual(sum(POPULATED.values()), 36, 'the drill no longer fills 36 rows')
-        for value in ('38 tables', '356 columns', '139 indexes', '180 constraints',
-                      '64 foreign keys'):
+        self.assertEqual(sum(POPULATED.values()), 38, 'the drill no longer fills 38 rows')
+        for value in ('40 tables', '375 columns', '145 indexes', '188 constraints',
+                      '67 foreign keys'):
             with self.subTest(value=value):
                 self.assertIn(value, flat(read(PLAN)), 'the plan dropped a schema count it quotes')
                 self.assertIn(value, flat(read(SCHEMA_DOC)), 'the schema doc dropped a live count')

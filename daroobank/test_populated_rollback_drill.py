@@ -39,8 +39,8 @@ from django.utils import timezone as django_timezone
 from catalog.models import (FormulationComponent, FormulationDraft, FormulationRevision,
                             IdentityPackageDraft, IdentityPackageReview, IdentityPackageRevision,
                             IdentityProductDraft, IngredientDraft, IngredientRevision,
-                            ProductCandidate, ProductCandidateReview, ProductPresentation,
-                            ProductRevision)
+                            PresentationRevision, PresentationSynonym, ProductCandidate,
+                            ProductCandidateReview, ProductPresentation, ProductRevision)
 from clinical.models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview, ClinicalPublication,
                              ClinicalPublicationWithdrawal, ClinicalReferenceAssertion)
 from ingestion.models import ImportReceipt, ImportReceiptItem
@@ -67,6 +67,8 @@ POPULATED = {
     'catalog_identityproductdraft': 2,
     'catalog_ingredientdraft': 2,
     'catalog_ingredientrevision': 1,
+    'catalog_presentationrevision': 1,
+    'catalog_presentationsynonym': 1,
     'catalog_productcandidate': 1,
     'catalog_productcandidatereview': 1,
     'catalog_productpresentation': 2,
@@ -125,6 +127,12 @@ def populate(alias):
         name_fa='محصول منتشرنشده', manufacturer='شرکت نمونه', strength='۵ میلی‌گرم', dosage_form='قرص',
         package_description='۱۰ عدد', irc='001235', source_name='منبع ساختگی',
         source_url='https://example.org/synthetic-2')
+
+    PresentationSynonym.objects.using(alias).create(
+        presentation=published, term='مترادف ساختگی', term_normalized='مترادف ساختگی')
+    PresentationRevision.objects.using(alias).create(
+        presentation=published, editor=user, action='create', changes={'drill': True},
+        reason='synthetic drill')
 
     candidate = ProductCandidate.objects.using(alias).create(
         source_name='منبع ساختگی', source_url=SOURCE, source_record_id='product-1',
@@ -270,7 +278,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             populate(alias)
             counts = row_counts(alias)
             self.assertEqual(counts, POPULATED, 'the drill fixture no longer fills the schema it measures')
-            self.assertEqual(len(counts), 29)
+            self.assertEqual(len(counts), 31)
             self.assertEqual(total(alias), sum(POPULATED.values()))
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues',
                              'the populated database does not match the models')
@@ -291,7 +299,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             gone = sorted(set(before) - set(after))
             self.assertEqual([name for name in gone if not name.startswith(CATALOG_CASCADE_TABLES)], [],
                              'a table outside the cascade disappeared')
-            self.assertEqual(len(gone), 18, 'catalog, pricing and one ingestion table should be gone')
+            self.assertEqual(len(gone), 20, 'catalog, pricing and one ingestion table should be gone')
             self.assertEqual(sum(after.values()), sum(before.values()) - destroyed,
                              'rows outside the cascade were destroyed too')
             self.assertEqual(after['ingestion_importreceipt'], 1,
@@ -436,8 +444,8 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             self.assertNotIn('pricing_priceobservationdecision', tables(alias))
             self.assertIn('ingestion_importreceiptitem', tables(alias))
             self.assertIn('catalog_productpresentation', tables(alias))
-            self.assertEqual(len(tables(alias)), 36)
-            self.assertEqual(len(foreign_keys(alias)), 58)
+            self.assertEqual(len(tables(alias)), 38)
+            self.assertEqual(len(foreign_keys(alias)), 61)
             after = row_counts(alias)
             self.assertEqual(sum(after.values()), sum(before.values()) - 2,
                              'the blocked rollback destroyed something other than the observations')

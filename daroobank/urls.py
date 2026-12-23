@@ -1,5 +1,5 @@
 from django.urls import path
-from catalog import views, staff_views as product_staff_views, quality_views, identity_views
+from catalog import views, staff_views as product_staff_views, quality_views, identity_views, manual_views
 from pricing import staff_views
 from sources import staff_views as source_staff_views
 from ingestion import staff_views as ingestion_staff_views
@@ -57,6 +57,12 @@ urlpatterns = [
     path('staff/catalog/identity/<str:kind>/<int:pk>/', identity_views.detail, name='staff_identity_detail'),
     path('staff/catalog/quality/', quality_views.quality, name='staff_catalog_quality'),
     path('staff/catalog/quality/<int:pk>/irc/', quality_views.quality_irc, name='staff_catalog_quality_irc'),
+    path('staff/catalog/manual/', manual_views.listing, name='staff_catalog_manual_list'),
+    path('staff/catalog/manual/new/', manual_views.create, name='staff_catalog_manual_create'),
+    path('staff/catalog/manual/import/', manual_views.csv_import, name='staff_catalog_manual_import'),
+    path('staff/catalog/manual/import/cancel/', manual_views.csv_cancel, name='staff_catalog_manual_import_cancel'),
+    path('staff/catalog/manual/<int:pk>/edit/', manual_views.edit, name='staff_catalog_manual_edit'),
+    path('staff/catalog/manual/<int:pk>/', manual_views.detail, name='staff_catalog_manual_detail'),
     path('staff/products/', product_staff_views.candidates, name='staff_products'),
     path('staff/products/import/', product_staff_views.upload, name='staff_product_upload'),
     path('staff/products/import/sample/', product_staff_views.sample_download, name='staff_product_sample'),

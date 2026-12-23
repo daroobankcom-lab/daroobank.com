@@ -55,10 +55,10 @@ class IdentityMigrationTests(TransactionTestCase):
 
 
 class IdentityPackageIRCMigrationTests(TransactionTestCase):
-    """0008 -> 0009 backfills the indexed IRC copy without rewriting the raw IRC."""
+    """0008 -> 0010 (via 0009_manual_entry) backfills the indexed IRC copy."""
 
     migrate_from = [('catalog', '0008_presentation_published_date_constraint')]
-    migrate_to = [('catalog', '0009_identitypackage_irc_normalized')]
+    migrate_to = [('catalog', '0010_identitypackage_irc_normalized')]
 
     def setUp(self):
         super().setUp()

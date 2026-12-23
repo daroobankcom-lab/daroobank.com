@@ -86,7 +86,7 @@ class NoDjangoAdminTests(TestCase):
         self.assertEqual(django_tables, ['django_content_type', 'django_migrations', 'django_session'],
                          'django_admin_log appeared, so the admin app was installed and migrated')
         self.assertEqual(admin_tables, 0)
-        self.assertEqual(total, 38, 'the table inventory ADR 0216 / 0242 / 0243 pins changed')
+        self.assertEqual(total, 40, 'the table inventory ADR 0216 / 0242 / 0243 pins changed')
 
     def test_no_project_module_imports_the_admin(self):
         # Parsed imports rather than a text search, so this file's own prose about the
@@ -130,7 +130,7 @@ class NoDjangoAdminTests(TestCase):
         self.assertEqual({row['name'] for row in public_rows()}, public,
                          'the review lists a non-staff route the privacy matrix does not probe')
         staff = {name for name in names if name.startswith('staff_')}
-        self.assertEqual(len(staff), 48)
+        self.assertEqual(len(staff), 54)
         self.assertEqual(names - staff - public, set(),
                          'a route appeared that is neither a staff portal route nor a public one')
         self.assertEqual(staff & public, set())

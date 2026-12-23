@@ -509,7 +509,8 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
                     lock_val = any(kw.arg == 'lock' and isinstance(kw.value, ast.Constant) and kw.value.value is True
                                    for kw in node.keywords)
                     recheck_sites.append((rel, node.lineno, lock_val))
-        self.assertEqual(len(recheck_sites), 22)
+        # Manual-catalog state assertions and price publication now recheck current permissions.
+        self.assertEqual(len(recheck_sites), 24)
         self.assertEqual(sum(1 for _f, _l, lock in recheck_sites if lock), 1)
         self.assertEqual([(f, l) for f, l, lock in recheck_sites if lock], [('sources/services.py', 113)])
         self.assertEqual(logging_imports, [])

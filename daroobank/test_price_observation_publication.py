@@ -6,6 +6,7 @@ import re
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -16,6 +17,7 @@ from django.test import Client, SimpleTestCase, TestCase, TransactionTestCase, o
 from django.urls import reverse
 
 from catalog.models import ProductPresentation
+from daroobank.actor_recheck import recheck_actor as database_recheck_actor
 from ingestion.receipts import stage_price_with_receipt
 from pricing.approvals import (ObservationConflict, approve, comparable_predecessor,
                                create_draft, publish, reject, submit_for_review,
@@ -285,6 +287,55 @@ class WorkflowTests(ObservationFixtureMixin, TestCase):
             publish(approved_second, actor=self.other_reviewer)
         publish(approved_first, actor=self.reviewer)
         self.assertEqual(approved_second.status, 'approved')
+
+    def test_revoked_review_permission_after_approval_denies_publish_without_history_write(self):
+        candidate = self.stage_candidate('flow-revoke-after-approval')
+        observation = self.approved(candidate)
+        permission = Permission.objects.get(content_type__app_label='pricing',
+                                            codename='review_pricecandidate')
+        self.reviewer.user_permissions.remove(permission)
+        decision_count = observation.decisions.count()
+
+        with self.assertRaises(PermissionDenied):
+            publish(observation, actor=self.reviewer)
+
+        observation.refresh_from_db()
+        self.assertEqual(observation.status, PriceObservation.STATUS_APPROVED)
+        self.assertEqual(observation.decisions.count(), decision_count)
+        self.assertFalse(PriceObservationDecision.objects.filter(
+            observation=observation, action=PriceObservationDecision.PUBLISH).exists())
+
+    def test_permission_revoked_between_request_entry_and_locked_recheck_denies_publish(self):
+        candidate = self.stage_candidate('flow-revoke-in-flight')
+        observation = self.approved(candidate)
+        permission = Permission.objects.get(content_type__app_label='pricing',
+                                            codename='review_pricecandidate')
+
+        def revoke_then_recheck(actor, permissions, **kwargs):
+            self.reviewer.user_permissions.remove(permission)
+            return database_recheck_actor(actor, permissions, **kwargs)
+
+        with patch('pricing.approvals.recheck_actor', side_effect=revoke_then_recheck):
+            with self.assertRaises(PermissionDenied):
+                publish(observation, actor=self.reviewer)
+
+        observation.refresh_from_db()
+        self.assertEqual(observation.status, PriceObservation.STATUS_APPROVED)
+        self.assertFalse(PriceObservationDecision.objects.filter(
+            observation=observation, action=PriceObservationDecision.PUBLISH).exists())
+
+    def test_inactive_staff_after_approval_cannot_publish(self):
+        candidate = self.stage_candidate('flow-inactive-reviewer')
+        observation = self.approved(candidate)
+        get_user_model().objects.filter(pk=self.reviewer.pk).update(is_active=False)
+
+        with self.assertRaises(PermissionDenied):
+            publish(observation, actor=self.reviewer)
+
+        observation.refresh_from_db()
+        self.assertEqual(observation.status, PriceObservation.STATUS_APPROVED)
+        self.assertFalse(PriceObservationDecision.objects.filter(
+            observation=observation, action=PriceObservationDecision.PUBLISH).exists())
 
     def test_a_draft_never_approves_and_a_non_submitted_never_rejects(self):
         candidate = self.stage_candidate('flow-5')

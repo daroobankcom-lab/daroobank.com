@@ -28,6 +28,8 @@ class AdvisoryBoundaryTests(SimpleTestCase):
                     allowed = {'from catalog.models import ProductPresentation'}
                     self.assertNotRegex(text, r'\.(save|create|update|delete|bulk_\w+|get_or_create|update_or_create)\(')
                 self.assertLessEqual(set(imports), allowed)
+                # No indirect route around the import rule either.
+                self.assertNotRegex(text, r'get_model\(|import_module|__import__|\.cursor\(|\.raw\(|RawSQL|\.extra\(|call_command')
 
 
 class DetectionTests(IntelligenceFixture, TestCase):
@@ -119,28 +121,62 @@ class DetectionTests(IntelligenceFixture, TestCase):
 
     def test_removal_needs_two_different_complete_deliveries(self):
         self.applied(entries(10))
-        check = self.applied(entries(9))
+        check = self.applied(entries(9), total=9)
         self.assertEqual(self.kinds(check), [])
         self.assertEqual(self.source.records.get(record_key='r-10').presence, ExternalRecord.MISSING)
-        self.assertEqual(self.check(entries(9)).state, SourceCheck.DUPLICATE)
+        self.assertEqual(self.check(entries(9), total=9).state, SourceCheck.DUPLICATE)
         self.assertEqual(self.source.records.get(record_key='r-10').missing_checks, 1)
-        check = self.applied(list(reversed(entries(9))))
+        check = self.applied(list(reversed(entries(9))), total=9)
         self.assertEqual(self.kinds(check), ['removed'])
         self.assertEqual(check.findings.get().evidence['before']['record_id'], 'R-10')
         check = self.applied([*reversed(entries(10))])
         self.assertEqual(self.kinds(check), ['reappeared'])
 
+    def test_delivery_without_a_stated_total_never_confirms_a_removal(self):
+        self.applied(entries(40))
+        for count in (36, 35, 34):  # Each could be a file cut at a row boundary.
+            check = self.applied(entries(count))
+            self.assertEqual((check.missing_count, self.kinds(check)), (40 - count, []))
+        self.assertFalse(self.source.records.exclude(presence=ExternalRecord.PRESENT, missing_checks=0).exists())
+        # The total may be stated for the same file later, and then the file counts once.
+        for _attempt in range(2):
+            check = run_file_check(actor=self.admin, source_id=self.source.pk, file=json_file(entries(34)), expected_total=34)
+        self.assertEqual(check.state, SourceCheck.DUPLICATE)
+        self.assertEqual(set(self.source.records.filter(presence='missing').values_list('missing_checks', flat=True)), {1})
+
+    def test_total_stated_by_a_person_must_agree_with_the_file(self):
+        self.applied(entries(10))
+        for envelope, expected in (({}, 10), ({'total': 9}, 10)):
+            check = run_file_check(actor=self.admin, source_id=self.source.pk, file=json_file(entries(9), **envelope),
+                                   expected_total=expected)
+            self.assertEqual((check.state, check.failure_code), (SourceCheck.PARTIAL, 'incomplete_delivery'))
+        self.assertFalse(SourceCheckRow.objects.exists())
+        self.assertFalse(self.source.records.exclude(missing_checks=0).exists())
+
+    def test_repeated_row_cannot_stand_in_for_a_skipped_entry(self):
+        self.applied(entries(40))
+        for repeated in (1, 2):  # Forty rows as declared, but entry 40 was skipped while pages shifted.
+            check = self.applied([*entries(39), entry(repeated)], total=40)
+            self.assertEqual((check.missing_count, self.kinds(check)), (1, []))
+        self.assertEqual(self.source.records.get(record_key='r-40').missing_checks, 0)
+
+    def test_unproven_absence_does_not_link_a_new_key_to_an_old_entry(self):
+        self.applied(entries(40))
+        check = self.applied([*entries(39), entry(41, name=''), entry(40, id='NEW')], total=41)
+        self.assertEqual(self.kinds(check), ['new_entry'])
+        self.assertEqual(self.source.records.get(record_key='r-40').presence, ExternalRecord.PRESENT)
+
     def test_same_file_under_a_changed_configuration_does_not_confirm_a_removal(self):
         self.applied(entries(10))
-        self.applied(entries(9))
+        self.applied(entries(9), total=9)
         self.reconfigure(self.source, interval_hours=24)
-        self.assertEqual(self.kinds(self.applied(entries(9))), [])
+        self.assertEqual(self.kinds(self.applied(entries(9), total=9)), [])
         self.assertEqual(self.source.records.get(record_key='r-10').missing_checks, 1)
 
     def test_rejected_row_is_not_evidence_that_its_entry_was_removed(self):
         self.applied(entries(40))
         for order in (1, -1):
-            check = self.applied([*entries(39), entry(40, name='')][::order])
+            check = self.applied([*entries(39), entry(40, name='')][::order], total=40)
             self.assertEqual((check.rows_rejected, self.kinds(check)), (1, []))
         self.assertEqual(self.source.records.get(record_key='r-40').presence, ExternalRecord.PRESENT)
 
@@ -154,7 +190,7 @@ class DetectionTests(IntelligenceFixture, TestCase):
 
     def test_changed_source_key_is_linked_instead_of_reported_as_new_plus_removed(self):
         self.applied(entries(10))
-        check = self.applied([entry(1, id='NEW-1', irc='8' * 16), *entries(10)[1:]])
+        check = self.applied([entry(1, id='NEW-1', irc='8' * 16), *entries(10)[1:]], total=10)
         finding = check.findings.get()
         self.assertEqual((finding.kind, finding.confidence), ('registration_changed', 'medium'))
         self.assertEqual(finding.evidence['changes'], {'record_id': ['R-1', 'NEW-1']})
@@ -240,7 +276,8 @@ class DetectionTests(IntelligenceFixture, TestCase):
             with self.subTest(code=code or state):
                 check = run_file_check(actor=self.admin, source_id=source.pk, file=io.BytesIO(data))
                 self.assertEqual((check.state, check.failure_code), (state, code))
-        for data, code in ((b'{', 'invalid_json'), (b'{"a": 1}', 'unexpected_structure'),
+        for data, code in ((b'{', 'invalid_json'), (b'{"records": [{"id": "1"}], "records": []}', 'invalid_json'),
+                           (b'[{"id": "1", "id": "2", "name": "x"}]', 'invalid_json'), (b'{"a": 1}', 'unexpected_structure'),
                            (b'[' * 100_000, 'invalid_json')):
             check = run_file_check(actor=self.admin, source_id=self.source.pk, file=io.BytesIO(data))
             self.assertEqual((check.state, check.failure_code), ('failed', code))

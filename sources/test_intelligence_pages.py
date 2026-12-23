@@ -60,8 +60,9 @@ class IntelligencePageTests(IntelligenceFixture, TestCase):
         self.authorize(source)
         upload = SimpleUploadedFile('list.json', json_file(entries(2)).getvalue())
         response = self.client.post(reverse('staff_intelligence_source_check', args=[source.pk]),
-                                    {'file': upload, 'rights_attested': 'on'})
+                                    {'file': upload, 'rights_attested': 'on', 'expected_total': '2'})
         check = source.checks.get()
+        self.assertEqual(check.declared_total, 2)
         self.assertRedirects(response, reverse('staff_intelligence_check', args=[check.pk]))
         finding = check.findings.get()
         url = reverse('staff_intelligence_finding_review', args=[finding.pk])
@@ -75,6 +76,9 @@ class IntelligencePageTests(IntelligenceFixture, TestCase):
         url = reverse('staff_intelligence_source_check', args=[self.source.pk])
         upload = SimpleUploadedFile('list.json', json_file(entries(2)).getvalue())
         self.assertEqual(self.client.post(url, {'file': upload}).status_code, 400)
+        upload.seek(0)
+        self.assertEqual(self.client.post(url, {'file': upload, 'rights_attested': 'on', 'expected_total': '0'}).status_code,
+                         400)
         self.assertFalse(SourceCheck.objects.exists())
         self.authorize(self.source, decision='withdraw')
         self.assertNotContains(self.client.get(reverse('staff_intelligence_source', args=[self.source.pk])), 'type="file"')

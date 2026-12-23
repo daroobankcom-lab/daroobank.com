@@ -1,7 +1,10 @@
 """Access gate, outages, retry, resume, scheduling and review of findings."""
 import json
+import re
 import socket
 import ssl
+import threading
+import time
 from datetime import timedelta
 from io import StringIO
 from types import SimpleNamespace
@@ -9,20 +12,25 @@ from unittest import mock
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import CommandError, call_command
+from django.db import connection
 from django.test import SimpleTestCase, TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
+from catalog.models import ProductPresentation
+
 from .intelligence import fetch
-from .intelligence.checks import CheckConflict, start_check, stage_delivery
+from .intelligence.checks import CheckConflict, decide_held, start_check, stage_delivery
 from .intelligence.fetch import SourceUnavailable
 from .intelligence.findings import FindingConflict, open_findings, review_finding
 from .intelligence.health import due_api_sources, source_health
-from .intelligence.models import MonitoredSource, SourceAuthorization, SourceCheck, SourceFinding
+from .intelligence.models import (MonitoredSource, SourceAuthorization, SourceCheck, SourceCheckRow, SourceFinding,
+                                  SourceFindingReview)
 from .intelligence.parsing import Delivery
 from .intelligence.registry import RegistryConflict, RegistryError, check_access, configure_source, register_source
 from .intelligence.runner import run_api_check, run_file_check
-from .test_intelligence_support import (PERMISSIONS, REASON, IntelligenceFixture, config, entries, json_file,
-                                    reviewed_claim, staff)
+from .test_intelligence_support import (FIELD_MAP, PERMISSIONS, REASON, IntelligenceFixture, config, entries, entry,
+                                    json_file, reviewed_claim, staff)
 from .services import review_claim
 
 API = {'access_method': 'api_json', 'endpoint_url': 'https://source.example.test/api/drugs'}
@@ -90,6 +98,38 @@ class RegistryTests(IntelligenceFixture, TestCase):
         with self.assertRaises(RegistryConflict):
             self.authorize(source, expected_authorization=99)
         self.assertFalse(source.authorizations.exists())
+
+    def test_keeping_a_different_external_column_needs_a_new_authorization(self):
+        self.reconfigure(self.source, field_map={**FIELD_MAP, 'package': 'retail_price'})
+        self.source.refresh_from_db()
+        self.assertEqual(check_access(self.source)[1], 'authorization_scope_changed')
+
+    def test_superuser_cannot_authorize_a_claim_they_recorded(self):
+        owner = staff('owner')
+        owner.is_superuser = True
+        owner.save()
+        claim = reviewed_claim(owner, self.claim_reviewer, owner='مالک سوم')
+        with self.assertRaises(PermissionDenied):
+            self.authorize(self.make_source('third', authorized=False), actor=owner, claim_id=claim.pk)
+
+    def test_file_check_needs_a_named_person(self):
+        with self.assertRaises(PermissionDenied):
+            run_file_check(actor=None, source_id=self.source.pk, file=json_file(entries(3)))
+        self.assertFalse(SourceCheck.objects.exists())
+
+    def test_held_check_follows_the_current_authorization(self):
+        run_file_check(actor=self.admin, source_id=self.source.pk, file=json_file(entries(10)))
+        for changes, state, code in (((), 'applied', ''), (('withdraw',), 'failed', 'authorization_withdrawn')):
+            maker = f'سازنده {len(changes) + 1}'
+            held = run_file_check(actor=self.admin, source_id=self.source.pk,
+                                  file=json_file([entry(number, maker=maker) for number in range(1, 11)]))
+            self.assertEqual(held.state, 'held')
+            self.authorize(self.source, decision='withdraw')
+            if not changes:
+                self.authorize(self.source)  # A renewal of the same scope.
+            decided = decide_held(actor=self.admin, check_id=held.pk, decision='release', reason=REASON)
+            self.assertEqual((decided.state, decided.failure_code), (state, code))
+        self.assertFalse(SourceCheckRow.objects.exists())
 
     def test_configuration_is_validated_versioned_and_audited(self):
         for changes in ({'official_url': 'http://source.example.test/'}, {'official_url': 'https://u:p@source.example.test/'},
@@ -218,6 +258,120 @@ class ApiCheckTests(IntelligenceFixture, TestCase):
         self.assertEqual((check.failure_code, check.rows_seen), ('authorization_withdrawn', 5))
         self.assertFalse(self.api.records.exists())
 
+    def test_replaced_authorization_or_configuration_stops_a_running_read(self):
+        serve = pages(entries(12))
+
+        def replace_authorization():
+            self.authorize(self.api, decision='withdraw')
+            self.authorize(self.api, min_interval_minutes=1440)
+        for change, code in ((lambda: self.reconfigure(self.api, interval_hours=24), 'configuration_changed'),
+                             (replace_authorization, 'authorization_changed')):
+            def changing(url, cursor=''):
+                if cursor:
+                    change()
+                return serve(url, cursor)
+            check = run_api_check(source_id=self.api.pk, fetch=changing)
+            self.assertEqual((check.state, check.failure_code, check.rows_seen), ('partial', code, 5))
+            self.age(check, hours=2)
+        self.assertFalse(self.api.records.exists() or SourceCheckRow.objects.exists())
+
+    def test_withdrawal_while_waiting_to_retry_prevents_the_next_request(self):
+        read = mock.Mock(side_effect=SourceUnavailable('timeout', 0))
+        with (mock.patch.object(fetch, 'fetch_page', read),
+              mock.patch.dict(fetch.fetch_with_retry.__kwdefaults__,
+                              {'sleep': lambda _seconds: self.authorize(self.api, decision='withdraw')})):
+            check = run_api_check(source_id=self.api.pk)
+        self.assertEqual((read.call_count, check.failure_code), (1, 'authorization_withdrawn'))
+
+    def test_wait_requested_on_the_first_page_outlives_the_failed_check(self):
+        check = run_api_check(source_id=self.api.pk, fetch=mock.Mock(side_effect=SourceUnavailable('rate_limited', 86400)))
+        self.age(check, days=30)
+        never = mock.Mock(side_effect=AssertionError('must not contact the source'))
+        self.assertEqual(due_api_sources(), [])
+        with self.assertRaises(CheckConflict):
+            run_api_check(source_id=self.api.pk, fetch=never)
+
+    def test_refused_check_does_not_reset_the_authorized_interval(self):
+        run_api_check(source_id=self.api.pk, fetch=pages(entries(3)))
+        self.authorize(self.api, decision='withdraw')
+        never = mock.Mock(side_effect=AssertionError('must not contact the source'))
+        self.assertEqual(run_api_check(source_id=self.api.pk, fetch=never).state, 'refused')
+        self.authorize(self.api)
+        with self.assertRaises(CheckConflict):
+            run_api_check(source_id=self.api.pk, fetch=never)
+
+    def test_cursor_loop_of_any_length_ends_early(self):
+        for length in (1, 2, 3, 7):
+            requested = []
+
+            def looping(_url, cursor=''):
+                requested.append(cursor)
+                return json.dumps({'records': [], 'next': f'c{len(requested) % length}'}).encode()
+            check = run_api_check(source_id=self.api.pk, fetch=looping)
+            self.assertEqual(check.failure_code, 'pagination_loop')
+            self.assertLess(len(requested), 4 * length + 2)
+            self.age(check, hours=2)
+
+    def test_outage_or_partial_read_between_deliveries_is_not_a_second_absence(self):
+        self.age(run_api_check(source_id=self.api.pk, fetch=pages(entries(12))), hours=9)
+        self.age(run_api_check(source_id=self.api.pk, fetch=pages(entries(11))), hours=8)
+        serve = pages(entries(11))
+
+        def cut(url, cursor=''):
+            if cursor:
+                raise SourceUnavailable('access_denied')
+            return serve(url, cursor)
+        for reader, state in ((mock.Mock(side_effect=SourceUnavailable('timeout', 0)), 'failed'), (cut, 'partial')):
+            check = run_api_check(source_id=self.api.pk, fetch=reader)
+            self.assertEqual(check.state, state)
+            self.age(check, hours=7)
+        record = self.api.records.get(record_key='r-12')
+        self.assertEqual((record.presence, record.missing_checks), ('missing', 1))
+        self.assertFalse(self.api.findings.filter(kind='removed').exists())
+
+    def test_staged_rows_go_once_a_read_cannot_resume(self):
+        serve = pages(entries(12))
+
+        def flaky(url, cursor=''):
+            if cursor:
+                raise SourceUnavailable('timeout', 0)
+            return serve(url, cursor)
+        run_api_check(source_id=self.api.pk, fetch=flaky)
+        self.assertEqual(SourceCheckRow.objects.count(), 5)
+        self.authorize(self.api, decision='withdraw')
+        self.assertEqual(run_api_check(source_id=self.api.pk, fetch=flaky).state, 'refused')
+        self.assertFalse(SourceCheckRow.objects.exists())
+
+    def test_whole_workflow_writes_only_its_own_tables(self):
+        ProductPresentation.objects.create(
+            name_fa='رکورد دستی', manufacturer='سازنده داخلی', strength='10 mg', dosage_form='قرص', irc=f'{1:016d}',
+            package_description='30', source_name='ثبت دستی', source_url='https://catalog.example.test/')
+        before = list(ProductPresentation.objects.values())
+        with CaptureQueriesContext(connection) as captured:
+            source = self.make_source('whole')
+
+            def check(records, **envelope):
+                return run_file_check(actor=self.admin, source_id=source.pk, file=json_file(records, **envelope))
+            check(entries(20))
+            check([entry(1, name='نام تازه', state='withdrawn'), *entries(21)[1:]])
+            check(entries(20)[1:], total=19)
+            removed = check(entries(20)[:0:-1], total=19)
+            held = check([entry(number, maker='دیگر') for number in range(1, 21)])
+            decide_held(actor=self.admin, check_id=held.pk, decision='release', reason=REASON)
+            check([])
+            run_api_check(source_id=self.api.pk, fetch=pages(entries(12)))
+            for finding in SourceFinding.objects.all():
+                review_finding(actor=self.admin, finding_id=finding.pk, decision='confirm', reason=REASON,
+                               expected_review=0, expected_hash=finding.evidence_sha256)
+        self.assertIn('removed', removed.findings.values_list('kind', flat=True))
+        self.assertGreater(SourceFindingReview.objects.count(), 20)
+        written = {match[1] for query in captured.captured_queries
+                   if (match := re.match(r'(?:INSERT INTO|UPDATE|DELETE FROM|MERGE INTO|TRUNCATE) "?(\w+)', query['sql']))}
+        own = {model._meta.db_table for model in SourceFinding._meta.apps.get_app_config('sources').get_models()
+               if model.__module__ == 'sources.intelligence.models'}
+        self.assertEqual(written, own)
+        self.assertEqual(list(ProductPresentation.objects.values()), before)
+
     def test_one_writer_per_source_and_a_lost_lease_cannot_write(self):
         first = start_check(source_id=self.api.pk, methods=('api_json',))
         with self.assertRaises(CheckConflict):
@@ -332,6 +486,41 @@ class FetchTests(SimpleTestCase):
             with self.subTest(code=code), self.assertRaises(SourceUnavailable) as caught:
                 self.fetch(connection)
             self.assertEqual((caught.exception.code, caught.exception.retry_after), (code, retry))
+
+    def test_slow_headers_or_body_cannot_outlive_the_total_time_limit(self):
+        for opening in (b'HTTP/1.1 200 OK\r\n', b'HTTP/1.1 200 OK\r\nContent-Type: application/json\r\n\r\n'):
+            with self.subTest(opening=opening):
+                client, server = socket.socketpair()
+                stop = threading.Event()
+
+                def drip():
+                    server.sendall(opening)
+                    for _line in range(80):  # Each wait is far below the per-read timeout; the end is bounded.
+                        if stop.wait(0.05):
+                            return
+                        try:
+                            server.sendall(b'X-Slow: 1\r\n')
+                        except OSError:
+                            return
+                    server.shutdown(socket.SHUT_WR)
+                sender = threading.Thread(target=drip, daemon=True)
+                sender.start()
+
+                def connect(pinned):
+                    pinned.sock = client
+                started = time.monotonic()
+                try:
+                    with (mock.patch.object(fetch._PinnedConnection, 'connect', connect),
+                          mock.patch.object(fetch, 'TOTAL_SECONDS', 0.3), self.assertRaises(SourceUnavailable) as caught):
+                        fetch.fetch_page('https://source.example.test/api')
+                finally:
+                    elapsed = time.monotonic() - started
+                    stop.set()
+                    sender.join()
+                    client.close()
+                    server.close()
+                self.assertEqual((caught.exception.code, caught.exception.retry_after), ('timeout', 0))
+                self.assertLess(elapsed, 3)
 
     def test_oversized_body_is_refused(self):
         with mock.patch.object(fetch, 'MAX_FILE_BYTES', 3), self.assertRaises(SourceUnavailable) as caught:

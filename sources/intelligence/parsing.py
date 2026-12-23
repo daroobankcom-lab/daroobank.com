@@ -124,12 +124,21 @@ def _reject_constant(_value):
     raise ValueError
 
 
+def _unique_object(pairs):
+    # JSON readers silently keep the last of two equal names, which could drop a whole list of entries.
+    found = dict(pairs)
+    if len(found) != len(pairs):
+        raise ValueError
+    return found
+
+
 def parse_json(data, field_map, status_map):
     """A list of objects, or ``{"records": [...], "total": n, "next": "cursor"}``."""
     if len(data) > MAX_FILE_BYTES:
         raise SourceFormatError('file_too_large')
     try:
-        document = json.loads(data.decode('utf-8-sig'), parse_constant=_reject_constant)
+        document = json.loads(data.decode('utf-8-sig'), parse_constant=_reject_constant,
+                              object_pairs_hook=_unique_object)
     except (UnicodeDecodeError, ValueError, RecursionError):
         raise SourceFormatError('invalid_json') from None
     envelope = {'records': document} if isinstance(document, list) else document

@@ -6,14 +6,14 @@ Status: development-only implementation, reachable only by staff while `DEBUG` i
 
 An administrator registers an official source, records who authorized reading it and until when, and compares each delivery with the previous one and with the internal catalog. Differences become findings with evidence, a confidence label and a suggested action.
 
-It is advisory. It never creates or edits a medicine, a price or clinical content. A person who agrees with a finding makes the change by hand elsewhere. `sources/intelligence/` reads `ProductPresentation` in one module, `catalog_match.py`, and a test fails if any module there gains a catalog write.
+It is advisory. It never creates or edits a medicine, a price or clinical content. A person who agrees with a finding makes the change by hand elsewhere. `sources/intelligence/` reads `ProductPresentation` in one module, `catalog_match.py`. One test fails if any module there gains a catalog write, and another records every SQL write of a whole workflow and fails if one leaves the feature's own tables.
 
 ## Access comes first
 
-Registration grants nothing. A check runs only while all of these hold, and they are checked again before every stored page and before comparison:
+Registration grants nothing. A check runs only while all of these hold, and they are checked again before every request, including a retry, before every stored page and before comparison. A running read also stops if its authorization was replaced or its configuration edited:
 
 1. The access method is an authorized CSV export, JSON export or HTTPS JSON API. The default, `undetermined`, never runs. There is no page-scraping method.
-2. The latest authorization decision is `allow`, today is inside its dates (at most 366 days), and the authorized URL, method, coverage and mapped columns have not changed since.
+2. The latest authorization decision is `allow`, today is inside its dates (at most 366 days), and the authorized URL, method, coverage and column mapping have not changed since. Reading a different external column needs a new authorization, even under the same field name.
 3. The decision cites a [source-rights claim](DATA_SOURCES.md#implemented-development-ledger-versus-planned-authorization) for the same official URL that claims collection and storage, is in date and unmodified, and whose latest review is a referral, not a rejection. The person who recorded the claim cannot authorize it.
 
 The gate enforces a named person's decision. It does not establish a legal right.
@@ -23,7 +23,7 @@ The gate enforces a named person's decision. It does not establish a legal right
 | `view_sourceintelligence` | Read all pages; required by every other permission |
 | `manage_sourceintelligence` | Register and configure sources |
 | `authorize_sourceintelligence` | Record or withdraw an authorization |
-| `run_sourceintelligence` | Upload a file for comparison |
+| `run_sourceintelligence` | Upload a file for comparison; a file check always has a named person |
 | `review_sourceintelligence` | Review findings; release or discard held checks |
 
 Current catalog values are shown beside a finding only to staff who also hold `catalog.view_productpresentation`.
@@ -46,7 +46,7 @@ Current catalog values are shown beside a finding only to staff who also hold `c
 
 `GET <endpoint>` returns `application/json`: a list of objects, or `{"records": [...], "total": n, "next": "cursor"}`. The cursor is sent back as `?cursor=`. A real API is likely to need its own adapter behind the same runner.
 
-The client sends no credentials, follows no redirects, uses no proxy and connects only to public addresses. It tries a transient failure three times with capped, jittered backoff and honours `Retry-After`. It does not retry 401, 403, redirects, certificate errors or an unexpected content type.
+The client sends no credentials, follows no redirects, uses no proxy and connects only to public addresses. One response, headers included, has a fixed total time limit. A transient failure is tried three times with capped, jittered backoff, and `Retry-After` is honoured. JSON that repeats a name inside one object is refused, and a cursor loop of any length ends the read. It does not retry 401, 403, redirects, certificate errors or an unexpected content type.
 
 ## What is reported
 
@@ -56,7 +56,7 @@ The client sends no credentials, follows no redirects, uses no proxy and connect
 | Registration identifier changed | IRC differs, or exactly one vanished and one new key share name, maker, form, strength and package | High; medium for the linked case |
 | Name, maker or detail changed | A mapped value differs after spelling, case and spacing are normalized; digits are never dropped | High; low if the value only became empty |
 | Status changed | The source's own wording changed and its mapped meaning differs | High; low if the wording is not mapped |
-| No longer listed | Absent from two different complete deliveries | Medium |
+| No longer listed | Absent from two different deliveries that each prove they are complete | Medium |
 | Listed again | A removed entry returned | High |
 | Differs from the catalog | Same IRC, different name, maker, strength or form | Medium |
 | Conflicting duplicates, source structure changed | Observed directly | High |
@@ -67,8 +67,9 @@ Confidence is a rule label about how direct the evidence is. It is not a probabi
 ### Guards against false positives
 
 - The first check produces one baseline finding, not one per medicine.
-- Incremental sources never imply removal. Neither does a delivery with rejected rows or a repeated file.
-- Changing our own column or status mapping is not reported as a source change.
+- An absence counts only when the delivery states its total and every counted row is a different accepted entry. A plain list or CSV states no total, so the person uploading it may enter the one the source published. Without a total, new and changed entries are still reported but nothing is reported as removed.
+- Incremental sources never imply removal. Neither does a delivery with rejected or repeated rows, or a repeated file.
+- Mapping an additional column or editing the status mapping is not reported as a source change. Pointing a field at a different column can be, so expect a held check after that.
 - A delivery is held when more than 5% of rows are rejected, more than 20% of entries vanish, more than 30% are new or changed, or an older file is submitted again. These limits are provisional: no Iranian source data was available to derive them. The last three need at least five affected or listed entries.
 
 ## Findings page
@@ -83,13 +84,13 @@ A review is `acknowledge` or `confirm` (stays open), or `false_positive` or `res
 |---|---|---|
 | Outage or timeout | Last good state is kept; health shows failing | Let the next due run retry |
 | Partial read | Not compared; resumed if transient | Same |
-| Rate limited | Not contacted again before `Retry-After` or the authorized minimum interval | Wait, or agree a different rate with the source |
+| Rate limited | Not contacted again before `Retry-After` (at most a day) or the authorized minimum interval; a refused check does not reset either | Wait, or agree a different rate with the source |
 | Mapped column missing | Check fails with a structure finding | Review the mapping, then run again |
 | Held check | Nothing is compared | Inspect the sample, then release or discard |
 | Authorization expired or changed | Check refused, one finding | Renew the evidence and authorization |
 | Crash while comparing | The transaction rolls back | Run again; nothing is duplicated |
 
-To stop a source at once, withdraw its authorization or disable it. A read in progress stops before its next page is stored.
+To stop a source at once, withdraw its authorization or disable it. A read in progress stops before its next request, and its stored rows are deleted when the check closes or at the next attempt.
 
 ## Running due API checks
 

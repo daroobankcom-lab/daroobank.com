@@ -3,7 +3,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from .checks import resumable
+from .checks import earliest_request, resumable
 from .models import MonitoredSource, SourceCheck
 from .registry import check_access
 
@@ -43,10 +43,8 @@ def source_health(source, now=None):
 def _due_at(source, authorization, latest):
     if latest is None:
         return None
-    interval = timedelta(hours=source.interval_hours)
-    if authorization is not None and latest.state != SourceCheck.REFUSED:
-        interval = max(interval, timedelta(minutes=authorization.min_interval_minutes))
-    return latest.started_at + interval
+    due_at = latest.started_at + timedelta(hours=source.interval_hours)
+    return max(due_at, earliest_request(source, authorization) or due_at)
 
 
 def due_api_sources(now=None):

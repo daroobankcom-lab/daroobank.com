@@ -5,6 +5,7 @@ from daroobank.forms import ExplicitBooleanField, RawControlsMixin, RawMultiline
 
 from . import labels
 from .models import MonitoredSource
+from .parsing import MAX_ROWS
 from .registry import (CANONICAL_FIELDS, CODE, MAX_PK, STATUSES, RegistryError, config_of, validate_config)
 
 
@@ -107,9 +108,11 @@ class AuthorizationForm(IntelligenceForm):
 
 
 class CheckUploadForm(IntelligenceForm):
-    raw_control_fields = ('rights_attested',)
+    raw_control_fields = ('expected_total', 'rights_attested')
     raw_multiline_control_fields = ()
     file = forms.FileField(label='فایل دریافت‌شده از مسیر مجاز')
+    expected_total = forms.IntegerField(label='تعداد کل ورودی‌ها که منبع اعلام کرده است (اختیاری)', min_value=1,
+                                        max_value=MAX_ROWS, required=False)
     rights_attested = ExplicitBooleanField(label='این فایل از همان مسیر مجاز ثبت‌شده دریافت شده است.')
 
     def clean(self):

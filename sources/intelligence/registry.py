@@ -113,10 +113,10 @@ def config_of(source):
 
 
 def scope_sha256(source):
-    """The authorized read path and retained fields; renaming an external column does not change it."""
+    """The authorized read path and exactly which external columns are kept as what."""
     return digest({'official_url': source.official_url, 'access_method': source.access_method,
                    'endpoint_url': source.endpoint_url, 'coverage': source.coverage,
-                   'fields': sorted(source.field_map)})
+                   'fields': source.field_map})
 
 
 def register_source(*, actor, code, data, reason, session_auth_hash=None):

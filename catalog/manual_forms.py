@@ -37,7 +37,12 @@ class PresentationEntryForm(forms.Form):
     source_name = forms.CharField(label=LABELS['source_name'], max_length=200)
     source_url = forms.URLField(label=LABELS['source_url'], max_length=200)
     verified_at = forms.DateTimeField(label=LABELS['verified_at'], required=False,
-                                      widget=forms.DateTimeInput(attrs={'type': 'datetime-local'}))
+                                      widget=forms.DateTimeInput(attrs={'type': 'datetime-local', 'step': 1},
+                                                                 format='%Y-%m-%dT%H:%M:%S'))
+    # A datetime-local field only accepts `YYYY-MM-DDTHH:MM[:SS]` values, so the
+    # widget formats the initial date with a T separator; Django's default
+    # space-separated rendering would be discarded by the browser, blanking an
+    # existing verification date on every edit of the record.
     published = forms.BooleanField(label=LABELS['published'], required=False)
     synonyms = forms.CharField(label='مترادف‌ها و گونه‌های املایی (هر خط یک مورد)', max_length=4000, required=False,
                                widget=forms.Textarea(attrs={'rows': 3}))

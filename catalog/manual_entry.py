@@ -190,11 +190,16 @@ def update_presentation(*, actor, presentation, data, synonyms=None, reason, ack
     return locked
 
 
+# One transaction per import: an unexpected failure mid-batch must not leave a
+# partially written import behind (validation skips are reported, not raised).
+@transaction.atomic
 def import_rows(*, actor, rows, source_name, source_url, reason, session_auth_hash=None):
     """Create unpublished records from owner-supplied CSV rows (manual aid).
 
     Rows with an exact IRC/identity duplicate are skipped and reported, never
-    overwritten. Nothing is published and ``verified_at`` stays empty.
+    overwritten. Nothing is published and ``verified_at`` stays empty. The whole
+    batch runs in one transaction, so an unexpected failure writes no partial
+    import.
     """
     require_staff(actor, VIEW, ADD)
     recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
@@ -216,8 +221,17 @@ def import_rows(*, actor, rows, source_name, source_url, reason, session_auth_ha
             skipped.append({'row': index, 'reason': 'duplicate',
                             'duplicate_of': duplicates[0]['presentation'].pk, 'kind': duplicates[0]['kind']})
             continue
-        presentation = create_presentation(actor=actor, data=cleaned, reason=reason,
-                                           session_auth_hash=session_auth_hash)
+        try:
+            presentation = create_presentation(actor=actor, data=cleaned, reason=reason,
+                                               session_auth_hash=session_auth_hash)
+        except DuplicateAcknowledgementRequired as exc:
+            # An exact duplicate committed between this row's pre-check and its
+            # write; report it like any other duplicate instead of failing the
+            # whole batch. Nothing of this row was written.
+            first = exc.duplicates[0]
+            skipped.append({'row': index, 'reason': 'duplicate',
+                            'duplicate_of': first['presentation'].pk, 'kind': first['kind']})
+            continue
         created.append(presentation.pk)
     return {'created': created, 'skipped': skipped}
 

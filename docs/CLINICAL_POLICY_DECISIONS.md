@@ -110,7 +110,7 @@ depends on the hosting choice, so nothing was installed. No email or SMS is sent
 
 **Decide:** manual until launch and daily after it, or manual throughout with a named person.
 
-## Two smaller choices
+## Other choices
 
 - **"No interaction" without a specific statement.** Texts written in the older free-text form can still be
   published as "no interaction, confirmed by source" with one supporting reference that nobody had to open. Texts
@@ -118,6 +118,15 @@ depends on the hosting choice, so nothing was installed. No email or SMS is sent
 - **Group names are free text.** An item marked "not assessed" cannot carry a claim, but someone could type one
   into the patient-group box, which is public. The form tells editors not to. Only the human reviewer can catch it.
   Recommendation: accept for now, and use a fixed list of groups once a clinician supplies one.
+- **An approver who leaves before release.** If a reviewer's account is closed, or loses its review permission,
+  an approval they gave earlier can still be published while their qualification entry runs. Withdrawing the entry
+  stops it. Recommendation: require a repeated approval as soon as the account or permission is gone.
+- **An approval from before a withdrawal.** If a qualification is withdrawn and later recorded again, an unpublished
+  approval from before the withdrawal counts again. Recommendation: require a repeated approval.
+- **One person checking and approving.** The same reviewer may open the source and approve the text, so two people
+  (writer and reviewer) judge the claim, and a third publishes it. Requiring a separate source checker is stricter but
+  needs a second qualified reviewer for every text. Recommendation: accept for low-risk sections, and require two
+  for dosage and contraindications.
 
 ## How to reply
 
@@ -132,6 +141,9 @@ Copy this, change what you want, and send it back. No answer means the item stay
 6. Longest qualification entry: ... days   Review past approvals when lost: yes / no
 7. Notices: manual by ... / daily schedule before launch
 8. End the older "no interaction" route: yes / no
+9. Repeat an unpublished approval when its reviewer leaves or loses permission: yes / no
+10. Repeat an unpublished approval from before a withdrawal: yes / no
+11. Separate source checker and approver: never / dosage and contraindications / always
 ```
 
 ## Where each value lives

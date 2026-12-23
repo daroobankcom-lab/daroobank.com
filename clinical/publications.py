@@ -25,7 +25,7 @@ from .qualifications import PROFESSION_LABELS_FA, current_qualification, is_reco
 from .review_inspection import classify_review
 from .services import (FIELDS, HASH, INTERACTION_STATUSES, LIMITS, MAX_PK, PUBLISH, REVIEW, VIEW,
                        DraftConflict, DraftError, _valid_draft_for_update, bounded_draft_own_text,
-                       draft_data, materialize_draft_own_text, require_staff, validate_reference_data)
+                       draft_data, materialize_draft_own_text, require_staff, valid_payload, validate_reference_data)
 from .statements import (checker_ids, checker_problem, compact, contributor_ids, lineage_contributor_ids,
                          publication_problem, search_terms, statement_state, valid_frozen)
 
@@ -41,6 +41,7 @@ REVIEW_NOTICE_DAYS = 30
 REVIEW_EXPIRY_GRACE_DAYS = 90
 MIN_CHANGE_NOTE_LENGTH = 12
 MAX_CHANGE_NOTE_LENGTH = 300
+APPROVED_TEXT_FIELDS = (*FIELDS, 'interaction_status')
 
 CHANGE_KIND_LABELS_FA = {
     ClinicalPublication.CORRECTION: 'اصلاح خطا در نسخه پیشین',
@@ -237,7 +238,11 @@ def publication_fingerprint(publication):
 
 
 def valid_publication(publication, *, check_editorial_chain=False):
-    """Verify immutable publication integrity, plus upstream draft/review chain when requested."""
+    """Verify immutable publication integrity, plus upstream draft/review chain when requested.
+
+    Only the chain check compares the main text with the approved draft. Public reads cannot: a public
+    database role may not read drafts, so there an altered text needs a matching recomputed fingerprint.
+    """
     if getattr(publication, 'bounded_text_oversized', False):
         return False
     try:
@@ -307,6 +312,10 @@ def valid_publication(publication, *, check_editorial_chain=False):
             draft = publication.draft
             if (review.pk != publication.approving_review_id or draft.pk != publication.draft_id
                     or review.draft_id != draft.pk or review.decision != ClinicalDraftReview.APPROVE
+                    or not valid_payload(draft) or draft.payload_sha256 != publication.draft_payload_sha256
+                    or any(getattr(draft, field) != getattr(publication, field) for field in APPROVED_TEXT_FIELDS)
+                    or review.draft_payload_sha256 != publication.draft_payload_sha256
+                    or review.created_at != publication.reviewed_at
                     or review.reviewer_id == publication.published_by_id
                     or draft.author_id == publication.published_by_id
                     or review.reviewer_id == draft.author_id):
@@ -381,7 +390,8 @@ def periodic_review_fingerprint(review):
     })
 
 
-def valid_periodic_review(review, publication=None):
+def valid_periodic_review(review, publication=None, *, check_editorial_chain=False):
+    """Public reads use the default, which needs no table that a public database role may not read."""
     try:
         if (not review.pk or not 1 <= review.pk <= MAX_PK
                 or not review.publication_id or not 1 <= review.publication_id <= MAX_PK
@@ -401,12 +411,20 @@ def valid_periodic_review(review, publication=None):
                     or review.publication_sha256 != publication.publication_sha256
                     or review.reviewer_id == publication.published_by_id):
                 return False
+            # Releases that name a profession postdate ADR 0245, so their reaffirmations carry an entry.
+            if (review.decision == ClinicalPeriodicReview.REAFFIRMED and publication.reviewer_profession
+                    and review.qualification_id is None):
+                return False
+        # Whose entry it is, not whether it still runs: a later end does not undo a reaffirmation.
+        if (check_editorial_chain and review.qualification_id is not None
+                and not is_recognition_of(review.qualification, review.reviewer_id)):
+            return False
         return periodic_review_fingerprint(review) == review.review_sha256
     except (TypeError, ValueError, AttributeError):
         return False
 
 
-def effective_review_state(publication, *, periodic_reviews=None, today=None):
+def effective_review_state(publication, *, periodic_reviews=None, today=None, check_editorial_chain=False):
     """Compute effective periodic review due date and lifecycle status from verified rows."""
     current_day = today or timezone.localdate()
     reviews = list(periodic_reviews) if periodic_reviews is not None else list(
@@ -417,7 +435,7 @@ def effective_review_state(publication, *, periodic_reviews=None, today=None):
     latest_valid = None
     reaffirmed_seen = False
     for item in reviews:
-        if not valid_periodic_review(item, publication):
+        if not valid_periodic_review(item, publication, check_editorial_chain=check_editorial_chain):
             corrupt = True
             break
         if latest_valid is None:

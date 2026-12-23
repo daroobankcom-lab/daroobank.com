@@ -37,10 +37,13 @@ def record_review_notices(*, today=None):
     today = today or timezone.localdate()
     active = with_effective_due(ClinicalPublication.objects.filter(withdrawal__isnull=True, superseded_by__isnull=True))
     counts = {'recorded': 0, 'already_recorded': 0, 'unverifiable': 0}
-    due = active.filter(effective_due__lte=today + timedelta(days=REVIEW_NOTICE_DAYS)).order_by('pk')
+    due = active.filter(effective_due__lte=today + timedelta(days=REVIEW_NOTICE_DAYS)).select_related(
+        'draft', 'approving_review__qualification').order_by('pk')
     for publication in bounded_publication_text(due).iterator(chunk_size=50):
         materialize_publication_text(publication)
-        state = effective_review_state(publication, today=today) if valid_publication(publication) else None
+        # The command runs with staff-side access, so it checks what the public pages cannot.
+        state = (effective_review_state(publication, today=today, check_editorial_chain=True)
+                 if valid_publication(publication, check_editorial_chain=True) else None)
         kind = None if state is None or state['corrupt'] else notice_kind(state, today)
         if kind is None:
             counts['unverifiable'] += 1

@@ -98,7 +98,9 @@ def record_qualification(*, actor, reviewer_id, profession, decision, basis, val
     with write_conflict_boundary(DraftConflict):
         # The reviewer's account row serializes concurrent entries about the same person.
         reviewer = get_user_model().objects.select_for_update(no_key=True).filter(pk=reviewer_id).first()
-        if reviewer is None or not reviewer.is_active or not reviewer.is_staff:
+        # A withdrawal must stay possible for someone who left, or their entry would run on unnoticed.
+        if reviewer is None or (decision == ClinicalReviewerQualification.RECOGNIZED
+                                and not (reviewer.is_active and reviewer.is_staff)):
             raise DraftError('حساب بازبین فعال در دسترس نیست.')
         recheck_actor(actor, (VIEW, MANAGE), session_auth_hash=session_auth_hash)
         latest = latest_entry(reviewer_id)

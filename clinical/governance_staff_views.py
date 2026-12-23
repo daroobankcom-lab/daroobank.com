@@ -3,6 +3,7 @@ from django.contrib.auth import HASH_SESSION_KEY, get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
+from django.db.models import Exists, OuterRef, Q
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.utils import timezone
@@ -148,8 +149,12 @@ def citation_check(request, pk):
 @require_safe
 def qualifications(request):
     require_staff(request.user, VIEW, MANAGE)
-    reviewers = get_user_model().objects.with_perm(
-        REVIEW, backend='django.contrib.auth.backends.ModelBackend').filter(is_staff=True).order_by('pk')
+    accounts = get_user_model().objects
+    eligible = accounts.with_perm(REVIEW, backend='django.contrib.auth.backends.ModelBackend').filter(is_staff=True)
+    # Someone who lost the account or the permission stays listed while they have a record to withdraw.
+    reviewers = accounts.annotate(can_review=Exists(eligible.filter(pk=OuterRef('pk')))).filter(
+        Q(can_review=True) | Exists(ClinicalReviewerQualification.objects.filter(reviewer_id=OuterRef('pk')))
+    ).order_by('pk')
     page = Paginator(reviewers, 20).get_page(request.GET.get('page', 1))
     latest = {entry.reviewer_id: entry for entry in ClinicalReviewerQualification.objects
               .filter(reviewer_id__in=[item.pk for item in page.object_list])
@@ -167,7 +172,9 @@ def qualifications(request):
 @require_http_methods(['GET', 'POST'])
 def qualification_detail(request, pk):
     require_staff(request.user, VIEW, MANAGE)
-    reviewer = get_user_model().objects.filter(pk=_bounded_pk(pk), is_staff=True).first()
+    reviewer = get_user_model().objects.filter(
+        Q(is_staff=True) | Exists(ClinicalReviewerQualification.objects.filter(reviewer_id=OuterRef('pk'))),
+        pk=_bounded_pk(pk)).first()
     if reviewer is None:
         raise Http404('Reviewer not found')
     history = list(ClinicalReviewerQualification.objects.filter(reviewer_id=reviewer.pk)
@@ -178,7 +185,8 @@ def qualification_detail(request, pk):
             raise PermissionDenied
     else:
         form = QualificationForm(request.POST if request.method == 'POST' else None,
-                                 initial={'expected_entry_id': history[0].pk if history else 0})
+                                 initial={'expected_entry_id': history[0].pk if history else 0,
+                                          'profession': history[0].profession if history else ''})
         saved, status = _submit(request, form, lambda: record_qualification(
             actor=request.user, reviewer_id=reviewer.pk, session_auth_hash=request.session.get(HASH_SESSION_KEY),
             **form.cleaned_data))

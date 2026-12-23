@@ -1,6 +1,6 @@
 # 0245 — typed clinical statements with checked sources, recorded reviewer qualifications, content expiry and stated corrections
 
-Date: 2026-12-22, audited 2026-12-23
+Date: 2026-12-22, audited 2026-12-23, technical review 2026-12-23
 Status: development-only implementation; extends [ADR 0243](0243-clinical-editorial-publication-lifecycle.md)
 Suite: `clinical/test_statement_governance.py`
 
@@ -70,6 +70,9 @@ The staff draft forms also dropped the chosen interaction status: a draft submit
 9. **Frozen evidence.** Every public read recomputes the fingerprint of each frozen statement, citation
    and reference and compares the set with the approved evidence, so changing the stored copy hides it
    even if the publication's own fingerprint is recomputed.
+   The main text, title, reference, audience and interaction status are compared with the approved draft
+   on staff pages, before a version is replaced or reaffirmed, and by the notice command. Public reads
+   cannot make that comparison, because a public database role must not read drafts.
 10. **Compatibility.** Existing rows are not rewritten. New fields enter a fingerprint only when set,
    so earlier publications still verify and stay public. Approvals recorded before this change have no
    qualification and cannot be published until the approval is repeated.
@@ -96,8 +99,17 @@ The staff draft forms also dropped the chosen interaction status: a draft submit
   cannot tell a group name from a reassuring sentence, so the independent reviewer has to.
 * A revision keeps its subject. A wrong subject needs a withdrawal and a new draft, which starts at
   version 1 without a link to the withdrawn one.
-* A direct SQL write, or `QuerySet.update()`, still bypasses the model guards. Reads detect a changed
-  row, but someone who also recomputes the unkeyed fingerprint is caught only where a rule is broken.
+* A direct SQL write, or `QuerySet.update()`, still bypasses the model guards. Public reads hide a changed
+  row, but not one whose unkeyed fingerprints were recomputed to match; staff pages then mark it invalid,
+  and a publisher can still withdraw it. A fingerprint keyed with a secret held outside the database would
+  close this on public pages. It needs decisions about key storage, rotation and restore, so it is not
+  included. Someone who can rewrite every related table can still forge a consistent chain.
+* Withdrawing a qualification works for an account that was deactivated or lost its permission, and such
+  an account stays on the qualification page while it has an entry. A new recognition still needs an
+  active staff account.
+* Three behaviors are left for the owner, in the policy memo: an unreleased approval by someone who has
+  since left still counts while their entry runs, an approval from before a withdrawal counts again once a
+  new entry is recorded, and one person may both check a source and approve the version.
 * A mismatch recorded after publication does not hide the published version by itself. It blocks
   reaffirmation, and withdrawing the version remains a person's decision.
 * A replaced, withdrawn or expired address still returns a plain 404 with no pointer to a newer version.
@@ -140,6 +152,18 @@ Added by the audit of 2026-12-23:
 * an omitted interaction status is reset: `test_a_revision_never_drops_the_interaction_status_silently`
 * an overridden mismatch is hidden from staff: `test_an_overridden_mismatch_stays_visible_to_staff`
 * the missing-sections warning is empty: `test_monograph_without_typed_statements_reports_no_sections`
+
+Added by the technical review of 2026-12-23:
+
+* released main text is not compared with the approved draft: `test_main_text_title_and_reference_are_bound_to_the_approved_draft`
+* the approved draft's own fingerprint is not recomputed: `test_text_altered_in_both_the_draft_and_the_release_is_still_refused`
+* the notice command skips the comparison: `test_main_text_title_and_reference_are_bound_to_the_approved_draft`
+* the review's own draft hash or date is not compared: `test_a_stored_release_keeps_the_review_date_and_version_that_were_approved`
+* a reaffirmation may lack an entry or carry another person's: `test_a_reaffirmation_cannot_skip_or_borrow_a_qualification`
+* a source check may carry another person's entry: `test_a_source_check_cannot_rest_on_someone_elses_qualification`
+* an approval may omit the evidence fingerprint although statements exist: `test_an_approval_that_names_no_evidence_is_refused_when_statements_exist`
+* a departed reviewer's entry cannot be found or withdrawn: `test_someone_who_lost_the_account_or_the_permission_can_still_be_withdrawn`
+* the reaffirmation form is offered to an earlier writer: `test_an_earlier_writer_is_not_offered_the_reaffirmation_form`
 
 In `clinical/test_concurrency.py`, removing the lock each one names broke:
 

@@ -34,7 +34,8 @@ from .qualifications import PROFESSION_LABELS_FA, current_qualification
 from .review_inspection import CATEGORIES as REVIEW_CATEGORIES, ReviewInspectionNotFound, classify_review, inspect_reviews
 from .services import (ADD, FIELDS, PUBLISH, REVIEW, VIEW, DraftConflict, DraftError, create_draft, draft_data,
                        require_staff, review_draft, valid_draft)
-from .statements import checker_ids, checker_problem, contributor_ids, grouped_sections, publication_problem
+from .statements import (checker_ids, checker_problem, contributor_ids, grouped_sections, lineage_contributor_ids,
+                         publication_problem)
 
 
 def form_data(form):
@@ -452,14 +453,16 @@ def publications(request):
     ids = [item.pk for item in page.object_list]
     periodic_by_pub = {}
     if ids:
-        for rev in ClinicalPeriodicReview.objects.filter(publication_id__in=ids).order_by('publication_id', '-pk'):
+        for rev in (ClinicalPeriodicReview.objects.filter(publication_id__in=ids).select_related('qualification')
+                    .order_by('publication_id', '-pk')):
             bucket = periodic_by_pub.setdefault(rev.publication_id, [])
             if len(bucket) < PERIODIC_SCAN_LIMIT:
                 bucket.append(rev)
     for item in page.object_list:
         materialize_publication_text(item)
         item.is_valid = valid_publication(item, check_editorial_chain=True)
-        item.review_state = effective_review_state(item, periodic_reviews=periodic_by_pub.get(item.pk, ()), today=today)
+        item.review_state = effective_review_state(item, periodic_reviews=periodic_by_pub.get(item.pk, ()), today=today,
+                                                   check_editorial_chain=True)
         item.interaction_label = INTERACTION_LABELS_FA.get(item.interaction_status, 'نامشخص')
         item.is_withdrawn = hasattr(item, 'withdrawal')
         item.is_superseded = hasattr(item, 'superseded_by')
@@ -478,8 +481,9 @@ def publications(request):
 
 def publication_detail_response(request, publication, *, rereview_form=None, withdraw_form=None, status=200):
     valid = valid_publication(publication, check_editorial_chain=True)
-    periodic_reviews = list(publication.periodic_reviews.order_by('-pk')[:PERIODIC_SCAN_LIMIT])
-    review_state = effective_review_state(publication, periodic_reviews=periodic_reviews)
+    periodic_reviews = list(publication.periodic_reviews.select_related('qualification').order_by('-pk')
+                            [:PERIODIC_SCAN_LIMIT])
+    review_state = effective_review_state(publication, periodic_reviews=periodic_reviews, check_editorial_chain=True)
     withdrawal = getattr(publication, 'withdrawal', None)
     superseded_by = getattr(publication, 'superseded_by', None)
     is_active = withdrawal is None and superseded_by is None
@@ -493,7 +497,7 @@ def publication_detail_response(request, publication, *, rereview_form=None, wit
     publication.display_reviewer = accounts.get(publication.approving_review.reviewer_id)
     for rev in periodic_reviews:
         rev.display_reviewer = accounts.get(rev.reviewer_id)
-        rev.is_valid = valid_periodic_review(rev, publication)
+        rev.is_valid = valid_periodic_review(rev, publication, check_editorial_chain=True)
     if withdrawal is not None:
         withdrawal.display_actor = accounts.get(withdrawal.withdrawn_by_id)
         withdrawal.is_valid = valid_withdrawal(withdrawal)
@@ -506,6 +510,10 @@ def publication_detail_response(request, publication, *, rereview_form=None, wit
         and request.user.pk != publication.draft.author_id
         and not is_contributor
     )
+    if can_rereview and publication.statements_snapshot:
+        # Same rule as the service: writers of an earlier version may not reaffirm this one.
+        earlier = lineage_contributor_ids(publication.draft)
+        can_rereview = earlier is not None and request.user.pk not in earlier
     can_withdraw = is_active and request.user.has_perm(PUBLISH)
     if can_rereview and rereview_form is None:
         rereview_form = PeriodicReviewForm(initial={

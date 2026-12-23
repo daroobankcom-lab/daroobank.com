@@ -21,7 +21,7 @@ from .draft_reads import bounded_draft_own_text, materialize_draft_own_text
 from .evidence import ASSERTION_FIELDS, evidence_state, reference_data, serialize, validate_reference
 from .models import (ClinicalCitationCheck, ClinicalDraft, ClinicalPublication, ClinicalStatement,
                      ClinicalStatementCitation)
-from .qualifications import current_qualification, require_qualification
+from .qualifications import current_qualification, is_recognition_of, require_qualification
 from .services import (ADD, HASH, MAX_PK, REVIEW, VIEW, DraftConflict, DraftError, _valid_draft_for_update,
                        require_staff)
 
@@ -161,6 +161,7 @@ def valid_check(check, citation):
     return (check.citation_id == citation.pk and check.citation_payload_sha256 == citation.payload_sha256
             and check.outcome in OUTCOMES and valid_review_reason(check.note) and check.note == check.note.strip()
             and _id(check.checked_by_id) and _id(check.qualification_id) and _hash(check.check_sha256)
+            and is_recognition_of(check.qualification, check.checked_by_id)
             and check_fingerprint(check) == check.check_sha256)
 
 
@@ -207,7 +208,7 @@ def statement_state(draft, *, lock=False):
     if len(citations) > limit:
         return {'status': 'over_limit'}
     checks = {check.citation_id: check for check in ClinicalCitationCheck.objects
-              .filter(citation_id__in=[item.pk for item in citations])
+              .filter(citation_id__in=[item.pk for item in citations]).select_related('qualification')
               .annotate(earlier_mismatch=Exists(ClinicalCitationCheck.objects.filter(
                   citation_id=OuterRef('citation_id'), pk__lt=OuterRef('pk'),
                   outcome=ClinicalCitationCheck.MISMATCH)))

@@ -17,12 +17,14 @@ from .models import (ClinicalCitationCheck, ClinicalDraft, ClinicalPeriodicRevie
                      ClinicalReviewerQualification, ClinicalReviewNotice, ClinicalStatement,
                      ClinicalStatementCitation)
 from .notices import open_notices, record_review_notices
-from .publications import (REVIEW_EXPIRY_GRACE_DAYS, get_active_publication_for_public, publication_fingerprint,
-                           publish_draft, record_periodic_review, valid_publication, withdraw_publication)
+from .publications import (APPROVED_TEXT_FIELDS, REVIEW_EXPIRY_GRACE_DAYS, effective_review_state,
+                           get_active_publication_for_public, periodic_review_fingerprint, publication_fingerprint,
+                           publication_search_text, publish_draft, record_periodic_review, valid_periodic_review, valid_publication,
+                           withdraw_publication)
 from .qualifications import current_qualification, qualification_fingerprint, record_qualification
 from .services import DraftConflict, DraftError, create_draft, review_draft
 from .statements import (MAX_CITATIONS_PER_STATEMENT, MAX_STATEMENTS, MISSING_SECTION_NOTICE_FA, STATUS_NOTICES_FA,
-                         UNSECTIONED_NOTICE_FA, validate_statement)
+                         UNSECTIONED_NOTICE_FA, check_fingerprint, validate_statement)
 from .synthetic_test_support import (SYNTHETIC_REFERENCE, check_citation, make_statement, qualify_reviewer,
                                      statement_payload)
 
@@ -327,6 +329,32 @@ class ApprovalGateTests(GovernanceCase):
             self.approve(draft, **kwargs)
         return str(caught.exception)
 
+    def test_an_approval_that_names_no_evidence_is_refused_when_statements_exist(self):
+        draft = self.draft()
+        _statement, citation = make_statement(self.author, draft)
+        check_citation(self.second, citation)
+        blind = dict(actor=self.reviewer, draft_id=draft.pk, decision='approve', reason=REASON, expected_review=0,
+                     expected_hash=draft.payload_sha256)
+        with self.assertRaises(DraftConflict):
+            review_draft(**blind)
+        review_draft(**blind, expected_evidence_hash=evidence_state(draft)['fingerprint'])
+
+    def test_a_source_check_cannot_rest_on_someone_elses_qualification(self):
+        draft = self.draft()
+        _statement, citation = make_statement(self.author, draft)
+        check = check_citation(self.second, citation)
+        review = self.approve(draft)
+        self.assertEqual(evidence_state(draft)['status'], 'available')
+        check.qualification = current_qualification(self.reviewer.pk)
+        ClinicalCitationCheck.objects.filter(pk=check.pk).update(
+            qualification=check.qualification, check_sha256=check_fingerprint(check))
+        self.assertEqual(evidence_state(draft)['status'], 'invalid')
+        with self.assertRaises(DraftConflict):
+            publish_draft(actor=self.publisher, draft_id=draft.pk, expected_draft_hash=draft.payload_sha256,
+                          expected_evidence_hash=review.review_snapshot['evidence_fingerprint'],
+                          expected_review_id=review.pk, scope_notice=SCOPE,
+                          next_review_due_on=timezone.localdate() + timedelta(days=60))
+
     def test_published_version_accepts_no_new_statement_or_citation(self):
         publication = self.published()
         with self.assertRaises(DraftConflict):
@@ -369,6 +397,75 @@ class QualificationTests(GovernanceCase):
         reviews.update(qualification=current_qualification(self.second.pk))
         stored = ClinicalPublication.objects.get(pk=publication.pk)
         self.assertFalse(valid_publication(stored, check_editorial_chain=True))
+
+    def test_someone_who_lost_the_account_or_the_permission_can_still_be_withdrawn(self):
+        manager_pages = [reverse('staff_clinical_qualifications'),
+                         reverse('staff_clinical_qualification_detail', args=[self.reviewer.pk])]
+        accounts = get_user_model().objects.filter(pk=self.reviewer.pk)
+        for name, change in (('deactivated', lambda: accounts.update(is_active=False)),
+                             ('not staff', lambda: accounts.update(is_staff=False)),
+                             ('no permission', self.reviewer.user_permissions.clear)):
+            with self.subTest(name), transaction.atomic(), override_settings(STAFF_PORTAL_ENABLED=True):
+                change()
+                self.client.force_login(self.manager)
+                listing = self.client.get(manager_pages[0])
+                self.assertContains(listing, self.reviewer.username)
+                self.assertContains(listing, 'این حساب اکنون نمی‌تواند بازبینی کند', count=1)
+                entry = current_qualification(self.reviewer.pk)
+                if name != 'no permission':
+                    with self.assertRaises(DraftError):
+                        self.record(self.reviewer, expected_entry_id=entry.pk)
+                page = self.client.get(manager_pages[1])
+                self.assertContains(page, '<option value="pharmacist" selected>داروساز</option>', html=True)
+                response = self.client.post(manager_pages[1], {
+                    'decision': 'withdrawn', 'profession': 'pharmacist', 'valid_until': '',
+                    'basis': 'خروج ساختگی بازبین از همکاری.', 'expected_entry_id': entry.pk})
+                self.assertEqual(response.status_code, 302)
+                self.assertIsNone(current_qualification(self.reviewer.pk))
+                transaction.set_rollback(True)
+        # An account that never reviewed and holds no entry is not offered.
+        with override_settings(STAFF_PORTAL_ENABLED=True):
+            self.client.force_login(self.manager)
+            self.assertNotContains(self.client.get(manager_pages[0]), self.author.username)
+
+    def test_a_reaffirmation_cannot_skip_or_borrow_a_qualification(self):
+        publication = self.published()
+        due = timezone.localdate() + timedelta(days=700)
+        altered = current_qualification(self.second.pk)
+        altered.qualification_sha256 = '0' * 64
+        # The public pages see only whether an entry is named; staff pages also check whose it is.
+        for name, entry, public, valid in (
+                ('none', None, False, False), ('borrowed', current_qualification(self.reviewer.pk), True, False),
+                ('altered', altered, True, False), ('own', current_qualification(self.second.pk), True, True)):
+            with self.subTest(name), transaction.atomic():
+                review = ClinicalPeriodicReview(
+                    publication=publication, publication_sha256=publication.publication_sha256, reviewer=self.second,
+                    decision='reaffirmed', reason=REASON, next_review_due_on=due, qualification=entry)
+                review.review_sha256 = periodic_review_fingerprint(review)
+                review.save()
+                self.assertEqual(valid_periodic_review(review, publication, check_editorial_chain=True), valid)
+                self.assertEqual(effective_review_state(publication, periodic_reviews=[review],
+                                                        check_editorial_chain=True)['corrupt'], not valid)
+                self.assertEqual(get_active_publication_for_public(publication.pk)[0] is not None, public)
+                self.assertEqual(self.client.get(reverse('clinical_search_api'), {'q': publication.subject})
+                                 .json()['data'] != [], public)
+                if name == 'borrowed':
+                    page = reverse('staff_clinical_publication_detail', args=[publication.pk])
+                    with override_settings(STAFF_PORTAL_ENABLED=True):
+                        self.client.force_login(self.publisher)
+                        self.assertTrue(self.client.get(page).context['review_state']['corrupt'])
+                        listed = self.client.get(reverse('staff_clinical_publications')).context['page'].object_list
+                        self.assertTrue(listed[0].review_state['corrupt'])
+                transaction.set_rollback(True)
+
+    def test_a_reaffirmation_survives_the_later_end_of_its_qualification(self):
+        publication = self.published()
+        record_periodic_review(actor=self.second, publication_id=publication.pk, decision='reaffirmed', reason=REASON,
+                               expected_publication_hash=publication.publication_sha256, expected_periodic_review_id=0,
+                               next_review_due_on=timezone.localdate() + timedelta(days=30))
+        self.record(self.second, decision='withdrawn', valid_until=None, profession='pharmacist',
+                    expected_entry_id=current_qualification(self.second.pk).pk)
+        self.assertIsNotNone(get_active_publication_for_public(publication.pk)[0])
 
     def test_qualification_records_stay_with_the_people_who_manage_them(self):
         publication = self.published()
@@ -576,6 +673,64 @@ class PublicProjectionTests(GovernanceCase):
                     self.client.get(reverse('clinical_monograph_api', args=[publication.pk])).status_code, 404)
 
 
+    def test_main_text_title_and_reference_are_bound_to_the_approved_draft(self):
+        today = timezone.localdate()
+        publication = self.published(days=5, reference_published_on=today - timedelta(days=9))
+        rows = ClinicalPublication.objects.filter(pk=publication.pk)
+        page = reverse('staff_clinical_publication_detail', args=[publication.pk])
+        self.assertTrue(valid_publication(rows.get(), check_editorial_chain=True))
+        changed = {
+            'audience': 'professional', 'interaction_status': 'unknown', 'reference_url': 'https://example.org/other',
+            'reference_published_on': None, 'reference_accessed_on': today,
+        }
+        for field in APPROVED_TEXT_FIELDS:
+            with self.subTest(field), transaction.atomic(), override_settings(STAFF_PORTAL_ENABLED=True):
+                stored = rows.get()
+                setattr(stored, field, changed.get(field, 'متنی که هیچ بازبینی تأیید نکرده است'))
+                values = {field: getattr(stored, field)}
+                if field == 'subject':
+                    stored.subject_normalized = values['subject_normalized'] = stored.subject
+                stored.search_text = publication_search_text(stored)
+                rows.update(**values, search_text=stored.search_text, publication_sha256=publication_fingerprint(stored))
+                self.assertFalse(valid_publication(rows.get(), check_editorial_chain=True))
+                self.client.force_login(self.second)
+                context = self.client.get(page).context
+                self.assertEqual((context['valid'], context['can_rereview']), (False, False))
+                self.assertEqual(record_review_notices()['unverifiable'], 1)
+                with self.assertRaises(DraftConflict):
+                    record_periodic_review(
+                        actor=self.second, publication_id=publication.pk, decision='reaffirmed', reason=REASON,
+                        expected_publication_hash=rows.get().publication_sha256, expected_periodic_review_id=0,
+                        next_review_due_on=today + timedelta(days=30))
+                # The responsible person can still take the altered text off the site.
+                withdraw_publication(actor=self.publisher, publication_id=publication.pk, reason=REASON,
+                                     expected_publication_hash=rows.get().publication_sha256)
+                self.assertIsNone(get_active_publication_for_public(publication.pk)[0])
+                transaction.set_rollback(True)
+
+    def test_text_altered_in_both_the_draft_and_the_release_is_still_refused(self):
+        publication = self.published()
+        publication.title = 'عنوانی که تأیید نشده است'
+        publication.search_text = publication_search_text(publication)
+        ClinicalPublication.objects.filter(pk=publication.pk).update(
+            title=publication.title, search_text=publication.search_text,
+            publication_sha256=publication_fingerprint(publication))
+        ClinicalDraft.objects.filter(pk=publication.draft_id).update(title=publication.title)
+        self.assertFalse(valid_publication(ClinicalPublication.objects.get(pk=publication.pk),
+                                           check_editorial_chain=True))
+
+    def test_a_stored_release_keeps_the_review_date_and_version_that_were_approved(self):
+        publication = self.published()
+        reviews = type(publication.approving_review).objects.filter(pk=publication.approving_review_id)
+        for values in ({'draft_payload_sha256': '0' * 64}, {'created_at': timezone.now() + timedelta(days=1)}):
+            with self.subTest(values=values), transaction.atomic():
+                reviews.update(**values)
+                self.assertFalse(valid_publication(ClinicalPublication.objects.get(pk=publication.pk),
+                                                   check_editorial_chain=True))
+                transaction.set_rollback(True)
+        self.assertTrue(valid_publication(ClinicalPublication.objects.get(pk=publication.pk),
+                                          check_editorial_chain=True))
+
     def test_frozen_extra_reference_is_bound_to_the_approved_evidence(self):
         from .evidence import add_reference
         draft = self.draft()
@@ -647,6 +802,20 @@ class LifecycleTests(GovernanceCase):
                 next_review_due_on=timezone.localdate() + timedelta(days=90),
                 expected_publication_hash=released.publication_sha256, expected_periodic_review_id=0)
         self.assertEqual(ClinicalCitationCheck.objects.filter(checked_by=first_writer).count(), 0)
+
+    def test_an_earlier_writer_is_not_offered_the_reaffirmation_form(self):
+        first = self.draft()
+        revision = create_draft(actor=self.contributor, data=draft_payload(), parent_id=first.pk,
+                                expected_parent_hash=first.payload_sha256, change_reason=REASON)
+        _statement, citation = make_statement(self.contributor, revision)
+        check_citation(self.reviewer, citation)
+        publication = self.publish(revision, self.approve(revision))
+        self.author.user_permissions.add(Permission.objects.get(codename='review_clinicaldraft'))
+        page = reverse('staff_clinical_publication_detail', args=[publication.pk])
+        with override_settings(STAFF_PORTAL_ENABLED=True):
+            for account, offered in ((self.author, False), (self.second, True)):
+                self.client.force_login(account)
+                self.assertEqual(self.client.get(page).context['can_rereview'], offered)
 
     def test_first_release_takes_no_change_reason_and_foreign_statements_do_not_carry(self):
         draft = self.draft()

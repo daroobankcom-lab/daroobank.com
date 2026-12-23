@@ -251,7 +251,7 @@ def review_draft(*, actor, draft_id, decision, reason, expected_review, expected
             raise DraftConflict('ارجاع‌های تکمیلی ناسازگارند یا از سقف مجاز بیشترند.')
         if actor.pk in evidence['contributor_ids']:
             raise PermissionDenied
-        if ((expected_evidence_hash is None and evidence['items'])
+        if ((expected_evidence_hash is None and (evidence['items'] or evidence['statement_items']))
                 or (expected_evidence_hash is not None and expected_evidence_hash != evidence['fingerprint'])):
             raise DraftConflict('ارجاع‌های تکمیلی تغییر کرده‌اند؛ صفحه را تازه کنید.')
         if (decision == ClinicalDraftReview.APPROVE

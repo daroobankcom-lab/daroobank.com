@@ -495,7 +495,7 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual([site for site, _ in writers], ['catalog/manual_forms.py:39',
                                                          'catalog/models.py:44',
                                                          'catalog/services.py:67',
-                                                         'pricing/approvals.py:186',
+                                                         'pricing/approvals.py:188',
                                                          'pricing/models.py:146'],
                          'project code began writing the publication state: %s' % writers)
         self.assertIn('verified_at = models.DateTimeField(null=True, blank=True)', writers[1][1],

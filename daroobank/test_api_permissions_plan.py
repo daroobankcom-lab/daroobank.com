@@ -648,7 +648,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
                 r_4301_true = client.get(f"/api/v1/products/{'9' * 4301}/")
                 self.assertEqual(r_4301_true.status_code, 404)
                 self.assertEqual(r_4301_true.headers['Content-Type'], 'text/html; charset=utf-8')
-                self.assertEqual(len(r_4301_true.content), 28919)
+                self.assertEqual(len(r_4301_true.content), 29149)
                 self.assertIn(b'daroobank.urls', r_4301_true.content)
 
         r_spec = client.get('/api/v1/openapi.json')

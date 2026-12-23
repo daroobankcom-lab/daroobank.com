@@ -265,7 +265,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   (`{"error": {"code": "not_found", "message": "Presentation not found."}}`). A `4,301`-digit ID hits
   Python's `sys.get_int_max_str_digits()` (`4300`) inside `<int:pk>`, skips the view with
   `Resolver404`, and returns HTTP 404 `text/html; charset=utf-8` — `179` bytes in `DEBUG=False`, or
-  Django's `28,919`-byte technical 404 page exposing URL patterns in `DEBUG=True`.
+  Django's `28,919`-byte technical 404 page exposing URL patterns in `DEBUG=True` in the earlier 69-route snapshot; the current 70-route resolver emits `29,149` bytes for the same request.
 * **Cursor and token shapes: 4 signed cursors, 1 repair token, 3 unsigned cursors, 0 API tokens.**
   All 4 pagination/lineage cursors share `daroobank/signed_cursors.py:loads_nonfuture`
   (`CURSOR_MAX_AGE = 3600` s, rejecting compressed `.`-prefixed tokens and future timestamps via base62

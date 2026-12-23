@@ -30,6 +30,7 @@ CODES = {
     'claim_invalid': 'ادعای حقوقی پشتیبان ناسازگار است', 'claim_scope_missing': 'ادعا دامنه جمع‌آوری و ذخیره ندارد',
     'claim_dates': 'امروز خارج از بازه ادعاست', 'claim_unreviewed': 'ادعا بازبینی نشده',
     'claim_not_supported': 'آخرین بازبینی، ادعا را پشتیبانی نمی‌کند', 'interrupted': 'اجرا نیمه‌کاره قطع شد',
+    'authorization_changed': 'مجوز هنگام بررسی با مجوز دیگری جایگزین شد',
     'configuration_changed': 'پیکربندی هنگام بررسی تغییر کرد', 'incomplete_delivery': 'داده دریافتی کامل نیست',
     'empty_result': 'پاسخ یا فایل خالی', 'no_usable_rows': 'هیچ ردیف قابل استفاده‌ای نبود',
     'missing_columns': 'ستون موردنیاز وجود ندارد', 'invalid_columns': 'ستون‌ها نامعتبر یا تکراری‌اند',

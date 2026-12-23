@@ -5,6 +5,7 @@ addresses are contacted. A source that needs a key fails as ``access_denied``
 until a reviewed contract and secret handling exist.
 """
 import http.client
+import io
 import ipaddress
 import socket
 import ssl
@@ -45,7 +46,36 @@ def _public_address(host, port):
     return found[0]
 
 
+class _DeadlineReader(io.RawIOBase):
+    """Bound the whole response, headers included; a socket timeout only bounds each wait."""
+
+    def __init__(self, raw, sock):
+        self._raw, self._sock, self._deadline = raw, sock, time.monotonic() + TOTAL_SECONDS
+
+    def readable(self):
+        return True
+
+    def readinto(self, buffer):
+        remaining = self._deadline - time.monotonic()
+        if remaining <= 0:
+            raise TimeoutError
+        self._sock.settimeout(min(TIMEOUT_SECONDS, remaining))
+        return self._raw.readinto(buffer)
+
+    def close(self):
+        self._raw.close()
+        super().close()
+
+
+class _BoundedResponse(http.client.HTTPResponse):
+    def __init__(self, sock, *args, **kwargs):
+        super().__init__(sock, *args, **kwargs)
+        self.fp = io.BufferedReader(_DeadlineReader(self.fp.detach(), sock))
+
+
 class _PinnedConnection(http.client.HTTPSConnection):
+    response_class = _BoundedResponse
+
     def connect(self):
         raw = socket.create_connection((_public_address(self.host, self.port), self.port), self.timeout)
         try:
@@ -68,14 +98,12 @@ def _retry_after(value):
 
 
 def _read(response):
-    deadline, chunks, size = time.monotonic() + TOTAL_SECONDS, [], 0
+    chunks, size = [], 0
     while chunk := response.read1(65536):
         chunks.append(chunk)
         size += len(chunk)
         if size > MAX_FILE_BYTES:
             raise SourceUnavailable('file_too_large')
-        if time.monotonic() > deadline:
-            raise SourceUnavailable('timeout', 0)
     if response.length:
         raise SourceUnavailable('truncated_response', 0)
     return b''.join(chunks)
@@ -113,9 +141,13 @@ def fetch_page(endpoint_url, cursor=''):
         connection.close()
 
 
-def fetch_with_retry(endpoint_url, cursor='', *, sleep=time.sleep):
-    """Retry transient failures a few times with capped, jittered backoff."""
+def fetch_with_retry(endpoint_url, cursor='', *, before_request=lambda: None, sleep=time.sleep):
+    """Retry transient failures a few times with capped, jittered backoff.
+
+    ``before_request`` runs ahead of every attempt and stops the read by raising.
+    """
     for attempt in range(1, TRIES + 1):
+        before_request()
         try:
             return fetch_page(endpoint_url, cursor)
         except SourceUnavailable as exc:

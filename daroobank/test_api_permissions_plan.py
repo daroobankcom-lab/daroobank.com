@@ -513,7 +513,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         self.assertEqual(len(recheck_sites), 25)
         self.assertEqual(sum(1 for _f, _l, lock in recheck_sites if lock), 7)
         self.assertEqual([(f, l) for f, l, lock in sorted(recheck_sites) if lock], [
-            ('sources/intelligence/checks.py', 110), ('sources/intelligence/checks.py', 438),
+            ('sources/intelligence/checks.py', 118), ('sources/intelligence/checks.py', 483),
             ('sources/intelligence/findings.py', 38), ('sources/intelligence/registry.py', 130),
             ('sources/intelligence/registry.py', 146), ('sources/intelligence/registry.py', 198),
             ('sources/services.py', 113)])

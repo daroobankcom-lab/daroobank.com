@@ -309,8 +309,8 @@ reads *"Inspect or delete one bounded batch of old synthetic login windows."* an
 is
 `if not settings.DEBUG: raise CommandError('Only synthetic development environments are supported.')`.
 The only other deletion in project code is
-`staff_security/management/commands/revoke_staff_sessions.py:61`, which deletes sessions, and four lines in
-`sources/intelligence/checks.py` that clear the staged rows of a finished check.
+`staff_security/management/commands/revoke_staff_sessions.py:61`, which deletes sessions, and three lines in
+`sources/intelligence/checks.py` that clear staged rows no check can still use.
 (`daroobank/postgresql_access.py:51` counts tables whose privilege list includes `TRUNCATE`; it
 deletes nothing.)
 

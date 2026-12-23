@@ -222,7 +222,7 @@ def run_check(request, pk):
         return _source_response(request, source, form=form, status=400)
     try:
         check = run_file_check(actor=request.user, source_id=pk, file=form.cleaned_data['file'],
-                               session_auth_hash=_session(request))
+                               expected_total=form.cleaned_data['expected_total'], session_auth_hash=_session(request))
     except CheckConflict as exc:
         form.add_error(None, str(exc))
         return _source_response(request, _get(MonitoredSource, pk), form=form, status=409)

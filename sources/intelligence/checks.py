@@ -6,7 +6,7 @@ and advancing its checkpoint is one transaction, and applying a check is one
 transaction, so a crash or a retry repeats no work and duplicates no finding.
 """
 from collections import Counter
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 
 from django.utils import timezone
 
@@ -63,6 +63,9 @@ def _finish(source, check, state, code='', **evidence):
     """Close a check that will not be compared and notify once per episode."""
     check.state, check.failure_code, check.finished_at = state, code, timezone.now()
     check.save(update_fields=['state', 'failure_code', 'finished_at'])
+    if state != SourceCheck.HELD and not check.checkpoint.get('cursor'):
+        # Only a held check or a resumable read still needs its staged rows.
+        check.rows.all().delete()
     if state in (SourceCheck.APPLIED, SourceCheck.DUPLICATE, SourceCheck.DISCARDED):
         return check
     last = _last_applied(source)
@@ -88,20 +91,25 @@ def _schema_finding(source, check, columns, previous):
                     episode=[sorted(before), sorted(columns), previous.pk if previous else 0])
 
 
-def too_soon(source, authorization, latest, now):
-    """The authorized request frequency applies to network reads, successful or not."""
-    if source.access_method != MonitoredSource.API_JSON or latest is None or latest.state == SourceCheck.REFUSED:
-        return False
-    return latest.started_at + timedelta(minutes=authorization.min_interval_minutes) > now
+def earliest_request(source, authorization):
+    """When a new network read may begin: the authorized interval, or later if the source asked for it.
+
+    Refused checks contacted nothing, so they neither count nor reset the wait.
+    """
+    contacted = source.checks.exclude(state=SourceCheck.REFUSED).order_by('-pk').first()
+    if contacted is None or authorization is None or source.access_method != MonitoredSource.API_JSON:
+        return None
+    asked = datetime.fromtimestamp(contacted.checkpoint.get('retry_at', 0), UTC)
+    return max(contacted.started_at + timedelta(minutes=authorization.min_interval_minutes), asked)
 
 
 def start_check(*, source_id, methods, actor=None, session_auth_hash=None):
     """Open a check, resume a recent interrupted API read, or record a refusal.
 
-    ``actor`` is None only for the scheduled command, which acts under the
-    source authorization rather than a session.
+    ``actor`` is None only for the scheduled API command, which acts under the
+    source authorization rather than a session. A file always needs a person.
     """
-    if actor is not None:
+    if actor is not None or tuple(methods) != (MonitoredSource.API_JSON,):
         require_staff(actor, VIEW, RUN)
     now = timezone.now()
     check = None
@@ -125,13 +133,15 @@ def start_check(*, source_id, methods, actor=None, session_auth_hash=None):
             latest.heartbeat_at = now
             latest.save(update_fields=['state', 'failure_code', 'finished_at', 'attempt', 'heartbeat_at'])
             return latest
-        if code or not too_soon(source, authorization, latest, now):
+        earliest = None if code else earliest_request(source, authorization)
+        if earliest is None or earliest <= now:
             check = SourceCheck.objects.create(source=source, authorization=authorization, started_by=actor,
                                                heartbeat_at=now, config_version=source.config_version)
-            if code:
-                return _finish(source, check, SourceCheck.REFUSED, code)
+            # An older read can no longer resume, whether or not this one may proceed.
             SourceCheckRow.objects.filter(source_check__source=source).exclude(
                 source_check__state=SourceCheck.HELD).delete()
+            if code:
+                return _finish(source, check, SourceCheck.REFUSED, code)
     if check is None:
         # Raised after commit, so closing an interrupted check above is not rolled back.
         raise CheckConflict('فاصله مجاز بین دو درخواست به این منبع هنوز نگذشته است.')
@@ -154,20 +164,46 @@ def _own_running(check):
     return source, current
 
 
+def _blocked(source, check):
+    """Why a running read must stop, or an empty string. It may use only the decision it opened under."""
+    authorization, code = check_access(source)
+    if not code and authorization.pk != check.authorization_id:
+        return 'authorization_changed'
+    if not code and source.config_version != check.config_version:
+        return 'configuration_changed'
+    return code
+
+
+def confirm_access(check):
+    """Recheck access immediately before one request, and renew the lease."""
+    with write_conflict_boundary(CheckConflict):
+        source, current = _own_running(check)
+        code = _blocked(source, current)
+        if code:
+            raise CheckStopped(code)
+        current.heartbeat_at = timezone.now()
+        current.save(update_fields=['heartbeat_at'])
+
+
 def stage_delivery(check, delivery, *, content_sha256=''):
     """Store one file or page together with the checkpoint that follows it."""
     with write_conflict_boundary(CheckConflict):
         source, current = _own_running(check)
-        _authorization, code = check_access(source)
+        code = _blocked(source, current)
         if code:
             raise CheckStopped(code)
-        pages = current.checkpoint.get('pages', 0)
+        position = current.checkpoint
+        pages = position.get('pages', 0)
         if pages and delivery.declared_total != current.declared_total:
             raise CheckStopped('source_changed_during_read')
         if current.rows_seen + current.rows_rejected + len(delivery.rows) + delivery.rejected > MAX_ROWS:
             raise CheckStopped('too_many_rows')
-        if delivery.cursor and (pages + 1 >= MAX_PAGES or delivery.cursor == current.checkpoint.get('cursor')):
+        anchor = position.get('anchor', '')
+        if delivery.cursor and (pages + 1 >= MAX_PAGES or delivery.cursor in (position.get('cursor'), anchor)):
             raise CheckStopped('pagination_loop')
+        if (pages + 1) & pages == 0:
+            # Moving the remembered cursor at each power of two finds a loop of any length early.
+            anchor = delivery.cursor
         SourceCheckRow.objects.bulk_create([
             SourceCheckRow(source_check=current, ordinal=current.rows_seen + index,
                            record_key=comparable(fields['record_id']), payload_sha256=payload_sha256(fields),
@@ -177,7 +213,7 @@ def stage_delivery(check, delivery, *, content_sha256=''):
         current.rows_rejected += delivery.rejected
         current.columns = sorted(set(current.columns) | set(delivery.columns))
         current.declared_total = delivery.declared_total
-        current.checkpoint = {'pages': pages + 1, 'cursor': delivery.cursor}
+        current.checkpoint = {'pages': pages + 1, 'cursor': delivery.cursor, 'anchor': anchor}
         current.content_sha256 = content_sha256
         current.heartbeat_at = timezone.now()
         current.save(update_fields=['rows_seen', 'rows_rejected', 'columns', 'declared_total', 'checkpoint',
@@ -195,20 +231,25 @@ def fail_check(check, code, *, columns=(), retry_after=None):
         if columns:
             _save_findings([_schema_finding(source, current, columns, _last_applied(source))])
         partial = current.checkpoint.get('pages', 0) > 0
-        if partial:
-            current.checkpoint = ({**current.checkpoint, 'cursor': ''} if retry_after is None else
-                                  {**current.checkpoint, 'retry_at': int(timezone.now().timestamp() + retry_after)})
-            current.save(update_fields=['checkpoint'])
+        # The wait a source asked for outlives this check, even when no page was stored.
+        current.checkpoint = ({**current.checkpoint, 'cursor': ''} if retry_after is None else
+                              {**current.checkpoint, 'retry_at': int(timezone.now().timestamp() + retry_after)})
+        current.save(update_fields=['checkpoint'])
         return _finish(source, current, SourceCheck.PARTIAL if partial else SourceCheck.FAILED, code,
                        rows_seen=current.rows_seen)
 
 
-def finish_if_duplicate(check, content_sha256):
-    """The same file under the same configuration is the same evidence, not a second observation."""
+def finish_if_duplicate(check, content_sha256, *, expected_total=None):
+    """The same file under the same configuration is the same evidence, not a second observation.
+
+    Stating the total for a file first compared without one adds evidence, so that is compared.
+    """
     with write_conflict_boundary(CheckConflict):
         source, current = _own_running(check)
         last = _last_applied(source)
         if last is None or last.content_sha256 != content_sha256 or last.config_version != current.config_version:
+            return None
+        if last.declared_total is None and expected_total is not None:
             return None
         current.content_sha256 = content_sha256
         current.save(update_fields=['content_sha256'])
@@ -223,11 +264,10 @@ def complete_check(check):
 
 
 def _complete(source, check, *, released):
-    _authorization, code = check_access(source)
-    if not code and check.config_version != source.config_version:
-        code = 'configuration_changed'
+    code = _blocked(source, check)
+    if released and code == 'authorization_changed':
+        code = ''  # Read under the earlier decision and released under a current one that covers the same scope.
     if code:
-        check.rows.all().delete()
         return _finish(source, check, SourceCheck.FAILED, code)
     full = source.coverage == MonitoredSource.FULL
     previous = _last_applied(source)
@@ -266,6 +306,11 @@ class _Comparison:
         listed = [record for record in self.stored.values() if record.presence != ExternalRecord.REMOVED]
         self.listed_count = len(listed)
         self.missing = [record.record_key for record in listed if record.record_key not in versions] if full else []
+        # Absence means something only when the delivery proves it is whole: it states its size and each
+        # of those rows is a different accepted entry. A repeated or rejected row may stand for the missing
+        # one, a file cut at a row boundary looks complete, and re-reading one file is one observation.
+        self.proves_absence = (full and not check.rows_rejected and check.declared_total == len(versions)
+                               and not (self._same_content() and previous.declared_total is not None))
         self.findings = []
 
     def run(self, released):
@@ -362,6 +407,8 @@ class _Comparison:
                 if identity is not None:
                     groups.setdefault(identity, []).append(key)
             return {identity: keys[0] for identity, keys in groups.items() if len(keys) == 1}
+        if not self.proves_absence:
+            return {}
         gone = unique((identity_key(self.stored[key].fields), key) for key in self.missing)
         fresh = unique((identity_key(self.incoming[key][1]), key) for key in self.new)
         return {fresh[identity]: gone[identity] for identity in fresh.keys() & gone.keys()}
@@ -407,9 +454,7 @@ class _Comparison:
             ExternalRecord.objects.filter(pk__in=seen[start:start + BATCH]).update(last_check=self.check)
 
     def _apply_missing(self, renamed):
-        # A rejected row may be the "missing" entry, and re-reading the same file is not a
-        # second observation. Neither counts as evidence of absence.
-        if self.check.rows_rejected or self._same_content():
+        if not self.proves_absence:
             return
         updated = []
         for key in self.missing:
@@ -445,7 +490,6 @@ def decide_held(*, actor, check_id, decision, reason, session_auth_hash=None):
             raise CheckConflict('بررسی دیگری در حال اجراست؛ پس از پایان آن دوباره تلاش کنید.')
         code = check.failure_code
         if decision == 'discard':
-            check.rows.all().delete()
             _finish(source, check, SourceCheck.DISCARDED, code)
         else:
             check = _complete(source, check, released=True)

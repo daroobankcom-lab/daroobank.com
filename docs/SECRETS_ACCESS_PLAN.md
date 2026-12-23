@@ -172,7 +172,7 @@ zeroes HSTS, line 37 gates proxy-header trust and line 63 opens the block that t
 The technical 500 page was rendered through the real handler, with the test client told not to
 re-raise, and one sentinel value injected per run, so that the channels are told apart: one value
 that only ever reaches frame locals, and a different value that only ever reaches a setting or a
-POST field. Masking in Django 5.2.19 is by **name**, not by value: `hidden_settings` is
+POST field. Masking in Django 5.2.20 is by **name**, not by value: `hidden_settings` is
 `API|AUTH|TOKEN|KEY|SECRET|PASS|SIGNATURE|HTTP_COOKIE` and the substitute is
 `********************`.
 

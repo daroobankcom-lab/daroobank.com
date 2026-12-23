@@ -65,7 +65,7 @@ production deployment."* and `compose.yaml:1` reads *"Local development only."*
 
 Every number below was counted on 2026-11-28 against `origin/main` at `1867af4`, with 756 tracked
 files, in a container that has no Docker daemon, no reverse proxy, no TLS endpoint, no object
-store and no outbound network except to package indexes. Python 3.11, Django 5.2.19 and
+store and no outbound network except to package indexes. Python 3.11, Django 5.2.20 and
 psycopg 3.3.9 came from a `.venv` rebuilt from `requirements.txt`, whose six runtime entries are
 hash-pinned. The database facts come from PostgreSQL 16.2 on port 5433, started from a stock
 `initdb` cluster with `trust` authentication and one superuser login role, and migrated with

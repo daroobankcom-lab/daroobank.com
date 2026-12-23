@@ -198,7 +198,7 @@ NEIGHBOURING_RECORDS = ('0183-nondebug-config-guards.md', '0217-deployment-readi
                         '0001-initial-stack.md', '0002-offline-ingestion-window.md',
                         '0010-staging-concurrency.md')
 POSTGRESQL_VERSION = '16.2'
-DJANGO_VERSION = '5.2.19'
+DJANGO_VERSION = '5.2.20'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
 TRACKED_FILES_AFTER = 779

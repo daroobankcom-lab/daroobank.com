@@ -67,7 +67,7 @@ in the application is changed.
 PostgreSQL 16.2 — the version `postgres:16` gives CI and the version
 [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md) measured — from a stock
 `initdb` cluster with `trust` authentication and `listen_addresses = '*'`, one login role, a
-superuser, which is the same shape the merged records describe. Django 5.2.19. Database facts were
+superuser, which is the same shape the merged records describe. Django 5.2.20. Database facts were
 measured on the synthetic test database that `daroobank.synthetic_test_settings` creates and
 destroys per run, so no fact here depends on data anybody produced by hand. Behavioural facts were
 measured by calling the project's own service functions with the repository's own example files

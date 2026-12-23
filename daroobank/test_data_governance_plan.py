@@ -155,7 +155,7 @@ DATABASE_TABLES = 38
 TRACKED_FILES_AT_MEASUREMENT = 753
 TRACKED_FILES_AFTER = 756
 POSTGRESQL_VERSION = '16.2'
-DJANGO_VERSION = '5.2.19'
+DJANGO_VERSION = '5.2.20'
 
 NEIGHBOURING_RECORDS = ('0013-synthetic-package-revisions.md', '0014-synthetic-component-revisions.md',
                         '0065-price-detail-payload-gate.md', '0072-postgresql-foreign-key-behavior.md',

@@ -80,7 +80,7 @@ tell a repository fact from a machine fact.
   35 applied migrations and 141 empty-migration baseline rows — 72 in `auth_permission`, 34 in `django_content_type` and 35 in `django_migrations`). `pg_dump` and `pg_restore` come from the
   same install, so client and server are both 16.2, which is what
   `docs/DEVELOPMENT_GUIDE.md` asks for with *"Use a client version at least as new as the server"*.
-* **The application.** Django 5.2.19 with psycopg 3.3.9, installed from `requirements.txt` with
+* **The application.** Django 5.2.20 with psycopg 3.3.9, installed from `requirements.txt` with
   `--require-hashes`, run through `manage.py` with `DAROOBANK_DEBUG=1` and the four PostgreSQL
   variables exported.
 

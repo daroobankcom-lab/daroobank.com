@@ -366,7 +366,7 @@ RUN_FACTS = ('130496', '2f0ec39c', 'f319864f', '55f099a0', 'offset 13', '287', '
              'superuser=true createdb=true createrole=true canlogin=true', '124 rows',
              '32 applied migrations', '0 explicit ACLs', '16.2')
 POSTGRESQL_VERSION = '16.2'
-DJANGO_VERSION = '5.2.19'
+DJANGO_VERSION = '5.2.20'
 PSYCOPG_VERSION = '3.3.9'
 PGSERVER_VERSION = 'pgserver==0.1.4'
 PORT = '5433'

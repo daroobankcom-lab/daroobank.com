@@ -9,6 +9,7 @@ term=probe-term-that-must-not-be-logged
 url=http://127.0.0.1:8001
 role=daroobank_image_check
 password=$(python3 -c 'import secrets; print(secrets.token_hex(32))')
+key=$(python3 -c 'import secrets; print(secrets.token_hex(32))')
 
 fail() { echo "::error::Production image: $1"; exit 1; }
 status() { curl -sS -o /dev/null -w '%{http_code}' -H "Host: $host" "$@"; }
@@ -32,6 +33,9 @@ docker build --quiet --file Dockerfile.production --tag "$name" .
 if docker image inspect -f '{{json .Config.Env}}' "$name" | grep -Eq 'SECRET|PASSWORD|DAROOBANK_DEBUG'; then
   fail 'a secret or the debug switch is part of the image settings'
 fi
+history=$(docker history --no-trunc --format '{{.CreatedBy}}' "$name")
+[ -n "$history" ] || fail 'the image history could not be read'
+case $history in *SECRET*|*PASSWORD*) fail 'a secret is part of the image history' ;; esac
 
 # With the staff portal off, the server only reads five tables; the readiness report adds django_migrations.
 drop_role
@@ -44,7 +48,7 @@ EOF
 docker run --detach --name "$name" --network "$network" --publish 127.0.0.1:8001:8000 \
   --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges \
   --env POSTGRES_HOST=db --env POSTGRES_DB --env POSTGRES_USER="$role" --env POSTGRES_PASSWORD="$password" \
-  --env DAROOBANK_SECRET_KEY="$(python3 -c 'import secrets; print(secrets.token_hex(32))')" \
+  --env DAROOBANK_SECRET_KEY="$key" \
   --env DAROOBANK_ALLOWED_HOSTS="$host" --env DAROOBANK_HSTS_SECONDS=3600 \
   --env DAROOBANK_TRUST_PROXY_SSL_HEADER=1 --env DAROOBANK_TRUSTED_PROXY_CIDRS="$gateway/32" \
   "$name" > /dev/null
@@ -85,4 +89,5 @@ done
 logs=$(docker logs "$name" 2>&1)
 case $logs in *'"status": 404'*) ;; *) fail 'a 404 was not logged' ;; esac
 case $logs in *"$term"*) fail 'request content reached the logs' ;; esac
+case $logs in *"$key"*|*"$password"*) fail 'a secret reached the logs' ;; esac
 echo 'Production image checks passed.'

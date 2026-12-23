@@ -31,7 +31,7 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
 * **One login entry point, one factor.** `staff/login/` resolves to `StaffLoginView`, the only
   `LoginView` subclass among the 131 non-test project modules, and `staff/logout/` to the only
   `LogoutView`; of 63 routes the generated review counts 48 staff rows and 15 public rows. The
-  login template renders exactly two credential fields, `username` and `password`. 47 of the
+  login template renders exactly two credential fields, `username` and `password`. 48 of the
   251 test modules, excluding the suite that pins this plan, name that route, so changing its
   flow is not a local edit.
 * **No factor state exists anywhere.** A scan of every field name on every installed model for

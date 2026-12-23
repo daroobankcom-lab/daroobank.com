@@ -61,20 +61,25 @@ leaves open, and no test can make them.
 """
 import os
 import re
+import secrets
+import shlex
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
 import time
+from io import StringIO
 from pathlib import Path
 from unittest import skipUnless
 from uuid import uuid4
 
 from django.apps import apps
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.db import connection
-from django.test import SimpleTestCase, TransactionTestCase, override_settings
+from django.test import Client, SimpleTestCase, TransactionTestCase, override_settings
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / 'docs' / 'BACKUP_RECOVERY_PLAN.md'
@@ -186,7 +191,8 @@ CREDENTIAL_TABLE_DATA = ('auth_user', 'auth_user_groups', 'auth_user_user_permis
                          'django_session')
 GUIDE_TRACE = ('dump', 'list', 'createdb', 'restore', 'migrate', 'check')
 GUIDE_LISTING = 'pg_restore --list --no-password -- "$SYNTHETIC_DUMP_FILE" > /dev/null'
-GUIDE_DUMP = ('pg_dump --no-password --format=custom --no-owner --no-acl --dbname="$POSTGRES_DB" '
+GUIDE_DUMP = ('pg_dump --no-password --format=custom --no-owner --no-acl '
+              '--exclude-table-data=django_session --dbname="$POSTGRES_DB" '
               '> "$SYNTHETIC_DUMP_FILE"')
 GUIDE_CREATEDB = 'createdb --no-password daroobank_restore_drill'
 GUIDE_RESTORE = ('pg_restore --no-password --exit-on-error --single-transaction --no-owner --no-acl '
@@ -859,6 +865,38 @@ class StaleArchiveReplayTests(TransactionTestCase):
             return done, time.monotonic() - started
         return run
 
+    def revoked_session_stays_revoked(self, run, source, target, directory, restored_env):
+        """A session revoked after the backup must not work again once the backup is restored."""
+        password = secrets.token_hex(16)
+        get_user_model().objects.create_user('synthetic-leaver', password=password, is_staff=True)
+        browser = Client()
+        browser.post('/staff/login/', {'username': 'synthetic-leaver', 'password': password})
+        self.assertEqual(browser.get('/staff/').status_code, 200, 'the synthetic sign-in failed')
+        cookie = browser.cookies[settings.SESSION_COOKIE_NAME].value
+        documented = shlex.split(GUIDE_DUMP.partition(' --dbname=')[0])
+        self.assertIn('--exclude-table-data=django_session', documented)
+        dumps = {'documented': documented,
+                 'with sessions': [part for part in documented if 'django_session' not in part]}
+        for name, command in dumps.items():
+            dumped, _seconds = run([*command, '--file', str(directory / name), '--dbname', source])
+            self.assertEqual(dumped.returncode, 0, 'Session replay pg_dump failed')
+        call_command('revoke_staff_sessions', '--username', 'synthetic-leaver', '--apply', stdout=StringIO())
+        self.assertEqual(browser.get('/staff/').status_code, 302, 'the session was not revoked')
+        script = ("import os; from django.test import Client; c = Client(headers={'host': 'localhost'}); "
+                  "c.cookies[os.environ['SYNTHETIC_COOKIE_NAME']] = os.environ['SYNTHETIC_COOKIE']; "
+                  "print('status', c.get('/staff/').status_code)")
+        env = {**restored_env, 'DAROOBANK_SECRET_KEY': settings.SECRET_KEY,
+               'SYNTHETIC_COOKIE_NAME': settings.SESSION_COOKIE_NAME, 'SYNTHETIC_COOKIE': cookie}
+        # The second archive is the control: it shows that the excluded rows are what matters.
+        for name, status in (('documented', b'status 302'), ('with sessions', b'status 200')):
+            restored, _seconds = run(['pg_restore', '--no-password', '--clean', '--if-exists', '--exit-on-error',
+                                      '--single-transaction', '--no-owner', '--no-acl',
+                                      '--dbname', target, '--', str(directory / name)])
+            self.assertEqual(restored.returncode, 0, 'Session replay restore failed')
+            answer, _seconds = run([sys.executable, 'manage.py', 'shell', '-v', '0', '-c', script], env)
+            with self.subTest(archive=name):
+                self.assertEqual(answer.stdout.strip(), status, 'a revoked session changed state after a restore')
+
     def test_a_stale_archive_passes_every_verification_the_repository_has(self):
         import psycopg
         self.assertTrue(getattr(settings, 'DAROOBANK_RESTORE_ISOLATED', False),
@@ -1020,6 +1058,7 @@ class StaleArchiveReplayTests(TransactionTestCase):
                     check, _seconds = run([sys.executable, 'manage.py', *args], restored_env)
                     with self.subTest(verification=args[0]):
                         self.assertEqual(check.returncode, 0)
+                self.revoked_session_stays_revoked(run, source, target, Path(directory), restored_env)
         finally:
             # Only the database this test created is ever removed.
             if created:

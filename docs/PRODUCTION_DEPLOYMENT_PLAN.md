@@ -9,7 +9,7 @@ at a time, and adds the Iran hosting evaluation that none of them contains.
 
 | Order | Gap in this repository | Work needed | Done when |
 | --- | --- | --- | --- |
-| 1 | `Django==5.2.19` fails `pip-audit --strict` with seven CVEs | Merge the 5.2.20 update (PR #34) | The audit step is green on `main` |
+| 1 | `main` still locks Django 5.2.19, which fails `pip-audit --strict` with seven CVEs | Merge the 5.2.20 update (PR #34; PR #36 carries the same commit) | The audit step is green on `main` |
 | 2 | A [production image](#the-production-image) is built in CI but not published or deployed | Scan its OS packages, publish it by digest and rehearse a release | The deployed digest is the one CI tested |
 | 3 | The image collects static files, but no proxy serves them | Copy `/app/staticfiles` from the same image to the proxy and serve it at `/static/` | CSS, fonts and `js/site.js` load with debug off |
 | 4 | The staff portal exists only in debug, because there is no second factor or login audit, and the login limit is opt-in and counts addresses only | Build a second factor, an account-aware login limit and a security event log, then decouple the portal from debug | A password alone cannot open a staff session outside debug |

@@ -71,7 +71,7 @@ and `createdb` clients the `pgserver` wheel bundles. They are pinned by
   constraints match the 64 foreign keys `manage.py inspect_postgresql_schema` counts.
 * **A dump is a credential store.** Four of those 38 `TABLE DATA` entries are `auth_user`,
   `auth_user_groups`, `auth_user_user_permissions` and `django_session`, so one archive (136,001 bytes in the 2026-11-26 replay)
-  holds every password hash and every live session row. The guide's protections are `umask 077`, an
+  holds every password hash and every live session row. The guide's own dump now leaves the session rows out. Its protections are `umask 077`, an
   absolute-path requirement and `set -C`, which refuses to overwrite an existing archive; the drill's
   measured file mode is `0600` inside a `0700` directory.
 
@@ -192,7 +192,7 @@ Everything below is contingent on the decisions it names, and none of them is an
 6. **What is recorded about a dump and a restore?** The application records nothing, the restore
    prints nothing, and no artifact survives except the archive itself.
 7. **How are dumps retained, moved off-host and protected?** One file, mode `0600`, in a directory of
-   mode `0700`, holding every password hash and session row, with `set -C` as the only overwrite
+   mode `0700`, holding every password hash (the guide now leaves session rows out), with `set -C` as the only overwrite
    protection and no checksum, no retention and no off-host step.
 8. **What makes a restore complete rather than consistent?** The drill verifies a fixture written by
    the same process that dumped it, so an archive that is missing every later fact passes all four
@@ -225,7 +225,7 @@ Prices are counted from the pins and files above, not prototyped.
    among 347 selected entries, so name who re-grants access to the restored database and
    how that is checked; the runbook already asks for *"authorized objects together, permissions"* and nothing tests either.
 4. **Treat the archive as a credential store.** It holds `auth_user` and `django_session` table data —
-   every password hash and every live session row — in one file whose only measured protections are
+   every password hash and every live session row unless the dump excludes them, as the guide's does — in one file whose only measured protections are
    mode `0600`, a `0700` directory and `set -C`.
 5. **Decide the target shape before the incident.** A new database is the only documented and drilled
    shape; restoring over a populated one fails on the first existing relation, and the flag pair that

@@ -1055,7 +1055,7 @@ class SharedPinTests(SimpleTestCase):
                          'the project model pin disagrees with its owner')
         self.assertEqual(SWEEP_TABLES, pin(read(BACKUP_SUITE), 'SCHEMA_TABLE_COUNT'),
                          'the table pin disagrees with its owner')
-        self.assertIn('LOGIN_ROUTE_TESTS = 47', read(MFA_SUITE),
+        self.assertIn('LOGIN_ROUTE_TESTS = 48', read(MFA_SUITE),
                       'the login-route pin moved again, and not by the record that recounts it here')
 
     def test_the_record_carries_the_red_checks_it_names(self):

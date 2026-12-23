@@ -136,7 +136,7 @@ headroom for is unchanged: a slower runner still turns a green run red without t
 ### What pip-audit --strict covers, and what it cannot see
 
 * **Two strict audits and one npm audit run.** The workflow installs `pip-audit==2.10.1` twice —
-  once against `requirements.txt`, once against `pip list` frozen from inside the built image —
+  once against the three locks, once against `pip list` frozen from inside each built image —
   and passes `--strict` both times; `npm audit --audit-level=info` runs once against
   `tests/browser/package-lock.json` (298 lines, 22 `sha512-` integrity entries). Re-run locally on
   2026-11-29: the lock audit at 21:20:18Z printed `No known vulnerabilities found` and exited 0 in
@@ -144,9 +144,9 @@ headroom for is unchanged: a slower runner still turns a green run red without t
 * **`--strict` means the audit fails closed, not that it is complete.** pip-audit's own help:
   *"fail the entire audit if dependency collection fails on any dependency (default: False)"* — a
   dependency whose metadata cannot be collected turns the step red instead of silently skipping.
-* **What it covers:** the Python distributions named in the two locks, matched by name and
+* **What it covers:** the Python distributions named in the three locks, matched by name and
   version against the PyPI vulnerability service at run time; separately, the Python distributions
-  installed in the development image; separately again, the npm tree.
+  installed in the development and production images; separately again, the npm tree.
 * **What it cannot see.** (1) OS packages: `python:3.11-slim`'s apt layer and the `postgres:16`
   service image are never scanned — 0 occurrences of any container or OS scanner (`grype`,
   `trivy`, `osv-scanner`, `syft`) anywhere in CI. (2) The base image's own layers: the image audit

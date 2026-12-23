@@ -671,7 +671,7 @@ class MeasuredNumberTests(SimpleTestCase):
                                  'a global pin is not the count of the thing it counts')
         self.assertGreater(migration_modules, 200,
                            'the test-module pin is small enough that the relation proves nothing')
-        self.assertIn('LOGIN_ROUTE_TESTS = 47', read(MFA_SUITE),
+        self.assertIn('LOGIN_ROUTE_TESTS = 48', read(MFA_SUITE),
                       'the login-route pin moved again, and ADR 0238 recounts it')
 
     def test_the_neighbour_documents_and_the_evidence_row_link_the_plan(self):

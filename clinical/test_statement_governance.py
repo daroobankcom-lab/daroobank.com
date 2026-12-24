@@ -1,6 +1,7 @@
 """Typed statements, evidence traceability, reviewer qualification, expiry and correction. ADR 0245."""
 from datetime import date, timedelta
 from io import StringIO
+from pathlib import Path
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -8,7 +9,7 @@ from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
 from django.db import IntegrityError, transaction
-from django.test import TestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -1719,3 +1720,14 @@ class SchemaTests(TestCase):
                 if field.many_to_one:
                     with self.subTest(model=model.__name__, field=field.name):
                         self.assertIs(field.remote_field.on_delete, PROTECT)
+
+
+class DocumentationTests(SimpleTestCase):
+    def test_the_changelog_records_adr_0245_once_and_leaves_the_policy_open(self):
+        """The place among later entries is left open, so another branch can add its own above."""
+        changelog = (Path(__file__).resolve().parent.parent / 'docs' / 'CHANGELOG.md').read_text(encoding='utf-8')
+        entries = [entry for entry in changelog.split('\n## ') if entry.startswith('2026-12-22 — trace each clinical')]
+        self.assertEqual(len(entries), 1)
+        self.assertEqual(entries[0].count('\n**Changes:**'), 1)
+        self.assertIn('0245-clinical-statement-evidence-and-reviewer-qualification.md', entries[0])
+        self.assertIn('The policy values stay unapproved', entries[0])

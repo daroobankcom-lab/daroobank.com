@@ -682,14 +682,15 @@ class ClinicalDocumentationTests(SimpleTestCase):
         self.assertEqual(numbers, list(range(1, len(numbers) + 1)))
         self.assertEqual(numbers[-1], 245)
 
-    def test_changelog_entry_follows_0245_with_single_changes_paragraph(self):
+    def test_changelog_entry_is_top_with_single_changes_paragraph(self):
         lines = CHANGELOG.read_text(encoding='utf-8').splitlines()
         headings = [idx for idx, line in enumerate(lines) if line.startswith('## ')]
         mine = ('## 2026-11-29 — development-only clinical editorial approval, publication, '
                 'supersession, withdrawal, and periodic re-review lifecycle')
-        self.assertTrue(lines[headings[0]].startswith('## 2026-12-22 — trace each clinical statement'))
-        self.assertEqual(lines[headings[1]], mine)
-        body = lines[headings[1] + 1:headings[2]]
+        self.assertIn(mine, lines)
+        at = lines.index(mine)
+        following = next(index for index in headings if index > at)
+        body = lines[at + 1:following]
         self.assertEqual(sum(1 for line in body if line.startswith('**Changes:**')), 1)
         self.assertTrue(body[1].startswith('**Changes:**'))
         self.assertIn('0243-clinical-editorial-publication-lifecycle.md', body[1])

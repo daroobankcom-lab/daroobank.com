@@ -126,6 +126,9 @@ The staff draft forms also dropped the chosen interaction status: a draft submit
   * Reaffirming locks the draft, as a release does. Before, a mismatch could be stored between the source check
     and the commit.
   * Locks are taken in one order: draft and its evidence, entries by primary key, subject, publication.
+    Eight writers mixing every operation on synthetic data for 100 seconds caused no deadlock. By stored times, 14
+    decisions followed the withdrawal of their entry with the earlier code, and none with this one. That load test
+    is not part of the suite.
   * A review date close to the last date the software can represent, which only a direct database write can
     store, no longer stops search and the monograph page with an error.
   * Staff pages say when a version stays public although an altered periodic review makes them call it

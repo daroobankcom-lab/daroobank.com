@@ -10,11 +10,11 @@ at a time, and adds the Iran hosting evaluation that none of them contains.
 | Order | Gap in this repository | Work needed | Done when |
 | --- | --- | --- | --- |
 | 1 | `main` still locks Django 5.2.19, which fails `pip-audit --strict` with seven CVEs | Merge the 5.2.20 update (PR #34; PR #36 carries the same commit) | The audit step is green on `main` |
-| 2 | A [production image](#the-production-image) is built and scanned in CI but not published or deployed | Publish it by digest and rehearse a release | The deployed digest is the one CI tested |
+| 2 | A [production image](#the-production-image) is built and scanned in CI but not published or deployed; the scan leaves 23 serious findings without a fix | Accept or remove those findings, publish the image by digest and rehearse a release | The deployed digest is the one CI tested |
 | 3 | The image collects static files and CI serves them through `deploy/nginx.conf`, but no real proxy exists | Choose the proxy, set the real host name and certificate, and copy `/app/staticfiles` from the same image to it | CSS, fonts and `js/site.js` load with debug off |
 | 4 | The staff portal exists only in debug, because there is no second factor or login audit, and the login limit is opt-in and counts addresses only | Build a second factor, an account-aware login limit and a security event log, then decouple the portal from debug | A password alone cannot open a staff session outside debug |
 | 5 | Failed requests are logged to stderr, but nothing keeps or watches the lines | Collect the container's stderr with a retention limit; log staff sign-ins with item 4 | A failed login, a denial and a 500 can each be found in the logs |
-| 6 | The application connects as a database superuser | Use separate owner, migration and runtime roles; CI proves the runtime role on synthetic data | The runtime role cannot create, alter or drop a table |
+| 6 | The development stack connects as a database superuser, and no runtime role exists in a real database | Use separate owner, migration and runtime roles; CI proves the runtime role on synthetic data | The runtime role cannot create, alter or drop a table |
 | 7 | No scheduled or off-host backup exists | Take encrypted daily backups, keep a copy with a second provider, and rehearse restores | A restore on a clean host meets the agreed recovery targets |
 | 8 | No monitoring and no named responder | Watch the probes, 5xx rate, disk, backup age and certificate expiry | A test alert reaches a named person |
 
@@ -46,9 +46,12 @@ and a read-only filesystem, and probes it with `deploy/check_image.sh`. Nothing 
   and 30 seconds for an idle transaction. Neither the application nor the server ends a slow request, so
   without them one slow query holds a thread and a connection until it finishes. No such role exists in a real database yet.
 - **Vulnerability scan.** `deploy/scan_image.sh` checks the built image, system packages included, on
-  every CI run. It fails on a high or critical finding that has a fix, and reports how many others
-  there are. It does not cover the proxy or PostgreSQL, and it only runs when somebody pushes.
-- **Health.** The container check proves that the process answers. It does not test the database.
+  every CI run. It fails on a high or critical finding that has a fix, and names the others in a CI
+  notice. On 2026-12-24 those were 2 critical (`perl-base`) and 21 high CVEs in Debian packages;
+  someone must accept them or move to a smaller base image. The scan does not cover the proxy,
+  PostgreSQL or the OpenSSL bundled with `psycopg`, and it only runs when somebody pushes.
+- **Health.** The container check proves that the process answers. It does not test the database: with the
+  database down it stays healthy, `/about/` works, `/prices/` is a 500 page and readiness is 503.
 - **Logs.** Each failed request is one JSON line on stderr: time, status, method, route pattern, and
   for an exception its type and code location. Paths, search terms, addresses, accounts and exception
   messages are left out. Successful requests are not logged; the proxy owns any access log.

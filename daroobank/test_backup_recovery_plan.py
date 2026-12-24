@@ -938,8 +938,6 @@ class StaleArchiveReplayTests(TransactionTestCase):
             created = True
             with tempfile.TemporaryDirectory(prefix='daroobank-stale-replay-') as directory:
                 self.assertEqual(stat.S_IMODE(os.stat(directory).st_mode), 0o700)
-                if time.time() % 1 > 0.35:
-                    time.sleep(1.01 - (time.time() % 1))
                 stale = Path(directory) / 'stale.dump'
                 os.close(os.open(stale, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
                 dumped, _seconds = run(['pg_dump', '--no-password', '--format=custom', '--no-owner',
@@ -989,14 +987,20 @@ class StaleArchiveReplayTests(TransactionTestCase):
                 listed_fresh, _seconds = run(['pg_restore', '--list', '--no-password', '--',
                                               str(fresh)])
                 self.assertEqual(listed_fresh.returncode, 0)
-                fresh_stamps = [line.strip() for line in listed_fresh.stdout.decode().splitlines()
+                fresh_header = listed_fresh.stdout.decode()
+                fresh_stamps = [line.strip() for line in fresh_header.splitlines()
                                 if 'Archive created at' in line]
-                # The two archives differ only by their bytes: the stamp cannot tell them apart.
+                # The listing tells them apart by a stamp of whole seconds and by nothing else, so
+                # two dumps taken in the same second look the same. No clock timing is assumed.
                 self.assertNotEqual(stale.read_bytes(), fresh.read_bytes(),
                                     'two dumps of one database were byte-identical')
-                self.assertEqual(fresh_stamps, stamps,
-                                 'the archive stamp became able to distinguish two dumps taken in '
-                                 'the same second, which closes the freshness gap the plan prices')
+                self.assertEqual(len(fresh_stamps), 1)
+                for stamp in stamps + fresh_stamps:
+                    self.assertRegex(stamp, r'^; Archive created at \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+$',
+                                     'the archive stamp became able to distinguish two dumps taken in '
+                                     'the same second, which closes the freshness gap the plan prices')
+                self.assertEqual(fresh_header.replace(fresh_stamps[0], ''), header.replace(stamps[0], ''),
+                                 'the listing gained something that tells two dumps apart')
 
                 restored_env = {**child, 'POSTGRES_DB': target, 'PGDATABASE': target,
                                 'SYNTHETIC_PACKAGE_ID': str(package.pk),

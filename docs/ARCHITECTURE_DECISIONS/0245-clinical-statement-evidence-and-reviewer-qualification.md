@@ -188,7 +188,7 @@ In `clinical/test_concurrency.py`, removing the lock each one names broke:
 * the publication lock: `test_two_reaffirmations_extend_the_due_date_once`
 
 Systematic pass of 2026-12-24: each of the 102 refusal conditions in the publication, statement, source-check,
-qualification and draft-review services was switched off alone. The clinical suites missed 36 of them.
+qualification and draft-review services was switched off alone. The four main clinical suites missed 36 of them.
 `WriteGuardTests` and `test_input_bounds_and_stale_history` now cover the ones that decide a write: stale pages,
 malformed identifiers, review-date limits, replaced versions, altered rows and a chain too long to check. No
 application code changed. The clinical tests now catch 97 of the 102. Of the other five, three only skip needless work

@@ -49,7 +49,17 @@ $timer = [Diagnostics.Stopwatch]::StartNew()
 Assert ((Script 'Start-DarooBank.ps1 -Demo') -eq 0) 'the documented start command works'
 $seconds = [int]$timer.Elapsed.TotalSeconds
 Assert ((& docker compose port web 8000) -eq '127.0.0.1:8000') 'the site listens on this computer only'
-Assert ((Get-ProductCount) -eq '36') 'the demo products are there'
+$count = Get-ProductCount
+if ($count -ne '36') {
+    Add-Content $log "--- first count: [$count]"
+    $exec = 'exec -T web python manage.py seed_demo_data'
+    foreach ($command in "docker compose $exec", "docker compose $exec < NUL", "echo.| docker compose $exec", 'docker exec daroobankcom-web-1 python manage.py seed_demo_data', 'findstr /B "POSTGRES_DB DAROOBANK_DEMO" .env') {
+        $code = Run $command
+        Add-Content $log "--- exit $code from: $command"
+    }
+    Add-Content $log "--- second count: [$(Get-ProductCount)]"
+}
+Assert ($count -eq '36') 'the demo products are there'
 Assert ((Run 'npm ci --prefix tests/browser --ignore-scripts') -eq 0) 'browser packages install'
 Assert ((Run 'node tests/browser/local_review.cjs') -eq 0) 'every page works over HTTP and in Microsoft Edge'
 Assert ((Script 'Status-DarooBank.ps1') -eq 0) 'status reports a working site'

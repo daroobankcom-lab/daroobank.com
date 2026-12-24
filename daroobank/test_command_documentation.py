@@ -46,6 +46,7 @@ COMMANDS = {
     'inspect_postgresql_schema': 'catalog',
     'list_price_candidates': 'pricing',
     'list_staff_sessions': 'staff_security',
+    'record_clinical_review_notices': 'clinical',
     'repair_catalog_projection': 'catalog',
     'revoke_staff_sessions': 'staff_security',
     'stage_price_csv': 'pricing',

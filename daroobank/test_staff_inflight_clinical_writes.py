@@ -11,11 +11,14 @@ from django.test import Client, TransactionTestCase, override_settings
 from django.urls import reverse
 
 from clinical.evidence import evidence_state, validate_reference
-from clinical.models import (ClinicalDraft, ClinicalPeriodicReview, ClinicalPublication,
-                             ClinicalPublicationWithdrawal, ClinicalReferenceAssertion)
+from clinical import qualifications, statements
+from clinical.models import (ClinicalCitationCheck, ClinicalDraft, ClinicalPeriodicReview, ClinicalPublication,
+                             ClinicalPublicationWithdrawal, ClinicalReferenceAssertion,
+                             ClinicalReviewerQualification, ClinicalStatement, ClinicalStatementCitation)
 from clinical.publications import (publish_draft, validate_periodic_review_inputs,
                                    validate_publication_inputs, validate_withdrawal_reason)
 from clinical.services import create_draft, review_draft, validate_data
+from clinical.synthetic_test_support import make_statement, qualify_reviewer
 
 DRAFT = {'subject': 'موضوع فرضی', 'audience': 'patient', 'title': 'عنوان ساختگی',
          'statement': 'گزاره ساختگی صرفاً برای آزمون', 'reference_title': 'ارجاع فرضی',
@@ -101,6 +104,7 @@ class StaffInflightClinicalWriteTests(TransactionTestCase):
         self._disable_then_reactivate_user(self.writer)
 
     def _create_approved_draft(self):
+        qualify_reviewer(self.reviewer)
         draft = create_draft(actor=self.writer, data={
             'subject': 'موضوع انتشار هم‌زمان', 'audience': 'patient', 'title': 'عنوان انتشار هم‌زمان',
             'statement': 'متن بالینی ساختگی برای آزمون نوشتن هم‌زمان',
@@ -320,3 +324,68 @@ class StaffInflightClinicalWriteTests(TransactionTestCase):
         )
         self.assertEqual(response.status_code, 302)
         self.assertEqual(ClinicalPublicationWithdrawal.objects.count(), 1)
+
+    def governance_case(self, route):
+        """One new write route: (account, path, payload, module, function whose call parks the write, model)."""
+        if route == 'staff_clinical_qualification_detail':
+            today = date.today()
+            return (self.writer, reverse(route, args=[self.reviewer.pk]), {
+                'profession': 'pharmacist', 'decision': 'recognized', 'basis': 'بررسی ساختگی صلاحیت در آزمون.',
+                'valid_until': (today + timedelta(days=90)).isoformat(), 'expected_entry_id': 0,
+                'synthetic_ack': 'on', 'checked_ack': 'on',
+            }, qualifications, 'validate_qualification_inputs', ClinicalReviewerQualification)
+        draft = create_draft(actor=self.writer, data={
+            **{key: value for key, value in DRAFT.items() if key != 'synthetic_ack'},
+            'reference_published_on': None, 'reference_accessed_on': None})
+        if route == 'staff_clinical_statement_create':
+            return (self.writer, reverse(route, args=[draft.pk]), {
+                'section': 'warning', 'evidence_status': 'unknown', 'body': '', 'population': '', 'counterpart': '',
+                'expected_draft_hash': draft.payload_sha256,
+                'expected_evidence_hash': evidence_state(draft)['fingerprint'], 'synthetic_ack': 'on',
+            }, statements, 'validate_statement', ClinicalStatement)
+        if route == 'staff_clinical_citation_create':
+            statement, _citation = make_statement(self.writer, draft, citation=False)
+            return (self.writer, reverse(route, args=[statement.pk]), {
+                **REFERENCE, 'expected_statement_hash': statement.payload_sha256,
+                'expected_evidence_hash': evidence_state(draft)['fingerprint'],
+            }, statements, 'validate_reference', ClinicalStatementCitation)
+        qualify_reviewer(self.reviewer)
+        _statement, citation = make_statement(self.writer, draft)
+        return (self.reviewer, reverse(route, args=[citation.pk]), {
+            'outcome': 'confirmed', 'note': 'بررسی ساختگی منبع در آزمون.', 'opened_ack': 'on', 'synthetic_ack': 'on',
+            'expected_citation_hash': citation.payload_sha256, 'expected_check_id': 0,
+        }, statements, 'valid_review_reason', ClinicalCitationCheck)
+
+    def assert_inflight_governance_write(self, route):
+        account, path, payload, module, name, model = self.governance_case(route)
+        client = self._login_client(account, path)
+        self.assertEqual(client.post(path, payload).status_code, 403)  # CSRF negative control
+        target, original = f'{module.__name__}.{name}', getattr(module, name)
+        invalidate = (self.invalidate_and_reactivate if account == self.writer
+                      else lambda: self._invalidate_user(account))
+        response = self._paused_post(path, payload, target, original, invalidate, model, client=client)
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(model.objects.exists())
+        fresh = client.post(path, payload, HTTP_X_CSRFTOKEN=client.cookies['csrftoken'].value)
+        self.assertEqual(fresh.status_code, 302)
+        self.assertTrue(fresh['Location'].startswith(reverse('staff_login') + '?'))
+        self.assertFalse(model.objects.exists())
+        # Same payload with only a flag toggled: proves the denial came from the credential change.
+        account = get_user_model().objects.get(pk=account.pk)
+        client = self._login_client(account, path)
+        response = self._paused_post(path, payload, target, original,
+                                     lambda: self._disable_then_reactivate_user(account), model, client=client)
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(model.objects.count(), 1)
+
+    def test_password_invalidation_denies_inflight_statement_create(self):
+        self.assert_inflight_governance_write('staff_clinical_statement_create')
+
+    def test_password_invalidation_denies_inflight_statement_citation_create(self):
+        self.assert_inflight_governance_write('staff_clinical_citation_create')
+
+    def test_password_invalidation_denies_inflight_citation_check(self):
+        self.assert_inflight_governance_write('staff_clinical_citation_check')
+
+    def test_password_invalidation_denies_inflight_qualification_entry(self):
+        self.assert_inflight_governance_write('staff_clinical_qualification_detail')

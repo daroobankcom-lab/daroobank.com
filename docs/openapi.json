@@ -111,7 +111,7 @@
       "get": {
         "operationId": "searchClinicalMonographs",
         "summary": "Search active published clinical monographs",
-        "description": "Normalized Persian search (Arabic/Persian forms, ZWNJ, diacritics, and digits) over active, non-withdrawn, non-superseded, integrity-verified clinical monographs. Empty queries return no results.",
+        "description": "Normalized Persian search (Arabic/Persian forms, ZWNJ, diacritics, and digits) over active, non-withdrawn, non-superseded, integrity-verified clinical monographs. Also matches interaction counterparts and populations of typed statements. Monographs more than 90 days past their re-review date are excluded. Empty queries return no results.",
         "parameters": [
           {
             "name": "q",
@@ -203,7 +203,7 @@
             }
           },
           "404": {
-            "description": "Not found, withdrawn, superseded, or integrity-failed",
+            "description": "Not found, withdrawn, superseded, expired, or integrity-failed",
             "content": {
               "application/json": {
                 "schema": {
@@ -410,7 +410,12 @@
           "published_at",
           "next_review_due_on",
           "review_status",
-          "review_overdue"
+          "review_overdue",
+          "change_kind",
+          "change_note",
+          "sections",
+          "sections_notice",
+          "reviewer_profession"
         ],
         "properties": {
           "id": {
@@ -493,6 +498,41 @@
           },
           "review_overdue": {
             "type": "boolean"
+          },
+          "change_kind": {
+            "type": "string",
+            "enum": [
+              "correction",
+              "update"
+            ],
+            "nullable": true
+          },
+          "change_note": {
+            "type": "string",
+            "maxLength": 300,
+            "nullable": true,
+            "description": "Public reason the previous version was replaced."
+          },
+          "sections": {
+            "type": "array",
+            "maxItems": 7,
+            "items": {
+              "$ref": "#/components/schemas/ClinicalSection"
+            },
+            "description": "All seven sections, or an empty list for a monograph published without typed statements."
+          },
+          "sections_notice": {
+            "type": "string",
+            "description": "Empty when sections are listed. Otherwise a Persian warning that no section was assessed separately; clients must show it."
+          },
+          "reviewer_profession": {
+            "type": "string",
+            "enum": [
+              "pharmacist",
+              "physician"
+            ],
+            "nullable": true,
+            "description": "Null when the review predates recorded reviewer qualifications."
           }
         }
       },
@@ -615,6 +655,164 @@
               "message": {
                 "type": "string"
               }
+            }
+          }
+        }
+      },
+      "ClinicalStatementCitation": {
+        "type": "object",
+        "required": [
+          "title",
+          "url",
+          "location",
+          "author",
+          "version",
+          "published_on",
+          "accessed_on",
+          "relation",
+          "source_checked",
+          "checked_at"
+        ],
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "location": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "published_on": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "accessed_on": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "relation": {
+            "type": "string",
+            "enum": [
+              "supports",
+              "contradicts",
+              "context",
+              "unclear"
+            ]
+          },
+          "source_checked": {
+            "type": "boolean",
+            "description": "A qualified reviewer opened the source and confirmed this relation at this location."
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          }
+        }
+      },
+      "ClinicalStatement": {
+        "type": "object",
+        "required": [
+          "evidence_status",
+          "verified",
+          "notice",
+          "body",
+          "population",
+          "counterpart",
+          "ai_assisted",
+          "has_contradicting_evidence",
+          "citations"
+        ],
+        "properties": {
+          "evidence_status": {
+            "type": "string",
+            "enum": [
+              "not_assessed",
+              "unknown",
+              "incomplete_evidence",
+              "verified_finding",
+              "verified_negative"
+            ]
+          },
+          "verified": {
+            "type": "boolean",
+            "description": "True only for verified_finding and verified_negative. False never means safe."
+          },
+          "notice": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "Always empty for not_assessed and unknown."
+          },
+          "population": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "counterpart": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "The interacting substance; empty outside the interaction section."
+          },
+          "ai_assisted": {
+            "type": "boolean"
+          },
+          "has_contradicting_evidence": {
+            "type": "boolean"
+          },
+          "citations": {
+            "type": "array",
+            "maxItems": 4,
+            "items": {
+              "$ref": "#/components/schemas/ClinicalStatementCitation"
+            }
+          }
+        }
+      },
+      "ClinicalSection": {
+        "type": "object",
+        "required": [
+          "section",
+          "recorded",
+          "notice",
+          "statements"
+        ],
+        "properties": {
+          "section": {
+            "type": "string",
+            "enum": [
+              "indication",
+              "contraindication",
+              "warning",
+              "adverse_effect",
+              "interaction",
+              "dosage",
+              "special_population"
+            ]
+          },
+          "recorded": {
+            "type": "boolean"
+          },
+          "notice": {
+            "type": "string",
+            "description": "Non-empty when nothing is recorded; absence is not a safety finding."
+          },
+          "statements": {
+            "type": "array",
+            "maxItems": 24,
+            "items": {
+              "$ref": "#/components/schemas/ClinicalStatement"
             }
           }
         }

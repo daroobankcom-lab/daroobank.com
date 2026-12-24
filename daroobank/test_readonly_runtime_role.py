@@ -11,11 +11,13 @@ from django.utils import timezone
 
 from catalog.models import ProductPresentation
 from clinical.evidence import evidence_state
-from clinical.models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview,
+from clinical.models import (ClinicalCitationCheck, ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview,
                              ClinicalPublication, ClinicalPublicationWithdrawal,
-                             ClinicalReferenceAssertion)
-from clinical.publications import publish_draft, withdraw_publication
+                             ClinicalReferenceAssertion, ClinicalReviewerQualification, ClinicalReviewNotice,
+                             ClinicalStatement, ClinicalStatementCitation)
+from clinical.publications import publish_draft, record_periodic_review, withdraw_publication
 from clinical.services import create_draft, review_draft
+from clinical.synthetic_test_support import qualify_reviewer
 
 
 class PublicReadRoleTests(TransactionTestCase):
@@ -41,6 +43,7 @@ class PublicReadRoleTests(TransactionTestCase):
             content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'add_clinicaldraft']))
         reviewer.user_permissions.add(*Permission.objects.filter(
             content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'review_clinicaldraft']))
+        qualify_reviewer(reviewer)
         publisher.user_permissions.add(*Permission.objects.filter(
             content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'publish_clinicaldraft']))
         draft = create_draft(actor=author, data={
@@ -60,6 +63,11 @@ class PublicReadRoleTests(TransactionTestCase):
             scope_notice='این اطلاعات ساختگی برای آزمون نقش فقط‌خواندنی است.',
             next_review_due_on=date.today() + timedelta(days=90),
         )
+        # A reaffirmation names the reviewer's qualification, which this role may not read.
+        record_periodic_review(
+            actor=reviewer, publication_id=publication.pk, expected_publication_hash=publication.publication_sha256,
+            expected_periodic_review_id=0, decision='reaffirmed', reason='تأیید تداوم برای تست نقش',
+            next_review_due_on=timezone.localdate() + timedelta(days=120))
         withdrawn_draft = create_draft(actor=author, data={
             'subject': 'موضوع جمع‌شده نقش خواندنی', 'audience': 'professional', 'title': 'نسخه جمع‌شده نقش خواندنی',
             'statement': 'این نسخه پس از انتشار جمع‌آوری می‌شود.',
@@ -91,7 +99,10 @@ class PublicReadRoleTests(TransactionTestCase):
         private_tables = [
             connection.ops.quote_name(t)
             for t in ('auth_user', ClinicalDraft._meta.db_table,
-                      ClinicalDraftReview._meta.db_table, ClinicalReferenceAssertion._meta.db_table)
+                      ClinicalDraftReview._meta.db_table, ClinicalReferenceAssertion._meta.db_table,
+                      ClinicalReviewerQualification._meta.db_table, ClinicalStatement._meta.db_table,
+                      ClinicalStatementCitation._meta.db_table, ClinicalCitationCheck._meta.db_table,
+                      ClinicalReviewNotice._meta.db_table)
         ]
         database = connection.ops.quote_name(connection.settings_dict['NAME'])
         with transaction.atomic():
@@ -135,10 +146,7 @@ class PublicReadRoleTests(TransactionTestCase):
             forbidden = [
                 (f'UPDATE {public_tables[0]} SET name_fa = %s WHERE id = %s', ['تغییر ساختگی', product.pk]),
                 (f'UPDATE {public_tables[1]} SET title = %s WHERE id = %s', ['تغییر بالینی', publication.pk]),
-                (f'SELECT count(*) FROM {private_tables[0]}', []),
-                (f'SELECT count(*) FROM {private_tables[1]}', []),
-                (f'SELECT count(*) FROM {private_tables[2]}', []),
-                (f'SELECT count(*) FROM {private_tables[3]}', []),
+                *((f'SELECT count(*) FROM {table}', []) for table in private_tables),
                 ('CREATE TABLE synthetic_public_role_probe (id integer)', []),
                 ('CREATE TEMP TABLE synthetic_public_role_temp_probe (id integer)', []),
             ]

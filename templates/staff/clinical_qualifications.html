@@ -1,0 +1,9 @@
+{% extends 'base.html' %}{% load static %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/staff.css' %}">{% endblock %}
+{% block content %}<section class="staff-section"><div class="container">
+  <div class="staff-topline"><div><a class="staff-back" href="{% url 'staff_workspace' %}">→ بازگشت به فضای داخلی</a><div class="kicker"><span></span> تحریریه علمی</div><h1>صلاحیت بازبینان بالینی</h1><p>تأیید بالینی، بررسی منبع و تأیید تداوم اعتبار فقط با صلاحیت ثبت‌شده و منقضی‌نشده ممکن است.</p></div></div>
+  <div class="staff-alert">این فهرست فقط نتیجه بررسی همکاران را ثبت می‌کند و پروانه حرفه‌ای را به‌صورت خودکار استعلام نمی‌کند.</div>
+  {% if rows %}<div class="staff-candidate-list">{% for row in rows %}<article class="staff-candidate"><div><h2>{{ row.account.get_username }}</h2>{% if not row.account.can_review %}<p>این حساب اکنون نمی‌تواند بازبینی کند: غیرفعال یا بدون مجوز.</p>{% endif %}<p>{% if row.current %}{{ row.profession }} · معتبر تا {{ row.entry.valid_until|date:'Y-m-d' }} (میلادی){% elif row.entry %}آخرین ثبت معتبر نیست: لغوشده، منقضی یا ناسازگار{% else %}صلاحیتی ثبت نشده است{% endif %}</p></div><a class="staff-detail-link" href="{% url 'staff_clinical_qualification_detail' row.account.pk %}">سابقه و ثبت صلاحیت {{ row.account.get_username }} ←</a></article>{% endfor %}</div>
+    {% if page.has_other_pages %}<nav class="staff-pagination" aria-label="صفحات بازبینان">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}">صفحه قبل</a>{% endif %}<span>صفحه {{ page.number }} از {{ page.paginator.num_pages }}</span>{% if page.has_next %}<a href="?page={{ page.next_page_number }}">صفحه بعد</a>{% endif %}</nav>{% endif %}
+  {% else %}<div class="staff-empty"><h2>حسابی با مجوز بازبینی بالینی وجود ندارد</h2><p>ابتدا مجوز بازبینی را به حساب کارمند بدهید.</p></div>{% endif %}
+</div></section>{% endblock %}

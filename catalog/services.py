@@ -195,8 +195,8 @@ def _decode_clinical_cursor(token, query, audience, candidates):
 def search_clinical_publications(query, *, audience='', cursor=''):
     """Bounded normalized Persian search over active, integrity-verified clinical monographs."""
     from clinical.models import ClinicalDraft, ClinicalPeriodicReview, ClinicalPublication
-    from clinical.publications import (PERIODIC_SCAN_LIMIT, bounded_publication_text, effective_review_state,
-                                       materialize_publication_text, valid_publication)
+    from clinical.publications import (bounded_publication_text, effective_review_state, materialize_publication_text,
+                                       publication_search_text, recent_periodic_reviews, valid_publication)
 
     if audience not in ('', ClinicalDraft.PATIENT, ClinicalDraft.PROFESSIONAL):
         raise InvalidClinicalAudience
@@ -227,9 +227,7 @@ def search_clinical_publications(query, *, audience='', cursor=''):
     if candidate_ids:
         for review in ClinicalPeriodicReview.objects.filter(
                 publication_id__in=candidate_ids).order_by('publication_id', '-pk'):
-            bucket = periodic_by_pub.setdefault(review.publication_id, [])
-            if len(bucket) < PERIODIC_SCAN_LIMIT:
-                bucket.append(review)
+            periodic_by_pub.setdefault(review.publication_id, []).append(review)
     results = []
     scanned = 0
     for pub in batch[:MAX_SEARCH_CANDIDATES]:
@@ -237,11 +235,11 @@ def search_clinical_publications(query, *, audience='', cursor=''):
         materialize_publication_text(pub)
         if not valid_publication(pub):
             continue
-        current_text = normalize_search(f'{pub.subject} {pub.title} {pub.statement}')
-        if normalized not in current_text:
+        if normalized not in publication_search_text(pub):
             continue
-        review_state = effective_review_state(pub, periodic_reviews=periodic_by_pub.get(pub.pk, ()))
-        if review_state['corrupt']:
+        review_state = effective_review_state(
+            pub, periodic_reviews=recent_periodic_reviews(periodic_by_pub.get(pub.pk, ())))
+        if review_state['corrupt'] or review_state['expired']:
             continue
         pub.effective_review_state = review_state
         results.append(pub)

@@ -3,7 +3,7 @@ from django import forms
 from daroobank.forms import ExplicitBooleanField, RawControlsMixin, RawMultilineControlsMixin
 
 from .models import ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview
-from .publications import (INTERACTION_LABELS_FA, validate_periodic_review_inputs, validate_publication_inputs,
+from .publications import (CHANGE_KIND_LABELS_FA, INTERACTION_LABELS_FA, validate_periodic_review_inputs, validate_publication_inputs,
                            validate_withdrawal_reason)
 from .services import FIELDS, HASH, MAX_PK, DraftError, validate_data
 
@@ -56,6 +56,30 @@ class RevisionForm(DraftForm):
     expected_parent_hash = forms.CharField(max_length=64, widget=forms.HiddenInput)
     change_reason = forms.CharField(label='دلیل ایجاد نسخه جدید', min_length=12, max_length=1000,
                                     widget=forms.Textarea(attrs={'rows': 3}))
+    carry_statement_ids = forms.TypedMultipleChoiceField(
+        label='گزاره‌هایی که به نسخه جدید منتقل شوند (بررسی منبع منتقل نمی‌شود)', coerce=int, required=False,
+        widget=forms.CheckboxSelectMultiple)
+
+    def __init__(self, *args, statements=(), **kwargs):
+        super().__init__(*args, **kwargs)
+        if not statements:
+            del self.fields['carry_statement_ids']
+            return
+        self.fields['carry_statement_ids'].choices = [
+            (item.pk, f'گزاره {item.pk} · {item.section_label} · {item.status_label}'
+                      f'{" · " + item.counterpart if item.counterpart else ""}') for item in statements]
+        self.fields['carry_statement_ids'].initial = [item.pk for item in statements]
+
+    def clean_interaction_status(self):
+        value = self.cleaned_data.get('interaction_status')
+        if not value and self.initial.get('interaction_status', '') not in ('', ClinicalDraft.INTERACTION_NOT_ASSESSED):
+            raise forms.ValidationError('وضعیت تداخل نسخه پیشین ارسال نشده است؛ آن را صریح انتخاب کنید.')
+        return value or ClinicalDraft.INTERACTION_NOT_ASSESSED
+
+    def clean(self):
+        data = super().clean()
+        data.setdefault('carry_statement_ids', [])
+        return data
 
     def clean_expected_parent_hash(self):
         value = self.cleaned_data['expected_parent_hash']
@@ -123,7 +147,7 @@ class ReferenceForm(RawControlsMixin, forms.Form):
 
 
 class PublishForm(RawControlsMixin, forms.Form):
-    raw_control_fields = ('scope_notice', 'next_review_due_on', 'expected_draft_hash',
+    raw_control_fields = ('scope_notice', 'next_review_due_on', 'change_kind', 'change_note', 'expected_draft_hash',
                           'expected_evidence_hash', 'expected_review_id', 'expected_supersedes_id')
     scope_notice = forms.CharField(
         label='محدوده کاربرد و یادآوری ایمنی (۱۲ تا ۳۰۰ نویسه)',
@@ -135,6 +159,11 @@ class PublishForm(RawControlsMixin, forms.Form):
         input_formats=['%Y-%m-%d'],
         widget=forms.DateInput(attrs={'type': 'date'}),
     )
+    # Shown and required only when this release replaces an active one; the service enforces it.
+    change_kind = forms.ChoiceField(label='نوع تغییر نسبت به نسخه پیشین', required=False,
+                                    choices=[('', 'انتخاب کنید'), *CHANGE_KIND_LABELS_FA.items()])
+    change_note = forms.CharField(label='توضیح عمومی تغییر (۱۲ تا ۳۰۰ نویسه؛ برای همه نمایش داده می‌شود)',
+                                  max_length=300, required=False)
     synthetic_ack = ExplicitBooleanField(label='فقط محتوای ساختگی/تأییدشده بدون داده بیمار منتشر می‌کنم.')
     expected_draft_hash = forms.CharField(max_length=64, widget=forms.HiddenInput)
     expected_evidence_hash = forms.CharField(max_length=64, widget=forms.HiddenInput)

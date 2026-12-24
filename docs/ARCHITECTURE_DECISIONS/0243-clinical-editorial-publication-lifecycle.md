@@ -136,6 +136,6 @@ Each single-change mutation below breaks an automated check across
 14. `docs/ARCHITECTURE_DECISIONS/README.md`: alter or omit the `- [0243:` index bullet —
     `test_record_is_listed_in_index_in_number_order`.
 15. `docs/CHANGELOG.md`: alter the top `2026-11-29` clinical publication heading —
-    `test_changelog_entry_is_top_with_single_changes_paragraph`.
+    `test_changelog_entry_follows_0245_with_single_changes_paragraph`.
 16. `docs/TESTING_STRATEGY.md`: remove `0243-clinical-editorial-publication-lifecycle.md` or
     `clinical/test_publications.py` — `test_neighbour_documents_reference_0243_and_suites`.

@@ -15,7 +15,7 @@ synthetic data, not an authorization design review.
 """
 import io
 import types
-from datetime import date, datetime, timezone as dt_timezone
+from datetime import date, datetime, timedelta, timezone as dt_timezone
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -28,10 +28,13 @@ from catalog.models import IdentityPackageDraft, IdentityPackageReview, Ingredie
 from catalog.test_identity import PACKAGE, build
 from catalog.test_intake import make_csv
 from clinical.evidence import evidence_state
-from clinical.models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview, ClinicalPublication,
-                             ClinicalPublicationWithdrawal, ClinicalReferenceAssertion)
+from clinical.models import (ClinicalCitationCheck, ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview,
+                             ClinicalPublication, ClinicalPublicationWithdrawal, ClinicalReferenceAssertion,
+                             ClinicalReviewerQualification, ClinicalReviewNotice, ClinicalStatement,
+                             ClinicalStatementCitation)
 from clinical.publications import publish_draft
 from clinical.services import create_draft, review_draft
+from clinical.synthetic_test_support import make_statement, qualify_reviewer
 from ingestion.models import ImportReceipt, ImportReceiptItem
 from ingestion.receipts import stage_product_with_receipt
 from pricing.importer import stage_csv
@@ -65,6 +68,8 @@ PRESENTATION_FIELDS = dict(name_fa='نام ساختگی محرمانه', name_en
 COUNTED_MODELS = (SourceClaim, SourceClaimReview, ProductCandidate, ProductCandidateReview, PriceCandidate,
                   PriceCandidateReview, ClinicalDraft, ClinicalDraftReview, ClinicalReferenceAssertion,
                   ClinicalPublication, ClinicalPublicationWithdrawal, ClinicalPeriodicReview,
+                  ClinicalStatement, ClinicalStatementCitation, ClinicalCitationCheck,
+                  ClinicalReviewerQualification, ClinicalReviewNotice,
                   IngredientDraft, IdentityPackageDraft, IdentityPackageReview, ImportReceipt, ImportReceiptItem,
                   ProductPresentation)
 
@@ -84,6 +89,7 @@ def build_object_rows(author):
               staged_by=author, commit=True, rights_attested=True)
     rows.price = PriceCandidate.objects.get()
     rows.draft = create_draft(actor=author, data=dict(DRAFT_DATA))
+    rows.statement, rows.citation = make_statement(author, rows.draft)
     User = get_user_model()
     pub_reviewer = User.objects.create_user('obj-pub-reviewer-' + str(rows.draft.pk), password='synthetic-only',
                                             is_staff=True)
@@ -93,6 +99,8 @@ def build_object_rows(author):
                                              is_staff=True)
     pub_publisher.user_permissions.add(*Permission.objects.filter(
         content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'publish_clinicaldraft']))
+    qualify_reviewer(pub_reviewer)
+    rows.qualified_reviewer = pub_reviewer
     pub_draft = create_draft(actor=author, data=dict(DRAFT_DATA, subject='موضوع فرضی منتشرشده'))
     pub_ev = evidence_state(pub_draft)['fingerprint']
     pub_review = review_draft(actor=pub_reviewer, draft_id=pub_draft.pk, decision='approve',
@@ -101,7 +109,7 @@ def build_object_rows(author):
     rows.publication = publish_draft(
         actor=pub_publisher, draft_id=pub_draft.pk, expected_draft_hash=pub_draft.payload_sha256,
         expected_evidence_hash=pub_ev, expected_review_id=pub_review.pk,
-        scope_notice='دامنه آزمایشی ماتریس مجوز اشیاء.', next_review_due_on=date(2027, 1, 1),
+        scope_notice='دامنه آزمایشی ماتریس مجوز اشیاء.', next_review_due_on=date.today() + timedelta(days=90),
     )
     rows.ingredient, _part, _form, _product, rows.package = build(author)
     rows.presentation = ProductPresentation.objects.create(**PRESENTATION_FIELDS, published=True)
@@ -119,6 +127,8 @@ OBJECT_ROUTES = (
         'staff_clinical_revise', 'staff_clinical_reference_create', 'staff_clinical_review',
         'staff_clinical_publish', 'staff_clinical_publication_detail',
         'staff_clinical_publication_rereview', 'staff_clinical_publication_withdraw',
+        'staff_clinical_statement_create', 'staff_clinical_citation_create', 'staff_clinical_citation_check',
+        'staff_clinical_qualification_detail',
         'staff_identity_detail', 'staff_identity_lineage', 'staff_identity_revise_component',
         'staff_identity_revise', 'staff_identity_review', 'staff_catalog_quality_irc',
         'staff_import_receipt_detail', 'staff_import_manifest_inspection',
@@ -142,6 +152,8 @@ class StaffAuthorizationObjectTests(TestCase):
         rows = build_object_rows(author)
         cls.claim, cls.candidate, cls.price, cls.draft = rows.claim, rows.candidate, rows.price, rows.draft
         cls.publication = rows.publication
+        cls.statement, cls.citation = rows.statement, rows.citation
+        cls.qualified_reviewer = rows.qualified_reviewer
         cls.ingredient, cls.package = rows.ingredient, rows.package
         cls.presentation, cls.receipt = rows.presentation, rows.receipt
 
@@ -168,6 +180,10 @@ class StaffAuthorizationObjectTests(TestCase):
             'staff_clinical_publication_detail': {'pk': self.publication.pk},
             'staff_clinical_publication_rereview': {'pk': self.publication.pk},
             'staff_clinical_publication_withdraw': {'pk': self.publication.pk},
+            'staff_clinical_statement_create': {'pk': self.draft.pk},
+            'staff_clinical_citation_create': {'pk': self.statement.pk},
+            'staff_clinical_citation_check': {'pk': self.citation.pk},
+            'staff_clinical_qualification_detail': {'pk': self.qualified_reviewer.pk},
             'staff_identity_detail': {'kind': 'package', 'pk': self.package.pk},
             'staff_identity_lineage': {'kind': 'package', 'pk': self.package.pk},
             'staff_identity_revise_component': {'kind': 'ingredient', 'pk': self.ingredient.pk},
@@ -196,7 +212,7 @@ class StaffAuthorizationObjectTests(TestCase):
         return client.get(url) if method == 'GET' else client.post(url, {})
 
     def test_object_routes_are_exactly_the_routes_that_take_a_primary_key(self):
-        self.assertEqual(len(self.object_routes()), 27)
+        self.assertEqual(len(self.object_routes()), 31)
         self.assertEqual(set(self.OBJECT_ROUTES),
                          {name for name, kwargs, _method, _requirement in ROUTES if 'pk' in kwargs})
         self.assertEqual(len(set(self.OBJECT_ROUTES)), len(self.OBJECT_ROUTES))

@@ -24,14 +24,14 @@ What is measured here, and what the plan says because of it:
 * one replay, performed on synthetic data in throwaway databases, shows what that leaves unproven. Two
   dumps of one database taken 0.071 s and 0.053 s apart carry the same one-second stamp, so the older
   archive is distinguishable only by its bytes; restoring it exits 0 in 0.163 s printing 0 bytes; the
-  target comes back with 38 tables and 34 applied migrations on the current schema (33 and 32 in the
+  target comes back with 43 tables and 35 applied migrations on the current schema (33 and 32 in the
   2026-11-26 ADR 0232 replay), 2 accounts, 0 sessions, 1 package and 1 review while the source holds 2
   and 2; and `manage.py check`, `migrate --check`, `inspect_postgresql_schema` and the drill's own
   ORM verification all exit 0 in 1.673 s in that replay, because they verify a fixture the dumping
   process wrote;
-* a restore brings back no privileges and every credential. On the current 38-table schema, a dump
-  carries `TOC Entries: 351` and 347 selected entries — 38 `TABLE`, 38 `TABLE DATA`, 77 `INDEX`,
-  35 `SEQUENCE` and 35 `SEQUENCE SET`, 60 `CONSTRAINT` and 64 `FK CONSTRAINT` (291 / 287 in the
+* a restore brings back no privileges and every credential. On the current 43-table schema, a dump
+  carries `TOC Entries: 404` and 400 selected entries — 43 `TABLE`, 43 `TABLE DATA`, 90 `INDEX`,
+  40 `SEQUENCE` and 40 `SEQUENCE SET`, 68 `CONSTRAINT` and 76 `FK CONSTRAINT` (291 / 287 in the
   2026-11-26 replay) — none is an ACL, an OWNER or a GRANT, because the dump is taken with
   `--no-owner --no-acl`, and four of the `TABLE DATA` entries are
   `auth_user`, `auth_user_groups`, `auth_user_user_permissions` and `django_session`;
@@ -49,7 +49,7 @@ What is measured here, and what the plan says because of it:
   `docker run --rm --network host … postgres:16 … pg_dump`, one of the four mutable base-image
   references ADR 0226 counted;
 * nothing records a dump or a restore. `LOGGING` is `{}`, no application module imports `logging`,
-  `pg_restore` printed 0 bytes, none of the 29 project models is named like a backup record, and the
+  `pg_restore` printed 0 bytes, none of the 34 project models is named like a backup record, and the
   runbook's instruction is that a human *"Record the outcome without sensitive details"*.
 
 The prices in the plan are counted from these measurements, not prototyped: no backup control was built
@@ -174,11 +174,11 @@ REPLAY = {'stale bytes': 136001, 'fresh bytes': 136541, 'stale dump seconds': 0.
           'acl entries': 0, 'public tables': 33, 'applied migrations': 32, 'accounts': 2,
           'sessions': 0, 'stale packages': 1, 'stale reviews': 1, 'source packages': 2,
           'source reviews': 2}
-# Current live-schema expectations for StaleArchiveReplayTests after ADRs 0242 and 0243.
-REPLAY_LIVE_SHAPE = {'toc entries': 347, 'header toc entries': 351, 'table data': 38, 'tables': 38,
-                     'sequences': 35, 'sequence sets': 35, 'indexes': 77, 'constraints': 60,
-                     'foreign key constraints': 64, 'acl entries': 0, 'public tables': 38,
-                     'applied migrations': 34, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
+# Current live-schema expectations for StaleArchiveReplayTests after ADRs 0242, 0243 and 0245.
+REPLAY_LIVE_SHAPE = {'toc entries': 400, 'header toc entries': 404, 'table data': 43, 'tables': 43,
+                     'sequences': 40, 'sequence sets': 40, 'indexes': 90, 'constraints': 68,
+                     'foreign key constraints': 76, 'acl entries': 0, 'public tables': 43,
+                     'applied migrations': 35, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
                      'stale reviews': 1, 'source packages': 2, 'source reviews': 2}
 REPLAY_STAMP = '; Archive created at 2026-11-26 23:37:44 UTC'
 SECOND_RESTORE_ERROR = 'ERROR:  relation "auth_group" already exists'
@@ -195,10 +195,10 @@ GUIDE_PROTECTIONS = ('set -C', 'umask 077', 'An absolute archive path is require
                      'A simple synthetic database name is required.', '-le 63')
 # The flags a recovery into an existing database would need, and the only documents that name them.
 LIVE_RESTORE_TOKENS = ('--clean', '--if-exists', '--create', 'dropdb', 'DROP DATABASE')
-DOCS_MARKDOWN_COUNT = 284
+DOCS_MARKDOWN_COUNT = 286
 DRILL_LINES = 315
 ENCRYPTED_DRILL_LINES = 225
-FIXTURE_LINES = 273
+FIXTURE_LINES = 297
 TEST_COUNTS = {'daroobank/test_synthetic_restore.py': 5,
                'daroobank/test_synthetic_encrypted_restore.py': 2,
                'daroobank/test_synthetic_restore_guard.py': 9,
@@ -237,20 +237,21 @@ IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'Dockerfile': {'python:3.11-slim': 1}}
 CI_GATE_FACTS = {'STEP_COUNT': 22, 'RUN_STEP_COUNT': 17, 'USES_COUNT': 5, 'ERROR_ANNOTATIONS': 10,
                  'RUNNER_TEMP_REFERENCES': 35}
-CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, 'constraints': 180,
-                  'foreign keys': 64, 'applied migrations': 34}
+CURRENT_SCHEMA = {'tables': 43, 'columns': 410, 'indexes': 158, 'constraints': 215,
+                  'foreign keys': 76, 'applied migrations': 35}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
-SCHEMA_TABLE_COUNT = 38
+SCHEMA_TABLE_COUNT = 43
 UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.FormulationComponent',
-                       'ingestion.ImportReceiptItem', 'staff_security.StaffLoginWindow',
+                       'ingestion.ImportReceiptItem', 'clinical.ClinicalReviewNotice',
+                       'staff_security.StaffLoginWindow',
                        'staff_security.PublicReadWindow')
-PROJECT_MODEL_COUNT = 29
-ATTRIBUTED_MODEL_COUNT = 24
-POPULATED_TABLES = 29
-POPULATED_ROWS = 36
-MIGRATION_MODULES = 19
-APPLIED_MIGRATIONS = 34
-COMMAND_COUNT = 12
+PROJECT_MODEL_COUNT = 34
+ATTRIBUTED_MODEL_COUNT = 28
+POPULATED_TABLES = 34
+POPULATED_ROWS = 41
+MIGRATION_MODULES = 20
+APPLIED_MIGRATIONS = 35
+COMMAND_COUNT = 13
 REQUIREMENTS_LINES = 94
 DIRECT_REQUIREMENTS = ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
@@ -652,9 +653,9 @@ class PinnedInventoryTests(SimpleTestCase):
         audit = read(READ_AUDIT_PLAN)
         for path, text in ((MFA_PLAN, mfa), (READ_AUDIT_PLAN, audit)):
             with self.subTest(suite=path.name):
-                self.assertIn("CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, "
-                              "'constraints': 180,\n                  'foreign keys': 64, "
-                              "'applied migrations': 34}", text,
+                self.assertIn("CURRENT_SCHEMA = {'tables': 43, 'columns': 410, 'indexes': 158, "
+                              "'constraints': 215,\n                  'foreign keys': 76, "
+                              "'applied migrations': 35}", text,
                               'the measured schema a new table would move changed on its own')
         self.assertIn("'tables': 33, 'columns': 283, 'indexes': 113", audit,
                       'the read-audit prototype measurement the plan prices option C against moved')
@@ -665,8 +666,8 @@ class PinnedInventoryTests(SimpleTestCase):
         self.assertEqual(len([name for name in names
                               if re.search(r'(?i)backup|dump|archive|recover', name)]), 0)
         flat_plan = flat(read(PLAN))
-        self.assertIn('38 tables', flat_plan)
-        self.assertIn('355', flat_plan)
+        self.assertIn('43 tables', flat_plan)
+        self.assertIn('410', flat_plan)
         self.assertIn('283 columns and 113 indexes', flat_plan)
 
     def test_the_attribution_and_rollback_pins_a_backup_record_would_move(self):

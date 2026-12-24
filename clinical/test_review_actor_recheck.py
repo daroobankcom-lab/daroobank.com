@@ -11,6 +11,7 @@ from django.test import TransactionTestCase
 
 from .models import ClinicalDraftReview
 from .services import _lock_latest_review, create_draft, review_draft
+from .synthetic_test_support import qualify_reviewer
 
 DRAFT = {'subject': 'موضوع فرضی', 'audience': 'patient', 'title': 'عنوان ساختگی',
          'statement': 'گزاره ساختگی صرفاً برای آزمون', 'reference_title': 'ارجاع فرضی',
@@ -35,6 +36,7 @@ class ClinicalReviewActorRecheckTests(TransactionTestCase):
                 'expected_hash': self.draft.payload_sha256, **changes}
 
     def test_matching_session_hash_allows_review_and_omitted_hash_keeps_service_calls(self):
+        qualify_reviewer(self.reviewer)
         event = review_draft(actor=self.reviewer, session_auth_hash=self.reviewer.get_session_auth_hash(),
                              **self.review_data())
         self.assertEqual(event.reviewer_id, self.reviewer.pk)
@@ -49,6 +51,7 @@ class ClinicalReviewActorRecheckTests(TransactionTestCase):
         self.assertFalse(ClinicalDraftReview.objects.exists())
 
     def test_password_changed_before_review_denies_the_previous_session_hash(self):
+        qualify_reviewer(self.reviewer)
         previous = self.reviewer.get_session_auth_hash()
         current = get_user_model().objects.get(pk=self.reviewer.pk)
         current.set_password('synthetic-rotated')
@@ -91,6 +94,7 @@ class ClinicalReviewActorRecheckTests(TransactionTestCase):
         self.assertFalse(ClinicalDraftReview.objects.exists())
 
     def test_password_changed_after_the_reviewer_recheck_can_still_race_the_review(self):
+        qualify_reviewer(self.reviewer)
         # A remaining gap: the reviewer read takes no lock, so a credential change
         # committed afterwards is not detected by this service.
         stale_actor = get_user_model().objects.get(pk=self.reviewer.pk)

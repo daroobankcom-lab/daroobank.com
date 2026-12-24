@@ -161,10 +161,10 @@ class AuthorizationReviewDriftTests(SimpleTestCase):
                 shapes['staff-only'] += 1
             else:
                 shapes['prose'] += 1
-        self.assertEqual(shapes, {'all': 41, 'any': 4, 'staff-only': 1, 'prose': 2})
+        self.assertEqual(shapes, {'all': 47, 'any': 4, 'staff-only': 1, 'prose': 2})
         self.assertEqual(sum(shapes.values()), len(rows))
-        self.assertEqual(sum(row['writes'].startswith('yes') for row in rows), 17)
-        self.assertEqual(sum(row['writes'].startswith('no') for row in rows), 31)
+        self.assertEqual(sum(row['writes'].startswith('yes') for row in rows), 21)
+        self.assertEqual(sum(row['writes'].startswith('no') for row in rows), 33)
 
     def test_the_staff_table_covers_exactly_the_resolver(self):
         block = generated_block(document())
@@ -273,7 +273,7 @@ class AuthorizationReviewDriftTests(SimpleTestCase):
                   f'`{len(AUTH_ORDER)}` decorator-free auth CBVs',
                   f'bypass all {len(ROUTES)} matrix permissions',
                   f'accumulate all {len(ALL_PERMISSIONS)} permissions',
-                  f'`0` of {checks} PostgreSQL `CHECK` constraints',
+                  f'`1` of {checks} PostgreSQL `CHECK` constraints',
                   f'{unlocked} of {sites} `recheck_actor` sites run `lock=False`',
                   f'{commands} management commands run under `DEBUG=False`',
                   f'`{cursors}` signed cursors exist alongside `{tokens}` API tokens')

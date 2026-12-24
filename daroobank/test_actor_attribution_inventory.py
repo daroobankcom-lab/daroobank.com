@@ -72,6 +72,10 @@ ACTORS = {
     'clinical.ClinicalPublication': 'published_by',
     'clinical.ClinicalPublicationWithdrawal': 'withdrawn_by',
     'clinical.ClinicalPeriodicReview': 'reviewer',
+    'clinical.ClinicalStatement': 'recorded_by',
+    'clinical.ClinicalStatementCitation': 'recorded_by',
+    'clinical.ClinicalReviewerQualification': 'recorded_by',
+    'clinical.ClinicalCitationCheck': 'checked_by',
 }
 # label -> the field that records when the row appeared
 CREATED = {
@@ -99,15 +103,25 @@ CREATED = {
     'clinical.ClinicalPublication': 'published_at',
     'clinical.ClinicalPublicationWithdrawal': 'withdrawn_at',
     'clinical.ClinicalPeriodicReview': 'reviewed_at',
+    'clinical.ClinicalStatement': 'created_at',
+    'clinical.ClinicalStatementCitation': 'created_at',
+    'clinical.ClinicalReviewerQualification': 'created_at',
+    'clinical.ClinicalCitationCheck': 'created_at',
 }
 UNATTRIBUTED = {
     'catalog.ProductPresentation': 'the published catalog record; no application code creates one',
     'catalog.FormulationComponent': 'a child of FormulationDraft, attributed through its parent',
     'ingestion.ImportReceiptItem': 'a child of ImportReceipt, attributed through its parent',
+    'clinical.ClinicalReviewNotice': 'a dated reminder the notice command derives from a publication',
     'staff_security.StaffLoginWindow': 'a synthetic throttle row keyed by an address digest',
     'staff_security.PublicReadWindow': 'a synthetic read-counter row keyed by an address digest',
 }
-PARENTS = {'catalog.FormulationComponent': ('formulation', 'catalog.FormulationDraft'),
+# A second account column that names whom the row is about, never who wrote it.
+SUBJECTS = {'clinical.ClinicalReviewerQualification': ['reviewer']}
+# Rows a command derives without an actor still say when they were derived.
+DATED_WITHOUT_ACTOR = {'clinical.ClinicalReviewNotice': ['created_at']}
+PARENTS = {'clinical.ClinicalReviewNotice': ('publication', 'clinical.ClinicalPublication'),
+           'catalog.FormulationComponent': ('formulation', 'catalog.FormulationDraft'),
            'ingestion.ImportReceiptItem': ('receipt', 'ingestion.ImportReceipt')}
 PRESENTATION_MODULES = frozenset({'catalog/models.py', 'catalog/services.py', 'catalog/quality.py',
                                   'catalog/quality_irc.py', 'catalog/projection_repair.py',
@@ -156,13 +170,14 @@ def modules_naming(model_name):
 class ActorInventoryTests(SimpleTestCase):
     def test_the_actor_inventory_is_pinned(self):
         models_by_label = project_models()
-        self.assertEqual(len(models_by_label), 29, 'the project model count changed')
+        self.assertEqual(len(models_by_label), 34, 'the project model count changed')
         attributed = {label for label, model in models_by_label.items() if user_fields(model)}
         self.assertEqual(attributed, set(ACTORS))
         self.assertEqual(set(models_by_label) - attributed, set(UNATTRIBUTED))
         for label, field in sorted(ACTORS.items()):
             with self.subTest(model=label):
-                self.assertEqual([each.name for each in user_fields(models_by_label[label])], [field])
+                self.assertEqual([each.name for each in user_fields(models_by_label[label])],
+                                 [*SUBJECTS.get(label, []), field])
 
     def test_actor_columns_are_protected_and_required_except_one(self):
         nullable = []
@@ -186,7 +201,8 @@ class ActorInventoryTests(SimpleTestCase):
         for label in sorted(UNATTRIBUTED):
             with self.subTest(model=label):
                 self.assertEqual([field.name for field in project_models()[label]._meta.get_fields()
-                                  if isinstance(field, models.DateTimeField) and field.auto_now_add], [])
+                                  if isinstance(field, models.DateTimeField) and field.auto_now_add],
+                                 DATED_WITHOUT_ACTOR.get(label, []))
 
     def test_no_project_model_records_when_a_row_changed(self):
         changed = [f'{label}.{field.name}' for label, model in sorted(project_models().items())

@@ -157,11 +157,15 @@ class ClinicalReferenceLockingTests(TransactionTestCase):
     def test_writer_lock_is_transactional_and_read_query_count_unchanged(self):
         with CaptureQueriesContext(connection) as reads:
             self.assertEqual(evidence_state(self.draft)['status'], 'available')
-        self.assertEqual(len(reads), 2)
-        self.assertNotIn('FOR UPDATE', reads[0]['sql'].upper())
+        # References, their recorders, then typed statements (none here). ADR 0245.
+        self.assertEqual(len(reads), 3)
+        self.assertNotIn('FOR UPDATE', ' '.join(query['sql'].upper() for query in reads))
         with transaction.atomic(), CaptureQueriesContext(connection) as writes:
             self.assertEqual(evidence_state(self.draft, lock=True)['status'], 'available')
-        self.assertEqual(len(writes), 2)
+        self.assertEqual(len(writes), 3)
+        self.assertIn('CLINICAL_CLINICALSTATEMENT', writes[2]['sql'].upper())
+        self.assertIn('FOR UPDATE', writes[2]['sql'].upper())
+        self.assertIn('LIMIT 25', writes[2]['sql'].upper())
         self.assertIn('FOR UPDATE', writes[0]['sql'].upper())
         self.assertIn('LIMIT 11', writes[0]['sql'].upper())
         with self.assertRaises(TransactionManagementError):

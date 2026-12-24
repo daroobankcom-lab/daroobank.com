@@ -41,6 +41,11 @@ def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, ensure_ascii=False, separators=(',', ':')).encode('utf-8')).hexdigest()
 
 
+def evidence_fingerprint(references, statements):
+    """Drafts without typed statements keep the fingerprint they had before ADR 0245."""
+    return digest({'references': references, 'statements': statements} if statements else references)
+
+
 def reference_fingerprint(data, draft_id, draft_hash):
     return digest({'draft_id': draft_id, 'draft_payload_sha256': draft_hash, 'reference': serialize(data)})
 
@@ -82,12 +87,20 @@ def evidence_state(draft, *, lock=False):
         return {'status': 'invalid'}
     for item in items:
         item.display_recorder = recorders[item.recorded_by_id]
+    from .statements import statement_state
+    statements = statement_state(draft, lock=lock)
+    if statements['status'] != 'available':
+        return {'status': statements['status']}
     # Bind recorded user IDs too, but not timestamps; this is not a signature.
-    fingerprint = digest([{'id': item.pk, 'payload_sha256': item.payload_sha256,
-                           'recorded_by_id': item.recorded_by_id} for item in items])
+    fingerprint = evidence_fingerprint([{'id': item.pk, 'payload_sha256': item.payload_sha256,
+                                         'recorded_by_id': item.recorded_by_id} for item in items],
+                                       statements['compact'])
     snapshots = [{'id': item.pk, 'recorded_by_id': item.recorded_by_id, 'payload_sha256': item.payload_sha256,
                   'reference': serialize(reference_data(item))} for item in items]
-    return {'status': 'available', 'items': items, 'fingerprint': fingerprint, 'snapshot': snapshots}
+    return {'status': 'available', 'items': items, 'fingerprint': fingerprint, 'snapshot': snapshots,
+            'statement_items': statements['items'], 'statement_entries': statements['entries'],
+            'statement_compact': statements['compact'],
+            'contributor_ids': recorder_ids | statements['contributor_ids']}
 
 
 def inspection_evidence_statuses(drafts):
@@ -133,14 +146,14 @@ def add_reference(*, actor, draft_id, data, expected_draft_hash, expected_eviden
             or not isinstance(expected_evidence_hash, str) or not HASH.fullmatch(expected_evidence_hash)):
         raise DraftError('شناسه پیش‌نویس یا فهرست ارجاع معتبر نیست.')
     with write_conflict_boundary(DraftConflict):
-        # Re-verify the writer before the draft lock. The read is deliberately
-        # unlocked to keep one lock order across services, so it is a point-in-time
-        # check and a credential change committed afterwards still races. ADR 0197.
-        recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
         try:
             draft = bounded_draft_own_text(ClinicalDraft.objects.select_for_update(of=('self',))).get(pk=draft_id)
         except ClinicalDraft.DoesNotExist as exc:
             raise DraftConflict('پیش‌نویس در دسترس نیست.') from exc
+        # Re-verify the writer after the draft lock. The read is deliberately
+        # unlocked to keep one lock order across services, so it is a point-in-time
+        # check and a credential change committed afterwards still races. ADR 0197.
+        recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
         materialize_draft_own_text(draft)
         valid = _valid_draft_for_update(draft)
         if draft.writer_text_uninspected:
@@ -175,6 +188,10 @@ def reviewed_evidence(review):
             or not HASH.fullmatch(review.draft_payload_sha256)):
         return {'status': 'invalid'}
     items = []
+    from .statements import valid_compact
+    statements = snap.get('statement_snapshot', [])
+    if 'statement_snapshot' in snap and not valid_compact(statements):
+        return {'status': 'invalid'}
     try:
         for entry in entries:
             if (not isinstance(entry, dict) or set(entry) != {'id', 'recorded_by_id', 'payload_sha256', 'reference'}
@@ -198,10 +215,10 @@ def reviewed_evidence(review):
         ids = [item['id'] for item in items]
         if ids != sorted(set(ids)):
             return {'status': 'invalid'}
-        actual = digest([{'id': item['id'], 'payload_sha256': item['payload_sha256'],
-                          'recorded_by_id': item['recorded_by_id']} for item in items])
+        actual = evidence_fingerprint([{'id': item['id'], 'payload_sha256': item['payload_sha256'],
+                                        'recorded_by_id': item['recorded_by_id']} for item in items], statements)
         if actual != recorded_hash:
             return {'status': 'invalid'}
     except (DraftError, ValueError, TypeError, AttributeError, OverflowError):
         return {'status': 'invalid'}
-    return {'status': 'available', 'items': items, 'fingerprint': recorded_hash}
+    return {'status': 'available', 'items': items, 'fingerprint': recorded_hash, 'statements': statements}

@@ -69,22 +69,22 @@ APPS = ('catalog', 'clinical', 'pricing', 'ingestion', 'sources', 'staff_securit
 # it; the constant exists so that the plan and the tree cannot drift apart quietly.
 WORKFLOW_STEPS = 6
 STEPS_WITH_ROUTES = 5
-DRAFT_ROUTES = 7
+DRAFT_ROUTES = 9
 EVIDENCE_ROUTES = 1
 REVIEW_ROUTES = 5
 APPROVAL_ROUTES = 0
 PUBLICATION_ROUTES = 1
 RE_REVIEW_ROUTES = 1
 WITHDRAW_ROUTES = 1
-STAFF_ROUTES = 48
+STAFF_ROUTES = 54
 QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profession', 'licence',
                             'license', 'credential', 'certif')
-QUALIFICATION_LINES = 30
+QUALIFICATION_LINES = 180
 QUALIFICATION_DISCLAIMERS = 2
 CUSTOM_REVIEW_PERMISSIONS = 5
-PERMISSION_ROWS_IN_A_FRESH_DATABASE = 72
+PERMISSION_ROWS_IN_A_FRESH_DATABASE = 73
 GROUPS_IN_A_FRESH_DATABASE = 0
-SEPARATION_GUARDS = 8
+SEPARATION_GUARDS = 9
 SEPARATION_DOMAINS = 4
 CLAIM_FIELDS = 13
 CLAIM_REVIEW_FIELDS = 7
@@ -100,8 +100,8 @@ PRESENTATION_RIGHTS_COLUMNS = 0
 PRESENTATION_FOREIGN_KEYS = 0
 REFUSED_PUBLICATION_LAYERS = 5
 ACCEPTED_DATE_VARIANTS = 4
-IMMUTABLE_MODELS = 18
-GUARD_MESSAGES = 36
+IMMUTABLE_MODELS = 23
+GUARD_MESSAGES = 46
 BYPASS_LAYERS = 4
 DATABASE_TRIGGERS = 0
 DATABASE_EVENT_TRIGGERS = 0
@@ -111,15 +111,15 @@ DATABASE_NON_OWNER_GRANTS = 0
 # The record states the count it measured on 2026-11-28; the plan states today's, which the
 # API and permissions suite measures live and owns.
 CHECK_CONSTRAINTS_AT_MEASUREMENT = 37
-DEFERRABLE_FOREIGN_KEYS = 64
+DEFERRABLE_FOREIGN_KEYS = 76
 ON_DELETE_ACTIONS = 0
-DIGEST_FIELDS = 31
-DIGEST_COMPARISONS = 15
-DIGEST_COMPARISONS_OUTSIDE_FIXTURE = 11
+DIGEST_FIELDS = 38
+DIGEST_COMPARISONS = 20
+DIGEST_COMPARISONS_OUTSIDE_FIXTURE = 16
 REVIEW_INSPECTION_MODULES = 4
 REVIEW_SERVICES = 5
 CHAINED_RECORDS = 0
-PROTECT_OCCURRENCES = 52
+PROTECT_OCCURRENCES = 64
 DELETION_PATHS = 2
 DUE_DATE_FIELDS = 2
 SCHEDULERS = 0
@@ -151,7 +151,7 @@ DOCUMENTS_SAYING_PUBLICATION_APPROVAL = 3
 DOCUMENTS_SAYING_SOURCE_RIGHTS = 65
 DOCUMENTS_SAYING_GDPR = 0
 DOCUMENTS_SAYING_TERMS_OF_USE = 0
-DATABASE_TABLES = 38
+DATABASE_TABLES = 43
 TRACKED_FILES_AT_MEASUREMENT = 753
 TRACKED_FILES_AFTER = 756
 POSTGRESQL_VERSION = '16.2'
@@ -175,10 +175,12 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md',
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
+    'docs/ARCHITECTURE_DECISIONS/0245-clinical-statement-evidence-and-reviewer-qualification.md',
+    'docs/CLINICAL_POLICY_DECISIONS.md',
     'docs/CI_SUPPLY_CHAIN_PLAN.md',
 )
 # The suites those deliveries wrote. Like the documents, they are files the plan could not count.
-SUITES_ADDED_SINCE_MEASUREMENT = 5
+SUITES_ADDED_SINCE_MEASUREMENT = 6
 
 
 def read(path):
@@ -268,7 +270,8 @@ def guard_messages():
 
 def separation_guards():
     pattern = re.compile(r'(staged_by_id|recorded_by_id|author_id) == actor\.pk'
-                         r'|actor\.pk in graph_authors|item\.recorded_by_id == actor\.pk')
+                         r'|actor\.pk in graph_authors|item\.recorded_by_id == actor\.pk'
+                         r"|actor\.pk in (?:evidence|state)\['contributor_ids'\]")
     found = []
     for path in project_modules():
         for number, line in enumerate(project_text(path).splitlines(), 1):
@@ -472,7 +475,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                        'evidence attachment (1)', 'review (5)', 'editorial approval, publication',
                        'scheduled re-review had 0', 'staff/clinical/<int:pk>/publish/',
                        'staff/clinical/publications/<int:pk>/withdraw/',
-                       'not one of them asks a qualification'):
+                       'only the clinical ones ask a recorded qualification'):
             with self.subTest(phrase=phrase):
                 self.assertIn(flat(phrase), flat(section), 'the step counts no longer match the tree')
         self.assertIn('3 of 6', flat(self.record), 'the record stopped counting the steps')
@@ -506,7 +509,7 @@ class DataGovernancePlanTests(SimpleTestCase):
 
     # --- qualification -----------------------------------------------------------------------
 
-    def test_a_qualification_is_not_representable(self):
+    def test_a_qualification_is_recorded_for_clinical_reviewers_only(self):
         found = qualification_lines()
         self.assertEqual(len(found), QUALIFICATION_LINES,
                          'the qualification vocabulary count moved: %d lines' % len(found))
@@ -522,12 +525,19 @@ class DataGovernancePlanTests(SimpleTestCase):
                 if re.match(r'^    \w*(qualification|profession|licence|license|credential|role_title)'
                             r'\w* = models\.', line):
                     fields.append((path, line.strip()))
-        self.assertEqual(fields, [], 'a model gained a qualification field: %s' % fields)
+        # ADR 0245 records a claim a manager makes about a reviewer. It is confined to the clinical
+        # app, so a qualification field anywhere else is a decision this plan has not seen.
+        self.assertEqual({path for path, _ in fields}, {'clinical/models.py'},
+                         'a model outside clinical gained a qualification field: %s' % fields)
+        self.assertEqual(sorted(line.split(' =')[0] for _, line in fields),
+                         ['profession', 'qualification', 'qualification', 'qualification',
+                          'qualification_sha256', 'reviewer_profession'],
+                         'the clinical qualification fields changed: %s' % fields)
         group_uses = [path for path in project_modules()
                       if re.search(r'auth\.models import.*\bGroup\b|Group\.objects', project_text(path))]
         self.assertEqual(group_uses, [], 'project code began assigning groups: %s' % group_uses)
-        section = self.plan.split('### A qualification cannot be written down')[1].split('###')[0]
-        for phrase in ('Thirty project lines', 'fields on the user model beyond Django\'s own',
+        section = self.plan.split('### A qualification is recorded for clinical reviewers only')[1].split('###')[0]
+        for phrase in ('180 project lines', 'fields on the user model beyond Django\'s own',
                        'groups in a freshly migrated database', 'the other 4 say *"preliminary"*',
                        '`django.contrib.admin`', 'not installed'):
             with self.subTest(phrase=phrase):
@@ -575,14 +585,22 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(len({path.split('/')[0] for path, _, _ in found}), SEPARATION_DOMAINS)
         self.assertEqual(sorted({path for path, _, _ in found}),
                          ['catalog/identity.py', 'catalog/intake.py', 'clinical/publications.py',
-                          'clinical/services.py', 'pricing/reviews.py', 'sources/services.py'])
+                          'clinical/services.py', 'clinical/statements.py', 'pricing/reviews.py', 'sources/services.py'])
         section = self.plan.split('### Separation of duties is the one control')[1].split('###')[0]
         for site in ('catalog/intake.py:191-192', 'catalog/identity.py:560',
-                     'clinical/services.py:234', 'clinical/services.py:245',
-                     'clinical/publications.py:432', 'clinical/publications.py:440',
+                     'clinical/services.py:237', 'clinical/services.py:248',
+                     'clinical/publications.py:561', 'clinical/publications.py:570',
+                     'clinical/statements.py:517',
                      'pricing/reviews.py:106-107', 'sources/services.py:156-157'):
             with self.subTest(site=site):
                 self.assertIn(site, flat(section), 'the guard table lost a site')
+        # A row may cite the condition or the refusal under it; either way it has to be that guard.
+        cited = {(path, int(number)) for path, number in re.findall(r'`([\w/]+\.py):(\d+)', section)}
+        self.assertEqual(len(cited), SEPARATION_GUARDS)
+        for path, number, _ in found:
+            with self.subTest(guard='%s:%d' % (path, number)):
+                self.assertTrue(cited & {(path, number), (path, number + 1)},
+                                'the guard table names a line where this guard no longer is')
         for phrase in ('raised `PermissionDenied`', 'the same review by the second account was accepted',
                        'a permission, not a profession'):
             with self.subTest(phrase=phrase):
@@ -628,6 +646,14 @@ class DataGovernancePlanTests(SimpleTestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, loose(self.plan),
                               'the plan stopped stating the ledger measurement')
+        # The two clinical lines the plan cites outside that table.
+        for path, code in (('clinical/staff_views.py', 'related_claims(request.user'),
+                           ('clinical/evidence.py', 'item.draft_payload_sha256 == draft.payload_sha256')):
+            cited = re.findall(r'`%s:(\d+)`' % re.escape(path), self.plan)
+            with self.subTest(path=path):
+                self.assertEqual(len(cited), 1)
+                self.assertIn(code, project_text(path).splitlines()[int(cited[0]) - 1],
+                              'the plan cites a line that moved')
 
     def test_the_attestation_boolean_is_enforced_at_four_sites(self):
         self.assertIn('برای ثبت باید مجوز ذخیره داخلی را اظهار کنید.', read(CATALOG_INTAKE))
@@ -724,9 +750,12 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'the immutability guard messages changed: %d' % len(found))
         models = sorted({klass for klass, _, _, _ in found})
         self.assertEqual(len(models), IMMUTABLE_MODELS)
-        self.assertEqual(models, ['ClinicalDraft', 'ClinicalDraftReview', 'ClinicalPeriodicReview',
+        self.assertEqual(models, ['ClinicalCitationCheck', 'ClinicalDraft', 'ClinicalDraftReview',
+                                  'ClinicalPeriodicReview',
                                   'ClinicalPublication', 'ClinicalPublicationWithdrawal',
-                                  'ClinicalReferenceAssertion', 'FormulationComponent',
+                                  'ClinicalReferenceAssertion', 'ClinicalReviewNotice',
+                                  'ClinicalReviewerQualification', 'ClinicalStatement',
+                                  'ClinicalStatementCitation', 'FormulationComponent',
                                   'IdentityPackageReview', 'IdentityPackageRevision',
                                   'ImportReceipt', 'ImportReceiptItem', 'PriceCandidateReview',
                                   'PriceObservationDecision', 'PrivateIdentityRecord',
@@ -737,8 +766,8 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(len(edits), IMMUTABLE_MODELS, 'a model stopped refusing an edit')
         self.assertEqual(len(deletes), IMMUTABLE_MODELS, 'a model stopped refusing a delete')
         section = self.plan.split('### Protected audit: fourteen models refuse')[1].split('###')[0]
-        for phrase in ('Eighteen models refuse an in-place edit and a delete at the model layer, '
-                       'with 36 guard messages', 'Review records cannot be edited; add a new review '
+        for phrase in ('Twenty-three models refuse an in-place edit and a delete at the model layer, '
+                       'with 46 guard messages', 'Review records cannot be edited; add a new review '
                        'instead.', 'Source claims cannot be deleted through this model.',
                        'Import receipts cannot be edited through this model.',
                        'PriceObservationDecision', 'ClinicalPublication',
@@ -848,9 +877,9 @@ class DataGovernancePlanTests(SimpleTestCase):
                                 re.I)]
         self.assertEqual(len(chained), CHAINED_RECORDS, 'a record began chaining: %s' % chained)
         section = self.plan.split('### Protected audit: fourteen models refuse')[1].split('###')[0]
-        for phrase in ('Thirty-one model fields hold a digest', 'Fifteen project lines compare one',
-                       '11 of them outside', 'four `review_inspection` modules',
-                       'decide whether a candidate still matches', 'None recomputes, repairs or refuses',
+        for phrase in ('Thirty-eight model fields hold a digest', 'Twenty project lines compare one',
+                       '16 of them outside', 'four `review_inspection` modules',
+                       'decide whether a candidate still matches', 'None of those recomputes, repairs or refuses',
                        'No record chains to the one before it'):
             with self.subTest(phrase=phrase[:40]):
                 self.assertIn(flat(phrase), flat(section), 'the digest measurement was rewritten')
@@ -886,7 +915,7 @@ class DataGovernancePlanTests(SimpleTestCase):
         section = self.plan.split('### Retention: one constant')[1].split('###')[0]
         for phrase in ('RETENTION = timedelta(hours=24)', 'BATCH_LIMIT = 500',
                        'Only synthetic development environments are supported.',
-                       'The only other deletion in project code is', '0 of the 12',
+                       'The only other deletion in project code is', '0 of the 13',
                        'Retention here is not too short'):
             with self.subTest(phrase=phrase[:40]):
                 self.assertIn(flat(phrase), flat(section), 'the retention measurement was rewritten')
@@ -934,7 +963,7 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(len(commands), COMMAND_COUNT,
                          'the command count moved; its owner is test_backup_recovery_plan.py')
         section = self.plan.split('### Who can write outside all of it')[1].split('## ')[0]
-        for phrase in ('`manage.py shell`, named in two documents', 'the 12 management commands',
+        for phrase in ('`manage.py shell`, named in two documents', 'the 13 management commands',
                        'SQL issued as the one login role', 'Nothing would notice any of it'):
             with self.subTest(phrase=phrase):
                 self.assertIn(flat(phrase), flat(section), 'the outside-write section was rewritten')
@@ -1007,7 +1036,7 @@ class DataGovernancePlanTests(SimpleTestCase):
             found = [path for path in documents() if phrase.lower() in project_text(path).lower()]
             with self.subTest(phrase=phrase):
                 self.assertEqual(len(found), expected, 'a document began naming %s' % phrase)
-        section = self.plan.split('### A qualification cannot be written down')[1].split('###')[0]
+        section = self.plan.split('### A qualification is recorded for clinical reviewers only')[1].split('###')[0]
         self.assertIn('%d documents this delivery does not write' % DOCUMENT_POPULATION,
                       loose(section))
         self.assertIn('12 say qualified, 23 say clinical review, 8 say legal review, 6 say '
@@ -1167,7 +1196,7 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(sorted(model.__name__ for model in models
                                 if re.search(r'(?i)approv|publish|retention|qualification',
                                              model.__name__)),
-                         [],
+                         ['ClinicalReviewerQualification'],
                          'an unexpected model appeared for something this plan only prices')
         self.assertEqual(len(routes()), ROUTE_COUNT)
         commands = [path for path in project_modules() if '/management/commands/' in path
@@ -1179,7 +1208,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'the migration count moved; its owner is test_backup_recovery_plan.py')
         forbidden = ('verified_by', 'published_by', 'approved_by', 'approver', 'retention_days',
                      'retention_until', 'qualification', 'licence_number', 'next_review')
-        clinical_only = {'published_by', 'next_review'}
+        clinical_only = {'published_by', 'next_review', 'qualification'}
         for path in project_modules():
             if not path.endswith('models.py'):
                 continue
@@ -1204,13 +1233,14 @@ class DataGovernancePlanTests(SimpleTestCase):
         # The tree now holds more than that, because the suite that pins the number is itself the
         # third file and was written after the plan counted, because later deliveries added
         # documents and suites — all six documents named above — and because the price and clinical
-        # publication slices add nine code/template files beside their documents.
+        # publication slices add nine code/template files beside their documents, and the clinical
+        # statement slice adds sixteen more.
         tree_files = owner_constant('daroobank/test_database_connection_plan.py', 'TREE_FILE_COUNT')
         self.assertEqual(len(tracked_files()), tree_files + 3,
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 25,
                          'the tree moved by more than later deliveries added')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

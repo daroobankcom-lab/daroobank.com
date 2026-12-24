@@ -8,6 +8,7 @@ from django.urls import reverse
 from clinical.models import ClinicalDraft
 from clinical.publications import publish_draft
 from clinical.services import create_draft, review_draft
+from clinical.synthetic_test_support import check_citation, make_statement, qualify_reviewer
 
 from .models import ProductPresentation
 from .services import MAX_CURSOR_LENGTH, MAX_RESULTS, MAX_SEARCH_CANDIDATES
@@ -24,6 +25,7 @@ class ApiContractTests(TestCase):
             content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'add_clinicaldraft']))
         reviewer.user_permissions.add(*Permission.objects.filter(
             content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'review_clinicaldraft']))
+        qualify_reviewer(reviewer)
         publisher.user_permissions.add(*Permission.objects.filter(
             content_type__app_label='clinical', codename__in=['view_clinicaldraft', 'publish_clinicaldraft']))
         draft = create_draft(actor=author, data={
@@ -35,6 +37,9 @@ class ApiContractTests(TestCase):
             'reference_published_on': date(2025, 1, 1), 'reference_accessed_on': date(2025, 2, 1),
         })
         from clinical.evidence import evidence_state
+        _statement, citation = make_statement(author, draft)
+        check_citation(reviewer, citation)
+        make_statement(author, draft, section='dosage', population='گروه ساختگی', evidence_status='not_assessed', body='')
         review_draft(actor=reviewer, draft_id=draft.pk, decision='approve',
                      reason='تأیید ساختگی قرارداد ای پی آی', expected_review=0,
                      expected_hash=draft.payload_sha256,

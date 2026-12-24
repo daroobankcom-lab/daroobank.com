@@ -220,11 +220,11 @@ got a pinning phrase or a wider range, and the whole sweep was run again from th
 10. `daroobank/urls.py`: a route named `approve` was added —
     `test_no_route_publishes_approves_or_schedules_a_review`.
 11. `docs/DATA_GOVERNANCE_PLAN.md`: the qualification vocabulary count moved off 25 —
-    `test_a_qualification_is_not_representable`.
+    `test_a_qualification_is_recorded_for_clinical_reviewers_only`.
 12. `docs/DATA_GOVERNANCE_PLAN.md`: the plan claimed a group exists —
-    `test_a_qualification_is_not_representable`.
+    `test_a_qualification_is_recorded_for_clinical_reviewers_only`.
 13. `docs/DATA_GOVERNANCE_PLAN.md`: the two disclaiming comments were dropped —
-    `test_a_qualification_is_not_representable`.
+    `test_a_qualification_is_recorded_for_clinical_reviewers_only`.
 14. `docs/DATA_GOVERNANCE_PLAN.md`: one of the five custom permissions was said not to be
     preliminary — `test_the_five_custom_review_permissions_all_say_preliminary`.
 15. `catalog/models.py`: the `review_productcandidate` help text stopped saying preliminary —

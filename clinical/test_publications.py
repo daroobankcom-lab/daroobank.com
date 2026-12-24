@@ -674,16 +674,18 @@ class ClinicalDocumentationTests(SimpleTestCase):
         self.assertEqual(len(entries), 1)
         self.assertIn('0243-clinical-editorial-publication-lifecycle.md', entries[0])
         numbers = [int(m.group(1)) for m in re.finditer(r'(?m)^- \[(\d{4}):', index)]
-        self.assertEqual(numbers, list(range(1, len(numbers) + 1)))
-        self.assertEqual(numbers[-1], 244)
+        # 0245 arrives with clinical PR #37; this branch carries 1..244 plus 0246.
+        self.assertEqual(numbers, list(range(1, 245)) + [246])
+        self.assertEqual(numbers[-1], 246)
 
-    def test_changelog_entry_is_top_with_single_changes_paragraph(self):
+    def test_changelog_entry_has_single_changes_paragraph(self):
         lines = CHANGELOG.read_text(encoding='utf-8').splitlines()
         headings = [idx for idx, line in enumerate(lines) if line.startswith('## ')]
         mine = ('## 2026-11-29 — development-only clinical editorial approval, publication, '
                 'supersession, withdrawal, and periodic re-review lifecycle')
-        self.assertEqual(lines[headings[0]], mine)
-        body = lines[headings[0] + 1:headings[1]]
+        at = headings.index(lines.index(mine))
+        self.assertEqual(at, 1, 'only the source-intelligence entry is newer than this one')
+        body = lines[headings[at] + 1:headings[at + 1]]
         self.assertEqual(sum(1 for line in body if line.startswith('**Changes:**')), 1)
         self.assertTrue(body[1].startswith('**Changes:**'))
         self.assertIn('0243-clinical-editorial-publication-lifecycle.md', body[1])

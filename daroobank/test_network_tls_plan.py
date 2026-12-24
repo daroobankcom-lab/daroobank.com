@@ -298,9 +298,9 @@ class PlanStructureTests(SimpleTestCase):
 class MeasuredTreeTests(TestCase):
     def test_the_static_counts_are_the_measured_ones(self):
         templates = list((ROOT / 'templates').rglob('*.html'))
-        self.assertEqual(len(templates), 67, 'the template count moved')
+        self.assertEqual(len(templates), 74, 'the template count moved')
         self.assertEqual(len(list((ROOT / 'templates').glob('*.html'))), 11)
-        self.assertEqual(len(list((ROOT / 'templates' / 'staff').rglob('*.html'))), 55)
+        self.assertEqual(len(list((ROOT / 'templates' / 'staff').rglob('*.html'))), 62)
         self.assertEqual(len(list((ROOT / 'templates' / 'partials').glob('*.html'))), 1)
         self.assertEqual((ROOT / 'static' / 'css' / 'site.css').stat().st_size, 25995,
                          'site.css byte count moved')
@@ -321,9 +321,9 @@ class MeasuredTreeTests(TestCase):
                       flat(design))
         self.assertIn('supplemental `static/css/staff.css`', design)
         patterns = get_resolver().url_patterns
-        self.assertEqual(len(patterns), 63, 'the route count moved')
+        self.assertEqual(len(patterns), 73, 'the route count moved')
         staff = [p for p in patterns if str(p.pattern).startswith('staff')]
-        self.assertEqual(len(staff), 48, 'the staff route count moved')
+        self.assertEqual(len(staff), 58, 'the staff route count moved')
         self.assertEqual(len(patterns) - len(staff), 15, 'the public route count moved')
 
     def test_the_settings_shape_is_the_measured_one(self):
@@ -424,7 +424,7 @@ class NothingImplementedTests(SimpleTestCase):
         self.assertEqual(found, ENV_READS,
                          'settings.py now reads an environment variable this plan did not price')
         self.assertEqual(len(settings.MIDDLEWARE), 13, 'a middleware entry was added')
-        self.assertIn('Django==5.2.19', read(REQUIREMENTS_IN))
+        self.assertIn('Django==5.2.20', read(REQUIREMENTS_IN))
         self.assertIn('psycopg[binary]==3.3.9', read(REQUIREMENTS_IN))
         self.assertNotIn('cors', read(REQUIREMENTS).lower(), 'a CORS dependency was added')
         self.assertEqual(tree_count(r'Permissions-Policy|Cross-Origin-Resource-'

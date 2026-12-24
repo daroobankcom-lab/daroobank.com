@@ -20,7 +20,7 @@ migrations"* in Phase 1, and `docs/PHASE1_RELEASE_EVIDENCE.md` carries the subje
 *"a staging upgrade and rollback **plan** — environment, order, backup and restore step, owner and
 authorization for a destructive operation."*
 
-So the repository has 19 migration modules across six apps, two drills that measure the rollback
+So the repository has 20 migration modules across six apps, two drills that measure the rollback
 direction on synthetic databases, and one deployment paragraph about lock timeouts — and no answer to
 the four questions a staging migration actually raises: **which environment, in which order, with
 what copied beforehand, and who says go?**
@@ -51,14 +51,14 @@ throwaway databases that each experiment created and dropped. Durations and byte
 
 ### What the tree migrates
 
-* **19 project migration modules in six linear chains, and 15 more from Django.** `catalog` 8,
-  `clinical` 3, `ingestion` 2, `pricing` 3, `sources` 1, `staff_security` 2 — the counts
+* **20 project migration modules in six linear chains, and 15 more from Django.** `catalog` 8,
+  `clinical` 3, `ingestion` 2, `pricing` 3, `sources` 2, `staff_security` 2 — the counts
   `daroobank/test_migration_reversibility.py` pins as `MIGRATION_COUNTS` — plus `auth` 12,
-  `contenttypes` 2 and `sessions` 1, which is the 34 rows a freshly migrated `django_migrations`
-  holds. The schema they produce is 38 tables, 355 columns, 137 indexes, 180 constraints and 64
+  `contenttypes` 2 and `sessions` 1, which is the 35 rows a freshly migrated `django_migrations`
+  holds. The schema they produce is 46 tables, 448 columns, 170 indexes, 236 constraints and 83
   foreign keys.
 * **Every migration is atomic, so none of them can hold a concurrent index build.** The string
-  `atomic = False` appears in **zero** of the 19 modules, and `CREATE INDEX CONCURRENTLY` inside a
+  `atomic = False` appears in **zero** of the 20 modules, and `CREATE INDEX CONCURRENTLY` inside a
   transaction is refused by PostgreSQL itself — measured as
   `ActiveSqlTransaction: CREATE INDEX CONCURRENTLY cannot run inside a transaction block`. Run
   outside a transaction on the same 2-row table it took 0.003 s and blocked no writer.
@@ -278,8 +278,8 @@ The gate says no copy of the tables a cascade will drop exists. What one costs, 
 ## Candidate approach and decisions required
 
 The measured starting point is a forward direction that is atomic and cheap, a backward direction
-that is equally cheap and destroys rows without slowing down, one command that can remove 14 project
-migrations (a 28-migration cascade today; 24 project migrations of 26 in the 2026-11-28 drill) by name of a Django app, a half-undone state that only `migrate --check` and one readiness
+that is equally cheap and destroys rows without slowing down, one command that can remove 15 project
+migrations (a 29-migration cascade today; 24 project migrations of 26 in the 2026-11-28 drill) by name of a Django app, a half-undone state that only `migrate --check` and one readiness
 line notice, no timeout on any migration connection, no copy step and no staging environment. Every
 option below is contingent on the decisions it names, and none of them is answered here.
 
@@ -288,7 +288,7 @@ option below is contingent on the decisions it names, and none of them is answer
    only databases this repository creates are the test database and throwaways. A plan that names an
    environment names something that does not exist yet.
 2. **In which order, and may a rollback touch Django's own apps at all?** `migrate contenttypes zero`
-   is a 28-migration cascade that takes 14 project migrations with it (26 and 24 in the 2026-11-28 drill); `migrate sessions zero` is one
+   is a 29-migration cascade that takes 15 project migrations with it (26 and 24 in the 2026-11-28 drill); `migrate sessions zero` is one
    migration that costs every live session. The order the six project apps are rolled back in is
    derived from the graph, not chosen by anyone.
 3. **Where is the copy step, and what shape does it take?** A whole-database custom-format dump of
@@ -310,7 +310,7 @@ option below is contingent on the decisions it names, and none of them is answer
 7. **What is the recovery objective for a failed migration — repair forward, or restore back?** Repair
    forward took 0.198 s and returned an identical schema with 29 of 31 rows; restoring back is the
    0.327 s restore above, into a database whose target shape no document names.
-8. **Which migrations may never be rolled back in place?** All 19 modules are atomic, so none can host
+8. **Which migrations may never be rolled back in place?** All 20 modules are atomic, so none can host
    a `CREATE INDEX CONCURRENTLY`; two data operations reverse to no-ops, so their rollback is a silent
    loss of normalized data; and one validated constraint migration refuses to apply while a single
    violating row exists, which is a forward failure an operator has to fix in data, not in schema.
@@ -338,7 +338,7 @@ Prices are counted from the pins and files above, not prototyped.
    seconds.** 0.096 s and 6,680 bytes of WAL removed 50,000 rows; 0.156 s removed every session;
    1.241 s removed 24 project migrations in that run by way of `contenttypes`.
 3. **Treat `migrate contenttypes zero` and `migrate auth zero` as destructive of project schema.** The
-   cascade is derived from the graph — 28 and 26 migrations long today (26 and 24 in the 2026-11-28 run) — leaving six tables before `django_session` is removed and five once it is.
+   cascade is derived from the graph — 29 and 27 migrations long today (26 and 24 in the 2026-11-28 run) — leaving six tables before `django_session` is removed and five once it is.
 4. **Decide the timeout before the incident, and decide what a cancelled migration means.** With no
    timeout a rewrite over 500,000 rows holds `AccessExclusiveLock` for 2.726 s while writers queue;
    with a 2 s timeout the same class of statement is cancelled and, in the rollback direction, leaves
@@ -361,8 +361,8 @@ Prices are counted from the pins and files above, not prototyped.
   statement, the writer stall under load, the validated constraint migration at 200,000 rows and its
   refusal against one violating row, the three Django-app cascades, the half-undone command table and
   the dump and restore at volume.
-- Confirm that a blocked rollback still leaves 33 of 34 migrations applied and 34 of 36 rows across
-  36 tables (31 of 32 migrations and 29 rows in the 2026-11-28 ADR 0233 run) with the first migration
+- Confirm that a blocked rollback still leaves 34 of 35 migrations applied and 42 of 44 rows across
+  44 tables (31 of 32 migrations and 29 rows in the 2026-11-28 ADR 0233 run) with the first migration
   of the cascade — `ingestion 0002` — already committed, that `check`, `makemigrations --check` and
   `showmigrations` still exit 0 on it, and that repairing forward still restores the schema without
   restoring a row.

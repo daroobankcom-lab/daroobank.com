@@ -2,6 +2,7 @@ from django.urls import path
 from catalog import views, staff_views as product_staff_views, quality_views, identity_views
 from pricing import staff_views
 from sources import staff_views as source_staff_views
+from sources.intelligence import staff_views as intelligence_views
 from ingestion import staff_views as ingestion_staff_views
 from clinical import staff_views as clinical_staff_views, views as clinical_views
 from . import staff_views as workspace_views
@@ -48,6 +49,16 @@ urlpatterns = [
     path('staff/sources/<int:pk>/reviews/inspection/', source_staff_views.review_inspection, name='staff_source_review_inspection'),
     path('staff/sources/<int:pk>/review/', source_staff_views.review, name='staff_source_review'),
     path('staff/sources/<int:pk>/', source_staff_views.detail, name='staff_source_detail'),
+    path('staff/intelligence/', intelligence_views.dashboard, name='staff_intelligence'),
+    path('staff/intelligence/sources/new/', intelligence_views.register, name='staff_intelligence_source_create'),
+    path('staff/intelligence/sources/<int:pk>/edit/', intelligence_views.configure, name='staff_intelligence_source_edit'),
+    path('staff/intelligence/sources/<int:pk>/authorize/', intelligence_views.authorize, name='staff_intelligence_source_authorize'),
+    path('staff/intelligence/sources/<int:pk>/check/', intelligence_views.run_check, name='staff_intelligence_source_check'),
+    path('staff/intelligence/sources/<int:pk>/', intelligence_views.source_detail, name='staff_intelligence_source'),
+    path('staff/intelligence/checks/<int:pk>/decide/', intelligence_views.decide_check, name='staff_intelligence_check_decide'),
+    path('staff/intelligence/checks/<int:pk>/', intelligence_views.check_detail, name='staff_intelligence_check'),
+    path('staff/intelligence/findings/<int:pk>/review/', intelligence_views.review, name='staff_intelligence_finding_review'),
+    path('staff/intelligence/findings/<int:pk>/', intelligence_views.finding_detail, name='staff_intelligence_finding'),
     path('staff/catalog/identity/', identity_views.listing, name='staff_identity_list'),
     path('staff/catalog/identity/new/<str:kind>/', identity_views.create, name='staff_identity_create'),
     path('staff/catalog/identity/package/<int:pk>/revise/', identity_views.revise, name='staff_identity_revise'),

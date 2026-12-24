@@ -99,6 +99,8 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-clinical-editorial-publication-lifecycle.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0244-ci-supply-chain-plan.md',
     ROOT / 'docs' / 'CI_SUPPLY_CHAIN_PLAN.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0246-official-source-intelligence.md',
+    ROOT / 'docs' / 'SOURCE_INTELLIGENCE.md',
 )
 
 
@@ -301,18 +303,18 @@ ABSENT_DIRECTORIES = ['ops', 'operations', 'runbooks', 'oncall', 'incidents', 'a
                       'dashboards', 'terraform', 'ansible', 'k8s', 'helm', 'deploy']
 CONFIG_TOKENS = ['alert', 'monitor', 'sentry', 'datadog', 'prometheus', 'grafana', 'opentelemetry',
                  'logzio', 'papertrail', 'slack', 'pagerduty']
-ROUTE_COUNT = 63
-STAFF_ROUTE_COUNT = 48
+ROUTE_COUNT = 73
+STAFF_ROUTE_COUNT = 58
 HEALTH_ROUTE_COUNT = 2
 API_ROUTE_COUNT = 5
 PUBLIC_ROUTE_COUNT = 8
-URLS_LINES = 74
+URLS_LINES = 85
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
-PROJECT_MODULE_COUNT = 123
+PROJECT_MODULE_COUNT = 140
 MIDDLEWARE_COUNT = 13
 PROJECT_MIDDLEWARE_COUNT = 8
-PROJECT_MODEL_COUNT = 29
+PROJECT_MODEL_COUNT = 37
 RECORD_LIKE_TOKENS = ['audit', 'access', 'request', 'event', 'metric', 'session', 'record', 'track',
                       'visit']
 COUNTER_MODELS = ['PublicReadWindow', 'StaffLoginWindow']
@@ -357,11 +359,11 @@ WORKFLOW_LINES = 217
 WORKFLOW_CURLS = 2
 DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')
-SWEEP_TABLES = 38
-ANONYMOUS_STATUSES = {200: 10, 302: 46, 404: 6, 405: 1}
-AUTHENTICATED_STATUSES = {200: 29, 404: 25, 405: 9}
+SWEEP_TABLES = 46
+ANONYMOUS_STATUSES = {200: 10, 302: 56, 404: 6, 405: 1}
+AUTHENTICATED_STATUSES = {200: 31, 404: 30, 405: 12}
 ANONYMOUS_RECORDS = 7
-AUTHENTICATED_RECORDS = 34
+AUTHENTICATED_RECORDS = 42
 EMAIL_SHAPED = ['checkout@v7.0.1', 'user@evil.example']
 
 
@@ -671,7 +673,8 @@ class RecordShapeTests(SimpleTestCase):
         self.assertEqual(numbers, sorted(set(numbers)), 'the index is not contiguous and increasing')
         self.assertEqual(len(numbers), len(set(numbers)), 'a record number is used twice')
         files = sorted(int(path.name[:4]) for path in ADR.parent.glob('[0-9][0-9][0-9][0-9]-*.md'))
-        self.assertEqual(files, list(range(files[0], files[-1] + 1)),
+        # 0245 arrives with clinical PR #37; this branch carries 1..244 plus 0246.
+        self.assertEqual(files, list(range(1, 245)) + [246],
                          'the record numbers on disk are not contiguous')
         self.assertEqual(files, numbers, 'the index and the directory disagree')
 
@@ -1224,7 +1227,7 @@ class RequestFootprintTests(TransactionTestCase):
         failures = authenticated['statuses'].get(404, 0) + authenticated['statuses'].get(405, 0)
         self.assertEqual(len(authenticated['records']), failures,
                          'a record no longer corresponds to a failed request')
-        self.assertEqual(authenticated['statuses'][200], 29,
+        self.assertEqual(authenticated['statuses'][200], 31,
                          'the number of successful authenticated reads moved')
         self.assertLess(ANONYMOUS_RECORDS, AUTHENTICATED_RECORDS,
                         'the plan compares the two sweeps in a way the numbers do not support')

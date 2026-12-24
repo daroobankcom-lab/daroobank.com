@@ -356,7 +356,7 @@ class LockAndAuditTests(SimpleTestCase):
         self.assertEqual(len(read(REQUIREMENTS_IN).splitlines()), 4)
         direct = [line for line in read(REQUIREMENTS_IN).splitlines()
                   if line.strip() and not line.startswith('#')]
-        self.assertEqual(direct, ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
+        self.assertEqual(direct, ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                                   'psycopg[binary]==3.3.9'])
         runtime = read(REQUIREMENTS)
         self.assertEqual(len(runtime.splitlines()), 94)
@@ -382,7 +382,7 @@ class LockAndAuditTests(SimpleTestCase):
                         text.index('pip install --require-hashes'))
         self.assertIn('- name: Reject an incorrect artifact hash', text)
         self.assertIn('THESE PACKAGES DO NOT MATCH THE HASHES', text)
-        self.assertIn(r"printf 'Django==5.2.19 --hash=sha256:%064d\n' 0", text)
+        self.assertIn(r"printf 'Django==5.2.20 --hash=sha256:%064d\n' 0", text)
         self.assertEqual(text.count('--require-hashes'), 2)
         self.assertEqual(text.count("pip install 'pip-audit==2.10.1'"), 2)
         self.assertEqual(text.count('pip-audit==2.10.1'), 2)
@@ -434,8 +434,8 @@ class DocumentTests(SimpleTestCase):
         headings = [index for index, line in enumerate(lines) if line.startswith('## ')]
         mine = CHANGELOG_HEADING
         self.assertIn(mine, [lines[index] for index in headings], 'the entry lost its heading')
-        # The clinical delivery pins headings[0]; this entry sits directly beneath it.
-        self.assertEqual(headings[1], lines.index(mine),
+        # The clinical entry sits directly above this one; later deliveries stack on top of both.
+        self.assertEqual(headings[2], lines.index(mine),
                          'the entry must sit directly under the clinical entry')
         at = lines.index(mine)
         following = next((index for index in headings if index > at), len(lines))
@@ -516,11 +516,12 @@ class PinReadingTests(SimpleTestCase):
                           module + ' does not exclude the new record')
         joined = ' '.join(str(item) for item in governance.DOCS_ADDED_SINCE_MEASUREMENT)
         self.assertIn('CI_SUPPLY_CHAIN_PLAN.md', joined)
-        self.assertEqual(governance.SUITES_ADDED_SINCE_MEASUREMENT, 5,
+        self.assertEqual(governance.SUITES_ADDED_SINCE_MEASUREMENT, 10,
                          'the governance suite count moved with this delivery')
         # The record number queue: 0243 is the clinical record, 0244 is this delivery.
         numbers = [int(match.group(1)) for match in re.finditer(
             r'(?m)^- \[(\d{4}):', read(ADR_INDEX))]
-        self.assertEqual(numbers, list(range(1, len(numbers) + 1)),
+        # 0245 arrives with clinical PR #37; this branch carries 1..244 plus 0246.
+        self.assertEqual(numbers, list(range(1, 245)) + [246],
                          'the record numbers are not contiguous')
-        self.assertEqual(numbers[-1], 244, 'this delivery is not the highest record')
+        self.assertEqual(numbers[-1], 246, 'this delivery is not the highest record')

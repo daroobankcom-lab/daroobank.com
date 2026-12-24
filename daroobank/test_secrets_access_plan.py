@@ -287,6 +287,7 @@ PORTAL_LINE = 'STAFF_PORTAL_ENABLED = DEBUG'
 REFUSE_OUTSIDE_DEBUG = ['catalog/management/commands/inspect_postgresql_access.py',
                         'catalog/management/commands/inspect_postgresql_schema.py',
                         'catalog/management/commands/repair_catalog_projection.py',
+                        'sources/management/commands/check_official_sources.py',
                         'staff_security/management/commands/cleanup_staff_login_windows.py',
                         'staff_security/management/commands/list_staff_sessions.py',
                         'staff_security/management/commands/revoke_staff_sessions.py']
@@ -350,9 +351,11 @@ DOCS_ADDED_SINCE_MEASUREMENT = frozenset({
     'docs/ARCHITECTURE_DECISIONS/0240-architecture-hosting-plan.md',
     'docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md',
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
+    'docs/ARCHITECTURE_DECISIONS/0246-official-source-intelligence.md',
+    'docs/SOURCE_INTELLIGENCE.md',
 })
 AUTHORIZATION_REVIEW_ABSENT = ('SECRET_KEY', 'secret', 'PostgreSQL role', 'collaborator', 'GitHub')
-AUTHORIZATION_REVIEW_LINES = 215
+AUTHORIZATION_REVIEW_LINES = 225
 CUSTODY_TRIGGER = re.compile(r'who holds the key|key custody|SECRET_KEY|push access|who can push|'
                              r'collaborator', re.I)
 CUSTODY_INSTRUCTION = re.compile(r'\bmust\b|\bshould\b|\bdefine\b|\bschedule\b|\bquarterl|'
@@ -902,7 +905,7 @@ class DebugCouplingTests(SimpleTestCase):
         self.assertIn('SECRET_KEY = require_nondebug_secret(SECRET_KEY)', read(SETTINGS))
         self.assertIn('if DEBUG:', read(SETTINGS))
 
-    def test_six_commands_refuse_to_run_outside_debug_and_one_reports_it_as_a_failure(self):
+    def test_seven_commands_refuse_to_run_outside_debug_and_one_reports_it_as_a_failure(self):
         for path in REFUSE_OUTSIDE_DEBUG:
             with self.subTest(command=path):
                 self.assertRegex(read(ROOT / path), r'if not settings\.DEBUG')
@@ -910,7 +913,7 @@ class DebugCouplingTests(SimpleTestCase):
         self.assertRegex(readiness, r'if settings\.DEBUG:\n\s+return False')
         commands = sorted(str(item.relative_to(ROOT)) for item in ROOT.glob('*/management/commands/*.py')
                           if item.name != '__init__.py')
-        self.assertEqual(len(commands), 12, 'the command inventory the plan quotes moved')
+        self.assertEqual(len(commands), 13, 'the command inventory the plan quotes moved')
         gating = [path for path in commands if 'settings.DEBUG' in read(ROOT / path)]
         self.assertEqual(sorted(gating), sorted(REFUSE_OUTSIDE_DEBUG + [REPORTS_DEBUG_AS_FAILURE]))
 

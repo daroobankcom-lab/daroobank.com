@@ -37,7 +37,8 @@ ALL_INVALID = RESOLVING + NON_MATCHING
 # Object routes declared with `require_http_methods(['GET', 'POST'])`: the method is
 # not a gate, because the same view renders the form and accepts its submission.
 DUAL_METHOD_ROUTES = frozenset({'staff_clinical_revise', 'staff_clinical_reference_create',
-                                'staff_identity_revise', 'staff_identity_revise_component'})
+                                'staff_identity_revise', 'staff_identity_revise_component',
+                                'staff_intelligence_source_edit', 'staff_intelligence_source_authorize'})
 
 
 def comparable_of(response):
@@ -94,6 +95,14 @@ class StaffIdentifierParityTests(TestCase):
             'staff_catalog_quality_irc': (rows.presentation.pk, {}),
             'staff_import_receipt_detail': (rows.receipt.pk, {}),
             'staff_import_manifest_inspection': (rows.receipt.pk, {}),
+            'staff_intelligence_source': (rows.intelligence_source.pk, {}),
+            'staff_intelligence_source_edit': (rows.intelligence_source.pk, {}),
+            'staff_intelligence_source_authorize': (rows.intelligence_source.pk, {}),
+            'staff_intelligence_source_check': (rows.intelligence_source.pk, {}),
+            'staff_intelligence_check': (rows.intelligence_check.pk, {}),
+            'staff_intelligence_check_decide': (rows.intelligence_check.pk, {}),
+            'staff_intelligence_finding': (rows.intelligence_finding.pk, {}),
+            'staff_intelligence_finding_review': (rows.intelligence_finding.pk, {}),
         }
         return table[name]
 
@@ -113,8 +122,8 @@ class StaffIdentifierParityTests(TestCase):
         return {model: model.objects.count() for model in COUNTED_MODELS}
 
     def test_the_variant_lists_are_what_the_pins_describe(self):
-        self.assertEqual(len(OBJECT_ROUTES), 27)
-        self.assertEqual(len(self.object_routes()), 27)
+        self.assertEqual(len(OBJECT_ROUTES), 35)
+        self.assertEqual(len(self.object_routes()), 35)
         self.assertEqual(len(RESOLVING), 4)
         self.assertEqual(len(NON_MATCHING), 9)
         self.assertEqual(len(ALL_INVALID), 13)
@@ -184,7 +193,7 @@ class StaffIdentifierParityTests(TestCase):
         #   POST-only (5)   - a GET is rejected the same way, again before
         #                     authorization, so the method answer reveals nothing
         #                     about the account or the row;
-        #   GET+POST (4)    - the method is not a gate at all: an unauthorized
+        #   GET+POST (6)    - the method is not a gate at all: an unauthorized
         #                     account gets the usual 403 and an authorized one gets
         #                     the form re-rendered for its empty POST.
         #
@@ -228,9 +237,9 @@ class StaffIdentifierParityTests(TestCase):
         for name, method, _requirement in self.object_routes():
             groups['dual' if name in DUAL_METHOD_ROUTES else 'post-only' if method == 'POST'
                    else 'safe-only'].append(name)
-        self.assertEqual(len(groups['dual']), 4)
-        self.assertEqual(len(groups['post-only']), 8)
-        self.assertEqual(len(groups['safe-only']), 15)
+        self.assertEqual(len(groups['dual']), 6)
+        self.assertEqual(len(groups['post-only']), 11)
+        self.assertEqual(len(groups['safe-only']), 18)
         self.assertEqual(set(groups['dual']), set(DUAL_METHOD_ROUTES))
 
     def test_probing_every_identifier_and_method_variant_writes_nothing(self):

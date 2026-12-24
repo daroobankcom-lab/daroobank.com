@@ -38,6 +38,7 @@ BASE_OPTIONS = frozenset({'--force-color', '--help', '--no-color', '--pythonpath
 WRITE_FLAGS = frozenset({'--apply', '--commit'})
 COMMANDS = {
     'check_deployment_readiness': 'daroobank',
+    'check_official_sources': 'sources',
     'cleanup_staff_login_windows': 'staff_security',
     'inspect_catalog_irc': 'catalog',
     'inspect_catalog_quality': 'catalog',
@@ -118,7 +119,7 @@ class CommandDocumentationTests(SimpleTestCase):
                               f'{name} can write and the documents do not say what it does without a flag')
                 for flag in flags:
                     self.assertIn(flag, documented)
-        self.assertEqual(writers, 4, 'the set of write-capable commands changed')
+        self.assertEqual(writers, 5, 'the set of write-capable commands changed')
 
     def test_every_command_the_documents_name_exists(self):
         known = set(get_commands())

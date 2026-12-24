@@ -20,6 +20,7 @@ def workspace(request):
         ('catalog.view_productcandidate', 'staff_products', 'نامزدهای فرآورده', 'داده‌های مرحله‌ای برای بررسی اولیه.'),
         ('pricing.view_pricecandidate', 'staff_prices', 'نامزدهای قیمت', 'داده‌های مرحله‌ای قیمت، بدون انتشار.'),
         ('sources.view_sourceclaim', 'staff_sources', 'ادعاهای منبع', 'ادعاهای داخلی درباره منابع و مجوزها.'),
+        ('sources.view_sourceintelligence', 'staff_intelligence', 'پایش منابع رسمی', 'یافته‌ها، بررسی‌های ناموفق و مجوز منابع؛ بدون تغییر خودکار کاتالوگ.'),
         ('clinical.view_clinicaldraft', 'staff_clinical_drafts', 'پیش‌نویس‌های علمی', 'گزاره‌های ساختگی و بررسی مقدماتی.'),
         ('catalog.view_identityworkspace', 'staff_identity_list', 'هویت ساختگی کاتالوگ', 'ساختار آزمایشی ماده، فرآورده و بسته.'),
         ('catalog.view_productpresentation', 'staff_catalog_quality', 'بازرسی کاتالوگ', 'بررسی محدود فنی رکوردهای کاتالوگ.'),

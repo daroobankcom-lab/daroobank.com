@@ -9,8 +9,10 @@ import os
 import re
 import runpy
 import secrets
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -211,9 +213,34 @@ class BuildFileTests(SimpleTestCase):
     def test_the_scan_fails_when_it_cannot_run_or_finds_a_fixable_serious_problem(self):
         script = read('deploy/scan_image.sh')
         self.assertRegex(script, r'scanner=anchore/grype@sha256:[0-9a-f]{64}\n')
-        self.assertIn('IN("High", "Critical")', script)
-        self.assertEqual(script.count('exit 1'), 2)
         self.assertNotIn('|| true', script)
+        if not shutil.which('jq'):
+            self.skipTest('the scan reads its report with jq')
+
+        def finding(severity, state):
+            return {'vulnerability': {'id': 'CVE-0', 'severity': severity, 'fix': {'state': state, 'versions': ['2']}},
+                    'artifact': {'name': 'package', 'version': '1'}}
+
+        system = {'name': 'debian', 'version': '13'}
+        # An empty report once passed as a clean image.
+        for report, code in (('', 1), ('{}', 1), (json.dumps({'distro': {}, 'matches': []}), 1),
+                             (json.dumps({'distro': system, 'matches': [finding('High', 'fixed')]}), 1),
+                             (json.dumps({'distro': system, 'matches': [finding('Critical', 'fixed')]}), 1),
+                             (json.dumps({'distro': system, 'matches': [finding('High', 'not-fixed'),
+                                                                        finding('Low', 'fixed')]}), 0)):
+            with self.subTest(report=report[:90]), tempfile.TemporaryDirectory() as directory:
+                (Path(directory) / 'report').write_text(report, encoding='utf-8')
+                fake = Path(directory) / 'docker'
+                fake.write_text('#!/bin/sh\nif [ "$1" = save ]; then : > "$3"; else cat "$REPORT"; fi\n', encoding='utf-8')
+                fake.chmod(0o755)
+                done = subprocess.run(['sh', 'deploy/scan_image.sh'], cwd=ROOT, capture_output=True, text=True,
+                                      timeout=60, check=False,
+                                      env={**os.environ, 'REPORT': str(Path(directory) / 'report'),
+                                           'PATH': directory + os.pathsep + os.environ['PATH']})
+                self.assertEqual(done.returncode, code, done.stdout + done.stderr)
+                self.assertEqual('::error::' in done.stdout, bool(code))
+                if not code:
+                    self.assertIn('High CVE-0 [not-fixed] package 1', done.stdout)
 
 
 class ProxyExampleTests(SimpleTestCase):

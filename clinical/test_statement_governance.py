@@ -14,7 +14,7 @@ from django.utils import timezone
 
 from .evidence import evidence_state, reviewed_evidence
 from .models import (ClinicalCitationCheck, ClinicalDraft, ClinicalPeriodicReview, ClinicalPublication,
-                     ClinicalReviewerQualification, ClinicalReviewNotice, ClinicalStatement,
+                     ClinicalPublicationWithdrawal, ClinicalReviewerQualification, ClinicalReviewNotice, ClinicalStatement,
                      ClinicalStatementCitation)
 from .notices import open_notices, record_review_notices
 from .publications import (APPROVED_TEXT_FIELDS, PERIODIC_SCAN_LIMIT, REVIEW_EXPIRY_GRACE_DAYS, effective_review_state,
@@ -24,7 +24,7 @@ from .publications import (APPROVED_TEXT_FIELDS, PERIODIC_SCAN_LIMIT, REVIEW_EXP
 from .qualifications import current_qualification, qualification_fingerprint, record_qualification
 from .services import DraftConflict, DraftError, create_draft, review_draft
 from .statements import (MAX_CITATIONS_PER_STATEMENT, MAX_STATEMENTS, MISSING_SECTION_NOTICE_FA, STATUS_NOTICES_FA,
-                         UNSECTIONED_NOTICE_FA, check_fingerprint, validate_statement)
+                         UNSECTIONED_NOTICE_FA, check_fingerprint, publication_problem, validate_statement)
 from .synthetic_test_support import (SYNTHETIC_REFERENCE, check_citation, make_statement, qualify_reviewer,
                                      statement_payload)
 
@@ -547,12 +547,26 @@ class QualificationTests(GovernanceCase):
     def test_input_bounds_and_stale_history(self):
         today = timezone.localdate()
         for values in ({'valid_until': today}, {'valid_until': today + timedelta(days=731)}, {'valid_until': None},
-                       {'decision': 'withdrawn'}, {'profession': 'nurse'}, {'basis': 'کوتاه'}):
-            with self.subTest(values=values), self.assertRaises(DraftError):
+                       {'decision': 'withdrawn'}, {'decision': 'approved', 'valid_until': None}, {'decision': None},
+                       {'profession': 'nurse'}, {'basis': 'کوتاه'}):
+            with self.subTest(values=values), self.assertRaises(DraftError) as caught:
                 self.record(self.contributor, **values)
-        self.record(self.contributor)
+            if values.get('decision', 'withdrawn') != 'withdrawn':
+                self.assertIn('تصمیم صلاحیت', str(caught.exception))
+        for values in ({'reviewer_id': str(self.contributor.pk)}, {'reviewer_id': 0}, {'expected_entry_id': None},
+                       {'expected_entry_id': -1}):
+            with self.subTest(values=values), self.assertRaisesMessage(DraftConflict, 'اطلاعات صلاحیت'):
+                self.record(self.contributor, **values)
+        withdrawal = {'decision': 'withdrawn', 'valid_until': None}
+        with self.assertRaisesMessage(DraftConflict, 'فعالی برای لغو'):
+            self.record(self.contributor, **withdrawal)
+        entry = self.record(self.contributor)
         with self.assertRaises(DraftConflict):
             self.record(self.contributor)
+        ended = self.record(self.contributor, expected_entry_id=entry.pk, **withdrawal)
+        with self.assertRaisesMessage(DraftConflict, 'فعالی برای لغو'):
+            self.record(self.contributor, expected_entry_id=ended.pk, **withdrawal)
+        self.assertEqual(ClinicalReviewerQualification.objects.filter(reviewer=self.contributor).count(), 2)
 
     def test_expired_or_revoked_reviewer_cannot_approve_check_or_reaffirm(self):
         publication = self.published(days=60)
@@ -871,6 +885,263 @@ class PublicProjectionTests(GovernanceCase):
         ClinicalPublication.objects.filter(pk=publication.pk).update(
             citations_snapshot=publication.citations_snapshot, publication_sha256=publication_fingerprint(publication))
         self.assertIsNone(get_active_publication_for_public(publication.pk)[0])
+
+
+class WriteGuardTests(GovernanceCase):
+    """Each write refuses stale, malformed or out-of-range input with its own error and stores nothing."""
+    ROWS = (ClinicalDraft, ClinicalStatement, ClinicalStatementCitation, ClinicalCitationCheck, ClinicalPublication,
+            ClinicalPublicationWithdrawal, ClinicalPeriodicReview, ClinicalReviewerQualification)
+
+    def refuse(self, call, fragment, error=DraftConflict, **values):
+        before = [model.objects.count() for model in self.ROWS]
+        with self.subTest(**{key: str(value)[:40] for key, value in values.items()}):
+            with self.assertRaises(error) as caught:
+                call(**values)
+            self.assertIn(fragment, str(caught.exception))
+            self.assertEqual([model.objects.count() for model in self.ROWS], before)
+
+    def release(self, draft, review, **values):
+        return publish_draft(**{
+            'actor': self.publisher, 'draft_id': draft.pk, 'expected_draft_hash': draft.payload_sha256,
+            'expected_evidence_hash': evidence_state(draft)['fingerprint'], 'expected_review_id': review.pk,
+            'scope_notice': SCOPE, 'next_review_due_on': timezone.localdate() + timedelta(days=60), **values})
+
+    def withdraw(self, publication, **values):
+        return withdraw_publication(**{
+            'actor': self.publisher, 'publication_id': publication.pk, 'reason': REASON,
+            'expected_publication_hash': publication.publication_sha256, **values})
+
+    def rereview(self, publication, **values):
+        return record_periodic_review(**{
+            'actor': self.second, 'publication_id': publication.pk, 'decision': 'reaffirmed', 'reason': REASON,
+            'expected_publication_hash': publication.publication_sha256, 'expected_periodic_review_id': 0,
+            'next_review_due_on': timezone.localdate() + timedelta(days=60), **values})
+
+    def replaced(self):
+        old = self.published()
+        child = create_draft(actor=self.author, data=draft_payload(statement='متن کلی اصلاح‌شده ساختگی.'),
+                             parent_id=old.draft_id, expected_parent_hash=old.draft_payload_sha256,
+                             change_reason=REASON, carry_statement_ids=[])
+        self.publish(child, self.approve(child), supersedes=old.pk, change_kind='correction',
+                     change_note='اصلاح ساختگی متن کلی نسخه پیشین.')
+        return old
+
+    def test_publication_input(self):
+        today = timezone.localdate()
+        draft = self.draft()
+        review = self.approve(draft)
+
+        def release(**values):
+            return self.release(draft, review, **values)
+        for scope in (None, 'کوتاه', ' ' * 20, 'x' * 301, 'محدوده ساختگی\x00برای آزمون', '\u200c' * 20):
+            self.refuse(release, 'یادآوری محدوده', DraftError, scope_notice=scope)
+        for due in (None, today.isoformat(), timezone.now()):
+            self.refuse(release, 'معتبر نیست', DraftError, next_review_due_on=due)
+        for days in (-1, 0, 731):
+            self.refuse(release, '۷۳۰ روز', DraftError, next_review_due_on=today + timedelta(days=days))
+        for values in ({'draft_id': str(draft.pk)}, {'draft_id': True}, {'draft_id': 0},
+                       {'expected_draft_hash': None}, {'expected_draft_hash': 'A' * 64},
+                       {'expected_evidence_hash': None}, {'expected_evidence_hash': 'x'},
+                       {'expected_review_id': None}, {'expected_review_id': 0},
+                       {'expected_supersedes_id': -1}, {'expected_supersedes_id': '1'}):
+            self.refuse(release, 'شناسه‌های هم‌زمانی', **values)
+        for days in (1, 730):
+            with self.subTest(days=days), transaction.atomic():
+                self.assertEqual(release(next_review_due_on=today + timedelta(days=days)).version_number, 1)
+                transaction.set_rollback(True)
+
+    def test_publication_needs_the_newest_approval_and_the_evidence_that_was_shown(self):
+        draft = self.draft()
+        first = self.approve(draft)
+
+        def release(review=first, **values):
+            return self.release(draft, review, **values)
+        self.refuse(release, 'برای جایگزینی وجود ندارد', expected_supersedes_id=first.pk + 1)
+        self.refuse(release, 'ارجاع‌های تکمیلی تغییر', expected_evidence_hash='0' * 64)
+        second = self.approve(draft, actor=self.second, expected_review=first.pk)
+        self.refuse(release, 'معتبر و به‌روز', review=first)
+        for decision in ('further_review', 'reject'):
+            with self.subTest(decision=decision), transaction.atomic():
+                later = self.approve(draft, expected_review=second.pk, decision=decision)
+                for review in (second, later):
+                    self.refuse(release, 'معتبر و به‌روز', review=review)
+                transaction.set_rollback(True)
+        self.assertEqual(release(review=second).approving_review_id, second.pk)
+
+    def test_an_altered_release_cannot_be_replaced_automatically(self):
+        old = self.published()
+        child = create_draft(actor=self.author, data=draft_payload(statement='متن کلی اصلاح‌شده ساختگی.'),
+                             parent_id=old.draft_id, expected_parent_hash=old.draft_payload_sha256,
+                             change_reason=REASON, carry_statement_ids=[])
+        review = self.approve(child)
+        rows = ClinicalPublication.objects.filter(pk=old.pk)
+        stored = rows.get()
+        stored.title = 'عنوانی که هیچ بازبینی تأیید نکرده است'
+        stored.search_text = publication_search_text(stored)
+        rows.update(title=stored.title, search_text=stored.search_text,
+                    publication_sha256=publication_fingerprint(stored))
+
+        def release(**values):
+            return self.release(child, review, **values)
+        self.refuse(release, 'جایگزینی خودکار متوقف شد', expected_supersedes_id=old.pk, change_kind='correction',
+                    change_note='اصلاح ساختگی متن کلی نسخه پیشین.')
+
+    def test_an_altered_approval_or_two_live_versions_stop_a_release(self):
+        draft = self.draft()
+        review = self.approve(draft)
+        altered = {**review.review_snapshot, 'title': 'عنوانی که بازبین ندیده است'}
+        with transaction.atomic():
+            type(review).objects.filter(pk=review.pk).update(review_snapshot=altered)
+            self.refuse(lambda **_: self.release(draft, review), 'تصویر بازبینی تأیید')
+            transaction.set_rollback(True)
+        old = self.replaced()
+        # Only direct database access can leave two live versions of one subject.
+        ClinicalPublication.objects.filter(supersedes=old).update(supersedes=None, supersedes_sha256='',
+                                                                  version_number=1, change_kind='', change_note='')
+        self.refuse(lambda **_: self.release(draft, review), 'فعال قبلی نامعتبر')
+
+    def test_withdrawal_input_and_state(self):
+        publication = self.published()
+
+        def withdraw(target=publication, **values):
+            return self.withdraw(target, **values)
+        for values in ({'publication_id': str(publication.pk)}, {'publication_id': True}, {'publication_id': 0},
+                       {'expected_publication_hash': None}, {'expected_publication_hash': 'A' * 64}):
+            self.refuse(withdraw, 'اطلاعات لغو انتشار', **values)
+        self.refuse(withdraw, 'هم‌خوانی ندارد', expected_publication_hash='0' * 64)
+        self.refuse(withdraw, 'لغو انتشار باید', DraftError, reason='کوتاه')
+        self.assertIsNotNone(get_active_publication_for_public(publication.pk)[0])
+        withdraw()
+        self.refuse(withdraw, 'پیش‌تر لغو')
+        self.assertIsNone(get_active_publication_for_public(publication.pk)[0])
+
+    def test_a_replaced_version_takes_no_withdrawal_or_periodic_review(self):
+        old = self.replaced()
+        self.refuse(lambda **_: self.withdraw(old), 'جایگزین شده')
+        for decision, due in (('reaffirmed', timezone.localdate() + timedelta(days=60)), ('revision_needed', None)):
+            self.refuse(lambda **values: self.rereview(old, **values), 'جایگزین شده', decision=decision,
+                        next_review_due_on=due)
+
+    def test_periodic_review_input_and_stale_page(self):
+        today = timezone.localdate()
+        publication = self.published()
+
+        def rereview(**values):
+            return self.rereview(publication, **values)
+        for values in ({'publication_id': str(publication.pk)}, {'publication_id': 0},
+                       {'expected_publication_hash': None}, {'expected_publication_hash': 'A' * 64},
+                       {'expected_periodic_review_id': None}, {'expected_periodic_review_id': -1},
+                       {'expected_periodic_review_id': False}):
+            self.refuse(rereview, 'اطلاعات بازنگری', **values)
+        for decision in (None, 'approve', ['reaffirmed']):
+            self.refuse(rereview, 'نتیجه بازنگری', DraftError, decision=decision)
+        self.refuse(rereview, 'توضیح بازنگری', DraftError, reason='کوتاه')
+        for due in (None, today.isoformat(), timezone.now()):
+            self.refuse(rereview, 'الزامی است', DraftError, next_review_due_on=due)
+        for days in (-1, 0, 731):
+            self.refuse(rereview, '۷۳۰ روز', DraftError, next_review_due_on=today + timedelta(days=days))
+        # A concern can never move the review date.
+        self.refuse(rereview, 'فقط برای تصمیم', DraftError, decision='revision_needed')
+        self.refuse(rereview, 'ناسازگار است', expected_publication_hash='0' * 64)
+        concern = rereview(decision='revision_needed', next_review_due_on=None)
+        # A page opened before the concern was recorded cannot reaffirm over it.
+        self.refuse(rereview, 'جدیدی ثبت شده', expected_periodic_review_id=0)
+        rereview(expected_periodic_review_id=concern.pk)
+
+    def test_statement_citation_and_check_input(self):
+        from .statements import add_citation, add_statement, record_citation_check
+        draft = self.draft()
+        statement, citation = make_statement(self.author, draft)
+
+        def state():
+            return evidence_state(draft)['fingerprint']
+
+        def state_a_claim(**values):
+            return add_statement(**{'actor': self.author, 'draft_id': draft.pk, 'expected_evidence_hash': state(),
+                                    'data': statement_payload(body='متن دیگر ساختگی.'),
+                                    'expected_draft_hash': draft.payload_sha256, **values})
+
+        def cite(**values):
+            return add_citation(**{'actor': self.author, 'statement_id': statement.pk,
+                                   'data': {**SYNTHETIC_REFERENCE, 'reference_location': 'بخش ۹'},
+                                   'expected_statement_hash': statement.payload_sha256,
+                                   'expected_evidence_hash': state(), **values})
+
+        def check(**values):
+            return record_citation_check(**{'actor': self.reviewer, 'citation_id': citation.pk, 'outcome': 'confirmed',
+                                            'note': REASON, 'expected_citation_hash': citation.payload_sha256,
+                                            'expected_check_id': 0, **values})
+        for values in ({'draft_id': str(draft.pk)}, {'expected_draft_hash': None}, {'expected_evidence_hash': 'x'}):
+            self.refuse(state_a_claim, 'شناسه پیش‌نویس', **values)
+        self.refuse(state_a_claim, 'تغییر کرده', expected_draft_hash='0' * 64)
+        for values in ({'statement_id': str(statement.pk)}, {'expected_statement_hash': None},
+                       {'expected_evidence_hash': 'x'}):
+            self.refuse(cite, 'شناسه گزاره', **values)
+        self.refuse(cite, 'گزاره در دسترس', statement_id=statement.pk + 1000)
+        for values in ({'citation_id': str(citation.pk)}, {'outcome': 'safe'}, {'outcome': None}, {'note': 'کوتاه'},
+                       {'expected_citation_hash': None}, {'expected_check_id': None}, {'expected_check_id': -1}):
+            self.refuse(check, 'اطلاعات بررسی منبع', **values)
+        self.refuse(check, 'ارجاع در دسترس', citation_id=citation.pk + 1000)
+        self.refuse(check, 'جدیدی ثبت شده', expected_citation_hash='0' * 64)
+        again, created = cite(data=dict(SYNTHETIC_REFERENCE))
+        self.assertEqual((again.pk, created, statement.citations.count()), (citation.pk, False, 1))
+        first = check(outcome='mismatch')
+        # A page opened before the mismatch was recorded cannot confirm over it.
+        self.refuse(check, 'جدیدی ثبت شده')
+        self.assertEqual(citation.checks.get().pk, first.pk)
+
+    def test_an_altered_draft_or_statement_stops_every_evidence_write(self):
+        from .statements import record_citation_check
+        for table, change in ((ClinicalDraft, {'title': 'عنوان دستکاری‌شده'}),
+                              (ClinicalStatement, {'body': 'متن دستکاری‌شده'})):
+            draft = self.draft()
+            _statement, citation = make_statement(self.author, draft)
+            state = evidence_state(draft)['fingerprint']
+            rows = ClinicalDraft.objects.filter(pk=draft.pk) if table is ClinicalDraft else draft.statements.all()
+            rows.update(**change)
+            self.refuse(lambda **_: record_citation_check(
+                actor=self.reviewer, citation_id=citation.pk, outcome='confirmed', note=REASON,
+                expected_citation_hash=citation.payload_sha256, expected_check_id=0), 'ناسازگار', table=table.__name__)
+            from .statements import add_statement
+            self.refuse(lambda **_: add_statement(
+                actor=self.author, draft_id=draft.pk, data=statement_payload(body='متن دیگر ساختگی.'),
+                expected_draft_hash=draft.payload_sha256, expected_evidence_hash=state), 'ناسازگار',
+                table=table.__name__)
+
+    def test_altered_statements_are_not_carried_into_a_revision(self):
+        publication = self.published()
+        statement = publication.draft.statements.get()
+        publication.draft.statements.update(body='متن دستکاری‌شده')
+        self.refuse(lambda **_: create_draft(
+            actor=self.author, data=draft_payload(statement='متن کلی اصلاح‌شده ساختگی.'),
+            parent_id=publication.draft_id, expected_parent_hash=publication.draft_payload_sha256,
+            change_reason=REASON, carry_statement_ids=[statement.pk]), 'انتقال متوقف شد')
+
+    def test_evidence_gaps_and_oversized_versions_are_not_approved(self):
+        draft = self.draft()
+        make_statement(self.author, draft, evidence_status='incomplete_evidence', citation=False)
+        self.refuse(lambda **_: self.approve(draft), 'شواهد ناکافی')
+        draft = self.draft()
+        _statement, citation = make_statement(self.author, draft)
+        check_citation(self.reviewer, citation)
+        with patch('clinical.statements.MAX_FROZEN_JSON_LENGTH', 100):
+            self.refuse(lambda **_: self.approve(draft), 'سقف انتشار')
+        entries = evidence_state(draft)['statement_entries']
+        entries[0]['statement']['evidence_status'] = 'not_assessed'
+        self.assertIn('ارزیابی‌نشده', publication_problem(entries, 'not_assessed'))
+
+    def test_a_version_chain_too_long_to_check_is_not_treated_as_independent(self):
+        old = self.published()
+        child = create_draft(actor=self.author, data=draft_payload(statement='متن کلی اصلاح‌شده ساختگی.'),
+                             parent_id=old.draft_id, expected_parent_hash=old.draft_payload_sha256,
+                             change_reason=REASON, carry_statement_ids=[old.draft.statements.get().pk])
+        check_citation(self.reviewer, child.statements.get().citations.get())
+        fingerprint = evidence_state(child)['fingerprint']
+        with patch('clinical.statements.MAX_LINEAGE', 0):
+            self.refuse(lambda **_: review_draft(
+                actor=self.reviewer, draft_id=child.pk, decision='approve', reason=REASON, expected_review=0,
+                expected_hash=child.payload_sha256, expected_evidence_hash=fingerprint), 'ناسازگارند')
+        self.assertIsNotNone(self.approve(child).pk)
 
 
 class LifecycleTests(GovernanceCase):

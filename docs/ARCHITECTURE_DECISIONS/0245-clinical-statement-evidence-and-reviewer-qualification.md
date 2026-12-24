@@ -186,3 +186,10 @@ In `clinical/test_concurrency.py`, removing the lock each one names broke:
 * the draft, evidence and review locks: `test_release_holds_the_draft_until_it_commits`
 * the reviewer's account lock: `test_two_managers_cannot_both_change_one_reviewers_qualification`
 * the publication lock: `test_two_reaffirmations_extend_the_due_date_once`
+
+Systematic pass of 2026-12-24: each of the 102 refusal conditions in the publication, statement, source-check,
+qualification and draft-review services was switched off alone. The clinical suites missed 36 of them.
+`WriteGuardTests` and `test_input_bounds_and_stale_history` now cover the ones that decide a write: stale pages,
+malformed identifiers, review-date limits, replaced versions, altered rows and a chain too long to check. No
+application code changed. The clinical tests now catch 97 of the 102. Of the other five, three only skip needless work
+and two repeat, at publication, a rule that creating or approving the draft already enforces.

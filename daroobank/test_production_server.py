@@ -233,10 +233,10 @@ class BuildFileTests(SimpleTestCase):
                 fake = Path(directory) / 'docker'
                 fake.write_text('#!/bin/sh\nif [ "$1" = save ]; then : > "$3"; else cat "$REPORT"; fi\n', encoding='utf-8')
                 fake.chmod(0o755)
+                environment = dict(os.environ, REPORT=str(Path(directory) / 'report'))
+                environment['PATH'] = directory + os.pathsep + environment['PATH']
                 done = subprocess.run(['sh', 'deploy/scan_image.sh'], cwd=ROOT, capture_output=True, text=True,
-                                      timeout=60, check=False,
-                                      env={**os.environ, 'REPORT': str(Path(directory) / 'report'),
-                                           'PATH': directory + os.pathsep + os.environ['PATH']})
+                                      timeout=60, check=False, env=environment)
                 self.assertEqual(done.returncode, code, done.stdout + done.stderr)
                 self.assertEqual('::error::' in done.stdout, bool(code))
                 if not code:

@@ -32,8 +32,8 @@ fixable=$(jq -r '[.matches[] | select((.vulnerability.severity | IN("High", "Cri
 # Named so that somebody can judge them: a finding without a fix is still a finding.
 waiting=$(jq -r '[.matches[] | select((.vulnerability.severity | IN("High", "Critical")) and .vulnerability.fix.state != "fixed")]
   | group_by(.vulnerability.id) | map({id: .[0].vulnerability.id, severity: .[0].vulnerability.severity, state: .[0].vulnerability.fix.state,
-    packages: (map(.artifact.name + " " + .artifact.version) | unique | join(", "))})
-  | sort_by(.severity, .id) | map("\(.severity) \(.id) [\(.state)] \(.packages)") | join("; ")' "$work/report.json")
+    names: (map(.artifact.name + " " + .artifact.version) | unique | join(", "))})
+  | sort_by(.severity, .id) | map("\(.severity) \(.id) [\(.state)] \(.names)") | join("; ")' "$work/report.json")
 echo "::notice::Image scan: $summary"
 echo "::notice::Image scan, no fix available yet: ${waiting:-none}"
 if [ -n "$fixable" ]; then

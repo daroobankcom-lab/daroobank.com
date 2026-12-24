@@ -81,6 +81,25 @@ class IdentityTests(TestCase):
         self.assertEqual(coded_graph['irc'], '۰۰۱۲۳')
         self.assertNotIn('irc_normalized', coded_graph)
 
+    def test_presentation_overlong_normalized_irc_fails_closed(self):
+        # The raw IRC is stored verbatim; when its normalization exceeds the
+        # 80-character lookup column it fails closed to '' (never truncated
+        # into a false match) on both the full and partial save paths.
+        base = {'name_fa': 'رکورد فرضی', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+                'strength': '۱', 'dosage_form': 'قرص', 'package_description': 'بسته فرضی',
+                'source_name': 'منبع ساختگی', 'source_url': 'https://example.org/fake',
+                'search_text': 'رکورد فرضی', 'published': False}
+        overlong = ProductPresentation.objects.create(**base, irc='ﬃ' * 27)
+        self.assertEqual((overlong.irc, overlong.irc_normalized), ('ﬃ' * 27, ''))
+        normal = ProductPresentation.objects.create(
+            **{**base, 'name_fa': 'رکورد فرضی دوم'}, irc='۰۰۲')
+        self.assertEqual(normal.irc_normalized, '002')
+        normal.irc = 'ﬃ' * 27
+        normal.save(update_fields=['irc'])
+        normal.refresh_from_db()
+        self.assertEqual((normal.irc, normal.irc_normalized), ('ﬃ' * 27, ''))
+        self.assertEqual(ProductPresentation.objects.filter(irc_normalized='002').count(), 0)
+
     def test_validation_permissions_and_atomicity(self):
         with self.assertRaises(PermissionDenied): create_ingredient(actor=self.viewer, data=INGREDIENT)
         with self.assertRaises(PermissionDenied): create_ingredient(actor=self.regular, data=INGREDIENT)

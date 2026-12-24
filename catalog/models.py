@@ -120,7 +120,10 @@ class ProductPresentation(models.Model):
                             continue
                         setattr(prospective, field.attname, getattr(stored, field.attname))
                     values = {field: getattr(prospective, field) for field in fields}
-                    prospective.irc_normalized = normalize_search(values['irc'])
+                    # Overlong normalization fails closed to '' rather than
+                    # raising on the derived field; the raw IRC is the record.
+                    normalized_irc = normalize_search(values['irc'])
+                    prospective.irc_normalized = normalized_irc if len(normalized_irc) <= 80 else ''
                     prospective.search_text = prospective._search_projection(values)
                     prospective.full_clean()
                     # full_clean can coerce values; keep the written fields and
@@ -134,7 +137,10 @@ class ProductPresentation(models.Model):
         return self._save_with_projection(values, **kwargs)
 
     def _save_with_projection(self, values, **kwargs):
-        self.irc_normalized = normalize_search(values['irc'])
+        # Overlong normalization fails closed to '' rather than raising on
+        # the derived field; the raw IRC is the record.
+        normalized_irc = normalize_search(values['irc'])
+        self.irc_normalized = normalized_irc if len(normalized_irc) <= 80 else ''
         self.search_text = self._search_projection(values)
         self.full_clean()
         return super().save(**kwargs)

@@ -298,3 +298,36 @@ class ManualViewTests(TestCase):
         revision = PresentationRevision.objects.get(presentation=item, action='update')
         # The verification date round-tripped unchanged: only strength changed.
         self.assertEqual(set(revision.changes), {'strength'})
+
+    def test_invalid_form_input_returns_a_controlled_response(self):
+        # Invalid input must re-render the form with errors (HTTP 200), never a
+        # 500, and must not write any record or revision.
+        self.client.force_login(self.owner)
+        payload = {key: ('' if value is None else str(value)) for key, value in DATA.items()}
+        payload.update({'reason': REASON, 'synonyms': '', 'package_quantity': '20',
+                        'name_fa': ''})
+        response = self.client.post(reverse('staff_catalog_manual_create'), payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['form'].errors)
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+        self.assertEqual(PresentationRevision.objects.count(), 0)
+
+    def test_csv_import_skips_invalid_rows_without_failing_the_batch(self):
+        # A semantically invalid row is reported in `skipped`; the valid row in
+        # the same batch is still created and the batch never raises.
+        rows = [
+            {'source_record_id': '1', 'name_fa': '', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '10 mg', 'dosage_form': 'کپسول', 'package_description': 'بسته ۱۰ عددی',
+             'irc': '777'},
+            {'source_record_id': '2', 'name_fa': 'داروی معتبر', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '20 mg', 'dosage_form': 'قرص', 'package_description': 'بسته ۲۰ عددی',
+             'irc': ''},
+        ]
+        result = import_rows(actor=self.owner, rows=rows, source_name='فایل مدیر',
+                             source_url='https://example.org/manual', reason='ورود کمکی')
+        self.assertEqual(len(result['created']), 1)
+        self.assertEqual(len(result['skipped']), 1)
+        self.assertEqual(result['skipped'][0]['row'], 1)
+        self.assertIn('name_fa', result['skipped'][0]['reason'])
+        self.assertEqual(ProductPresentation.objects.count(), 1)
+        self.assertFalse(ProductPresentation.objects.get().published)

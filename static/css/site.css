@@ -953,7 +953,7 @@ svg {
   font-size: 12px;
   max-width: 330px;
 }
-.footer-top h3 {
+.footer-top h2 {
   font-size: 13px;
   margin: 4px 0 17px;
 }
@@ -1538,3 +1538,105 @@ body {
   line-height: 1.9;
 }
 
+/* Published price observations: shared by the price list and one product. */
+.price-observation-list {
+  list-style: none;
+  margin: 20px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.price-observation {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 22px;
+  overflow-wrap: anywhere;
+}
+.price-observation h2 {
+  font-size: 18px;
+  margin: 0;
+}
+.price-observation p {
+  margin: 0 0 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.price-observation .price-observation-amount {
+  color: var(--ink-strong);
+  font-size: 20px;
+  font-weight: 700;
+}
+.price-observation-amount span {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.price-observation-times {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px 18px;
+  margin: 14px 0;
+}
+.price-observation-times dt {
+  color: var(--muted);
+  font-size: 12px;
+}
+.price-observation-times time {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+.price-observation-times dd {
+  margin: 0;
+  font-size: 13px;
+}
+.error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 12px;
+}
+/* WCAG 2.2 target size for links that stand alone rather than in a sentence. */
+.breadcrumbs a,
+.text-link,
+.result-source a,
+.main-nav a,
+.footer-top > div > a:not(.brand) {
+  min-height: 24px;
+  min-width: 24px;
+}
+.breadcrumbs a,
+.text-link,
+.result-source a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.breadcrumbs {
+  align-items: center;
+}
+[data-error] h1 {
+  font-size: 26px;
+}
+.form-progress {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 18px;
+  z-index: 20;
+  width: fit-content;
+  max-width: calc(100% - 36px);
+  margin: 0 auto;
+  padding: 9px 18px;
+  border-radius: 10px;
+  background: #103b36;
+  color: #fff;
+  font-size: 14px;
+}
+.form-progress:empty {
+  padding: 0;
+}
+form[aria-busy="true"] button[type="submit"] {
+  opacity: 0.65;
+  cursor: progress;
+}

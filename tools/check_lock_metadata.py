@@ -10,7 +10,8 @@ from pathlib import Path
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parent.parent
-LOCKS = (ROOT / 'requirements.txt', ROOT / 'requirements-build.txt')
+LOCKS = tuple(ROOT / name for name in (
+    'requirements.txt', 'requirements-build.txt', 'requirements-production.txt'))
 HEADER = re.compile(
     r'^([A-Za-z0-9][A-Za-z0-9_.-]*)(?:\[[A-Za-z0-9_,.-]+\])?'
     r'==([A-Za-z0-9][A-Za-z0-9_.+-]*)(?:\s*;\s*[^\\]+)?\s+\\$'

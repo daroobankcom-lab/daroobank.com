@@ -77,10 +77,10 @@ OPEN_CELL_QUOTES = (
     'CI produces no artifact at all: nothing is uploaded, tagged, pushed, described by an SBOM or '
     'signed, no step exports a value a later gate could read, no job waits on another or runs in a '
     'protected environment',
-    'all four base-image references (`postgres:16` three times, `python:3.11-slim` once) are '
+    'all five base-image references (`postgres:16` three times, `python:3.11-slim` twice) are '
     'mutable tags rather than digests, so the same commit can build a different image',
-    'The only image the repository can build is a development image — untagged, root-owned, '
-    'serving through `runserver`, destroyed inside the run',
+    'CI builds a development image and an undeployed production image, and destroys both inside '
+    'the run',
     'CI success is not a security certification.',
     'Pin and scan dependencies and base images, generate SBOM where practical, run '
     'tests/migrations on staging and validate rollback compatibility.',
@@ -216,7 +216,7 @@ class PlanDocumentTests(SimpleTestCase):
                 self.assertIn(conclusion, text, 'the budget table lost a conclusion')
         for fact in ('707–885 s', '900 s) cap', '178 s', '±2.5 minutes', '916 s',
                      'No run of this branch was cancelled',
-                     "line 113 pins the pair as `['30', '30']`",
+                     "line 113 pins the pair as `['30', '30', '20', '30']`",
                      'each `timeout-minutes: 15`'):
             with self.subTest(fact=fact[:44]):
                 self.assertIn(fact, text, 'the plan lost a budget fact')
@@ -267,14 +267,14 @@ class RecordTests(SimpleTestCase):
 class WorkflowInventoryTests(SimpleTestCase):
     def test_the_workflow_inventory_is_pinned(self):
         text = read(WORKFLOW)
-        self.assertEqual(len(text.splitlines()), 217, 'the workflow line count moved')
+        self.assertEqual(len(text.splitlines()), 251, 'the workflow line count moved')
         self.assertEqual(re.search(r'^name: (.*)$', text, re.M).group(1), 'Development checks')
         triggers = text.split('\npermissions:')[0].partition('\non:\n')[2]
         self.assertEqual(tuple(re.findall(r'^  ([\w-]+):', triggers, re.M)),
                          owner_value(GATE_SUITE, 'TRIGGERS'))
         self.assertEqual(tuple(re.findall(r'^  ([a-z][\w-]*):\n    runs-on:', text, re.M)),
                          owner_value(GATE_SUITE, 'JOBS'))
-        self.assertEqual(re.findall(r'^    timeout-minutes: (\d+)$', text, re.M), ['30', '30'],
+        self.assertEqual(re.findall(r'^    timeout-minutes: (\d+)$', text, re.M), ['30', '30', '20', '30'],
                          'the CI budget pin moved')
         self.assertEqual(len(STEP.findall(text)), owner_constant(GATE_SUITE, 'STEP_COUNT'))
         self.assertEqual(len(re.findall(r'^        run: ', text, re.M)),
@@ -303,7 +303,7 @@ class WorkflowInventoryTests(SimpleTestCase):
             pinned.append(match.group(1))
         self.assertEqual(tuple(sorted(set(pinned))),
                          owner_value(GATE_SUITE, 'DISTINCT_ACTIONS'))
-        self.assertEqual(text.count('persist-credentials: false'), 2)
+        self.assertEqual(text.count('persist-credentials: false'), 4)
 
     def test_no_job_is_gated_or_protected(self):
         text = read(WORKFLOW)
@@ -322,7 +322,7 @@ class WorkflowInventoryTests(SimpleTestCase):
                     self.assertNotIn(token.lower(), text,
                                      'CI gained something the plan measures as absent')
 
-    def test_the_four_base_images_are_mutable_tags_at_measured_lines(self):
+    def test_the_base_images_are_mutable_tags_at_measured_lines(self):
         workflow_lines = read(WORKFLOW).splitlines()
         self.assertEqual(workflow_lines[12].strip(), 'image: postgres:16',
                          'the service image reference moved off line 13')
@@ -332,7 +332,8 @@ class WorkflowInventoryTests(SimpleTestCase):
                          'the compose db image reference moved off line 6')
         self.assertEqual(read(DOCKERFILE).splitlines()[1], 'FROM python:3.11-slim',
                          'the Dockerfile FROM line moved')
-        everything = read(WORKFLOW) + read(DOCKERFILE) + read(COMPOSE)
+        everything = read(WORKFLOW) + read(DOCKERFILE) + read(COMPOSE) \
+            + read(ROOT / 'Dockerfile.production')
         self.assertEqual(everything.count('@sha256:'), 0, 'a base image became digest-pinned')
         for image, count in owner_value(GATE_SUITE, 'MUTABLE_IMAGES').items():
             with self.subTest(image=image):
@@ -356,7 +357,7 @@ class LockAndAuditTests(SimpleTestCase):
         self.assertEqual(len(read(REQUIREMENTS_IN).splitlines()), 4)
         direct = [line for line in read(REQUIREMENTS_IN).splitlines()
                   if line.strip() and not line.startswith('#')]
-        self.assertEqual(direct, ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
+        self.assertEqual(direct, ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                                   'psycopg[binary]==3.3.9'])
         runtime = read(REQUIREMENTS)
         self.assertEqual(len(runtime.splitlines()), 94)
@@ -382,7 +383,7 @@ class LockAndAuditTests(SimpleTestCase):
                         text.index('pip install --require-hashes'))
         self.assertIn('- name: Reject an incorrect artifact hash', text)
         self.assertIn('THESE PACKAGES DO NOT MATCH THE HASHES', text)
-        self.assertIn(r"printf 'Django==5.2.19 --hash=sha256:%064d\n' 0", text)
+        self.assertIn(r"printf 'Django==5.2.20 --hash=sha256:%064d\n' 0", text)
         self.assertEqual(text.count('--require-hashes'), 2)
         self.assertEqual(text.count("pip install 'pip-audit==2.10.1'"), 2)
         self.assertEqual(text.count('pip-audit==2.10.1'), 2)
@@ -516,7 +517,7 @@ class PinReadingTests(SimpleTestCase):
                           module + ' does not exclude the new record')
         joined = ' '.join(str(item) for item in governance.DOCS_ADDED_SINCE_MEASUREMENT)
         self.assertIn('CI_SUPPLY_CHAIN_PLAN.md', joined)
-        self.assertEqual(governance.SUITES_ADDED_SINCE_MEASUREMENT, 5,
+        self.assertEqual(governance.SUITES_ADDED_SINCE_MEASUREMENT, 7,
                          'the governance suite count moved with this delivery')
         # The record number queue: 0243 is the clinical record, 0244 is this delivery.
         numbers = [int(match.group(1)) for match in re.finditer(

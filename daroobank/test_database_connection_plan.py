@@ -95,6 +95,8 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-clinical-editorial-publication-lifecycle.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0244-ci-supply-chain-plan.md',
     ROOT / 'docs' / 'CI_SUPPLY_CHAIN_PLAN.md',
+    ROOT / 'docs' / 'PRODUCTION_DEPLOYMENT_PLAN.md',
+    ROOT / 'docs' / 'LOCAL_REVIEW.md',
 )
 
 
@@ -209,7 +211,7 @@ MEASURED = [
     'remaining connection slots are reserved for roles with the SUPERUSER attribute',
     'sorry, too many clients already', '1.92 ms', '1.01 ms', '16.90 ms', 'total 1,003,684 kB, mean '
     '10,347 kB, min 9,944 kB, max 10,632 kB', 'total 107,105 kB, mean 1,104 kB, min 1,087 kB, max '
-    '1,107 kB', '**9.4 times**', '1.1 MB', '44 lines with 2 services and 15 environment '
+    '1,107 kB', '**9.4 times**', '1.1 MB', '45 lines with 2 services and 16 environment '
     'assignments', 'exactly **one** non-system role', 'every one of the 33 tables in `public`',
     'grants exist to `PUBLIC`', 'all **360** rows of `pg_settings`', '`vector` extension',
     '**2** extensions are available', '`plpgsql` 1.0', 'SCRAM-SHA-256', 'read **340** of the '
@@ -258,8 +260,8 @@ DOC_TOKEN_COUNTS = {'statement_timeout': 6, 'replica': 13, 'superuser': 23, 'VAC
                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 3}
 ABSENT_DOC_TOKENS = ('max_connections', 'autovacuum', 'pooler', 'read replica')
 ABSENT_TREE_TOKENS = ('pgbouncer', 'pgpool', 'psycopg_pool', 'HAProxy', 'pg_stat_statements')
-TREE_FILE_COUNT = 775
-PROJECT_MODULE_COUNT = 123
+TREE_FILE_COUNT = 809
+PROJECT_MODULE_COUNT = 127
 SET_LOCAL_MODULES = {'daroobank/health.py': 1,
                      'staff_security/management/commands/cleanup_staff_login_windows.py': 2,
                      'staff_security/read_limit.py': 2,
@@ -271,19 +273,19 @@ IDLE_TRANSACTION_COUNT = 0
 TEST_TIMEOUT_MENTIONS = {'lock_timeout': 132, 'statement_timeout': 77, 'SET LOCAL': 62,
                          'set_config': 12, 'connect_timeout': 6}
 REQUIREMENTS_LINES = {'requirements.in': 4, 'requirements.txt': 94, 'requirements-build.txt': 9}
-COMPOSE_LINES = 44
+COMPOSE_LINES = 45
 COMPOSE_SERVICES = 2
-COMPOSE_ENVIRONMENTS = 15
+COMPOSE_ENVIRONMENTS = 16
 COMPOSE_RESOURCE_LIMITS = 0
-COMPOSE_LOOPBACK_COUNT = 2
-SETTINGS_ENVIRONMENT = ('DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG',
+COMPOSE_LOOPBACK_COUNT = 3
+SETTINGS_ENVIRONMENT = ('DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_DEMO_DATA',
                         'DAROOBANK_HEALTH_PROBES_ENABLED', 'DAROOBANK_HSTS_SECONDS',
                         'DAROOBANK_PUBLIC_READ_LIMIT', 'DAROOBANK_SECRET_KEY',
                         'DAROOBANK_STAFF_LOGIN_THROTTLE', 'DAROOBANK_TRUSTED_PROXY_CIDRS',
                         'DAROOBANK_TRUST_PROXY_SSL_HEADER', 'POSTGRES_CONN_MAX_AGE',
                         'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_SSLMODE')
-SETTINGS_ENVIRONMENT_READS = 15
-COMMAND_COUNT = 12
+SETTINGS_ENVIRONMENT_READS = 16
+COMMAND_COUNT = 13
 PROJECT_MODEL_COUNT = 29
 DATABASE_ALIASES = ('default',)
 FOREIGN_KEYS = 64
@@ -670,7 +672,7 @@ class MeasuredNumberTests(SimpleTestCase):
                                  'a global pin is not the count of the thing it counts')
         self.assertGreater(migration_modules, 200,
                            'the test-module pin is small enough that the relation proves nothing')
-        self.assertIn('LOGIN_ROUTE_TESTS = 47', read(MFA_SUITE),
+        self.assertIn('LOGIN_ROUTE_TESTS = 48', read(MFA_SUITE),
                       'the login-route pin moved again, and ADR 0238 recounts it')
 
     def test_the_neighbour_documents_and_the_evidence_row_link_the_plan(self):

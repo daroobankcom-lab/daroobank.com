@@ -56,7 +56,7 @@ no OpenAPI schema change, no database `CHECK` trigger on actor/reviewer separati
 
 Counted and measured on this tree by reading the live URL resolver, view ASTs, `docs/openapi.json`,
 `docs/API_DESIGN.md`, `daroobank/settings.py`, `daroobank/middleware.py`,
-`daroobank/session_guard.py`, `daroobank/signed_cursors.py`, the 123 non-test project modules and the
+`daroobank/session_guard.py`, `daroobank/signed_cursors.py`, the 124 non-test project modules and the
 12 management commands, and by executing live HTTP, ORM and two-connection concurrency probes against
 the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are pinned by
 `daroobank/test_api_permissions_plan.py` (12 database-free checks plus 2 live PostgreSQL tests).
@@ -98,7 +98,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
     (`ingestion/staff_views.py` -> `ingestion/manifest_inspection.py:inspect_manifest`), where
     `manifest_inspection` even parses `after` (`daroobank/scan_input.py:parse_scan_after`) and
     reads `category` before calling `inspect_manifest(actor=request.user, ...)`. Measured live, a
-    permissionless `bare` staff account still receives the canonical `403` (`135` bytes) across all
+    permissionless `bare` staff account still receives the canonical `403` page across all
     3 even with malformed queries (`?cursor=bad` or `?after=abc&category=%00`) because each service
     checks `require_staff` or `visible_kinds` before validation or DB lookup.
   * **Decorator-free endpoints and middleware gates**: `staff_login` and `staff_logout` are
@@ -150,8 +150,8 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   `Location: /staff/login/?next=<url>`, `11` headers: the 7 pinned staff security/privacy headers,
   `Content-Type: text/html; charset=utf-8`, `Content-Length: 0`, `Vary: Cookie`, no `Expires`). Every
   active unauthorized account shape (`outsider`, `bare`, `view-only`, `is_staff=False` superuser)
-  receives a byte-identical HTTP `403` (`135` bytes: Django's minimal `<h1>403 Forbidden</h1><p></p>`
-  HTML page, identical status, body and headers minus `3` `VOLATILE_HEADERS` = `date`,
+  receives a byte-identical HTTP `403` (the fixed Persian page from `daroobank/error_views.py`, rendered
+  without the request or the account, identical status, body and headers minus `3` `VOLATILE_HEADERS` = `date`,
   `set-cookie`, `expires`) on both existing rows and missing PK `999_999_999` across all `27`
   `OBJECT_ROUTES` — and across view-inline, `scan_response`-delegated and downstream-service routes
   alike. A previously logged-in full-permission account whose `is_active` is flipped to `False` has
@@ -174,9 +174,9 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   (`daroobank/test_staff_csrf_gate.py`).** Across all `48` `staff_*` routes, POSTs with `5` failure
   modes (missing token, empty token, mangled token, foreign cookie token, cross-origin `Origin: https://evil.example`) fail identically with
   HTML `403` regardless of account or permission — even on routes that otherwise answer `405`. The
-  CSRF body depends solely on whether a CSRF cookie is present and on `DEBUG` (`3,174` bytes
-  without cookie / `2,504` bytes with cookie in `DEBUG=True`, vs `1,709` / `1,040` bytes in
-  `DEBUG=False`), whereas presenting a valid same-session token separates `29` safe-only `405`
+  CSRF body is one fixed Persian page in `DEBUG=False`, with or without a CSRF cookie; only Django's
+  own page in `DEBUG=True` still differs (`3,174` bytes without cookie / `2,504` bytes with
+  cookie), whereas presenting a valid same-session token separates `29` safe-only `405`
   routes, `9` dual-method `200` form renders and `8` POST-only `400` review validations.
 * **Method sweep and closed header inventory (`daroobank/test_staff_method_sweep.py`,
   `daroobank/test_staff_header_inventory.py`).** Sweeping `6` methods (`GET`, `HEAD`, `OPTIONS`, `PUT`,
@@ -217,7 +217,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   Unsupported methods (`POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`) on all `/api/v1/*` routes return HTTP 405
   with `text/html; charset=utf-8`, a `0`-byte body and `Allow: GET, HEAD` when CSRF is unforced, while
   unsafe methods (`POST`, `PUT`, `PATCH`, `DELETE`) without a CSRF token under `enforce_csrf_checks=True`
-  return HTTP 403 with `text/html; charset=utf-8` (`1,709` bytes) before `@require_safe` executes. When
+  return HTTP 403 with `text/html; charset=utf-8` (the fixed CSRF page) before `@require_safe` executes. When
   `PUBLIC_READ_LIMIT_ENABLED` is turned on, requests 1–120 to `/api/v1/search/` return HTTP 200 and
   request 121 returns HTTP 429 with `0` body bytes, `text/html; charset=utf-8`, `Retry-After: 60` and
   the same 7 privacy/security headers — rather than an `Error` JSON payload.
@@ -235,7 +235,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   `4,300`-digit ID all match `<int:pk>` and return HTTP 404 `application/json`
   (`{"error": {"code": "not_found", "message": "Presentation not found."}}`). A `4,301`-digit ID hits
   Python's `sys.get_int_max_str_digits()` (`4300`) inside `<int:pk>`, skips the view with
-  `Resolver404`, and returns HTTP 404 `text/html; charset=utf-8` — `179` bytes in `DEBUG=False`, or
+  `Resolver404`, and returns HTTP 404 `text/html; charset=utf-8` — the Persian 404 page in `DEBUG=False`, or
   Django's `27,656`-byte technical 404 page exposing URL patterns in `DEBUG=True`.
 * **Cursor and token shapes: 4 signed cursors, 1 repair token, 3 unsigned cursors, 0 API tokens.**
   All 4 pagination/lineage cursors share `daroobank/signed_cursors.py:loads_nonfuture`
@@ -325,7 +325,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   is read by 0 non-test modules. Behind an un-rewritten reverse proxy, every caller collapses onto the
   proxy peer address for both login and public-read throttles. Trusting proxy headers and edge
   isolation are owned and priced in `docs/NETWORK_TLS_PLAN.md` and are not re-priced here.
-* **6 of 12 management commands operate with `DEBUG=False`, outside web RBAC and receipts.** While
+* **6 of 13 management commands operate with `DEBUG=False`, outside web RBAC and receipts.** While
   `inspect_postgresql_access`, `inspect_postgresql_schema`, `repair_catalog_projection`,
   `cleanup_staff_login_windows`, `list_staff_sessions` and `revoke_staff_sessions` raise
   `CommandError` under `DEBUG=False`, the other 6 (`stage_price_csv`, `list_price_candidates`,
@@ -334,8 +334,8 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   `settings.DEBUG`. With `DEBUG=False`, `stage_price_csv --commit --attest-authorized` writes a
   `PriceCandidate` with `staged_by_id=None`, `0` `ImportReceipt` rows and `0` `ImportReceiptItem`
   rows, and `list_price_candidates` prints the full JSON payload to stdout.
-* **Authorization decisions leave 0 in-application audit records.** `settings.LOGGING == {}`, **0** of
-  the 123 non-test project modules import `logging`, `MIDDLEWARE` holds 13 entries in `DEBUG=True`
+* **Authorization decisions leave 0 in-application audit records.** `settings.LOGGING == {}` in debug, only the
+  event formatter among the 127 non-test project modules imports `logging`, `MIDDLEWARE` holds 13 entries in `DEBUG=True`
   (14 in `DEBUG=False` with `XFrameOptionsMiddleware` inserted), and neither HTTP 403 denials,
   superuser bypasses, permission grants/revocations nor non-review staff actions write an audit row.
 
@@ -377,7 +377,7 @@ lane 2 in `docs/NETWORK_TLS_PLAN.md`.)
 8. **How are ADR 0191's residual blockers (dormant sessions beyond 5,000 rows, unlocked in-flight
    rechecks), unauthenticated non-debug CLI commands and missing audit logs closed?** Today 18/19
    rechecks run unlocked, `django_session` scans stop at 5,000 rows, 6 commands run under
-   `DEBUG=False`, and `LOGGING` is `{}`.
+   `DEBUG=False`, and `LOGGING` records no decision.
 
 ## Options and what each costs
 
@@ -420,7 +420,7 @@ Prices are counted from the pins and files above, not prototyped.
    any production exposure with MFA and replay controls.
 7. **Gate CLI tools, record authorization audit events and pair with lane 2's proxy controls.**
    Reconcile the 6 management commands that operate under `DEBUG=False` without web RBAC or import
-   receipts, establish handler-backed audit logging (`LOGGING` is `{}` today) for grants,
+   receipts, establish handler-backed audit logging (`LOGGING` records none today) for grants,
    revocations, denials and superuser actions, and resolve `REMOTE_ADDR` reverse-proxy trust under
    [the network and TLS plan](NETWORK_TLS_PLAN.md) before enabling any rate-limited endpoint.
 

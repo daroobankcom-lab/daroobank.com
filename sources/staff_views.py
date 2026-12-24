@@ -3,12 +3,13 @@ from django.contrib.auth import HASH_SESSION_KEY
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import OuterRef, Subquery
-from django.http import Http404, HttpResponseBadRequest
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from daroobank.account_checks import current_account_ids, current_accounts
+from daroobank.error_views import bad_request
 from daroobank.review_history import recent_reviews_with_reviewers
 from daroobank.scan_input import parse_scan_after
 from daroobank.scan_responses import invalid_scan_response
@@ -36,7 +37,7 @@ def claims(request):
     require_staff(request.user, VIEW)
     status = request.GET.get('status', '')
     if status not in ('', 'pending', 'further_review', 'reject', 'defer'):
-        return HttpResponseBadRequest('Invalid filter.')
+        return bad_request(request)
     latest = SourceClaimReview.objects.filter(claim_id=OuterRef('pk')).order_by('-pk').values('decision')[:1]
     rows = SourceClaim.objects.annotate(latest_decision=Subquery(latest)).order_by('-pk')
     if status == 'pending':
@@ -181,5 +182,5 @@ def review(request, pk):
         claim = get_claim(pk)
         return detail_response(request, claim, form=form, status=409)
     except SourceClaim.DoesNotExist:
-        return HttpResponseBadRequest('Claim no longer exists.')
+        return bad_request(request)
     return redirect('staff_source_detail', pk=pk)

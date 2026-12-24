@@ -103,9 +103,9 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
                 'daroobank/management/commands/check_deployment_readiness.py',
                 'daroobank/session_guard.py',
                 'daroobank/settings.py']
-PROJECT_MODULE_COUNT = 130
-TEST_MODULE_COUNT = 250
-LOGIN_ROUTE_TESTS = 47
+PROJECT_MODULE_COUNT = 136
+TEST_MODULE_COUNT = 253
+LOGIN_ROUTE_TESTS = 48
 ROUTE_COUNT = 63
 STAFF_ROWS = 48
 PUBLIC_ROWS = 15
@@ -116,7 +116,7 @@ CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, 'constraints': 1
                   'foreign keys': 64, 'applied migrations': 34}
 MIGRATION_COUNTS = {'catalog': 8, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1,
                     'staff_security': 2}
-DIRECT_REQUIREMENTS = ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
+DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
 DIGEST_SURFACE = {'salted_hmac': 9, 'constant_time_compare': 7, r'^\s*import hashlib\b': 10,
                   r'^\s*import hmac\b': 1}
@@ -311,7 +311,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
     def test_the_account_model_is_stock_django_and_nineteen_models_point_at_it(self):
         settings_text = read(SETTINGS)
         for name in ('AUTH_USER_MODEL', 'AUTHENTICATION_BACKENDS', 'PASSWORD_HASHERS',
-                     'SESSION_ENGINE', 'CACHES', 'LOGGING'):
+                     'SESSION_ENGINE', 'CACHES'):
             with self.subTest(setting=name):
                 self.assertNotIn(name, settings_text,
                                  f'{name} became a project setting, which the plan says it is not')
@@ -354,8 +354,8 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
                          'django.core.cache.backends.locmem.LocMemCache',
                          'the cache became shared, which changes where a challenge can live')
         self.assertEqual(settings.LOGGING, {}, 'an application logging configuration appeared')
-        self.assertEqual(modules_matching(r'^\s*(import logging|from logging\b)', project), [],
-                         'a project module started importing logging')
+        self.assertEqual(modules_matching(r'^\s*(import logging|from logging\b)', project),
+                         ['daroobank/log_format.py'], 'only the event formatter may import logging, and it emits nothing')
 
     def test_a_copied_session_cookie_is_not_detectable(self):
         """The one request-time comparison binds account state, never the client presenting it."""
@@ -433,10 +433,10 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
                      'pip-audit" --strict'):
             with self.subTest(gate=gate):
                 self.assertIn(gate, workflow, 'a CI gate on dependencies disappeared')
-        self.assertEqual(len(re.findall(r'^[A-Z_]+=', environment, re.M)), 12,
+        self.assertEqual(len(re.findall(r'^[A-Z_]+=', environment, re.M)), 13,
                          'the .env.example variable count moved')
-        self.assertEqual(len(re.findall(r'^DAROOBANK_\w+', environment, re.M)), 6)
-        self.assertEqual(len(set(re.findall(r'DAROOBANK_\w+', read(ROOT / 'compose.yaml')))), 6,
+        self.assertEqual(len(re.findall(r'^DAROOBANK_\w+', environment, re.M)), 7)
+        self.assertEqual(len(set(re.findall(r'DAROOBANK_\w+', read(ROOT / 'compose.yaml')))), 7,
                          'the compose variable count moved')
 
     def test_signed_tokens_are_stateless_and_the_browser_harness_has_no_authenticator(self):
@@ -446,7 +446,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         self.assertIn('signing.loads(token, salt=SALT, max_age=TOKEN_AGE)', repair)
         self.assertIn('signing.loads', read(ROOT / 'daroobank' / 'signed_cursors.py'))
         smoke = read(SMOKE)
-        self.assertEqual(len(smoke.splitlines()), 1580, 'the browser harness changed size')
+        self.assertEqual(len(smoke.splitlines()), 1562, 'the browser harness changed size')
         self.assertEqual(len(re.findall(r'(?i)webauthn|authenticator', smoke)), 0,
                          'the browser harness grew an authenticator, which is an implementation')
         dependencies = json.loads(read(BROWSER_PACKAGE))['devDependencies']

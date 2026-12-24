@@ -75,8 +75,8 @@ measured by calling the project's own service functions with the repository's ow
 reconstruction of them. Tree facts at ADR 0239 measurement came from the 753 tracked files standing before that delivery,
 and from the 756 files that delivery left behind: 276 documents under `docs/`, 239 decision
 records, 246 test modules, 55 routes of which 43 were staff routes, 12 management commands and 33
-tables. On the current tree (after ADRs 0242–0243): 778 tracked files, 284 documents under `docs/`,
-244 decision records, 251 test modules, 63 routes of which 48 are staff routes (and 15 non-staff),
+tables. On the current tree (2026-12-22): 796 tracked files, 285 documents under `docs/`,
+244 decision records, 252 test modules, 63 routes of which 48 are staff routes (and 15 non-staff),
 12 management commands, 29 project models and 38 tables. Phrase counts over documents are stated against the 271 this delivery does not write,
 because a sentence written here would otherwise move its own count.
 
@@ -338,7 +338,7 @@ Every guard measured above lives in Python, in a process whose database role is 
 owns all 38 tables (33 at ADR 0239 measurement; [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md),
 [ADR 0238](ARCHITECTURE_DECISIONS/0238-secrets-access-plan.md)). `django.contrib.admin` is not
 installed, so the write paths that bypass the guards are the ones this repository already
-documents: `manage.py shell`, named in two documents, the 12 management commands, and SQL issued
+documents: `manage.py shell`, named in two documents, the 13 management commands, and SQL issued
 as the one login role. Nothing would notice any of it — there is no read audit
 ([ADR 0221](ARCHITECTURE_DECISIONS/0221-no-read-audit.md)) and nothing detects a condition
 ([ADR 0237](ARCHITECTURE_DECISIONS/0237-monitoring-response-plan.md)).

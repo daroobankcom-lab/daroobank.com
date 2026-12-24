@@ -154,10 +154,10 @@ MEASURED = [
     '0 non-test modules',
     '200, 200, 200, then 429 with `Retry-After: 60`',
     '120 reads per keyed client in a 60-second window',
-    '67 HTML templates',
-    '25,995 bytes',
-    '8,598 bytes',
-    '217 lines with 0 occurrences of `tls`, `hsts` or `proxy`',
+    '69 HTML templates',
+    '27,970 bytes',
+    '9,636 bytes',
+    '251 lines with 0 occurrences of `tls`, `hsts` or `proxy`',
     '46/1/1 staff statuses',
     '13/14 middleware split',
 ]
@@ -171,9 +171,9 @@ DEPENDENT_SUITES = ('daroobank/test_no_read_audit.py', 'daroobank/test_hsts_conf
                     'daroobank/test_environment_documentation.py',
                     'daroobank/test_document_links.py', 'daroobank/test_mfa_implementation_plan.py',
                     'daroobank/test_secret_rotation_plan.py')
-# The sixteen environment variables the application reads; no plan may add one.
+# The seventeen environment variables the application reads; no plan may add one.
 ENV_READS = frozenset({
-    'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_HEALTH_PROBES_ENABLED',
+    'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_DEMO_DATA', 'DAROOBANK_HEALTH_PROBES_ENABLED',
     'DAROOBANK_HSTS_SECONDS', 'DAROOBANK_PUBLIC_READ_LIMIT', 'DAROOBANK_SECRET_KEY',
     'DAROOBANK_STAFF_LOGIN_THROTTLE', 'DAROOBANK_TRUSTED_PROXY_CIDRS',
     'DAROOBANK_TRUST_PROXY_SSL_HEADER', 'POSTGRES_CONN_MAX_AGE', 'POSTGRES_DB', 'POSTGRES_HOST',
@@ -298,16 +298,16 @@ class PlanStructureTests(SimpleTestCase):
 class MeasuredTreeTests(TestCase):
     def test_the_static_counts_are_the_measured_ones(self):
         templates = list((ROOT / 'templates').rglob('*.html'))
-        self.assertEqual(len(templates), 67, 'the template count moved')
-        self.assertEqual(len(list((ROOT / 'templates').glob('*.html'))), 11)
+        self.assertEqual(len(templates), 70, 'the template count moved')
+        self.assertEqual(len(list((ROOT / 'templates').glob('*.html'))), 12)
         self.assertEqual(len(list((ROOT / 'templates' / 'staff').rglob('*.html'))), 55)
-        self.assertEqual(len(list((ROOT / 'templates' / 'partials').glob('*.html'))), 1)
-        self.assertEqual((ROOT / 'static' / 'css' / 'site.css').stat().st_size, 25995,
+        self.assertEqual(len(list((ROOT / 'templates' / 'partials').glob('*.html'))), 3)
+        self.assertEqual((ROOT / 'static' / 'css' / 'site.css').stat().st_size, 27970,
                          'site.css byte count moved')
-        self.assertEqual((ROOT / 'static' / 'css' / 'staff.css').stat().st_size, 8598,
+        self.assertEqual((ROOT / 'static' / 'css' / 'staff.css').stat().st_size, 9636,
                          'staff.css byte count moved')
         workflow = read(WORKFLOW)
-        self.assertEqual(len(workflow.splitlines()), 217, 'the workflow line count moved')
+        self.assertEqual(len(workflow.splitlines()), 251, 'the workflow line count moved')
         self.assertEqual(len(re.findall(r'tls|hsts|proxy', workflow, re.I)), 0,
                          'the workflow now mentions TLS, HSTS or a proxy')
         self.assertEqual(len(re.findall(r'https|header', workflow, re.I)), 0,
@@ -424,7 +424,7 @@ class NothingImplementedTests(SimpleTestCase):
         self.assertEqual(found, ENV_READS,
                          'settings.py now reads an environment variable this plan did not price')
         self.assertEqual(len(settings.MIDDLEWARE), 13, 'a middleware entry was added')
-        self.assertIn('Django==5.2.19', read(REQUIREMENTS_IN))
+        self.assertIn('Django==5.2.20', read(REQUIREMENTS_IN))
         self.assertIn('psycopg[binary]==3.3.9', read(REQUIREMENTS_IN))
         self.assertNotIn('cors', read(REQUIREMENTS).lower(), 'a CORS dependency was added')
         self.assertEqual(tree_count(r'Permissions-Policy|Cross-Origin-Resource-'

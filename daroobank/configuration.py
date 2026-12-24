@@ -73,3 +73,8 @@ def require_nondebug_hosts(value):
     if not hosts or any(not _valid_host_pattern(host) for host in hosts):
         raise ImproperlyConfigured('DAROOBANK_ALLOWED_HOSTS must explicitly list valid non-debug hosts.')
     return hosts
+
+
+def is_demo_name(name):
+    """Whether a database is set aside for fabricated records."""
+    return name.endswith('_demo')

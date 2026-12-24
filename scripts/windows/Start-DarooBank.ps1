@@ -1,0 +1,164 @@
+<#
+.SYNOPSIS
+Builds and starts DarooBank on this computer only, then waits until it answers.
+.DESCRIPTION
+Safe to run again at any time: it keeps the .env file, its passwords and the database.
+.PARAMETER Demo
+Use a separate database with fabricated products. An existing database is not touched.
+.PARAMETER SkipBuild
+Start the image built last time, for example without an internet connection.
+#>
+param([switch]$Demo, [switch]$SkipBuild)
+. (Join-Path $PSScriptRoot 'Common.ps1')
+
+function New-Secret([int]$Bytes) {
+    $buffer = New-Object byte[] $Bytes
+    $generator = [Security.Cryptography.RandomNumberGenerator]::Create()
+    $generator.GetBytes($buffer)
+    $generator.Dispose()
+    -join ($buffer | ForEach-Object { $_.ToString('x2') })
+}
+
+function Get-EnvValue([string]$Text, [string]$Name) {
+    $match = [regex]::Match($Text, "(?m)^$Name=(.*?)\r?$")
+    if ($match.Success) { $match.Groups[1].Value.Trim() } else { '' }
+}
+
+function Set-EnvValue([string]$Text, [string]$Name, [string]$Value) {
+    $line = [regex]"(?m)^$Name=[^\r\n]*"
+    if ($line.IsMatch($Text)) { return $line.Replace($Text, "$Name=$Value", 1) }
+    return $Text.TrimEnd() + "`n$Name=$Value`n"
+}
+
+function Save-EnvFile([string]$Text) {
+    # No byte order mark; Set-Content in Windows PowerShell would add one.
+    [IO.File]::WriteAllText($EnvFile, $Text, (New-Object Text.UTF8Encoding $false))
+}
+
+# Connecting is more reliable than binding: Windows can allow a second bind to a used port.
+function Test-PortFree([int]$Port) {
+    $client = New-Object Net.Sockets.TcpClient
+    try { $client.Connect('127.0.0.1', $Port); return $false } catch { return $true } finally { $client.Close() }
+}
+
+function Get-ProjectName {
+    # Compose needs the required variables even to print the project name.
+    $names = 'POSTGRES_DB', 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'DAROOBANK_SECRET_KEY'
+    $before = @{}
+    foreach ($name in $names) {
+        $before[$name] = [Environment]::GetEnvironmentVariable($name)
+        [Environment]::SetEnvironmentVariable($name, 'unused')
+    }
+    try { $config = (Get-DockerOutput compose config --format json) -join "`n" }
+    finally {
+        foreach ($name in $names) {
+            # An empty value would still win over .env, so an unset variable must be removed again.
+            if ($null -eq $before[$name]) { Remove-Item "Env:$name" }
+            else { [Environment]::SetEnvironmentVariable($name, $before[$name]) }
+        }
+    }
+    if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'compose.yaml could not be read. Run "docker compose config --quiet" to see why.' }
+    ($config | ConvertFrom-Json).name
+}
+
+function Initialize-EnvFile {
+    if (Test-Path -LiteralPath $EnvFile) {
+        $text = [IO.File]::ReadAllText($EnvFile)
+        if ($text -match '(?m)^[A-Z_]+=replace-with-') {
+            Stop-WithMessage '.env still contains "replace-with-" placeholders. If DarooBank never ran with it, delete .env and start again.'
+        }
+        Write-Host 'Using the existing .env file.'
+        return $text
+    }
+    $project = Get-ProjectName
+    $volume = "${project}_postgres_data"
+    Get-DockerOutput volume inspect $volume | Out-Null
+    if ($LASTEXITCODE -eq 0) {
+        Stop-WithMessage ".env is missing, but the database volume `"$volume`" exists and only opens with the password from that file. Put the old .env back. docs/LOCAL_REVIEW.md explains what to do if it is lost."
+    }
+    $text = [IO.File]::ReadAllText((Join-Path $Root '.env.example')).Replace("`r`n", "`n")
+    $text = Set-EnvValue $text 'DAROOBANK_SECRET_KEY' (New-Secret 48)
+    $text = Set-EnvValue $text 'POSTGRES_USER' 'daroobank_local'
+    $text = Set-EnvValue $text 'POSTGRES_PASSWORD' (New-Secret 24)
+    # Another PostgreSQL on this computer often holds port 5432.
+    $port = 5432
+    while ($port -lt 5452 -and -not (Test-PortFree $port)) { $port++ }
+    $text = Set-EnvValue $text 'POSTGRES_PORT' "$port"
+    # Compose names the volume after the folder; this keeps the data when the folder is renamed.
+    $text = Set-EnvValue $text 'COMPOSE_PROJECT_NAME' $project
+    Save-EnvFile $text
+    Write-Host 'Created .env with new random secrets. They stay on this computer and are not shown.'
+    return $text
+}
+
+function Select-DemoDatabase([string]$Text) {
+    $current = Get-EnvValue $Text 'POSTGRES_DB'
+    if ($current -eq 'daroobank_demo' -and (Get-EnvValue $Text 'DAROOBANK_DEMO_DATA') -eq '1') { return $Text }
+    $Text = Set-EnvValue $Text 'POSTGRES_DB' 'daroobank_demo'
+    $Text = Set-EnvValue $Text 'DAROOBANK_DEMO_DATA' '1'
+    Save-EnvFile $Text
+    Write-Host "Switched .env to the demo database. To go back, set POSTGRES_DB=$current and DAROOBANK_DEMO_DATA=0 there."
+    return $Text
+}
+
+function Stop-WithLogs([string]$Message) {
+    & docker compose ps --all
+    & docker compose logs --no-color --tail 40
+    Stop-WithMessage $Message
+}
+
+Push-Location $Root
+try {
+    Assert-Docker
+    $settings = Initialize-EnvFile
+    if ($Demo) { $settings = Select-DemoDatabase $settings }
+
+    & docker compose config --quiet
+    if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'The Compose settings are not valid; the message above says why.' }
+
+    if (-not (Get-DockerOutput compose ps --status running --quiet web) -and -not (Test-PortFree 8000)) {
+        Stop-WithMessage 'Port 8000 is used by another program. Close that program, then try again.'
+    }
+
+    if (-not $SkipBuild) {
+        Write-Host 'Building the application. The first time takes several minutes.'
+        & docker compose build
+        if ($LASTEXITCODE -ne 0) {
+            Stop-WithMessage 'The build failed. Without an internet connection, add -SkipBuild to start the version built last time.'
+        }
+    }
+
+    & docker compose up -d --no-build --wait --wait-timeout 180 db
+    if ($LASTEXITCODE -ne 0) { Stop-WithLogs 'PostgreSQL did not start. If the message above says that its port is not available, change POSTGRES_PORT in .env.' }
+    if ($Demo) {
+        # A volume made earlier holds only the database that was named then.
+        # No double quotes here: Windows PowerShell 5.1 drops them from arguments.
+        $query = 'psql -U $POSTGRES_USER -d postgres -Atc ''SELECT datname FROM pg_database'''
+        $databases = @(Get-DockerOutput compose exec -T db sh -c $query)
+        if ($databases -notcontains 'daroobank_demo') {
+            & docker compose exec -T db sh -c 'createdb -U $POSTGRES_USER daroobank_demo'
+            if ($LASTEXITCODE -ne 0) { Stop-WithLogs 'The demo database could not be created.' }
+        }
+    }
+    & docker compose up -d --no-build web
+    if ($LASTEXITCODE -ne 0) { Stop-WithLogs 'The application container did not start.' }
+
+    Write-Host 'Waiting for the application and its database.'
+    $deadline = (Get-Date).AddSeconds(180)
+    # This page reads the database, so 200 also means that the migrations have run.
+    while ((Get-PageStatus '/prices/') -ne 200) {
+        if ((Get-Date) -gt $deadline) { Stop-WithLogs 'The application did not become ready within three minutes.' }
+        Start-Sleep -Seconds 2
+    }
+
+    if ((Get-EnvValue $settings 'DAROOBANK_DEMO_DATA') -eq '1') {
+        & docker compose exec -T web python manage.py seed_demo_data
+        if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'The site runs, but the demo data was refused; the message above says why.' }
+    }
+
+    & docker compose ps
+    Write-Host ''
+    Write-Host "DarooBank is ready: $Url" -ForegroundColor Green
+    Write-Host 'Only this computer can open it. Status and logs: Status-DarooBank.ps1. Stop, keeping all data: Stop-DarooBank.ps1.'
+}
+finally { Pop-Location }

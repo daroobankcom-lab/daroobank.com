@@ -243,7 +243,7 @@ IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'compose.yaml': {'postgres:16': 1},
                     'Dockerfile': {'python:3.11-slim': 1},
                     'Dockerfile.production': {'python:3.11-slim': 1}}
-CI_GATE_FACTS = {'STEP_COUNT': 30, 'RUN_STEP_COUNT': 22, 'USES_COUNT': 8, 'ERROR_ANNOTATIONS': 10,
+CI_GATE_FACTS = {'STEP_COUNT': 31, 'RUN_STEP_COUNT': 23, 'USES_COUNT': 8, 'ERROR_ANNOTATIONS': 10,
                  'RUNNER_TEMP_REFERENCES': 37}
 CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, 'constraints': 180,
                   'foreign keys': 64, 'applied migrations': 34}

@@ -199,9 +199,9 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 811
+TRACKED_FILES = 812
 DOCUMENT_TOTAL = 287
-NON_DOCUMENT_TOTAL = 524
+NON_DOCUMENT_TOTAL = 525
 DOCUMENT_POPULATION = 271
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
@@ -237,7 +237,7 @@ TRANSFER_TOOLS = ('rclone', 'a' + 'ws', 's' + '3', 'gsutil', 'azcopy', 'rsync', 
 CUSTODY_WORDS = ('custodian', 'key custody', r'\bHSM\b', r'\bKMS\b', 'escrow')
 
 # ── the workflow, the ignore file and the locks ──
-WORKFLOW_LINES = 248
+WORKFLOW_LINES = 251
 WORKFLOW_TRIGGERS = ('push:', 'pull_request:')
 WORKFLOW_ABSENT_TRIGGERS = ('schedule:', 'cron', 'workflow_dispatch:', 'release:')
 WORKFLOW_TEST_INVOCATIONS = 4
@@ -844,7 +844,7 @@ class ScheduleTests(SimpleTestCase):
                          'the run-step count the backup suite pins is not the workflow\'s')
         self.assertEqual(facts['USES_COUNT'], text.count('uses:'),
                          'the uses-step count the backup suite pins is not the workflow\'s')
-        self.assertEqual(facts['STEP_COUNT'], 30, 'the step count the backup suite pins moved')
+        self.assertEqual(facts['STEP_COUNT'], 31, 'the step count the backup suite pins moved')
 
     def test_no_scheduler_dependency_exists(self):
         text = read(REQUIREMENTS)
@@ -1492,7 +1492,7 @@ class PinRecountTests(SimpleTestCase):
     def test_the_neighbouring_tree_pins_are_recounted(self):
         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
                          'the hosting suite still pins the tracked total from before this delivery')
-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 522,
+        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 523,
                          'the non-document population this suite joins was not recounted')
         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),

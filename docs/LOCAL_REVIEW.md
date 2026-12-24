@@ -75,6 +75,6 @@ Then open <http://127.0.0.1:8000/staff/login/>. The staff portal works only in t
 
 ## How this is tested
 
-The `local-review` job in [`checks.yml`](../.github/workflows/checks.yml) runs these scripts with PowerShell 7 on Linux against the real containers (`scripts/windows/check_stack.sh`), with HTTP and Chromium checks. The `windows-scripts` job runs them in Windows PowerShell 5.1 with a stand-in for Docker. Docker Desktop on Windows 11 itself is not available to CI.
+The `local-review` job in [`checks.yml`](../.github/workflows/checks.yml) runs these scripts with PowerShell 7 on Linux against the real containers (`scripts/windows/check_stack.sh`), with HTTP and Chromium checks. The `windows-scripts` job runs them in Windows PowerShell 5.1 on Windows Server 2025: once with a stand-in for Docker, and once with the real `docker.exe`, real Linux containers in WSL 2 and Microsoft Edge. Docker Desktop and Windows 11 themselves are not part of any automated test.
 
 What still separates this from a public site is in the [production deployment plan](PRODUCTION_DEPLOYMENT_PLAN.md).

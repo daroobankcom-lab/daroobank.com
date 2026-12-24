@@ -152,7 +152,7 @@ jobs:
         run: bash scripts/windows/check_stack.sh
   windows-scripts:
     runs-on: windows-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -160,6 +160,9 @@ jobs:
       - name: Run the owner's scripts in Windows PowerShell with a stand-in for Docker
         shell: cmd
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\Test-Scripts.ps1
+      - name: Run the documented commands on Windows against real Linux containers
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\Test-RealStack.ps1
   compose:
     runs-on: ubuntu-latest
     timeout-minutes: 30

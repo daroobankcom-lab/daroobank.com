@@ -58,8 +58,8 @@ ACTION_SHA = re.compile(r'^[0-9a-f]{40}$')
 WORKFLOW_NAME = 'Development checks'
 TRIGGERS = ('push', 'pull_request')
 JOBS = ('django', 'local-review', 'windows-scripts', 'compose')
-STEP_COUNT = 30
-RUN_STEP_COUNT = 22
+STEP_COUNT = 31
+RUN_STEP_COUNT = 23
 USES_COUNT = 8
 DISTINCT_ACTIONS = ('actions/checkout', 'actions/setup-node', 'actions/setup-python')
 ERROR_ANNOTATIONS = 10
@@ -117,7 +117,7 @@ class WorkflowInventoryTests(SimpleTestCase):
         self.assertEqual(re.search(r'^name: (.*)$', text, re.M).group(1), WORKFLOW_NAME)
         self.assertEqual(triggers(text), TRIGGERS)
         self.assertEqual(tuple(re.findall(r'^  ([a-z][\w-]*):\n    runs-on:', text, re.M)), JOBS)
-        self.assertEqual(re.findall(r'^    timeout-minutes: (\d+)$', text, re.M), ['30', '30', '10', '30'])
+        self.assertEqual(re.findall(r'^    timeout-minutes: (\d+)$', text, re.M), ['30', '30', '20', '30'])
         self.assertEqual(len(STEP.findall(text)), STEP_COUNT)
         self.assertEqual(len(re.findall(r'^        run: ', text, re.M)), RUN_STEP_COUNT)
         self.assertEqual(len(ANY_USES.findall(text)), USES_COUNT)

@@ -1,4 +1,4 @@
-/* Start the packaged Chromium; shared by the isolated suite and the local review check. */
+/* Start a browser, on Linux the packaged Chromium; shared by the isolated suite and the local review check. */
 const fs = require('node:fs');
 const path = require('node:path');
 const zlib = require('node:zlib');
@@ -6,6 +6,8 @@ const { execFileSync } = require('node:child_process');
 const { chromium } = require('playwright-core');
 
 async function launch(temp) {
+  // Windows has Microsoft Edge, which is also what its owner will use.
+  if (process.platform === 'win32') return chromium.launch({channel: 'msedge'});
   // The npm package includes the libraries needed on lean Linux images. Extract
   // to an isolated temporary directory; do not modify system libraries.
   process.env.TMPDIR = temp;

@@ -37,7 +37,9 @@ Add `-Lines 200` to the status command for more of the log.
 
 ## Your data
 
-PostgreSQL stores its data in a Docker volume, not in a container. It survives stopping, restarting, updating the code and replacing the containers. After restarting Windows or Docker Desktop, run the start command again.
+PostgreSQL stores its data in a Docker volume, not in a container. It survives stopping, restarting, updating the code and replacing the containers. After restarting Windows or Docker Desktop, or updating the code with `git pull`, run the start command again.
+
+The data belongs to `.env`, not to the folder name. If you move the repository or unpack a newer ZIP file into another folder, stop the old copy first and copy its `.env` across; without it the new folder starts with an empty database of its own.
 
 Only these remove the data: `docker compose down -v`, `docker volume rm`, "Clean / Purge data" or a factory reset in Docker Desktop, and uninstalling Docker Desktop. A volume is not a backup.
 

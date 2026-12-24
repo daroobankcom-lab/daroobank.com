@@ -23,7 +23,13 @@ finish() {
 trap finish EXIT
 
 script() { pwsh -NoProfile -File "scripts/windows/$1-DarooBank.ps1" "${@:2}" >>"$log" 2>&1; }
-refused() { if script "$@"; then echo "Expected a refusal from: $*" >>"$log"; return 1; fi; }
+# refused REASON SCRIPT [OPTIONS]: it must fail, and for that reason.
+refused() {
+  local reason="$1" before; shift
+  before="$(wc -l <"$log")"
+  if script "$@"; then echo "Expected a refusal from: $*" >>"$log"; return 1; fi
+  if ! grep -qF -- "$reason" <<<"$(tail -n "+$((before + 1))" "$log")"; then echo "Not refused with: $reason" >>"$log"; return 1; fi
+}
 sql() { docker compose exec -T db sh -c "psql -U \$POSTGRES_USER -d ${2:-daroobank_demo} -Atc \"$1\"" 2>>"$log"; }
 value() { grep "^$1=" .env | cut -d= -f2-; }
 page() { curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:8000$1" || true; }
@@ -31,8 +37,8 @@ smoke() { node tests/browser/local_review.cjs >>"$log" 2>&1; }
 begin() { step="$1"; echo "$(date -u +%T) $1"; echo "== $1" >>"$log"; }
 
 begin 'status and stop before the first start are refused'
-refused Status
-refused Stop
+refused 'There is no .env file' Status
+refused 'There is no .env file' Stop
 
 begin 'first start without demo data'
 script Start
@@ -75,7 +81,7 @@ begin 'an unpublished owner record survives stop and start'
 sql "INSERT INTO auth_user (username, password, is_superuser, first_name, last_name, email, is_staff, is_active, date_joined) VALUES ('kept', '!', false, '', '', '', false, false, now())" >>"$log"
 script Stop
 [ "$(page /)" = 000 ]
-refused Status
+refused 'nothing answers' Status
 script Start -SkipBuild
 [ "$(sql "SELECT count(*) FROM auth_user WHERE username = 'kept'")" = 1 ]
 [ "$(sql 'SELECT count(*) FROM catalog_productpresentation')" = 36 ]
@@ -95,22 +101,29 @@ smoke
 
 begin 'a database outage is reported and heals'
 docker compose stop db >>"$log" 2>&1
-refused Status
+refused 'it answers with an error (500)' Status
 docker compose start db >>"$log" 2>&1
 for _ in $(seq 30); do [ "$(page /prices/)" = 200 ] && break; sleep 1; done
 script Status
 
 begin 'demo data is refused in a database without the demo name'
 sed -i 's/^POSTGRES_DB=.*/POSTGRES_DB=daroobank_dev/' .env
-refused Start -SkipBuild
+refused 'The database name must end in "_demo"' Start -SkipBuild
 [ "$(sql 'SELECT count(*) FROM catalog_productpresentation' daroobank_dev)" = 0 ]
 
 begin 'a lost .env never replaces the password of an existing volume'
 docker compose down >>"$log" 2>&1
 mv .env "$log.env"
-refused Start -SkipBuild
+refused '.env is missing, but the database volume' Start -SkipBuild
 [ ! -e .env ]
 mv "$log.env" .env
+
+begin 'the data follows .env when the folder is renamed'
+elsewhere="$(mktemp -d)"
+cp .env compose.yaml "$elsewhere"
+renamed="$(cd "$elsewhere" && docker compose config --format json | jq -r .volumes.postgres_data.name)"
+rm -r "$elsewhere"
+docker volume inspect "$renamed" >>"$log" 2>&1
 
 begin 'the application log has no unexpected error'
 sed -i 's/^POSTGRES_DB=.*/POSTGRES_DB=daroobank_demo/' .env

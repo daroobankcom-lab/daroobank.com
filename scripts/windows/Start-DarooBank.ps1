@@ -70,7 +70,8 @@ function Initialize-EnvFile {
         Write-Host 'Using the existing .env file.'
         return $text
     }
-    $volume = "$(Get-ProjectName)_postgres_data"
+    $project = Get-ProjectName
+    $volume = "${project}_postgres_data"
     Get-DockerOutput volume inspect $volume | Out-Null
     if ($LASTEXITCODE -eq 0) {
         Stop-WithMessage ".env is missing, but the database volume `"$volume`" exists and only opens with the password from that file. Put the old .env back. docs/LOCAL_REVIEW.md explains what to do if it is lost."
@@ -83,6 +84,8 @@ function Initialize-EnvFile {
     $port = 5432
     while ($port -lt 5452 -and -not (Test-PortFree $port)) { $port++ }
     $text = Set-EnvValue $text 'POSTGRES_PORT' "$port"
+    # Compose names the volume after the folder; this keeps the data when the folder is renamed.
+    $text = Set-EnvValue $text 'COMPOSE_PROJECT_NAME' $project
     Save-EnvFile $text
     Write-Host 'Created .env with new random secrets. They stay on this computer and are not shown.'
     return $text

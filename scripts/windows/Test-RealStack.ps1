@@ -38,9 +38,12 @@ function Get-ProductCount {
 Assert ((Run 'wsl --install Ubuntu --no-launch') -eq 0) 'WSL 2 installs a Linux distribution'
 Assert ((Run 'wsl -d Ubuntu -u root -- bash -c "apt-get update -q && DEBIAN_FRONTEND=noninteractive apt-get install -yq docker.io && (systemctl stop docker.socket docker.service || true)"') -eq 0) 'the distribution installs a Docker engine'
 # WSL takes its own network from 172.16.0.0/12, where Docker's default networks also are.
-$engine = '-d Ubuntu -u root -- dockerd --tls=false -H tcp://127.0.0.1:2375 --bip 10.11.0.1/24 --default-address-pool base=10.12.0.0/16,size=24'
+# The distribution's own address, not localhost: the localhost relay of WSL closes a connection
+# as soon as docker.exe has finished sending, and then the output of 'docker exec' is lost.
+$address = (& wsl -d Ubuntu -- hostname -I).Trim().Split(' ')[0]
+$engine = "-d Ubuntu -u root -- dockerd --tls=false -H tcp://${address}:2375 --bip 10.11.0.1/24 --default-address-pool base=10.12.0.0/16,size=24"
 Start-Process wsl -ArgumentList $engine -WindowStyle Hidden -RedirectStandardError "$log.engine" -RedirectStandardOutput "$log.engine2"
-$env:DOCKER_HOST = 'tcp://127.0.0.1:2375'
+$env:DOCKER_HOST = "tcp://${address}:2375"
 for ($i = 0; $i -lt 60 -and (Run 'docker version --format {{.Server.Os}}/{{.Server.Version}}') -ne 0; $i++) { Start-Sleep -Seconds 1 }
 if ($i -eq 60) { Add-Content $log (Get-Content "$log.engine" -Tail 15) }
 Assert ($i -lt 60) 'docker.exe reaches the Linux engine'
@@ -49,17 +52,7 @@ $timer = [Diagnostics.Stopwatch]::StartNew()
 Assert ((Script 'Start-DarooBank.ps1 -Demo') -eq 0) 'the documented start command works'
 $seconds = [int]$timer.Elapsed.TotalSeconds
 Assert ((& docker compose port web 8000) -eq '127.0.0.1:8000') 'the site listens on this computer only'
-$count = Get-ProductCount
-if ($count -ne '36') {
-    Add-Content $log "--- first count: [$count]"
-    $exec = 'exec -T web python manage.py seed_demo_data'
-    foreach ($command in "docker compose $exec", "docker compose $exec < NUL", "echo.| docker compose $exec", 'docker exec daroobankcom-web-1 python manage.py seed_demo_data', 'findstr /B "POSTGRES_DB DAROOBANK_DEMO" .env') {
-        $code = Run $command
-        Add-Content $log "--- exit $code from: $command"
-    }
-    Add-Content $log "--- second count: [$(Get-ProductCount)]"
-}
-Assert ($count -eq '36') 'the demo products are there'
+Assert ((Get-ProductCount) -eq '36') 'the demo products are there'
 Assert ((Run 'npm ci --prefix tests/browser --ignore-scripts') -eq 0) 'browser packages install'
 Assert ((Run 'node tests/browser/local_review.cjs') -eq 0) 'every page works over HTTP and in Microsoft Edge'
 Assert ((Script 'Status-DarooBank.ps1') -eq 0) 'status reports a working site'

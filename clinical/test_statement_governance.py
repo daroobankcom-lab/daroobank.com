@@ -1,5 +1,5 @@
 """Typed statements, evidence traceability, reviewer qualification, expiry and correction. ADR 0245."""
-from datetime import timedelta
+from datetime import date, timedelta
 from io import StringIO
 from unittest.mock import patch
 
@@ -655,6 +655,27 @@ class QualificationTests(GovernanceCase):
         self.assertIsNotNone(current_qualification(self.reviewer.pk, today=entry.valid_until))
         self.assertIsNone(current_qualification(self.reviewer.pk, today=entry.valid_until + timedelta(days=1)))
 
+    def test_every_decision_counts_the_last_day_of_the_entry_and_not_the_next(self):
+        actor = self.user('gov-last-day', 'review')
+        entry = qualify_reviewer(actor, days=1)
+        last_day = entry.valid_until
+        live, waiting = self.published(), self.draft(subject='داروی ساختگی دوم')
+        _statement, citation = make_statement(self.author, waiting)
+        decisions = (
+            lambda: check_citation(actor, citation),
+            lambda: self.approve(waiting, actor=actor),
+            lambda: record_periodic_review(
+                actor=actor, publication_id=live.pk, expected_publication_hash=live.publication_sha256,
+                expected_periodic_review_id=0, decision='reaffirmed', reason=REASON,
+                next_review_due_on=last_day + timedelta(days=30)),
+        )
+        for decide in decisions:
+            with patch('clinical.qualifications.timezone.localdate', return_value=last_day + timedelta(days=1)), \
+                    self.assertRaisesMessage(DraftConflict, 'صلاحیت'):
+                decide()
+            with patch('clinical.qualifications.timezone.localdate', return_value=last_day):
+                self.assertEqual(decide().qualification_id, entry.pk)
+
     def test_tampered_entry_is_not_current(self):
         entry = current_qualification(self.reviewer.pk)
         ClinicalReviewerQualification.objects.filter(pk=entry.pk).update(
@@ -750,6 +771,96 @@ class PublicProjectionTests(GovernanceCase):
                 self.assertContains(self.client.get(listing), list_text)
                 self.client.logout()
                 transaction.set_rollback(True)
+
+    def test_staff_never_read_hidden_while_an_altered_periodic_review_keeps_a_release_public(self):
+        """Public reads cannot see whose entry a reaffirmation names, so the two sides disagree on the date."""
+        publication = self.published(days=5)
+        review = record_periodic_review(
+            actor=self.second, publication_id=publication.pk, decision='reaffirmed', reason=REASON,
+            expected_publication_hash=publication.publication_sha256, expected_periodic_review_id=0,
+            next_review_due_on=timezone.localdate() + timedelta(days=400))
+        stored = ClinicalPeriodicReview.objects.get(pk=review.pk)
+        stored.qualification_id = current_qualification(self.reviewer.pk).pk
+        ClinicalPeriodicReview.objects.filter(pk=review.pk).update(
+            qualification_id=stored.qualification_id, review_sha256=periodic_review_fingerprint(stored))
+        with self.later(200), override_settings(STAFF_PORTAL_ENABLED=True):
+            self.assertEqual(self.client.get(reverse('clinical_monograph_detail', args=[publication.pk])).status_code, 200)
+            self.client.force_login(self.publisher)
+            detail = self.client.get(reverse('staff_clinical_publication_detail', args=[publication.pk]))
+            self.assertContains(detail, 'هم‌اکنون در جست‌وجو و مسیر عمومی در دسترس است')
+            self.assertContains(detail, 'سابقه بازنگری دوره‌ای آن ناسازگار است')
+            self.assertNotContains(detail, 'از دید عموم خارج است')
+            listing = self.client.get(reverse('staff_clinical_publications'))
+            self.assertContains(listing, 'عمومی؛ سابقه بازنگری ناسازگار')
+            self.assertNotContains(listing, 'منقضی؛ خارج از دید عموم')
+
+    def test_one_impossible_review_date_never_takes_public_search_down(self):
+        intact = self.published(subject='داروی ساختگی سالم')
+        broken = self.published(subject='داروی ساختگی خراب')
+        stored = ClinicalPublication.objects.get(pk=broken.pk)
+        stored.next_review_due_on = date.max
+        ClinicalPublication.objects.filter(pk=broken.pk).update(
+            next_review_due_on=date.max, publication_sha256=publication_fingerprint(stored))
+        for name in ('search', 'clinical_search_api'):
+            with self.subTest(name):
+                response = self.client.get(reverse(name), {'q': 'ساختگی'})
+                self.assertEqual(response.status_code, 200)
+                self.assertIn(reverse('clinical_monograph_detail', args=[intact.pk]) if name == 'search' else intact.subject,
+                              response.content.decode() if name == 'search'
+                              else [item['subject'] for item in response.json()['data']])
+        reaffirmation = record_periodic_review(
+            actor=self.second, publication_id=intact.pk, expected_publication_hash=intact.publication_sha256,
+            expected_periodic_review_id=0, decision='reaffirmed', reason=REASON,
+            next_review_due_on=timezone.localdate() + timedelta(days=30))
+        reaffirmation.next_review_due_on = date.max
+        ClinicalPeriodicReview.objects.filter(pk=reaffirmation.pk).update(
+            next_review_due_on=date.max, review_sha256=periodic_review_fingerprint(reaffirmation))
+        for publication in (broken, intact):
+            for name in ('clinical_monograph_detail', 'clinical_monograph_api'):
+                with self.subTest(name, publication=publication.subject):
+                    self.assertLess(self.client.get(reverse(name, args=[publication.pk])).status_code, 500)
+        with override_settings(STAFF_PORTAL_ENABLED=True):
+            self.client.force_login(self.publisher)
+            for url in (reverse('staff_clinical_publications'),
+                        *(reverse('staff_clinical_publication_detail', args=[item.pk]) for item in (broken, intact))):
+                self.assertEqual(self.client.get(url).status_code, 200)
+
+    def test_an_outcome_recorded_after_release_reaches_staff_and_the_public_claim_stays_dated(self):
+        """Pins today's behaviour. Hiding the text or refusing reaffirmation is an open owner decision."""
+        messages = {'mismatch': 'نادرستی یکی از ارجاع‌ها را ثبت کرده', 'inaccessible': 'منبع‌ها را در دسترس نیافته است'}
+        for outcome, message in messages.items():
+            with self.subTest(outcome), transaction.atomic(), override_settings(STAFF_PORTAL_ENABLED=True):
+                publication = self.published()
+                citation = publication.draft.statements.get().citations.get()
+                public = reverse('clinical_monograph_detail', args=[publication.pk])
+                before = self.client.get(public).content
+                checked_on = timezone.localtime(citation.checks.get().created_at)
+                self.assertIn(f'>{checked_on:%Y/%m/%d}</time> (میلادی) باز و بررسی شده', before.decode())
+                check_citation(self.second, citation, outcome)
+                self.assertEqual(self.client.get(public).content, before)
+                self.assertNotIn(outcome, self.client.get(
+                    reverse('clinical_monograph_api', args=[publication.pk])).content.decode())
+                self.client.force_login(self.second)
+                staff = self.client.get(reverse('staff_clinical_publication_detail', args=[publication.pk]))
+                for key, text in messages.items():
+                    (self.assertContains if key == outcome else self.assertNotContains)(staff, text)
+                self.client.logout()
+                transaction.set_rollback(True)
+
+    def test_search_results_carry_the_same_concern_as_the_detail_page(self):
+        publication = self.published()
+        latest = 0
+        for decision, label in (('revision_needed', 'نیازمند بازنگری و تهیه نسخه جدید اعلام شده است'),
+                                ('withdraw_recommended', 'توصیه به بازبینی فوری یا لغو انتشار ثبت شده است')):
+            self.assertNotContains(self.client.get(reverse('search'), {'q': 'ساختگی'}), label)
+            latest = record_periodic_review(
+                actor=self.second, publication_id=publication.pk, decision=decision, reason=REASON,
+                expected_publication_hash=publication.publication_sha256, expected_periodic_review_id=latest).pk
+            for url, query in ((reverse('search'), {'q': 'ساختگی'}),
+                               (reverse('clinical_monograph_detail', args=[publication.pk]), {})):
+                response = self.client.get(url, query)
+                self.assertContains(response, label)
+                self.assertNotContains(response, REASON)
 
     def test_search_finds_the_interacting_substance_and_never_an_unpublished_one(self):
         publication = self.published(statements=self.STATEMENTS, interaction_status='known_interaction')
@@ -1250,6 +1361,8 @@ class LifecycleTests(GovernanceCase):
             self.assertEqual(response.status_code, 404)
             self.assertNotIn(REASON, response.content.decode())
         self.assertEqual(self.client.get(reverse('clinical_search_api'), {'q': 'ساختگی'}).json()['data'], [])
+        self.assertNotContains(self.client.get(reverse('search'), {'q': 'ساختگی'}),
+                               reverse('clinical_monograph_detail', args=[publication.pk]))
         with self.assertRaises(DraftConflict):
             self.publish(publication.draft, publication.approving_review)
         self.assertTrue(valid_publication(ClinicalPublication.objects.get(pk=publication.pk),
@@ -1262,8 +1375,10 @@ class LifecycleTests(GovernanceCase):
         search = reverse('clinical_search_api')
 
         def visible():
-            return ([self.client.get(route).status_code for route in routes],
-                    len(self.client.get(search, {'q': 'داروی ساختگی'}).json()['data']))
+            found = len(self.client.get(search, {'q': 'داروی ساختگی'}).json()['data'])
+            self.assertEqual(routes[0] in self.client.get(reverse('search'), {'q': 'داروی ساختگی'}).content.decode(),
+                             bool(found))
+            return [self.client.get(route).status_code for route in routes], found
         with self.later(10 + REVIEW_EXPIRY_GRACE_DAYS):
             self.assertEqual(visible(), ([200, 200], 1))
         with self.later(11 + REVIEW_EXPIRY_GRACE_DAYS):
@@ -1315,7 +1430,15 @@ class LifecycleTests(GovernanceCase):
         child = self.revise(first, carry=[])
         second = self.publish(child, self.approve(child), supersedes=first.pk, change_kind='correction',
                               change_note='اصلاح ساختگی متن کلی.')
-        withdraw_publication(actor=self.publisher, publication_id=second.pk, reason=REASON,
+        pages = [reverse('clinical_monograph_detail', args=[version.pk]) for version in (first, second)]
+        for shown in ([False, True], [False, False]):
+            html = self.client.get(reverse('search'), {'q': 'ساختگی'}).content.decode()
+            self.assertEqual([page in html for page in pages], shown)
+            if any(shown):
+                withdraw_publication(actor=self.publisher, publication_id=second.pk, reason=REASON,
+                                     expected_publication_hash=second.publication_sha256)
+        with self.assertRaises(DraftConflict):
+            withdraw_publication(actor=self.publisher, publication_id=second.pk, reason=REASON,
                              expected_publication_hash=second.publication_sha256)
         for publication in (first, second):
             for route in ('clinical_monograph_detail', 'clinical_monograph_api'):

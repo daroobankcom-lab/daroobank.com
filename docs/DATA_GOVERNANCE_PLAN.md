@@ -109,7 +109,7 @@ At ADR 0239 measurement a qualification could not be written down at all. [ADR 0
 added `ClinicalReviewerQualification`: one staff member states another's profession and the basis for
 it, with an end date. It is a recorded claim, not verification, because nobody here can check a licence.
 
-Today 179 project lines (25 at ADR 0239 measurement) contain one of `pharmacist`, `physician`, `qualification`, `profession`,
+Today 180 project lines (25 at ADR 0239 measurement) contain one of `pharmacist`, `physician`, `qualification`, `profession`,
 `licence`, `license`, `credential` or `certif`. Outside the clinical qualification code every one of them is a comment about a session
 credential racing a point-in-time check, a disclaimer that an instrument is *"not a
 certification"*, or the word `professional` as a draft's *audience* (in `clinical/models.py`). Two lines disclaim the idea outright: `catalog/identity.py:309`
@@ -141,10 +141,10 @@ Nine guards refuse an account the record it wrote, across four apps (six at ADR 
 | --- | --- |
 | `catalog/intake.py:191-192` | reviewing a candidate one staged |
 | `catalog/identity.py:560` | reviewing an identity graph one authored |
-| `clinical/services.py:242` | reviewing a draft one authored (line 214 at ADR 0239) |
-| `clinical/services.py:253` | reviewing a draft whose evidence one contributed (line 225 at ADR 0239) |
-| `clinical/publications.py:560` | publishing or acting against one's own clinical draft (ADR 0243) |
-| `clinical/publications.py:569` | publishing clinical evidence one contributed or checked (ADR 0243, ADR 0245) |
+| `clinical/services.py:237` | reviewing a draft one authored (line 214 at ADR 0239) |
+| `clinical/services.py:248` | reviewing a draft whose evidence one contributed (line 225 at ADR 0239) |
+| `clinical/publications.py:561` | publishing or acting against one's own clinical draft (ADR 0243) |
+| `clinical/publications.py:570` | publishing clinical evidence one contributed or checked (ADR 0243, ADR 0245) |
 | `clinical/statements.py:517` | checking a source on a draft one authored or contributed to (ADR 0245) |
 | `pricing/reviews.py:106-107` | reviewing a price candidate one staged |
 | `sources/services.py:156-157` | reviewing a claim one recorded |

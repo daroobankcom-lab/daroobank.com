@@ -21,11 +21,11 @@ from .evidence import ASSERTION_FIELDS, add_reference, evidence_state, reviewed_
 from .forms import DraftForm, PeriodicReviewForm, PublishForm, ReferenceForm, RevisionForm, ReviewForm, WithdrawForm
 from .inspection import CATEGORIES, MAX_PK, inspect_drafts
 from .lineage import InvalidLineageCursor, LineageNotFound, inspect_lineage
-from .models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview, ClinicalPublication,
-                     ClinicalPublicationWithdrawal)
+from .models import (ClinicalCitationCheck, ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview,
+                     ClinicalPublication, ClinicalPublicationWithdrawal)
 from .notices import with_effective_due
 from .publications import (CHANGE_KIND_LABELS_FA, INTERACTION_LABELS_FA, RELATION_LABELS_FA,
-                           REVIEW_EXPIRY_GRACE_DAYS, REVIEW_NOTICE_DAYS, source_mismatch,
+                           REVIEW_EXPIRY_GRACE_DAYS, REVIEW_NOTICE_DAYS, source_outcomes,
                            bounded_publication_text, effective_review_state, load_periodic_reviews,
                            materialize_publication_text, publish_draft, recent_periodic_reviews,
                            record_periodic_review, shown_to_public,
@@ -528,6 +528,7 @@ def publication_detail_response(request, publication, *, rereview_form=None, wit
         {**entry['reference'], 'relation_label': RELATION_LABELS_FA.get(entry['reference']['relation'], 'رابطه نامشخص')}
         for entry in (publication.citations_snapshot if valid else ())
     ]
+    outcomes = source_outcomes(publication) if valid and is_active else set()
     return render(request, 'staff/clinical_publication_detail.html', {
         'page_title': f'نسخه منتشرشده {publication.pk} | داروبانک',
         'description': 'جزئیات نسخه منتشرشده و بازنگری دوره‌ای.',
@@ -544,7 +545,8 @@ def publication_detail_response(request, publication, *, rereview_form=None, wit
         'periodic_reviews': periodic_reviews,
         'citations': citations,
         'sections': grouped_sections(publication.statements_snapshot) if valid and publication.statements_snapshot else [],
-        'source_mismatch': valid and is_active and source_mismatch(publication),
+        'source_mismatch': outcomes is None or ClinicalCitationCheck.MISMATCH in outcomes,
+        'source_inaccessible': outcomes is not None and ClinicalCitationCheck.INACCESSIBLE in outcomes,
         'change_label': CHANGE_KIND_LABELS_FA.get(publication.change_kind, ''),
         'profession_label': PROFESSION_LABELS_FA.get(publication.reviewer_profession, ''),
         'reviewer_unqualified': can_rereview and current_qualification(request.user.pk) is None,

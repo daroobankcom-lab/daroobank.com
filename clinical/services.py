@@ -184,10 +184,6 @@ def create_draft(*, actor, data, parent_id=None, expected_parent_hash='', change
         # their fingerprints are never rewritten.
         change_reason = change_reason.strip()
     with write_conflict_boundary(DraftConflict):
-        # Re-verify the writer before any lock or row write. The read is deliberately
-        # unlocked to keep one lock order across services, so it is a point-in-time
-        # check and a credential change committed afterwards still races. ADR 0197.
-        recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
         parent = None
         if parent_id is not None:
             try:
@@ -202,6 +198,10 @@ def create_draft(*, actor, data, parent_id=None, expected_parent_hash='', change
                 raise DraftConflict('نسخه پیشین تغییر کرده یا ناسازگار است؛ عملیات متوقف شد.')
             if data['subject'] != parent.subject or data['audience'] != parent.audience:
                 raise DraftError('برای موضوع یا مخاطب متفاوت پیش‌نویس جدید بسازید.')
+        # Re-verify the writer after the parent lock and before any row write. The read is
+        # deliberately unlocked to keep one lock order across services, so it is a point-in-time
+        # check and a credential change committed afterwards still races. ADR 0197.
+        recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
         payload_data = {**data, 'interaction_status': data.get('interaction_status', ClinicalDraft.INTERACTION_NOT_ASSESSED)}
         digest = fingerprint(payload_data, parent_id, expected_parent_hash, change_reason)
         draft = ClinicalDraft.objects.create(**payload_data, author=actor, parent=parent, parent_payload_sha256=expected_parent_hash,
@@ -233,10 +233,6 @@ def review_draft(*, actor, draft_id, decision, reason, expected_review, expected
         raise DraftConflict('اطلاعات بازبینی معتبر نیست.')
     with write_conflict_boundary(DraftConflict):
         draft = bounded_draft_own_text(ClinicalDraft.objects.select_for_update(of=('self',))).get(pk=draft_id)
-        # Re-verify the reviewer after taking the draft lock. The read is
-        # deliberately unlocked to keep one lock order across services, so it is a
-        # point-in-time check and a later credential change still races. ADR 0195.
-        recheck_actor(actor, (VIEW, REVIEW), session_auth_hash=session_auth_hash)
         materialize_draft_own_text(draft)
         if draft.author_id == actor.pk:
             raise PermissionDenied
@@ -258,10 +254,16 @@ def review_draft(*, actor, draft_id, decision, reason, expected_review, expected
                 and draft.interaction_status == ClinicalDraft.INTERACTION_VERIFIED_NONE
                 and not any(item.relation == 'supports' for item in evidence['items'])):
             raise DraftConflict('تأیید وضعیت «عدم تداخل دارویی تأییدشده با منبع» نیازمند حداقل یک ارجاع تکمیلی پشتیبان است.')
+        from .qualifications import hold_entries, require_qualification
+        from .statements import checker_ids, checker_problem, publication_problem
+        if decision == ClinicalDraftReview.APPROVE:
+            hold_entries({actor.pk} | checker_ids(evidence['statement_entries']))
+        # Re-verify the reviewer after the last lock this review can wait for. The read is
+        # deliberately unlocked to keep one lock order across services, so it is a
+        # point-in-time check and a later credential change still races. ADR 0195.
+        recheck_actor(actor, (VIEW, REVIEW), session_auth_hash=session_auth_hash)
         qualification = None
         if decision == ClinicalDraftReview.APPROVE:
-            from .qualifications import require_qualification
-            from .statements import checker_problem, publication_problem
             qualification = require_qualification(actor)
             problem = (publication_problem(evidence['statement_entries'], draft.interaction_status)
                        or checker_problem(evidence['statement_entries']))

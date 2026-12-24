@@ -21,7 +21,7 @@ from .draft_reads import bounded_draft_own_text, materialize_draft_own_text
 from .evidence import ASSERTION_FIELDS, evidence_state, reference_data, serialize, validate_reference
 from .models import (ClinicalCitationCheck, ClinicalDraft, ClinicalPublication, ClinicalStatement,
                      ClinicalStatementCitation)
-from .qualifications import current_qualification, is_recognition_of, require_qualification
+from .qualifications import current_qualification, hold_entries, is_recognition_of, require_qualification
 from .services import (ADD, HASH, MAX_PK, REVIEW, VIEW, DraftConflict, DraftError, _valid_draft_for_update,
                        require_staff)
 
@@ -451,8 +451,9 @@ def add_statement(*, actor, draft_id, data, expected_draft_hash, expected_eviden
     if not _id(draft_id) or not _hash(expected_draft_hash) or not _hash(expected_evidence_hash):
         raise DraftConflict('شناسه پیش‌نویس یا فهرست گزاره‌ها معتبر نیست.')
     with write_conflict_boundary(DraftConflict):
-        recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
         draft = _locked_draft(draft_id)
+        # After the lock, so a permission withdrawn while this write waited for it still counts.
+        recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
         if draft.payload_sha256 != expected_draft_hash:
             raise DraftConflict('پیش‌نویس تغییر کرده یا ناسازگار است.')
         state = _open_evidence(draft, expected_evidence_hash)
@@ -474,11 +475,11 @@ def add_citation(*, actor, statement_id, data, expected_statement_hash, expected
     if not _id(statement_id) or not _hash(expected_statement_hash) or not _hash(expected_evidence_hash):
         raise DraftConflict('شناسه گزاره یا فهرست ارجاع‌ها معتبر نیست.')
     with write_conflict_boundary(DraftConflict):
-        recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
         draft_id = ClinicalStatement.objects.filter(pk=statement_id).values_list('draft_id', flat=True).first()
         if draft_id is None:
             raise DraftConflict('گزاره در دسترس نیست.')
         draft = _locked_draft(draft_id)
+        recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
         state = _open_evidence(draft, expected_evidence_hash)
         statement = next((item for item in state['statement_items'] if item.pk == statement_id), None)
         if statement is None or statement.payload_sha256 != expected_statement_hash:
@@ -510,12 +511,13 @@ def record_citation_check(*, actor, citation_id, outcome, note, expected_citatio
         if draft_id is None:
             raise DraftConflict('ارجاع در دسترس نیست.')
         draft = _locked_draft(draft_id)
-        recheck_actor(actor, (VIEW, REVIEW), session_auth_hash=session_auth_hash)
         state = evidence_state(draft, lock=True)
         if state['status'] != 'available':
             raise DraftConflict('گزاره‌ها یا ارجاع‌ها ناسازگارند؛ بررسی منبع متوقف شد.')
         if actor.pk == draft.author_id or actor.pk in state['contributor_ids']:
             raise PermissionDenied
+        hold_entries({actor.pk})
+        recheck_actor(actor, (VIEW, REVIEW), session_auth_hash=session_auth_hash)
         qualification = require_qualification(actor)
         citation = next(citation for item in state['statement_items'] for citation in item.loaded_citations
                         if citation.pk == citation_id)
@@ -570,7 +572,9 @@ def grouped_sections(entries):
             'citations': [{**citation['reference'],
                            'source_checked': (citation['check'] is not None and
                                               citation['check']['outcome'] == ClinicalCitationCheck.CONFIRMED),
-                           'checked_at': citation['check']['checked_at'] if citation['check'] else None}
+                           'checked_at': citation['check']['checked_at'] if citation['check'] else None,
+                           'checked_on': (datetime.fromisoformat(citation['check']['checked_at'])
+                                          if citation['check'] else None)}
                           for citation in entry['citations']],
         })
     return [{'section': section, 'label': SECTION_LABELS_FA[section], 'recorded': bool(items),

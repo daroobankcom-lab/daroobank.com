@@ -146,14 +146,14 @@ def add_reference(*, actor, draft_id, data, expected_draft_hash, expected_eviden
             or not isinstance(expected_evidence_hash, str) or not HASH.fullmatch(expected_evidence_hash)):
         raise DraftError('شناسه پیش‌نویس یا فهرست ارجاع معتبر نیست.')
     with write_conflict_boundary(DraftConflict):
-        # Re-verify the writer before the draft lock. The read is deliberately
-        # unlocked to keep one lock order across services, so it is a point-in-time
-        # check and a credential change committed afterwards still races. ADR 0197.
-        recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
         try:
             draft = bounded_draft_own_text(ClinicalDraft.objects.select_for_update(of=('self',))).get(pk=draft_id)
         except ClinicalDraft.DoesNotExist as exc:
             raise DraftConflict('پیش‌نویس در دسترس نیست.') from exc
+        # Re-verify the writer after the draft lock. The read is deliberately
+        # unlocked to keep one lock order across services, so it is a point-in-time
+        # check and a credential change committed afterwards still races. ADR 0197.
+        recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
         materialize_draft_own_text(draft)
         valid = _valid_draft_for_update(draft)
         if draft.writer_text_uninspected:

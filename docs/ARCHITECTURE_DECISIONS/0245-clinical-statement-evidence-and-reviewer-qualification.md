@@ -1,6 +1,6 @@
 # 0245 — typed clinical statements with checked sources, recorded reviewer qualifications, content expiry and stated corrections
 
-Date: 2026-12-22, audited 2026-12-23, technical review 2026-12-23, governance check 2026-12-24
+Date: 2026-12-22, audited 2026-12-23, technical review 2026-12-23, governance check and hardening 2026-12-24
 Status: development-only implementation; extends [ADR 0243](0243-clinical-editorial-publication-lifecycle.md)
 Suite: `clinical/test_statement_governance.py`
 
@@ -117,6 +117,25 @@ The staff draft forms also dropped the chosen interaction status: a draft submit
 * Reads look at the newest 50 periodic reviews and always at the newest reaffirmation, because that one sets
   the due date. Before 2026-12-24, 50 later concerns pushed it out and restored the date chosen at publication.
 * Staff pages say whether an altered version is still public. They used to say it was hidden in every case.
+* Hardening of 2026-12-24. No limit, period, role or approval rule changed.
+  * Approving, checking a source, releasing and reaffirming lock the entries of the people they rest on
+    until they commit, and recording an entry takes the same locks. Before, a decision could be stored after
+    the entry it rested on had been withdrawn. Accounts are not locked, so account changes never wait.
+  * Every write rechecks its actor after the last lock it can wait for. Before, a permission withdrawn during
+    that wait was missed. The recheck stays a point-in-time read, with the limits in ADR 0195 and ADR 0197.
+  * Reaffirming locks the draft, as a release does. Before, a mismatch could be stored between the source check
+    and the commit.
+  * Locks are taken in one order: draft and its evidence, entries by primary key, subject, publication.
+  * A review date close to the last date the software can represent, which only a direct database write can
+    store, no longer stops search and the monograph page with an error.
+  * Staff pages say when a version stays public although an altered periodic review makes them call it
+    inconsistent, and when the newest check found a source inaccessible.
+  * Search results carry a recorded concern in the same words as the monograph page, never its reason. The
+    public page dates the statement that a source was opened and checked.
+* A public search reads every periodic review of up to 150 candidates. Only a reviewer can add one, so the
+  number is not limited in software.
+* An address that matches no route, such as `/clinical/abc/`, gets the plain 404 without the `no-store` and
+  `noindex` headers that every real clinical route sends. It contains no clinical data.
 * A replaced, withdrawn or expired address still returns a plain 404 with no pointer to a newer version.
 * The subject remains free text and is not linked to the catalog.
 * The workflow is still for synthetic data only.
@@ -186,6 +205,11 @@ In `clinical/test_concurrency.py`, removing the lock each one names broke:
 * the draft, evidence and review locks: `test_release_holds_the_draft_until_it_commits`
 * the reviewer's account lock: `test_two_managers_cannot_both_change_one_reviewers_qualification`
 * the publication lock: `test_two_reaffirmations_extend_the_due_date_once`
+* the entry locks: `test_a_source_check_and_the_end_of_its_checkers_entry_are_ordered` and the same test for an approval, a release and a reaffirmation
+* the draft lock when reaffirming: `test_a_mismatch_waits_for_a_reaffirmation_that_already_read_the_sources`
+
+Moving the actor recheck back in front of the last wait broke `test_a_permission_withdrawn_while_a_write_waits_for_the_draft_is_noticed`
+and its counterparts for an entry and a subject. The one for a publication guards an order that was already right.
 
 Systematic pass of 2026-12-24: each of the 102 refusal conditions in the publication, statement, source-check,
 qualification and draft-review services was switched off alone. The four main clinical suites missed 36 of them.
@@ -193,3 +217,8 @@ qualification and draft-review services was switched off alone. The four main cl
 malformed identifiers, review-date limits, replaced versions, altered rows and a chain too long to check. No
 application code changed. The clinical tests now catch 97 of the 102. Of the other five, three only skip needless work
 and two repeat, at publication, a rule that creating or approving the draft already enforces.
+
+The hardening of 2026-12-24 also added `test_staff_never_read_hidden_while_an_altered_periodic_review_keeps_a_release_public`,
+`test_one_impossible_review_date_never_takes_public_search_down`, `test_search_results_carry_the_same_concern_as_the_detail_page`,
+`test_an_outcome_recorded_after_release_reaches_staff_and_the_public_claim_stays_dated` and
+`test_every_decision_counts_the_last_day_of_the_entry_and_not_the_next`.

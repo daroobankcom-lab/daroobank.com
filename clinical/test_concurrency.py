@@ -1,23 +1,30 @@
 """PostgreSQL concurrent evidence and triage checks with synthetic data."""
 from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
+from time import monotonic, sleep
 from threading import Barrier, Event, current_thread
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
-from django.db import OperationalError, close_old_connections, connection
+from django.core.exceptions import PermissionDenied
+from django.db import OperationalError, close_old_connections, connection, transaction
 from django.test import TransactionTestCase
 from django.utils import timezone
 
+from catalog.normalization import normalize_search
+
 from .evidence import MAX_REFERENCES, add_reference, evidence_state, reference_fingerprint, reviewed_evidence
-from .models import (ClinicalCitationCheck, ClinicalDraftReview, ClinicalPublication, ClinicalReferenceAssertion,
-                     ClinicalReviewerQualification, ClinicalStatement)
-from .publications import publish_draft, record_periodic_review
-from .qualifications import current_qualification, record_qualification
-from .services import DraftConflict, create_draft, review_draft
-from .statements import add_statement, record_citation_check
-from .synthetic_test_support import check_citation, make_statement, qualify_reviewer, statement_payload
+from .models import (ClinicalCitationCheck, ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview,
+                     ClinicalPublication, ClinicalPublicationWithdrawal, ClinicalReferenceAssertion,
+                     ClinicalReviewerQualification, ClinicalStatement, ClinicalStatementCitation)
+from .publications import (_subject_lock_id, periodic_review_fingerprint, publish_draft, record_periodic_review,
+                           withdraw_publication)
+from .qualifications import current_qualification, hold_entries, record_qualification
+from .services import DraftConflict, create_draft, draft_data, review_draft
+from .statements import add_citation, add_statement, record_citation_check
+from .synthetic_test_support import (SYNTHETIC_REFERENCE, check_citation, make_statement, qualify_reviewer,
+                                     statement_payload)
 
 
 class ClinicalConcurrentEvidenceTests(TransactionTestCase):
@@ -217,6 +224,16 @@ class ClinicalConcurrentGovernanceTests(TransactionTestCase):
         self.assertCountEqual(self.race([self.check('confirmed'), self.check('mismatch')]), ['created', 'conflict'])
         self.assertEqual(ClinicalCitationCheck.objects.count(), 1)
 
+    def worker(self, fn, actor, lock_timeout):
+        close_old_connections()
+        try:
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT set_config('lock_timeout', %s, false)", [lock_timeout])
+                cursor.execute("SET statement_timeout = '10s'")
+            return fn(get_user_model().objects.get(pk=actor.pk))
+        finally:
+            connection.close()
+
     def test_release_holds_the_draft_until_it_commits(self):
         """Pause a release after it has read the evidence: a mismatch has to wait, not slip in between."""
         check, publish = self.approved()
@@ -230,32 +247,22 @@ class ClinicalConcurrentGovernanceTests(TransactionTestCase):
                     raise TimeoutError('Synthetic release did not resume')
             return state
 
-        def worker(fn, actor, lock_timeout):
-            close_old_connections()
-            try:
-                with connection.cursor() as cursor:
-                    cursor.execute("SELECT set_config('lock_timeout', %s, false)", [lock_timeout])
-                    cursor.execute("SET statement_timeout = '10s'")
-                return fn(get_user_model().objects.get(pk=actor.pk))
-            finally:
-                connection.close()
-
         def release(actor):
             releasing.append(current_thread())
             return publish_draft(actor=actor, **publish)
         mismatch = self.check('mismatch', expected=check.pk)
         with patch('clinical.publications.evidence_state', side_effect=paused), \
                 ThreadPoolExecutor(max_workers=2) as pool:
-            future = pool.submit(worker, release, self.actors[0], '2s')
+            future = pool.submit(self.worker, release, self.actors[0], '2s')
             try:
                 self.assertTrue(ready.wait(8), 'Release did not reach the evidence read')
                 with self.assertRaises((DraftConflict, OperationalError)):
-                    pool.submit(worker, mismatch, self.actors[1], '300ms').result(timeout=10)
+                    pool.submit(self.worker, mismatch, self.actors[1], '300ms').result(timeout=10)
                 self.assertEqual(ClinicalCitationCheck.objects.count(), 1)
             finally:
                 resume.set()
             publication = future.result(timeout=10)
-            self.assertEqual(pool.submit(worker, mismatch, self.actors[1], '2s').result(timeout=10).outcome,
+            self.assertEqual(pool.submit(self.worker, mismatch, self.actors[1], '2s').result(timeout=10).outcome,
                              'mismatch')
         self.assertEqual(publication.statements_snapshot[0]['citations'][0]['check']['id'], check.pk)
 
@@ -336,3 +343,203 @@ class ClinicalConcurrentGovernanceTests(TransactionTestCase):
                 next_review_due_on=timezone.localdate() + timedelta(days=90))
         self.assertCountEqual(self.race([reaffirm, reaffirm]), ['created', 'conflict'])
         self.assertEqual(publication.periodic_reviews.count(), 1)
+
+    def in_background(self, pool, operation, account, *, limit='8s'):
+        def outcome():
+            try:
+                self.worker(operation, account, limit)
+                return 'created'
+            except (DraftConflict, PermissionDenied) as exc:
+                return type(exc).__name__
+        return pool.submit(outcome)
+
+    def wait_until_blocked(self):
+        deadline = monotonic() + 8
+        while monotonic() < deadline:
+            with connection.cursor() as cursor:
+                # pg_locks is read live; pg_stat_activity would be frozen for the rest of this transaction.
+                cursor.execute('SELECT count(*) FROM pg_locks WHERE NOT granted')
+                if cursor.fetchone()[0]:
+                    return
+            sleep(0.02)
+        self.fail('The background write never waited for the row lock')
+
+    def withdraw_entry(self, account):
+        entry = current_qualification(account.pk)
+        return lambda manager: record_qualification(
+            actor=manager, reviewer_id=account.pk, profession='pharmacist', decision='withdrawn', basis=self.REASON,
+            expected_entry_id=entry.pk)
+
+    def decision(self, name):
+        """Return (operation, acting account, person whose entry it rests on, model it writes, place to pause)."""
+        if name == 'source check':
+            return (self.check('confirmed'), self.reviewer, self.reviewer, ClinicalCitationCheck,
+                    'clinical.statements.check_fingerprint')
+        if name == 'approval':
+            check_citation(self.reviewer, self.citation)
+            fingerprint = evidence_state(self.draft)['fingerprint']
+            return (lambda actor: review_draft(
+                actor=actor, draft_id=self.draft.pk, decision='approve', reason=self.REASON, expected_review=0,
+                expected_hash=self.draft.payload_sha256, expected_evidence_hash=fingerprint),
+                self.actors[0], self.actors[0], ClinicalDraftReview, 'clinical.services._lock_latest_review')
+        _check, publish = self.approved()
+        if name == 'release':
+            return (lambda actor: publish_draft(actor=actor, **publish), self.actors[0], self.reviewer,
+                    ClinicalPublication, 'clinical.publications._serialize_citations')
+        publication = publish_draft(actor=self.actors[1], **publish)
+        return (lambda actor: record_periodic_review(
+            actor=actor, publication_id=publication.pk, decision='reaffirmed', reason=self.REASON,
+            expected_publication_hash=publication.publication_sha256, expected_periodic_review_id=0,
+            next_review_due_on=timezone.localdate() + timedelta(days=90)),
+            self.actors[0], self.actors[0], ClinicalPeriodicReview, 'clinical.publications.periodic_review_fingerprint')
+
+    def assert_decision_and_withdrawal_are_ordered(self, name):
+        """Whichever comes first wins; a decision is never stored on an entry that was already withdrawn."""
+        import clinical.publications, clinical.services, clinical.statements  # noqa: F401 - patch targets
+        from django.utils.module_loading import import_string
+        operation, actor, basis, model, place = self.decision(name)
+        manager = get_user_model().objects.create_user(f'manager-{model.__name__}', is_staff=True)
+        manager.user_permissions.add(*Permission.objects.filter(content_type__app_label='clinical'))
+        stored = model.objects.count()
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            # A withdrawal that is not committed yet: the decision waits for it and is then refused.
+            with transaction.atomic():
+                self.withdraw_entry(basis)(manager)
+                late = self.in_background(pool, operation, actor)
+                self.wait_until_blocked()
+            self.assertEqual(late.result(timeout=20), 'DraftConflict')
+            self.assertEqual(model.objects.count(), stored)
+            qualify_reviewer(basis)
+            # A decision that already read the entry: the withdrawal has to wait for its commit.
+            withdraw = self.withdraw_entry(basis)
+            ready, resume, original = Event(), Event(), import_string(place)
+
+            def paused(*args, **kwargs):
+                ready.set()
+                if not resume.wait(10):
+                    raise TimeoutError('Synthetic decision did not resume')
+                return original(*args, **kwargs)
+            with patch(place, side_effect=paused):
+                early = self.in_background(pool, operation, actor)
+                try:
+                    self.assertTrue(ready.wait(10), 'The decision did not reach its pause')
+                    self.assertEqual(self.in_background(pool, withdraw, manager, limit='300ms').result(timeout=10),
+                                     'DraftConflict')
+                finally:
+                    resume.set()
+                self.assertEqual(early.result(timeout=20), 'created')
+        self.assertEqual(model.objects.count(), stored + 1)
+        withdraw(manager)
+        self.assertIsNone(current_qualification(basis.pk))
+
+    def test_a_source_check_and_the_end_of_its_checkers_entry_are_ordered(self):
+        self.assert_decision_and_withdrawal_are_ordered('source check')
+
+    def test_an_approval_and_the_end_of_its_reviewers_entry_are_ordered(self):
+        self.assert_decision_and_withdrawal_are_ordered('approval')
+
+    def test_a_release_and_the_end_of_its_approvers_entry_are_ordered(self):
+        self.assert_decision_and_withdrawal_are_ordered('release')
+
+    def test_a_reaffirmation_and_the_end_of_its_reviewers_entry_are_ordered(self):
+        self.assert_decision_and_withdrawal_are_ordered('reaffirmation')
+
+    def test_a_mismatch_waits_for_a_reaffirmation_that_already_read_the_sources(self):
+        """Reaffirming refuses a mismatched source, so one must not be stored between that check and the commit."""
+        reaffirm, actor, _basis, _model, place = self.decision('reaffirmation')
+        check = ClinicalCitationCheck.objects.get()
+        mismatch = self.check('mismatch', expected=check.pk)
+        ready, resume = Event(), Event()
+
+        def paused(review):
+            ready.set()
+            if not resume.wait(8):
+                raise TimeoutError('Synthetic reaffirmation did not resume')
+            return periodic_review_fingerprint(review)
+        with patch(place, side_effect=paused), ThreadPoolExecutor(max_workers=2) as pool:
+            waiting = self.in_background(pool, reaffirm, actor)
+            try:
+                self.assertTrue(ready.wait(8), 'The reaffirmation did not reach its pause')
+                self.assertEqual(self.in_background(pool, mismatch, self.actors[1], limit='300ms').result(timeout=10),
+                                 'DraftConflict')
+            finally:
+                resume.set()
+            self.assertEqual(waiting.result(timeout=10), 'created')
+            self.assertEqual(self.in_background(pool, mismatch, self.actors[1]).result(timeout=10), 'created')
+        self.assertLess(ClinicalPeriodicReview.objects.get().reviewed_at,
+                        ClinicalCitationCheck.objects.latest('pk').created_at)
+
+    def assert_revocation_during_the_wait_is_noticed(self, write, actor, codename, model, hold):
+        """Hold what the write waits for last, take its permission away, then let it go on."""
+        permission = Permission.objects.get(content_type__app_label='clinical', codename=codename)
+        stored = model.objects.count()
+        with self.subTest(model=model.__name__), ThreadPoolExecutor(max_workers=1) as pool:
+            with transaction.atomic():
+                hold()
+                waiting = self.in_background(pool, write, actor)
+                self.wait_until_blocked()
+                actor.user_permissions.remove(permission)
+            self.assertEqual(waiting.result(timeout=20), 'PermissionDenied')
+            self.assertEqual(model.objects.count(), stored)
+        actor.user_permissions.add(permission)
+
+    def test_a_permission_withdrawn_while_a_write_waits_for_the_draft_is_noticed(self):
+        fingerprint = evidence_state(self.draft)['fingerprint']
+        writes = {
+            ClinicalDraft: lambda actor: create_draft(
+                actor=actor, data=draft_data(self.draft), parent_id=self.draft.pk,
+                expected_parent_hash=self.draft.payload_sha256, change_reason='اصلاح ساختگی'),
+            ClinicalReferenceAssertion: lambda actor: add_reference(
+                actor=actor, draft_id=self.draft.pk, data={**SYNTHETIC_REFERENCE, 'relation': 'context'},
+                expected_draft_hash=self.draft.payload_sha256, expected_evidence_hash=fingerprint),
+            ClinicalStatement: lambda actor: add_statement(
+                actor=actor, draft_id=self.draft.pk, data=statement_payload(body='گزاره ساختگی دیر.'),
+                expected_draft_hash=self.draft.payload_sha256, expected_evidence_hash=fingerprint),
+            ClinicalStatementCitation: lambda actor: add_citation(
+                actor=actor, statement_id=self.statement.pk,
+                data={**SYNTHETIC_REFERENCE, 'reference_location': 'بخش دیر'},
+                expected_statement_hash=self.statement.payload_sha256, expected_evidence_hash=fingerprint),
+        }
+        for model, write in writes.items():
+            self.assert_revocation_during_the_wait_is_noticed(
+                write, self.actors[0], 'add_clinicaldraft', model,
+                lambda: ClinicalDraft.objects.select_for_update().get(pk=self.draft.pk))
+
+    def test_a_permission_withdrawn_while_a_decision_waits_for_an_entry_is_noticed(self):
+        for name, codename in (('source check', 'review_clinicaldraft'), ('approval', 'review_clinicaldraft')):
+            write, actor, basis, model, _place = self.decision(name)
+            self.assert_revocation_during_the_wait_is_noticed(
+                write, actor, codename, model, lambda: hold_entries({basis.pk}))
+        manager = self.actors[1]
+        self.assert_revocation_during_the_wait_is_noticed(
+            self.withdraw_entry(self.reviewer), manager, 'manage_clinicalqualification',
+            ClinicalReviewerQualification, lambda: hold_entries({self.reviewer.pk}))
+
+    def test_a_permission_withdrawn_while_a_release_waits_for_its_subject_is_noticed(self):
+        _check, publish = self.approved()
+
+        def hold():
+            with connection.cursor() as cursor:
+                cursor.execute('SELECT pg_advisory_xact_lock(%s)', [
+                    _subject_lock_id(normalize_search(self.draft.subject), self.draft.audience)])
+        self.assert_revocation_during_the_wait_is_noticed(
+            lambda actor: publish_draft(actor=actor, **publish), self.actors[0], 'publish_clinicaldraft',
+            ClinicalPublication, hold)
+
+    def test_a_permission_withdrawn_while_a_write_waits_for_the_publication_is_noticed(self):
+        _check, publish = self.approved()
+        publication = publish_draft(actor=self.actors[1], **publish)
+
+        def hold():
+            ClinicalPublication.objects.select_for_update().get(pk=publication.pk)
+        self.assert_revocation_during_the_wait_is_noticed(
+            lambda actor: record_periodic_review(
+                actor=actor, publication_id=publication.pk, decision='reaffirmed', reason=self.REASON,
+                expected_publication_hash=publication.publication_sha256, expected_periodic_review_id=0,
+                next_review_due_on=timezone.localdate() + timedelta(days=90)),
+            self.actors[0], 'review_clinicaldraft', ClinicalPeriodicReview, hold)
+        self.assert_revocation_during_the_wait_is_noticed(
+            lambda actor: withdraw_publication(
+                actor=actor, publication_id=publication.pk, reason=self.REASON,
+                expected_publication_hash=publication.publication_sha256),
+            self.actors[1], 'publish_clinicaldraft', ClinicalPublicationWithdrawal, hold)

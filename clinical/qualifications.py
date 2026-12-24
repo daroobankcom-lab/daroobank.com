@@ -33,10 +33,25 @@ def qualification_fingerprint(entry):
     return hashlib.sha256(payload.encode('utf-8')).hexdigest()
 
 
+def _entries(reviewer_ids):
+    return ClinicalReviewerQualification.objects.filter(reviewer_id__in=reviewer_ids).order_by('pk')
+
+
+def hold_entries(reviewer_ids):
+    """Keep these people's entries as they are until the caller commits, so no decision outlives its basis.
+
+    The writer below takes the same row locks and therefore waits. It locks every entry, not just the newest:
+    a caller that waited for one writer would otherwise hold a row the next writer no longer asks for.
+    Every caller takes locks in one order: draft and its evidence, entries by PK, subject, publication.
+    Accounts are not locked, so a sign-in, password change or deactivation never waits for a clinical write.
+    """
+    list(_entries(reviewer_ids).select_for_update(no_key=True).values_list('pk', flat=True))
+
+
 def latest_entry(reviewer_id):
     if type(reviewer_id) is not int or not 1 <= reviewer_id <= MAX_PK:
         return None
-    return ClinicalReviewerQualification.objects.filter(reviewer_id=reviewer_id).order_by('-pk').first()
+    return _entries([reviewer_id]).last()
 
 
 def is_recognition_of(entry, reviewer_id):
@@ -102,6 +117,7 @@ def record_qualification(*, actor, reviewer_id, profession, decision, basis, val
         if reviewer is None or (decision == ClinicalReviewerQualification.RECOGNIZED
                                 and not (reviewer.is_active and reviewer.is_staff)):
             raise DraftError('حساب بازبین فعال در دسترس نیست.')
+        hold_entries([reviewer_id])
         recheck_actor(actor, (VIEW, MANAGE), session_auth_hash=session_auth_hash)
         latest = latest_entry(reviewer_id)
         if (latest.pk if latest else 0) != expected_entry_id:

@@ -1,6 +1,6 @@
 # Clinical policy decisions for the owner
 
-Date: 2026-12-23. Status: **nothing here is approved.** The clinical workflow in
+Date: 2026-12-23, two questions added 2026-12-24. Status: **nothing here is approved.** The clinical workflow in
 [ADR 0245](ARCHITECTURE_DECISIONS/0245-clinical-statement-evidence-and-reviewer-qualification.md) is
 built and tested with invented data only. It uses starting values so that it can run; they are proposals
 until you confirm them. Do not enter or publish real clinical content before then.
@@ -127,6 +127,13 @@ depends on the hosting choice, so nothing was installed. No email or SMS is sent
   (writer and reviewer) judge the claim, and a third publishes it. Requiring a separate source checker is stricter but
   needs a second qualified reviewer for every text. Recommendation: accept for low-risk sections, and require two
   for dosage and contraindications.
+- **A source that can no longer be opened.** If a reviewer records after publication that a source was unreachable,
+  the text stays public and can still be reaffirmed. Only a wrong source blocks reaffirmation. Recommendation:
+  refuse reaffirmation until someone has opened the source again, but do not hide the text for it, because a
+  website can be down for a day.
+- **Rejecting a text that is already public.** A reviewer can reject the draft behind a published version. That is
+  kept in the history, but the public page stays until a publisher withdraws it. Recommendation: keep it that way
+  and tell reviewers to ask the publisher for a withdrawal.
 
 ## How to reply
 
@@ -144,6 +151,8 @@ Copy this, change what you want, and send it back. No answer means the item stay
 9. Repeat an unpublished approval when its reviewer leaves or loses permission: yes / no
 10. Repeat an unpublished approval from before a withdrawal: yes / no
 11. Separate source checker and approver: never / dosage and contraindications / always
+12. Refuse reaffirmation while a source is recorded as unreachable: yes / no
+13. A later rejection of a published text: keep it public until withdrawn / hide it at once
 ```
 
 ## Where each value lives

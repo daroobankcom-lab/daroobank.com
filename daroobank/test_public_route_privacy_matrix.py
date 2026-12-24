@@ -28,7 +28,9 @@ from clinical.evidence import evidence_state
 from clinical.models import ClinicalDraft, ClinicalPublication
 from clinical.publications import publish_draft, record_periodic_review, withdraw_publication
 from clinical.services import create_draft, review_draft
-from clinical.synthetic_test_support import qualify_reviewer
+from clinical.qualifications import latest_entry, record_qualification
+from clinical.statements import record_citation_check
+from clinical.synthetic_test_support import make_statement, qualify_reviewer
 from ingestion.receipts import stage_product_with_receipt
 from pricing.importer import stage_csv
 from pricing.test_workflow import csv_bytes
@@ -49,6 +51,10 @@ PRIVATE_MARKERS = {
     'draft_title': 'MARKER-CLINICAL-TITLE-7d41',
     'draft_review_reason': 'MARKER-CLINICAL-REVIEW-REASON-7d41',
     'periodic_review_note': 'MARKER-CLINICAL-PERIODIC-NOTE-7d41',
+    'statement_body': 'MARKER-CLINICAL-STATEMENT-BODY-7d41',
+    'statement_source': 'MARKER-CLINICAL-STATEMENT-SOURCE-7d41',
+    'source_check_note': 'MARKER-CLINICAL-SOURCE-CHECK-NOTE-7d41',
+    'qualification_basis': 'MARKER-CLINICAL-QUALIFICATION-BASIS-7d41',
     'withdrawal_reason': 'MARKER-CLINICAL-WITHDRAWAL-REASON-7d41',
     'withdrawn_title': 'MARKER-CLINICAL-WITHDRAWN-TITLE-7d41',
     'identity_ingredient': 'MARKER-IDENTITY-INGREDIENT-7d41',
@@ -164,6 +170,23 @@ class PublicRoutePrivacyMatrixTests(TestCase):
             next_review_due_on=date.today() + timedelta(days=120),
         )
 
+        # A typed statement still in review, its source check and the reviewer's qualification entry.
+        typed_draft = create_draft(actor=author, data={
+            'subject': 'موضوع گزاره‌ای فرضی', 'audience': 'patient', 'title': 'عنوان گزاره‌ای فرضی',
+            'statement': 'متن کلی فرضی', 'reference_title': 'ارجاع فرضی',
+            'reference_url': 'https://example.org/typed-reference', 'reference_location': 'بخش فرضی',
+            'reference_author': '', 'reference_version': '', 'reference_published_on': None,
+            'reference_accessed_on': None})
+        _statement, citation = make_statement(author, typed_draft, body=PRIVATE_MARKERS['statement_body'],
+                                              citation={'reference_title': PRIVATE_MARKERS['statement_source']})
+        record_citation_check(actor=reviewer, citation_id=citation.pk, outcome='confirmed',
+                              note=PRIVATE_MARKERS['source_check_note'],
+                              expected_citation_hash=citation.payload_sha256, expected_check_id=0)
+        entry = latest_entry(reviewer.pk)
+        record_qualification(actor=entry.recorded_by, reviewer_id=reviewer.pk, profession=entry.profession,
+                             decision='recognized', basis=PRIVATE_MARKERS['qualification_basis'],
+                             valid_until=entry.valid_until, expected_entry_id=entry.pk)
+
         # Published then withdrawn monograph — neither title nor withdrawal reason may appear publicly.
         withdrawn_draft = create_draft(actor=author, data={
             'subject': 'موضوع جمع‌شده ساختگی', 'audience': 'professional',
@@ -264,6 +287,9 @@ class PublicRoutePrivacyMatrixTests(TestCase):
                 clin_payload = json.loads(self.probe(account, 'clinical_search_api', {},
                                                 {'q': PRIVATE_MARKERS['draft_title']}).content)
                 self.assertEqual(clin_payload['data'], [])
+                for marker in ('statement_body', 'statement_source'):
+                    self.assertEqual(json.loads(self.probe(account, 'clinical_search_api', {},
+                                                           {'q': PRIVATE_MARKERS[marker]}).content)['data'], [])
             with self.subTest(account=who, case='published-presentation'):
                 response = self.probe(account, 'search', {}, {'q': PUBLIC})
                 self.assertIn(f'/products/{self.presentation.pk}/', response.content.decode('utf-8'))
@@ -277,7 +303,9 @@ class PublicRoutePrivacyMatrixTests(TestCase):
 
     def test_private_markers_really_are_stored_in_private_rows(self):
         from catalog.models import IngredientDraft, ProductCandidate
-        from clinical.models import ClinicalDraftReview, ClinicalPeriodicReview, ClinicalPublicationWithdrawal
+        from clinical.models import (ClinicalCitationCheck, ClinicalDraftReview, ClinicalPeriodicReview,
+                                     ClinicalPublicationWithdrawal, ClinicalReviewerQualification, ClinicalStatement,
+                                     ClinicalStatementCitation)
         from ingestion.models import ImportReceipt
         from pricing.models import PriceCandidate
         from sources.models import SourceClaim
@@ -304,6 +332,14 @@ class PublicRoutePrivacyMatrixTests(TestCase):
              ClinicalDraftReview.objects.filter(reason=PRIVATE_MARKERS['draft_review_reason']).exists()),
             (PRIVATE_MARKERS['periodic_review_note'],
              ClinicalPeriodicReview.objects.filter(reason=PRIVATE_MARKERS['periodic_review_note']).exists()),
+            (PRIVATE_MARKERS['statement_body'],
+             ClinicalStatement.objects.filter(body=PRIVATE_MARKERS['statement_body']).exists()),
+            (PRIVATE_MARKERS['statement_source'],
+             ClinicalStatementCitation.objects.filter(reference_title=PRIVATE_MARKERS['statement_source']).exists()),
+            (PRIVATE_MARKERS['source_check_note'],
+             ClinicalCitationCheck.objects.filter(note=PRIVATE_MARKERS['source_check_note']).exists()),
+            (PRIVATE_MARKERS['qualification_basis'],
+             ClinicalReviewerQualification.objects.filter(basis=PRIVATE_MARKERS['qualification_basis']).exists()),
             (PRIVATE_MARKERS['withdrawal_reason'],
              ClinicalPublicationWithdrawal.objects.filter(reason=PRIVATE_MARKERS['withdrawal_reason']).exists()),
             (PRIVATE_MARKERS['withdrawn_title'],

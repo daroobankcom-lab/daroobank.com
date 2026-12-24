@@ -1,6 +1,6 @@
 # 0245 — typed clinical statements with checked sources, recorded reviewer qualifications, content expiry and stated corrections
 
-Date: 2026-12-22, audited 2026-12-23, technical review 2026-12-23
+Date: 2026-12-22, audited 2026-12-23, technical review 2026-12-23, governance check 2026-12-24
 Status: development-only implementation; extends [ADR 0243](0243-clinical-editorial-publication-lifecycle.md)
 Suite: `clinical/test_statement_governance.py`
 
@@ -112,6 +112,11 @@ The staff draft forms also dropped the chosen interaction status: a draft submit
   new entry is recorded, and one person may both check a source and approve the version.
 * A mismatch recorded after publication does not hide the published version by itself. It blocks
   reaffirmation, and withdrawing the version remains a person's decision.
+* A source recorded as `inaccessible` after publication blocks neither reaffirmation nor the public page, and
+  rejecting the draft of a published version does not hide that version. Both are left for the owner.
+* Reads look at the newest 50 periodic reviews and always at the newest reaffirmation, because that one sets
+  the due date. Before 2026-12-24, 50 later concerns pushed it out and restored the date chosen at publication.
+* Staff pages say whether an altered version is still public. They used to say it was hidden in every case.
 * A replaced, withdrawn or expired address still returns a plain 404 with no pointer to a newer version.
 * The subject remains free text and is not linked to the catalog.
 * The workflow is still for synthetic data only.
@@ -164,6 +169,15 @@ Added by the technical review of 2026-12-23:
 * an approval may omit the evidence fingerprint although statements exist: `test_an_approval_that_names_no_evidence_is_refused_when_statements_exist`
 * a departed reviewer's entry cannot be found or withdrawn: `test_someone_who_lost_the_account_or_the_permission_can_still_be_withdrawn`
 * the reaffirmation form is offered to an earlier writer: `test_an_earlier_writer_is_not_offered_the_reaffirmation_form`
+
+Added by the governance check of 2026-12-24:
+
+* later concerns push the reaffirmation that set the date out of view, on the detail page or in search: `test_later_concerns_never_bring_back_the_date_chosen_at_publication`
+* staff are told that a public altered version is hidden: `test_staff_are_told_whether_an_altered_release_is_still_public`
+* a write service checks neither before nor inside its transaction for its own permission: `test_every_clinical_write_needs_its_own_permission_and_view_on_the_server`
+* a withdrawn or replaced version stays readable: `test_withdrawing_a_replacement_does_not_bring_the_old_version_back`
+* an unconfirmed source is accepted: `test_a_version_whose_sources_are_not_confirmed_never_becomes_public`
+* a note, basis or unpublished statement is added to a public page: `test_no_private_marker_reaches_a_public_route` in `daroobank/test_public_route_privacy_matrix.py`
 
 In `clinical/test_concurrency.py`, removing the lock each one names broke:
 

@@ -24,10 +24,11 @@ from .lineage import InvalidLineageCursor, LineageNotFound, inspect_lineage
 from .models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview, ClinicalPublication,
                      ClinicalPublicationWithdrawal)
 from .notices import with_effective_due
-from .publications import (CHANGE_KIND_LABELS_FA, INTERACTION_LABELS_FA, PERIODIC_SCAN_LIMIT, RELATION_LABELS_FA,
+from .publications import (CHANGE_KIND_LABELS_FA, INTERACTION_LABELS_FA, RELATION_LABELS_FA,
                            REVIEW_EXPIRY_GRACE_DAYS, REVIEW_NOTICE_DAYS, source_mismatch,
-                           bounded_publication_text, effective_review_state,
-                           materialize_publication_text, publish_draft, record_periodic_review,
+                           bounded_publication_text, effective_review_state, load_periodic_reviews,
+                           materialize_publication_text, publish_draft, recent_periodic_reviews,
+                           record_periodic_review, shown_to_public,
                            valid_periodic_review, valid_publication, valid_withdrawal,
                            withdraw_publication)
 from .qualifications import PROFESSION_LABELS_FA, current_qualification
@@ -455,18 +456,18 @@ def publications(request):
     if ids:
         for rev in (ClinicalPeriodicReview.objects.filter(publication_id__in=ids).select_related('qualification')
                     .order_by('publication_id', '-pk')):
-            bucket = periodic_by_pub.setdefault(rev.publication_id, [])
-            if len(bucket) < PERIODIC_SCAN_LIMIT:
-                bucket.append(rev)
+            periodic_by_pub.setdefault(rev.publication_id, []).append(rev)
     for item in page.object_list:
         materialize_publication_text(item)
         item.is_valid = valid_publication(item, check_editorial_chain=True)
-        item.review_state = effective_review_state(item, periodic_reviews=periodic_by_pub.get(item.pk, ()), today=today,
+        reviews = recent_periodic_reviews(periodic_by_pub.get(item.pk, ()))
+        item.review_state = effective_review_state(item, periodic_reviews=reviews, today=today,
                                                    check_editorial_chain=True)
         item.interaction_label = INTERACTION_LABELS_FA.get(item.interaction_status, 'نامشخص')
         item.is_withdrawn = hasattr(item, 'withdrawal')
         item.is_superseded = hasattr(item, 'superseded_by')
         item.is_active = not item.is_withdrawn and not item.is_superseded
+        item.is_public = item.is_active and shown_to_public(item, reviews, today=today)
     return render(request, 'staff/clinical_publications.html', {
         'page_title': 'محتوای علمی منتشرشده | داروبانک',
         'description': 'فهرست داخلی نسخه‌های منتشرشده و وضعیت بازنگری دوره‌ای.',
@@ -481,8 +482,7 @@ def publications(request):
 
 def publication_detail_response(request, publication, *, rereview_form=None, withdraw_form=None, status=200):
     valid = valid_publication(publication, check_editorial_chain=True)
-    periodic_reviews = list(publication.periodic_reviews.select_related('qualification').order_by('-pk')
-                            [:PERIODIC_SCAN_LIMIT])
+    periodic_reviews = load_periodic_reviews(publication.periodic_reviews.select_related('qualification'))
     review_state = effective_review_state(publication, periodic_reviews=periodic_reviews, check_editorial_chain=True)
     withdrawal = getattr(publication, 'withdrawal', None)
     superseded_by = getattr(publication, 'superseded_by', None)
@@ -537,6 +537,7 @@ def publication_detail_response(request, publication, *, rereview_form=None, wit
         'valid': valid,
         'text_uninspected': getattr(publication, 'bounded_text_oversized', False),
         'is_active': is_active,
+        'is_public': is_active and shown_to_public(publication, periodic_reviews),
         'withdrawal': withdrawal,
         'superseded_by': superseded_by,
         'review_state': review_state,

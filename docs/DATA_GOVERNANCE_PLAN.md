@@ -109,7 +109,7 @@ At ADR 0239 measurement a qualification could not be written down at all. [ADR 0
 added `ClinicalReviewerQualification`: one staff member states another's profession and the basis for
 it, with an end date. It is a recorded claim, not verification, because nobody here can check a licence.
 
-Today 165 project lines (25 at ADR 0239 measurement) contain one of `pharmacist`, `physician`, `qualification`, `profession`,
+Today 179 project lines (25 at ADR 0239 measurement) contain one of `pharmacist`, `physician`, `qualification`, `profession`,
 `licence`, `license`, `credential` or `certif`. Outside the clinical qualification code every one of them is a comment about a session
 credential racing a point-in-time check, a disclaimer that an instrument is *"not a
 certification"*, or the word `professional` as a draft's *audience* (in `clinical/models.py`). Two lines disclaim the idea outright: `catalog/identity.py:309`
@@ -143,8 +143,8 @@ Nine guards refuse an account the record it wrote, across four apps (six at ADR 
 | `catalog/identity.py:560` | reviewing an identity graph one authored |
 | `clinical/services.py:242` | reviewing a draft one authored (line 214 at ADR 0239) |
 | `clinical/services.py:253` | reviewing a draft whose evidence one contributed (line 225 at ADR 0239) |
-| `clinical/publications.py:519` | publishing or acting against one's own clinical draft (ADR 0243) |
-| `clinical/publications.py:528` | publishing clinical evidence one contributed or checked (ADR 0243, ADR 0245) |
+| `clinical/publications.py:560` | publishing or acting against one's own clinical draft (ADR 0243) |
+| `clinical/publications.py:569` | publishing clinical evidence one contributed or checked (ADR 0243, ADR 0245) |
 | `clinical/statements.py:517` | checking a source on a draft one authored or contributed to (ADR 0245) |
 | `pricing/reviews.py:106-107` | reviewing a price candidate one staged |
 | `sources/services.py:156-157` | reviewing a claim one recorded |
@@ -188,7 +188,7 @@ The attestation that gates staging is a boolean, and it is enforced:
 Neither staging path mentions the ledger at all: `catalog/intake.py` and `pricing/importer.py`
 contain zero occurrences of `SourceClaim`, `related_claims`, `expires_on` or `claims_publication`.
 The only cross-app callers of `related_claims` are three staff views that render hints
-(`catalog/staff_views.py:122`, `clinical/staff_views.py:181`, `pricing/staff_views.py:128`) and
+(`catalog/staff_views.py:122`, `clinical/staff_views.py:281`, `pricing/staff_views.py:128`) and
 the synthetic restore fixture.
 
 Then the disconnect was measured end to end, on the synthetic database, through the project's own
@@ -293,7 +293,7 @@ The digests that make an audit record describe what it reviewed are numerous and
 at write time. Thirty-eight model fields hold a digest (24 at ADR 0239 measurement). Twenty project lines compare one to
 another, 16 of them outside `daroobank/synthetic_restore_fixture.py`, and outside the clinical release path every one is a read-time
 classification: the four `review_inspection` modules return `'same'` or `'different'`,
-`clinical/evidence.py:51` decides whether an item still belongs to its draft,
+`clinical/evidence.py:57` decides whether an item still belongs to its draft,
 `pricing/reviews.py:67` and `catalog/comparisons.py:24` decide whether a candidate still matches
 what a reviewer saw. None of those recomputes, repairs or refuses; the clinical review, source-check and release steps do refuse on a mismatch (ADR 0243, ADR 0245). No record chains to the one before it:
 the six lines in project code matching `chain`, `previous` or `merkle` are one docstring, two

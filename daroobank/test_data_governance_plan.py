@@ -79,7 +79,7 @@ WITHDRAW_ROUTES = 1
 STAFF_ROUTES = 54
 QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profession', 'licence',
                             'license', 'credential', 'certif')
-QUALIFICATION_LINES = 165
+QUALIFICATION_LINES = 179
 QUALIFICATION_DISCLAIMERS = 2
 CUSTOM_REVIEW_PERMISSIONS = 5
 PERMISSION_ROWS_IN_A_FRESH_DATABASE = 73
@@ -537,7 +537,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                       if re.search(r'auth\.models import.*\bGroup\b|Group\.objects', project_text(path))]
         self.assertEqual(group_uses, [], 'project code began assigning groups: %s' % group_uses)
         section = self.plan.split('### A qualification is recorded for clinical reviewers only')[1].split('###')[0]
-        for phrase in ('165 project lines', 'fields on the user model beyond Django\'s own',
+        for phrase in ('179 project lines', 'fields on the user model beyond Django\'s own',
                        'groups in a freshly migrated database', 'the other 4 say *"preliminary"*',
                        '`django.contrib.admin`', 'not installed'):
             with self.subTest(phrase=phrase):
@@ -589,11 +589,18 @@ class DataGovernancePlanTests(SimpleTestCase):
         section = self.plan.split('### Separation of duties is the one control')[1].split('###')[0]
         for site in ('catalog/intake.py:191-192', 'catalog/identity.py:560',
                      'clinical/services.py:242', 'clinical/services.py:253',
-                     'clinical/publications.py:519', 'clinical/publications.py:528',
+                     'clinical/publications.py:560', 'clinical/publications.py:569',
                      'clinical/statements.py:517',
                      'pricing/reviews.py:106-107', 'sources/services.py:156-157'):
             with self.subTest(site=site):
                 self.assertIn(site, flat(section), 'the guard table lost a site')
+        # A row may cite the condition or the refusal under it; either way it has to be that guard.
+        cited = {(path, int(number)) for path, number in re.findall(r'`([\w/]+\.py):(\d+)', section)}
+        self.assertEqual(len(cited), SEPARATION_GUARDS)
+        for path, number, _ in found:
+            with self.subTest(guard='%s:%d' % (path, number)):
+                self.assertTrue(cited & {(path, number), (path, number + 1)},
+                                'the guard table names a line where this guard no longer is')
         for phrase in ('raised `PermissionDenied`', 'the same review by the second account was accepted',
                        'a permission, not a profession'):
             with self.subTest(phrase=phrase):
@@ -639,6 +646,14 @@ class DataGovernancePlanTests(SimpleTestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, loose(self.plan),
                               'the plan stopped stating the ledger measurement')
+        # The two clinical lines the plan cites outside that table.
+        for path, code in (('clinical/staff_views.py', 'related_claims(request.user'),
+                           ('clinical/evidence.py', 'item.draft_payload_sha256 == draft.payload_sha256')):
+            cited = re.findall(r'`%s:(\d+)`' % re.escape(path), self.plan)
+            with self.subTest(path=path):
+                self.assertEqual(len(cited), 1)
+                self.assertIn(code, project_text(path).splitlines()[int(cited[0]) - 1],
+                              'the plan cites a line that moved')
 
     def test_the_attestation_boolean_is_enforced_at_four_sites(self):
         self.assertIn('برای ثبت باید مجوز ذخیره داخلی را اظهار کنید.', read(CATALOG_INTAKE))

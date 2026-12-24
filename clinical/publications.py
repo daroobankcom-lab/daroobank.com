@@ -424,12 +424,36 @@ def valid_periodic_review(review, publication=None, *, check_editorial_chain=Fal
         return False
 
 
+def recent_periodic_reviews(rows):
+    """The newest reviews of one publication, plus its newest reaffirmation when that one is older.
+
+    The reaffirmation sets the due date, so later concerns must never push it out of the window: the date
+    would silently fall back to the one chosen at publication. `rows` must be ordered newest first.
+    """
+    kept, reaffirmed = [], False
+    for row in rows:
+        sets_due_date = not reaffirmed and row.decision == ClinicalPeriodicReview.REAFFIRMED
+        if len(kept) < PERIODIC_SCAN_LIMIT or sets_due_date:
+            kept.append(row)
+        reaffirmed = reaffirmed or sets_due_date
+    return kept
+
+
+def load_periodic_reviews(queryset):
+    """One bounded query, and a second only when a full window holds no reaffirmation."""
+    ordered = queryset.order_by('-pk')
+    rows = list(ordered[:PERIODIC_SCAN_LIMIT])
+    if len(rows) == PERIODIC_SCAN_LIMIT and not any(
+            row.decision == ClinicalPeriodicReview.REAFFIRMED for row in rows):
+        rows += ordered.filter(decision=ClinicalPeriodicReview.REAFFIRMED)[:1]
+    return rows
+
+
 def effective_review_state(publication, *, periodic_reviews=None, today=None, check_editorial_chain=False):
     """Compute effective periodic review due date and lifecycle status from verified rows."""
     current_day = today or timezone.localdate()
-    reviews = list(periodic_reviews) if periodic_reviews is not None else list(
-        publication.periodic_reviews.order_by('-pk')[:PERIODIC_SCAN_LIMIT]
-    )
+    reviews = (list(periodic_reviews) if periodic_reviews is not None
+               else load_periodic_reviews(publication.periodic_reviews))
     corrupt = False
     due_on = publication.next_review_due_on
     latest_valid = None
@@ -740,6 +764,14 @@ def source_mismatch(publication):
     return state['status'] != 'available' or any(
         citation['check'] is not None and citation['check']['outcome'] == ClinicalCitationCheck.MISMATCH
         for entry in state['entries'] for citation in entry['citations'])
+
+
+def shown_to_public(publication, periodic_reviews, *, today=None):
+    """Whether public reads serve this active row now; staff pages check more and may still call it invalid."""
+    if not valid_publication(publication):
+        return False
+    state = effective_review_state(publication, periodic_reviews=periodic_reviews, today=today)
+    return not state['corrupt'] and not state['expired']
 
 
 def get_active_publication_for_public(pk):

@@ -132,6 +132,10 @@ The staff draft forms also dropped the chosen interaction status: a draft submit
     inconsistent, and when the newest check found a source inaccessible.
   * Search results carry a recorded concern in the same words as the monograph page, never its reason. The
     public page dates the statement that a source was opened and checked.
+* Reversing migration `0004` deletes statements, citations, source checks, qualification entries and notices for
+  good. Versions released with typed statements are then hidden, also after applying it again; older versions
+  stay readable. Measured on 2026-12-24 with a database filled by the previous code. Take a backup first, and
+  review this change in a database of its own.
 * A public search reads every periodic review of up to 150 candidates. Only a reviewer can add one, so the
   number is not limited in software.
 * An address that matches no route, such as `/clinical/abc/`, gets the plain 404 without the `no-store` and

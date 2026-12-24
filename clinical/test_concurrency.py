@@ -9,6 +9,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied
 from django.db import OperationalError, close_old_connections, connection, transaction
+from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
 from django.utils import timezone
 
@@ -18,8 +19,8 @@ from .evidence import MAX_REFERENCES, add_reference, evidence_state, reference_f
 from .models import (ClinicalCitationCheck, ClinicalDraft, ClinicalDraftReview, ClinicalPeriodicReview,
                      ClinicalPublication, ClinicalPublicationWithdrawal, ClinicalReferenceAssertion,
                      ClinicalReviewerQualification, ClinicalStatement, ClinicalStatementCitation)
-from .publications import (_subject_lock_id, periodic_review_fingerprint, publish_draft, record_periodic_review,
-                           withdraw_publication)
+from .publications import (_subject_lock_id, get_active_publication_for_public, periodic_review_fingerprint,
+                           publish_draft, record_periodic_review, withdraw_publication)
 from .qualifications import current_qualification, hold_entries, record_qualification
 from .services import DraftConflict, create_draft, draft_data, review_draft
 from .statements import add_citation, add_statement, record_citation_check
@@ -543,3 +544,19 @@ class ClinicalConcurrentGovernanceTests(TransactionTestCase):
                 actor=actor, publication_id=publication.pk, reason=self.REASON,
                 expected_publication_hash=publication.publication_sha256),
             self.actors[1], 'publish_clinicaldraft', ClinicalPublicationWithdrawal, hold)
+
+    def migrate_to(self, name):
+        executor = MigrationExecutor(connection)
+        executor.migrate([('clinical', name)])
+
+    def test_a_governed_release_stays_hidden_after_its_migration_was_reversed_and_applied_again(self):
+        """Reversing deletes the statements and entries for good, so nothing may return as if still supported."""
+        publication = publish_draft(actor=self.actors[1], **self.approved()[1])
+        self.assertIsNotNone(get_active_publication_for_public(publication.pk)[0])
+        latest = '0004_statement_evidence_and_governance'
+        self.addCleanup(self.migrate_to, latest)
+        self.migrate_to('0003_editorial_publication_lifecycle')
+        self.migrate_to(latest)
+        self.assertEqual((ClinicalStatement.objects.count(), ClinicalReviewerQualification.objects.count(),
+                          ClinicalPublication.objects.count()), (0, 0, 1))
+        self.assertEqual(get_active_publication_for_public(publication.pk), (None, None))

@@ -282,6 +282,12 @@ class DetectionTests(IntelligenceFixture, TestCase):
             check = run_file_check(actor=self.admin, source_id=self.source.pk, file=io.BytesIO(data))
             self.assertEqual((check.state, check.failure_code), ('failed', code))
 
+    def test_non_json_constants_and_duplicate_keys_are_not_records(self):
+        for data in (b'[{"id": NaN}]', b'[{"id": Infinity}]', b'[{"id": "1", "id": "2"}]'):
+            with self.subTest(data=data):
+                check = run_file_check(actor=self.admin, source_id=self.source.pk, file=io.BytesIO(data))
+                self.assertEqual((check.state, check.failure_code), ('failed', 'invalid_json'))
+
     def test_repeated_failure_is_one_notification_until_the_source_recovers(self):
         self.applied(entries(10))
         for _attempt in range(3):

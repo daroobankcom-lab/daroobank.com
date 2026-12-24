@@ -1,6 +1,6 @@
 # Official source intelligence
 
-Status: development-only implementation, reachable only by staff while `DEBUG` is on. **No real source is registered, authorized or contacted.** Decision: [ADR 0245](ARCHITECTURE_DECISIONS/0245-official-source-intelligence.md). Research on candidate sources: [data sources](DATA_SOURCES.md).
+Status: development-only implementation, reachable only by staff while `DEBUG` is on. **No real source is registered, authorized or contacted.** Decision: [ADR 0246](ARCHITECTURE_DECISIONS/0246-official-source-intelligence.md). Research on candidate sources: [data sources](DATA_SOURCES.md).
 
 ## What it is for
 

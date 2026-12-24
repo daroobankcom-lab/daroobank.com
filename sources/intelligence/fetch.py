@@ -41,7 +41,11 @@ class SourceUnavailable(Exception):
 def _public_address(host, port):
     """Resolve once and connect to that address, so a name cannot point inside."""
     found = [info[4][0] for info in socket.getaddrinfo(host, port, type=socket.SOCK_STREAM)]
-    if not found or any(not ipaddress.ip_address(address).is_global for address in found):
+    try:
+        addresses = [ipaddress.ip_address(address) for address in found]
+    except ValueError:
+        raise SourceUnavailable('address_not_public') from None
+    if not addresses or any(not address.is_global for address in addresses):
         raise SourceUnavailable('address_not_public')
     return found[0]
 

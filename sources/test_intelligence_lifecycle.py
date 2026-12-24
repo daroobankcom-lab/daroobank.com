@@ -552,3 +552,44 @@ class FetchTests(SimpleTestCase):
         self.assertEqual(fetch._retry_after('Wed, 21 Oct 2015 07:28:00 GMT'), 0)
         self.assertEqual(fetch._retry_after('soon'), 0)
         self.assertEqual(fetch._retry_after('9' * 12), fetch.RETRY_AFTER_CAP)
+
+    @staticmethod
+    def _resolved(*addresses):
+        return [(socket.AF_INET, None, None, '', (address, 443)) for address in addresses]
+
+    def test_unusable_resolutions_are_refused_not_raised(self):
+        # Empty, unparseable, CGNAT and IPv4-mapped private addresses all fail closed.
+        for found in ([], self._resolved('not-an-address'), self._resolved('100.64.0.1'),
+                       self._resolved('93.184.216.34', '::ffff:127.0.0.1'), self._resolved('::ffff:10.0.0.1')):
+            with (self.subTest(found=found), mock.patch.object(fetch.socket, 'getaddrinfo', return_value=found),
+                  self.assertRaises(SourceUnavailable) as caught):
+                fetch._public_address('source.example.test', 443)
+            self.assertEqual(caught.exception.code, 'address_not_public')
+
+    def test_a_name_that_turns_internal_between_connections_is_refused(self):
+        # Each connection re-resolves and re-validates; a second answer that points
+        # inside cannot ride on the first, public answer.
+        answers = [self._resolved('93.184.216.34'), self._resolved('127.0.0.1')]
+        with mock.patch.object(fetch.socket, 'getaddrinfo', side_effect=answers):
+            self.assertEqual(fetch._public_address('source.example.test', 443), '93.184.216.34')
+            with self.assertRaises(SourceUnavailable) as caught:
+                fetch._public_address('source.example.test', 443)
+        self.assertEqual(caught.exception.code, 'address_not_public')
+
+    def test_every_redirect_status_is_refused_and_never_repeated(self):
+        for status in (301, 302, 303, 307, 308):
+            with (self.subTest(status=status), self.assertRaises(SourceUnavailable) as caught):
+                self.fetch(self.respond(status))
+            self.assertEqual((caught.exception.code, caught.exception.retry_after), ('redirect_refused', None))
+        with mock.patch.object(fetch, 'fetch_page', side_effect=SourceUnavailable('redirect_refused')) as page, \
+                self.assertRaises(SourceUnavailable):
+            fetch.fetch_with_retry('https://x.example.test/', sleep=lambda _seconds: None)
+        self.assertEqual(page.call_count, 1)
+
+    def test_permanent_read_failures_are_not_retried(self):
+        for code in ('address_not_public', 'certificate_invalid', 'unexpected_content_type'):
+            with (self.subTest(code=code),
+                  mock.patch.object(fetch, 'fetch_page', side_effect=SourceUnavailable(code)) as page,
+                  self.assertRaises(SourceUnavailable)):
+                fetch.fetch_with_retry('https://x.example.test/', sleep=lambda _seconds: None)
+            self.assertEqual(page.call_count, 1)

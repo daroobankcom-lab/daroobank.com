@@ -1,0 +1,2 @@
+# Windows checkouts keep the line endings that the Linux containers expect.
+* text=auto eol=lf

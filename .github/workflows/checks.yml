@@ -134,6 +134,32 @@ jobs:
         env:
           DAROOBANK_BROWSER_TESTS: '1'
         run: python manage.py test daroobank.test_browser --settings=daroobank.browser_test_settings -v 1 --noinput
+  local-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/browser/package-lock.json
+      - name: Install browser test dependencies
+        run: npm ci --prefix tests/browser --ignore-scripts
+      - name: Run the owner's scripts on the real local stack
+        run: bash scripts/windows/check_stack.sh
+  windows-scripts:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the owner's scripts in Windows PowerShell with a stand-in for Docker
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\Test-Scripts.ps1
   compose:
     runs-on: ubuntu-latest
     timeout-minutes: 30

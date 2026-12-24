@@ -9,5 +9,6 @@
 </ul>
 {% if observation_total > observation_limit %}<p class="price-observation-more">{{ observation_total }} مشاهده منتشرشده وجود دارد؛ {{ observation_limit }} ردیف نخست نمایش داده می‌شود.</p>{% endif %}
 {% else %}
-<div class="empty-state spacious"><span class="empty-icon">▤</span><span class="coming-tag">در دست توسعه</span><h2>هنوز قیمتی برای نمایش نداریم</h2><p>تا زمان دسترسی مجاز به منابع و تکمیل فرایند تأیید، هیچ قیمت تأییدنشده یا ساختگی نمایش داده نمی‌شود.</p><a class="button-outline" href="{% url 'search' %}">بازگشت به جست‌وجو ←</a></div>
+<div class="empty-state spacious"><span class="empty-icon">▤</span><span class="coming-tag">در دست توسعه</span><h2>هنوز قیمتی برای نمایش نداریم</h2>{% if not demo_database %}<p>تا زمان دسترسی مجاز به منابع و تکمیل فرایند تأیید، هیچ قیمت تأییدنشده یا ساختگی نمایش داده نمی‌شود.</p>{% endif %}<a class="button-outline" href="{% url 'search' %}">بازگشت به جست‌وجو ←</a></div>
+{% if demo_database %}{% include 'partials/demo_price_sample.html' %}{% endif %}
 {% endif %}</div></section>{% endblock %}

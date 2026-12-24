@@ -48,6 +48,7 @@ DOCUMENTS = ('README.md', DEPLOYMENT_GUIDE, DEVELOPMENT_GUIDE, 'docs/OPERATIONS_
 READS = {
     'DAROOBANK_ALLOWED_HOSTS': 'daroobank/settings.py',
     'DAROOBANK_DEBUG': 'daroobank/settings.py',
+    'DAROOBANK_DEMO_DATA': 'daroobank/settings.py',
     'DAROOBANK_HEALTH_PROBES_ENABLED': 'daroobank/settings.py',
     'DAROOBANK_HSTS_SECONDS': 'daroobank/settings.py',
     'DAROOBANK_PUBLIC_READ_LIMIT': 'daroobank/settings.py',
@@ -80,10 +81,10 @@ TEST_SWITCHES = {
 EXTERNAL = {'GITHUB_ACTIONS': 'daroobank/test_browser.py'}
 SWITCH_DOCUMENTS = ('docs/DEVELOPMENT_GUIDE.md', 'docs/TESTING_STRATEGY.md', '.github/workflows/checks.yml')
 # Development-only: the opt-in login limiter the development guide documents (ADR 0219).
-DEVELOPMENT_ONLY = frozenset({'DAROOBANK_STAFF_LOGIN_THROTTLE'})
+DEVELOPMENT_ONLY = frozenset({'DAROOBANK_DEMO_DATA', 'DAROOBANK_STAFF_LOGIN_THROTTLE'})
 PRODUCTION = frozenset(READS) - DEVELOPMENT_ONLY
 # What the local Compose stack passes to the application service.
-COMPOSE_SETS = frozenset({'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_HEALTH_PROBES_ENABLED',
+COMPOSE_SETS = frozenset({'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_DEMO_DATA', 'DAROOBANK_HEALTH_PROBES_ENABLED',
                           'DAROOBANK_PUBLIC_READ_LIMIT', 'DAROOBANK_SECRET_KEY',
                           'DAROOBANK_STAFF_LOGIN_THROTTLE', 'POSTGRES_CONN_MAX_AGE', 'POSTGRES_DB',
                           'POSTGRES_HOST', 'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_USER'})

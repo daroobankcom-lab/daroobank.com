@@ -12,12 +12,14 @@
   <link rel="icon" href="{% static 'favicon.svg' %}" type="image/svg+xml">
   <link rel="preload" href="{% static 'fonts/Vazirmatn.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
+  {% if demo_database %}<link rel="stylesheet" href="{% static 'css/demo.css' %}">{% endif %}
   {% block extra_styles %}{% endblock %}
   <script src="{% static 'js/site.js' %}" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">رفتن به محتوای اصلی</a>
-<header class="site-header">
+{% if demo_database %}<aside class="demo-banner" aria-label="نسخهٔ نمایشی"><strong>نسخهٔ نمایشی محلی.</strong> فرآورده‌ها، منابع و مبلغ نمونهٔ این سامانه ساختگی‌اند و نباید برای مصرف، خرید یا قیمت‌گذاری دارو به کار روند. <span lang="en" dir="ltr">Demo: every record here is fabricated.</span></aside>
+{% endif %}<header class="site-header">
   <div class="header-inner container">
     <a class="brand" href="{% url 'home' %}" aria-label="داروبانک DAROOBANK، صفحه اصلی">
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M16 4v24M4 16h24"/><path d="M11.2 20.8 20.8 11.2"/></svg></span>

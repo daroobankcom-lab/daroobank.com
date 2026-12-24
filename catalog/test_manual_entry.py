@@ -331,3 +331,36 @@ class ManualViewTests(TestCase):
         self.assertIn('name_fa', result['skipped'][0]['reason'])
         self.assertEqual(ProductPresentation.objects.count(), 1)
         self.assertFalse(ProductPresentation.objects.get().published)
+
+    def test_create_with_overlong_normalized_irc_is_a_manual_entry_error(self):
+        # The model rejects a normalized IRC over 80 chars; at this boundary
+        # that surfaces as ManualEntryError (a form error), never a bare
+        # ValidationError, and nothing is written.
+        with self.assertRaises(ManualEntryError):
+            create_presentation(actor=self.owner, data={**DATA, 'irc': 'ﬃ' * 27}, reason=REASON)
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+
+    def test_update_with_overlong_normalized_irc_rolls_back(self):
+        item = create_presentation(actor=self.owner, data=DATA, reason=REASON)
+        with self.assertRaises(ManualEntryError):
+            update_presentation(actor=self.owner, presentation=item,
+                                data={**DATA, 'irc': 'ﬃ' * 27, 'name_fa': 'نباید ثبت شود'},
+                                reason=REASON)
+        item.refresh_from_db()
+        self.assertEqual((item.irc, item.name_fa), (DATA['irc'], DATA['name_fa']))
+
+    def test_csv_import_skips_overlong_normalized_irc_row(self):
+        rows = [
+            {'name_fa': 'ردیف با کد بلند', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '10 mg', 'dosage_form': 'کپسول', 'package_description': 'بسته ۱۰ عددی',
+             'irc': 'ﬃ' * 27},
+            {'name_fa': 'داروی معتبر', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '20 mg', 'dosage_form': 'قرص', 'package_description': 'بسته ۲۰ عددی',
+             'irc': ''},
+        ]
+        result = import_rows(actor=self.owner, rows=rows, source_name='فایل مدیر',
+                             source_url='https://example.org/manual', reason='ورود کمکی')
+        self.assertEqual(len(result['created']), 1)
+        self.assertEqual(len(result['skipped']), 1)
+        self.assertEqual(result['skipped'][0]['row'], 1)
+        self.assertEqual(ProductPresentation.objects.count(), 1)

@@ -268,7 +268,7 @@ MEASURED = [
     '0 occurrences of `os.environ` in its 189 lines',
     '16 distinct settings it does read',
     'performs 15 `os.environ` reads naming 13 distinct variables',
-    '220 lines across two jobs',
+    '222 lines across two jobs',
     '`clinical lead`, `clinical owner`, `on-call chain`, `clinical incident protocol` and '
     '`escalation contact` each appear in 0 and `data steward` appears in 1',
     'the only two email-shaped strings in those 264 documents are `checkout@v7.0.1`',
@@ -301,7 +301,8 @@ NAME_TOKENS = ['alert', 'oncall', 'on-call', 'incident', 'postmortem', 'monitor'
 ABSENT_DIRECTORIES = ['ops', 'operations', 'runbooks', 'oncall', 'incidents', 'alerts', 'monitoring',
                       'dashboards', 'terraform', 'ansible', 'k8s', 'helm']
 # `deploy` holds the server image's files and nothing that watches or alerts.
-DEPLOY_FILES = ['check_image.sh', 'gunicorn.conf.py', 'healthcheck.py']
+DEPLOY_FILES = ['check_image.sh', 'check_proxy.sh', 'gunicorn.conf.py', 'healthcheck.py',
+                'nginx.conf', 'scan_image.sh']
 CONFIG_TOKENS = ['alert', 'monitor', 'sentry', 'datadog', 'prometheus', 'grafana', 'opentelemetry',
                  'logzio', 'papertrail', 'slack', 'pagerduty']
 ROUTE_COUNT = 63
@@ -356,7 +357,7 @@ ENVIRONMENT_NAMES = 16
 COMPOSE_LINES = 44
 COMPOSE_SERVICES = ['db', 'web']
 COMPOSE_HEALTHCHECKS = 1
-WORKFLOW_LINES = 220
+WORKFLOW_LINES = 222
 WORKFLOW_CURLS = 2
 DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')

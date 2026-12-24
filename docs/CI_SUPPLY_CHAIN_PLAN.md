@@ -29,7 +29,7 @@ file rather than copied.
 
 ### The workflow's shape
 
-* **`.github/workflows/checks.yml` is 220 lines: 2 jobs, 23 steps, 18 `run:` steps and 5 `uses:`
+* **`.github/workflows/checks.yml` is 222 lines: 2 jobs, 24 steps, 19 `run:` steps and 5 `uses:`
   references.** The jobs are `django` and `compose`; every step is one of `- name:`, `- uses:`,
   `- run:` or `- if:`, matched at its six-space indent; both jobs carry `timeout-minutes: 30`.
 * **Every action reference is pinned.** The five `uses:` lines resolve to three distinct actions —
@@ -147,9 +147,9 @@ headroom for is unchanged: a slower runner still turns a green run red without t
 * **What it covers:** the Python distributions named in the three locks, matched by name and
   version against the PyPI vulnerability service at run time; separately, the Python distributions
   installed in the development and production images; separately again, the npm tree.
-* **What it cannot see.** (1) OS packages: `python:3.11-slim`'s apt layer and the `postgres:16`
-  service image are never scanned — 0 occurrences of any container or OS scanner (`grype`,
-  `trivy`, `osv-scanner`, `syft`) anywhere in CI. (2) The base image's own layers: the image audit
+* **What it cannot see.** (1) OS packages: `pip-audit` reads none. `deploy/scan_image.sh`
+  runs Grype on the production image instead, and fails on a high or critical finding that has a
+  fix. The `postgres:16` service image is still never scanned. (2) The base image's own layers: the image audit
   reads `pip list` from the running container, so anything outside site-packages is invisible.
   (3) Transitive metadata the lock does not carry: the audit matches the *resolved version*, not
   the artifact's bytes, so a hash-correct build of a vulnerable version is still reported only if
@@ -162,10 +162,10 @@ headroom for is unchanged: a slower runner still turns a green run red without t
 ### The supply-chain surface that does not exist
 
 * In the files that decide what CI runs and what the images contain (`.github/workflows/checks.yml`,
-  both Dockerfiles, `deploy/check_image.sh`, `compose.yaml`, `tools/*.py`): `sbom` 0,
-  `syft` 0, `cyclonedx` 0, `cosign` 0, `sigstore` 0, `attest` 0, `@sha256:` 0, `retention-days` 0,
-  `id-token` 0, `ghcr` 0, `buildx` 0, `docker push` 0, `docker tag` 0, `upload-artifact` 0,
-  `download-artifact` 0, `GITHUB_OUTPUT` 0, `packages:` 0, `image digest` 0.
+  both Dockerfiles, `deploy/check_image.sh`, `deploy/scan_image.sh`, `compose.yaml`, `tools/*.py`): `sbom` 0,
+  `syft` 0, `cyclonedx` 0, `cosign` 0, `sigstore` 0, `attest` 0, `@sha256:` 0 besides
+  the nginx and Grype tool images, `retention-days` 0, `id-token` 0, `ghcr` 0, `buildx` 0,
+  `docker push` 0, `docker tag` 0, `upload-artifact` 0, `download-artifact` 0, `GITHUB_OUTPUT` 0, `packages:` 0, `image digest` 0.
 * **`.github/` holds exactly 1 file** — `.github/workflows/checks.yml` — and the repository
   contains 0 Dependabot or Renovate configuration files, so nothing proposes an update to the five
   action SHAs or the five base-image tags.
@@ -250,7 +250,7 @@ then proved — that CI *outputs annotations and temporary files and nothing els
 
 ## Candidate approach and decisions required
 
-The measured starting point is a 220-line workflow of 2 jobs and 23 steps whose five action
+The measured starting point is a 222-line workflow of 2 jobs and 24 steps whose five action
 references are SHA-pinned, whose locks are hash-pinned and negatively controlled, and which
 produces 0 artifacts, 0 exports, 0 environment gates and 0 digests across 5 mutable base-image
 references, at 707–885 s per `django` job against the cap then in force (900 s, now 1800 s).
@@ -280,8 +280,8 @@ Everything below is contingent on the decisions it names, and none of them is an
    records a review, an approval or a protection rule: there is no `CODEOWNERS`, no environment
    with required reviewers, and a workflow change is reviewed (if at all) like any other diff.
 7. **How are OS and transitive dependencies reviewed, and on what cadence?** The locks cover the
-   Python and npm trees and both audits fail closed, but `python:3.11-slim`'s OS packages are
-   never scanned, the auditor's own dependencies are unpinned, and nothing proposes an update when
+   Python and npm trees and both audits fail closed, and CI scans the
+   production image's OS packages, but not `postgres:16`'s; the auditor's own dependencies are unpinned, and nothing proposes an update when
    a new advisory lands.
 8. **Who owns headroom at the new cap?** PR #21 raised both timeouts to 30 while this plan was
    in flight — option F's two pins already moved; unassigned is who decides the next raise.
@@ -324,7 +324,7 @@ Prices are counted from the pins and files above, not prototyped.
 ## Verification before any enablement
 
 - Re-derive every count in this document from the checked-in files rather than trusting it: the
-  220-line workflow's 2 jobs, 23 steps, 18 `run:` steps, 5 SHA-pinned `uses:` references, the
+  222-line workflow's 2 jobs, 24 steps, 19 `run:` steps, 5 SHA-pinned `uses:` references, the
   single `contents: read` permission, the push/pull_request triggers, the one `if: always()`, both
   30-minute timeouts, 0 `environment:` keys, 0 `needs:`, 0 `GITHUB_OUTPUT`, 0 `GITHUB_ENV`, 1
   `GITHUB_PATH`, 10 annotations, 37 `RUNNER_TEMP` references and 16 `docker` invocations.

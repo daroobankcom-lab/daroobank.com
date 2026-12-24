@@ -10,8 +10,8 @@ at a time, and adds the Iran hosting evaluation that none of them contains.
 | Order | Gap in this repository | Work needed | Done when |
 | --- | --- | --- | --- |
 | 1 | `main` still locks Django 5.2.19, which fails `pip-audit --strict` with seven CVEs | Merge the 5.2.20 update (PR #34; PR #36 carries the same commit) | The audit step is green on `main` |
-| 2 | A [production image](#the-production-image) is built in CI but not published or deployed | Scan its OS packages, publish it by digest and rehearse a release | The deployed digest is the one CI tested |
-| 3 | The image collects static files, but no proxy serves them | Copy `/app/staticfiles` from the same image to the proxy and serve it at `/static/` | CSS, fonts and `js/site.js` load with debug off |
+| 2 | A [production image](#the-production-image) is built and scanned in CI but not published or deployed | Publish it by digest and rehearse a release | The deployed digest is the one CI tested |
+| 3 | The image collects static files and CI serves them through `deploy/nginx.conf`, but no real proxy exists | Choose the proxy, set the real host name and certificate, and copy `/app/staticfiles` from the same image to it | CSS, fonts and `js/site.js` load with debug off |
 | 4 | The staff portal exists only in debug, because there is no second factor or login audit, and the login limit is opt-in and counts addresses only | Build a second factor, an account-aware login limit and a security event log, then decouple the portal from debug | A password alone cannot open a staff session outside debug |
 | 5 | Failed requests are logged to stderr, but nothing keeps or watches the lines | Collect the container's stderr with a retention limit; log staff sign-ins with item 4 | A failed login, a denial and a 500 can each be found in the logs |
 | 6 | The application connects as a database superuser | Use separate owner, migration and runtime roles; CI proves the runtime role on synthetic data | The runtime role cannot create, alter or drop a table |
@@ -28,16 +28,26 @@ and a read-only filesystem, and probes it with `deploy/check_image.sh`. Nothing 
 
 - **Server.** Gunicorn, locked by hash in `requirements-production.txt`, runs as user 10001. The code
   belongs to root. `WEB_CONCURRENCY` sets the worker count; each worker has four threads, and each
-  busy thread can hold one PostgreSQL connection.
+  busy thread can hold one PostgreSQL connection. It refuses to start with `DAROOBANK_DEBUG=1` or
+  fewer than one worker.
 - **Release order.** The image never migrates. Run `python manage.py migrate` once per release with the
   migration role, then replace the containers.
-- **Proxy.** Set `DAROOBANK_TRUST_PROXY_SSL_HEADER=1` and list the proxy's network in
+- **Proxy.** `deploy/nginx.conf` is a tested example: it ends TLS, serves `/static/`, overwrites every
+  forwarded header, refuses bodies over 64 KB and limits each address to 5 pages a second with a burst
+  of 20. Its log holds no address, path or search term. CI runs it unprivileged in front of the image
+  with `deploy/check_proxy.sh`. Visitors behind one shared address share the limit, so review it with
+  real traffic. Set `DAROOBANK_TRUST_PROXY_SSL_HEADER=1` and list the proxy's network in
   `DAROOBANK_TRUSTED_PROXY_CIDRS`. Without both, every request is redirected to HTTPS forever.
 - **Database role.** With the staff portal off, the server only reads. It needs `SELECT` on five tables
   (`catalog_productpresentation`, `clinical_clinicalpublication`, `clinical_clinicalpublicationwithdrawal`,
   `clinical_clinicalperiodicreview`, `pricing_priceobservation`) and on `django_migrations` for the
   readiness report. CI runs the image with exactly that role and proves that it cannot create a table,
-  write a price or read an account. No such role exists in a real database yet.
+  write a price or read an account. Set the role's own limits as CI does: 10 seconds for a statement
+  and 30 seconds for an idle transaction. Neither the application nor the server ends a slow request, so
+  without them one slow query holds a thread and a connection until it finishes. No such role exists in a real database yet.
+- **Vulnerability scan.** `deploy/scan_image.sh` checks the built image, system packages included, on
+  every CI run. It fails on a high or critical finding that has a fix, and reports how many others
+  there are. It does not cover the proxy or PostgreSQL, and it only runs when somebody pushes.
 - **Health.** The container check proves that the process answers. It does not test the database.
 - **Logs.** Each failed request is one JSON line on stderr: time, status, method, route pattern, and
   for an exception its type and code location. Paths, search terms, addresses, accounts and exception

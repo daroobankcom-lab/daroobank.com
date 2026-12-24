@@ -198,7 +198,7 @@ Not one of the sixteen names a handler, a level, a sink, a recipient, a metric, 
 retention period, so there is no value an operator could set today that would make this
 application emit a signal it does not already emit.
 
-Nothing schedules it. `.github/workflows/checks.yml` is 220 lines across two jobs and contains the
+Nothing schedules it. `.github/workflows/checks.yml` is 222 lines across two jobs and contains the
 word `runserver` zero times and `alert` and `monitor` zero times; the closest thing to a liveness
 test anywhere in the repository is its compose job, which waits on `curl -fsS
 http://127.0.0.1:8000/` at line 184 and asserts the same URL at line 187 — the home page, not

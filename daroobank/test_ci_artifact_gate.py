@@ -39,6 +39,7 @@ WORKFLOW = WORKFLOW_DIR / 'checks.yml'
 DOCKERFILE = ROOT / 'Dockerfile'
 PRODUCTION_DOCKERFILE = ROOT / 'Dockerfile.production'
 IMAGE_CHECK = ROOT / 'deploy' / 'check_image.sh'
+IMAGE_SCAN = ROOT / 'deploy' / 'scan_image.sh'
 COMPOSE = ROOT / 'compose.yaml'
 REQUIREMENTS = ROOT / 'requirements.txt'
 REQUIREMENTS_BUILD = ROOT / 'requirements-build.txt'
@@ -57,8 +58,8 @@ ACTION_SHA = re.compile(r'^[0-9a-f]{40}$')
 WORKFLOW_NAME = 'Development checks'
 TRIGGERS = ('push', 'pull_request')
 JOBS = ('django', 'compose')
-STEP_COUNT = 23
-RUN_STEP_COUNT = 18
+STEP_COUNT = 24
+RUN_STEP_COUNT = 19
 USES_COUNT = 5
 DISTINCT_ACTIONS = ('actions/checkout', 'actions/setup-node', 'actions/setup-python')
 ERROR_ANNOTATIONS = 10
@@ -70,6 +71,9 @@ ABSENT_TOKENS = ('upload-artifact', 'download-artifact', 'build-push-action', 'b
                  'docker push', 'docker tag', 'sbom', 'syft', 'cyclonedx', 'cosign', 'sigstore',
                  'attest', '@sha256:', 'image digest', 'ghcr', 'retention-days', 'id-token',
                  'packages:', 'GITHUB_OUTPUT')
+# Tools that CI runs against the image. Their digests pin what CI uses, not what it produces.
+TOOL_IMAGES = {'check_image.sh': r'nginx:stable-alpine@sha256:[0-9a-f]{64}\n',
+               'scan_image.sh': r'anchore/grype@sha256:[0-9a-f]{64}\n'}
 
 
 def read(path):
@@ -78,7 +82,8 @@ def read(path):
 
 def ci_files():
     """Every file that decides what CI runs or what either image contains."""
-    return [WORKFLOW, DOCKERFILE, PRODUCTION_DOCKERFILE, IMAGE_CHECK, COMPOSE, *sorted((ROOT / 'tools').glob('*.py'))]
+    return [WORKFLOW, DOCKERFILE, PRODUCTION_DOCKERFILE, IMAGE_CHECK, IMAGE_SCAN, COMPOSE,
+            *sorted((ROOT / 'tools').glob('*.py'))]
 
 
 def triggers(text):
@@ -157,6 +162,9 @@ class MissingArtifactGateTests(SimpleTestCase):
     def test_nothing_in_ci_builds_publishes_describes_or_signs_an_artifact(self):
         for path in ci_files():
             text = read(path).lower()
+            if path.name in TOOL_IMAGES:
+                text, found = re.subn(TOOL_IMAGES[path.name], '', text)
+                self.assertEqual(found, 1, 'a tool image is no longer pinned by digest')
             for token in ABSENT_TOKENS:
                 with self.subTest(file=path.name, token=token):
                     self.assertNotIn(token.lower(), text,

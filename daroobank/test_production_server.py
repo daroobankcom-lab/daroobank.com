@@ -13,6 +13,7 @@ import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 
 from django.conf import settings
 from django.test import SimpleTestCase
@@ -115,9 +116,23 @@ class NonDebugProcessTests(SimpleTestCase):
         self.assertNotIn(CANARY, done.stderr)
 
 
+def server_settings(**environment):
+    # CI runs the suite with debug on, which the server refuses.
+    with patch.dict(os.environ, {'DAROOBANK_DEBUG': '0', 'WEB_CONCURRENCY': '2', **environment}):
+        return runpy.run_path(str(ROOT / 'deploy' / 'gunicorn.conf.py'))
+
+
 class ServerSettingsTests(SimpleTestCase):
+    def test_the_server_refuses_debug_and_a_worker_count_that_never_answers(self):
+        with self.assertRaisesRegex(RuntimeError, 'DAROOBANK_DEBUG'):
+            server_settings(DAROOBANK_DEBUG='1')
+        for count in ('0', '-1'):
+            with self.subTest(count=count), self.assertRaisesRegex(RuntimeError, 'WEB_CONCURRENCY'):
+                server_settings(WEB_CONCURRENCY=count)
+        self.assertEqual(server_settings(WEB_CONCURRENCY='3')['workers'], 3)
+
     def test_the_server_trusts_no_forwarded_header_and_opens_no_control_socket(self):
-        server = runpy.run_path(str(ROOT / 'deploy' / 'gunicorn.conf.py'))
+        server = server_settings()
         self.assertEqual(server['forwarded_allow_ips'], '')
         self.assertIs(server['control_socket_disable'], True)
         # Two plain-text handlers would repeat every line beside the event line.
@@ -163,10 +178,14 @@ class BuildFileTests(SimpleTestCase):
         shared = read('.dockerignore').splitlines()
         production = read('Dockerfile.production.dockerignore').splitlines()
         self.assertEqual(production[:len(shared)], shared)
-        for pattern in ('docs', 'tests', '**/test_*.py', 'daroobank/*_test_settings.py'):
+        for pattern in ('docs/*', 'tests', '**/test_*.py', 'daroobank/*_test_settings.py'):
             self.assertIn(pattern, production)
         # A later exception could bring an excluded secret or test back.
-        self.assertEqual([row for row in production[len(shared):] if row.startswith('!')], [])
+        # This one is the public API contract, which the server reads for each request.
+        self.assertEqual([row for row in production[len(shared):] if row.startswith('!')],
+                         ['!docs/openapi.json'])
+        self.assertLess(production.index('docs/*'), production.index('!docs/openapi.json'))
+        self.assertIn('api/v1/openapi.json', read('deploy/check_image.sh'))
 
     def test_the_image_check_uses_a_role_that_only_reads_the_public_tables(self):
         script = read('deploy/check_image.sh')
@@ -177,6 +196,8 @@ class BuildFileTests(SimpleTestCase):
         self.assertEqual({name.strip() for name in granted.split(',')},
                          {model._meta.db_table for model in models} | {'django_migrations'})
         self.assertEqual(script.count('GRANT '), 2)
+        self.assertEqual(re.findall(r'ALTER ROLE \$role SET (\w+)_timeout', script),
+                         ['statement', 'idle_in_transaction_session'])
         self.assertIn('NOSUPERUSER NOCREATEDB NOCREATEROLE', script)
         self.assertIn('--env POSTGRES_USER="$role"', script)
 
@@ -184,3 +205,34 @@ class BuildFileTests(SimpleTestCase):
         workflow = read('.github/workflows/checks.yml')
         self.assertLess(workflow.index('run: sh deploy/check_image.sh'),
                         workflow.index('Audit Python packages installed in both images'))
+        self.assertLess(workflow.index('run: sh deploy/check_image.sh'),
+                        workflow.index('run: sh deploy/scan_image.sh'))
+
+    def test_the_scan_fails_when_it_cannot_run_or_finds_a_fixable_serious_problem(self):
+        script = read('deploy/scan_image.sh')
+        self.assertRegex(script, r'scanner=anchore/grype@sha256:[0-9a-f]{64}\n')
+        self.assertIn('IN("High", "Critical")', script)
+        self.assertEqual(script.count('exit 1'), 2)
+        self.assertNotIn('|| true', script)
+
+
+class ProxyExampleTests(SimpleTestCase):
+    """What deploy/check_proxy.sh cannot see from outside; CI runs that script against real nginx."""
+
+    def test_the_proxy_keeps_addresses_and_requests_out_of_its_logs(self):
+        text = read('deploy/nginx.conf')
+        log_format = text[text.index('log_format'):text.index('access_log')]
+        self.assertEqual(set(re.findall(r'\$(\w+)', log_format)),
+                         {'time_iso8601', 'status', 'request_method', 'bytes_sent', 'request_time'})
+        self.assertEqual(re.findall(r'access_log (.+);', text), ['/dev/stdout events'])
+        self.assertEqual(re.findall(r'error_log (.+);', text), ['stderr alert'])
+
+    def test_the_proxy_sets_every_forwarding_header_itself(self):
+        sent = dict(re.findall(r'proxy_set_header (\S+) (.+);', read('deploy/nginx.conf')))
+        self.assertEqual(sent, {'Connection': '""', 'Host': '$host', 'X-Forwarded-Proto': 'https',
+                                'X-Forwarded-For': '""', 'X-Forwarded-Host': '""', 'Forwarded': '""'})
+
+    def test_the_proxy_waits_longer_than_a_query_may_run(self):
+        wait = int(re.search(r'proxy_read_timeout (\d+)s;', read('deploy/nginx.conf')).group(1))
+        query = int(re.search(r"SET statement\w+ = '(\d+)s'", read('deploy/check_image.sh')).group(1))
+        self.assertGreater(wait, query)

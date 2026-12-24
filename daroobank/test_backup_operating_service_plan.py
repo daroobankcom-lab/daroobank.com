@@ -199,14 +199,14 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 793
+TRACKED_FILES = 796
 DOCUMENT_TOTAL = 286
-NON_DOCUMENT_TOTAL = 507
+NON_DOCUMENT_TOTAL = 510
 DOCUMENT_POPULATION = 271
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
-NON_TEST_CODE_FILES = 208
+NON_TEST_CODE_FILES = 210
 NON_TEST_PYTHON_MODULES = 134
 DOCUMENTS_WITH_A_BACKUP_TERM = 89
 DOCUMENTS_WITH_A_RETENTION_WORD = 81
@@ -237,7 +237,7 @@ TRANSFER_TOOLS = ('rclone', 'a' + 'ws', 's' + '3', 'gsutil', 'azcopy', 'rsync', 
 CUSTODY_WORDS = ('custodian', 'key custody', r'\bHSM\b', r'\bKMS\b', 'escrow')
 
 # ── the workflow, the ignore file and the locks ──
-WORKFLOW_LINES = 220
+WORKFLOW_LINES = 222
 WORKFLOW_TRIGGERS = ('push:', 'pull_request:')
 WORKFLOW_ABSENT_TRIGGERS = ('schedule:', 'cron', 'workflow_dispatch:', 'release:')
 WORKFLOW_TEST_INVOCATIONS = 4
@@ -313,7 +313,7 @@ READINESS_DOCSTRING_LINE = 23
 READINESS_SCOPE_LINE = 39
 READINESS_ABSENT_WORDS = ('restore', 'recovery', 'archive', 'retention', 'custody', 'off-host',
                           'RPO', 'RTO')
-CI_GATE_LINES = 244
+CI_GATE_LINES = 252
 BACKUP_PLAN_LINES = 257
 ADR_0232_LINES = 221
 
@@ -844,7 +844,7 @@ class ScheduleTests(SimpleTestCase):
                          'the run-step count the backup suite pins is not the workflow\'s')
         self.assertEqual(facts['USES_COUNT'], text.count('uses:'),
                          'the uses-step count the backup suite pins is not the workflow\'s')
-        self.assertEqual(facts['STEP_COUNT'], 23, 'the step count the backup suite pins moved')
+        self.assertEqual(facts['STEP_COUNT'], 24, 'the step count the backup suite pins moved')
 
     def test_no_scheduler_dependency_exists(self):
         text = read(REQUIREMENTS)
@@ -1491,7 +1491,7 @@ class PinRecountTests(SimpleTestCase):
     def test_the_neighbouring_tree_pins_are_recounted(self):
         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
                          'the hosting suite still pins the tracked total from before this delivery')
-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 505,
+        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 508,
                          'the non-document population this suite joins was not recounted')
         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),

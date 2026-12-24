@@ -209,6 +209,8 @@ jobs:
             fi
             exit "$audit_status"
           fi
+      - name: Scan the production image's system packages
+        run: sh deploy/scan_image.sh
       - name: Check volume survives normal shutdown
         run: |
           docker compose down

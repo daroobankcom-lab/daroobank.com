@@ -157,7 +157,7 @@ MEASURED = [
     '69 HTML templates',
     '27,970 bytes',
     '9,636 bytes',
-    '220 lines with 0 occurrences of `tls`, `hsts` or `proxy`',
+    '222 lines with 0 occurrences of `tls`, `hsts` or `proxy`',
     '46/1/1 staff statuses',
     '13/14 middleware split',
 ]
@@ -307,7 +307,7 @@ class MeasuredTreeTests(TestCase):
         self.assertEqual((ROOT / 'static' / 'css' / 'staff.css').stat().st_size, 9636,
                          'staff.css byte count moved')
         workflow = read(WORKFLOW)
-        self.assertEqual(len(workflow.splitlines()), 220, 'the workflow line count moved')
+        self.assertEqual(len(workflow.splitlines()), 222, 'the workflow line count moved')
         self.assertEqual(len(re.findall(r'tls|hsts|proxy', workflow, re.I)), 0,
                          'the workflow now mentions TLS, HSTS or a proxy')
         self.assertEqual(len(re.findall(r'https|header', workflow, re.I)), 0,

@@ -23,7 +23,9 @@ staticfiles
 
 # Not needed to serve the site: tests, documents, CI and the development stack.
 .github
-docs
+docs/*
+# The public API serves its own contract from this file.
+!docs/openapi.json
 tests
 compose.yaml
 Dockerfile*

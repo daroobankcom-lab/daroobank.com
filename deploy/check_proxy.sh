@@ -30,6 +30,10 @@ case $headers in *'nosniff'*) ;; *) fail 'static files may be sniffed' ;; esac
 [ "$(status -H 'X-Forwarded-Proto: http' "$site/")" = 200 ] || fail 'a client can set the forwarded scheme'
 [ "$(status "$site/api/v1/openapi.json")" = 200 ] || fail 'the API contract does not load'
 [ "$(status "$site/staff/login/")" = 404 ] || fail 'the staff portal is reachable'
+# The page must be the proxy's own, because with the probes off the server answers 404 as well.
+for path in health/live/ health/ready/ about/../health/live/ /health/live/; do
+  case $(get --path-as-is "$site/$path") in *'<center>nginx</center>'*) ;; *) fail "$path reaches the server" ;; esac
+done
 case $(get -I "$site/" | tr -d '\r') in *[Ss]trict-[Tt]ransport-[Ss]ecurity*) ;; *) fail 'the HSTS header is lost' ;; esac
 if status -H 'Host: other.example.test' "http://$host:$http/" > /dev/null 2>&1; then fail 'another host name is answered'; fi
 [ "$(head -c 70000 /dev/zero | status -X POST --data-binary @- "$site/")" = 413 ] || fail 'a large body is accepted'

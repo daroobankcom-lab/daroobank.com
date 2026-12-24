@@ -33,7 +33,7 @@ and a read-only filesystem, and probes it with `deploy/check_image.sh`. Nothing 
 - **Release order.** The image never migrates. Run `python manage.py migrate` once per release with the
   migration role, then replace the containers.
 - **Proxy.** `deploy/nginx.conf` is a tested example: it ends TLS, serves `/static/`, overwrites every
-  forwarded header, refuses bodies over 64 KB and limits each address to 5 pages a second with a burst
+  forwarded header, hides `/health/`, refuses bodies over 64 KB and limits each address to 5 pages a second with a burst
   of 20. Its log holds no address, path or search term. CI runs it unprivileged in front of the image
   with `deploy/check_proxy.sh`. Visitors behind one shared address share the limit, so review it with
   real traffic. Set `DAROOBANK_TRUST_PROXY_SSL_HEADER=1` and list the proxy's network in

@@ -57,12 +57,12 @@ Every number in this section came from one of three places, and each is named so
 tell a repository fact from a machine fact.
 
 * **The tree.** Counts of files, lines, records, tests and words are over `git ls-files` on 2026-12-22:
-  796 tracked paths (778 tracked paths after ADRs 0242–0243), of which 286 end in `.md` and 510
-  do not. Of those 510, 210 are
+  811 tracked paths (778 tracked paths after ADRs 0242–0243), of which 287 end in `.md` and 524
+  do not. Of those 524, 216 are
   non-test code, configuration or template files (`.py`, `.cjs`, `.js`, `.yaml`, `.yml`, `.toml`,
-  `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration; 193 at ADR 0241 measurement), and 134 are
+  `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration; 193 at ADR 0241 measurement), and 136 are
   non-test Python modules (127 at ADR 0241 measurement); adding only a test module leaves both populations unchanged.
-  Every count phrased as *"N documents"* runs over 271 documents — the 286 tracked ones minus the
+  Every count phrased as *"N documents"* runs over 271 documents — the 287 tracked ones minus the
   twelve this delivery writes or edits: this plan, its record, the record index, the release-evidence
   table, the changelog and the testing strategy, plus the six neighbours that gain one line each —
   [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md),
@@ -98,7 +98,7 @@ needed.
 
 The gate asks for *"scheduled isolated restore drills"*. Nothing in this repository is scheduled.
 
-* `.github/workflows/checks.yml` is 222 lines and declares exactly two triggers, `push:` and
+* `.github/workflows/checks.yml` is 248 lines and declares exactly two triggers, `push:` and
   `pull_request:`. It contains 0 occurrences of `schedule:`, 0 of `cron`, 0 of `workflow_dispatch:`
   and 0 of `release:`. Its permissions block is `contents: read`. It runs `manage.py test` four
   times across 18 `run:` steps and 5 `uses:` steps.

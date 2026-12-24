@@ -100,6 +100,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0244-ci-supply-chain-plan.md',
     ROOT / 'docs' / 'CI_SUPPLY_CHAIN_PLAN.md',
     ROOT / 'docs' / 'PRODUCTION_DEPLOYMENT_PLAN.md',
+    ROOT / 'docs' / 'LOCAL_REVIEW.md',
 )
 
 
@@ -194,7 +195,7 @@ QUOTED_REQUIREMENTS = [
     (EVIDENCE, 'so any request history has to come from the proxy, the database or the host'),
     (EVIDENCE, "so the runbook's instruction to review access and audit logs after a restore still "
                'cannot be followed inside this application'),
-    (EVIDENCE, 'All sixteen environment variables the application reads are now inventoried from the '
+    (EVIDENCE, 'All seventeen environment variables the application reads are now inventoried from the '
                'code and documented per audience'),
 ]
 PLAN_DEPENDENCIES = ['docs/SECURITY.md', 'docs/OPERATIONS_RUNBOOK.md', 'docs/DEPLOYMENT.md',
@@ -267,8 +268,8 @@ MEASURED = [
     'six identifiers',
     '0 occurrences of `os.environ` in its 189 lines',
     '16 distinct settings it does read',
-    'performs 15 `os.environ` reads naming 13 distinct variables',
-    '222 lines across two jobs',
+    'performs 16 `os.environ` reads naming 14 distinct variables',
+    '248 lines across four jobs',
     '`clinical lead`, `clinical owner`, `on-call chain`, `clinical incident protocol` and '
     '`escalation contact` each appear in 0 and `data steward` appears in 1',
     'the only two email-shaped strings in those 264 documents are `checkout@v7.0.1`',
@@ -313,7 +314,7 @@ PUBLIC_ROUTE_COUNT = 8
 URLS_LINES = 79
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
-PROJECT_MODULE_COUNT = 125
+PROJECT_MODULE_COUNT = 127
 MIDDLEWARE_COUNT = 13
 PROJECT_MIDDLEWARE_COUNT = 8
 PROJECT_MODEL_COUNT = 29
@@ -350,14 +351,14 @@ FAILED_IN_A_TEST_PROCESS = ['cookies_secure', 'secret_key_shape', 'ssl_redirect_
 REPORT_SCOPE = ('settings and database shape for this process only; not monitoring, alerting, MFA, '
                 'TLS issuance, backups, network isolation or an independent security assessment')
 READINESS_LINES = 189
-ENVIRONMENT_READS = 15
-ENVIRONMENT_LITERALS = 13
+ENVIRONMENT_READS = 16
+ENVIRONMENT_LITERALS = 14
 ENVIRONMENT_VIA_HELPER = ['POSTGRES_DB', 'POSTGRES_HOST', 'POSTGRES_USER']
-ENVIRONMENT_NAMES = 16
-COMPOSE_LINES = 44
+ENVIRONMENT_NAMES = 17
+COMPOSE_LINES = 45
 COMPOSE_SERVICES = ['db', 'web']
 COMPOSE_HEALTHCHECKS = 1
-WORKFLOW_LINES = 222
+WORKFLOW_LINES = 248
 WORKFLOW_CURLS = 2
 DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')
@@ -901,7 +902,7 @@ class InstrumentShapeTests(SimpleTestCase):
         self.assertEqual(helper, ENVIRONMENT_VIA_HELPER,
                          'the names reached through the helper moved')
         self.assertEqual(len(set(reads) | set(helper)), ENVIRONMENT_NAMES,
-                         'the sixteen names the evidence cell counts moved')
+                         'the seventeen names the evidence cell counts moved')
         # Matched on whole underscore-separated words: a substring scan calls
         # `DAROOBANK_STAFF_LOGIN_THROTTLE` a logging variable because `LOGIN` contains `LOG`.
         sinks = [name for name in set(reads) | set(helper)

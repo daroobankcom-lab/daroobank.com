@@ -83,7 +83,7 @@ Three consequences follow, and each is a measurement rather than an opinion.
 * `compose.yaml` refuses to start without `DAROOBANK_SECRET_KEY` and supplies no value for it, and
   `.env.example` supplies a 33-character placeholder the shape check rejects. Nothing in the tree
   produces a key for an operator: `get_random_secret_key`, `secrets.token_urlsafe` and `openssl rand` appear in
-  **0 tracked files**, and **0 of the 12 management commands** generate key material.
+  **0 tracked files**, and **0 of the 13 management commands** generate key material.
 * For scale, one call to Django's own `get_random_secret_key()` produced 50 characters drawn from
   a 50-character alphabet — 282.2 bits of key space, 243.9 bits of measured Shannon entropy in
   that sample — and `require_nondebug_secret` accepts it.
@@ -155,10 +155,10 @@ zeroes HSTS, line 38 gates proxy-header trust, line 64 opens the block that turn
 * Under `DEBUG=1` a raised exception produces Django's technical 500 page. Under `DEBUG=0` the
   same exception through the same handler produces a **145-byte** page with no settings and no
   variables.
-* Six of the twelve management commands refuse to run at all unless `settings.DEBUG` —
+* Seven of the thirteen management commands refuse to run at all unless `settings.DEBUG` —
   `inspect_postgresql_access.py:16`, `inspect_postgresql_schema.py:17`,
   `repair_catalog_projection.py:58`, `cleanup_staff_login_windows.py:24`,
-  `list_staff_sessions.py:42` and `revoke_staff_sessions.py:36` — and the seventh,
+  `list_staff_sessions.py:42`, `revoke_staff_sessions.py:36` and `seed_demo_data.py:12` — and the eighth,
   `check_deployment_readiness.py:45`, reports `DEBUG` being on as a **failed** check with the
   reason *"DEBUG is on; detailed errors, the staff portal and insecure cookies follow from it"*.
   The only command that can report what privileges the application's database role holds is
@@ -261,7 +261,7 @@ service, not properties of the tree, and the suite does not pin them.
   steps that holds exactly `contents: read` and pins all five action references to 40-character
   commit SHAs. A pushing actor cannot widen the token, but any of the 3 can add a `run:` step that
   prints the environment, and the log of a public repository is public.
-* Nothing in the tree can answer the question. **0 of the 12 management commands** read
+* Nothing in the tree can answer the question. **0 of the 13 management commands** read
   `pg_authid`, a secret value or a CI secret; the only one that names `SECRET_KEY` is
   `daroobank/management/commands/check_deployment_readiness.py`, and it names it to check its
   shape. `daroobank/postgresql_access.py` reads `pg_roles` flags for `current_user` and
@@ -350,7 +350,7 @@ Prices are counted from the files and pins above, not prototyped.
 | **D. Add a minimum-entropy floor to the shape check** | `daroobank/configuration.py`, 7 lines today, plus the two suites that call it | 0 of the 9 literals in the tree change verdict at 100, 150 or 200 bits, or at 3.0 or 3.5 bits per character; 6 + 20 tests may need a new fixture | where the value came from, or whether it is secret |
 | **E. Replace the debug fallback with a generated per-run key** | `daroobank/settings.py:20-23` and every test that asserts the constant | `daroobank/test_secret_rotation_plan.py` pins the constant as `DEBUG_SECRET`; 1,828 tests run in the branch that would change | production custody, which is a different branch of the same file |
 | **F. Split the database account into an owner and a runtime role** | deployment configuration, `compose.yaml`, and the runner's database creation | 0 privileged statements in 17 migration modules; 24 `CreateModel` operations and 33 tables to grant; the measured refusals include `CREATE` on the schema and creating the test database | who creates the roles, who reviews them, or what a compromised runtime role can still read |
-| **G. Move CI credentials into a secret store** | `.github/workflows/checks.yml`, 11 interpolations of two public numbers | 0 `secrets.` references today; 2 jobs and 24 steps pinned by ADR 0226, which a change must keep pinned | whether 3 push-capable actors can still read them, which a store does not change |
+| **G. Move CI credentials into a secret store** | `.github/workflows/checks.yml`, 11 interpolations of two public numbers | 0 `secrets.` references today; 4 jobs and 30 steps pinned by ADR 0226, which a change must keep pinned | whether 3 push-capable actors can still read them, which a store does not change |
 | **H. Name a secret manager, a generation procedure and a review cadence** | an owner, a product choice and a schedule | 6 document lines ask for it and 0 name a mechanism; 0 commands can report who holds it | whether the choice is lawful, affordable or staffed |
 
 ## Required behavior before a key is called managed
@@ -386,7 +386,7 @@ Seven checks. Each one is runnable in this repository, or says explicitly what i
   the nine key literals with their lengths and verdicts, the entropy of each and of the four
   candidates the shape check judges against entropy, the floors that change 0 verdicts in the
   tree, the mask pattern and its 10 masked settings of 154, the two decorators used in 0 tracked
-  files, the eight `DEBUG` lines and the six commands that refuse to run outside it, the 0
+  files, the ten `DEBUG` lines and the seven commands that refuse to run outside it, the 0
   privileged statements in the migration modules, the 0 `secrets.` references and the two
   interpolated expressions in the workflow, the compose default of `1` for `DAROOBANK_DEBUG`, the
   0 mentions of secrets in the authorization review, the 0 generation mechanisms in the tree, and

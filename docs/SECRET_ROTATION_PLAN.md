@@ -64,7 +64,7 @@ Counted on this tree with a live `django.setup()` under `daroobank.synthetic_tes
   signature does not verify decodes to an empty dict, and Django logs `"Session data corrupted"` to
   the `django.security.SuspiciousSession` logger while it does so.
 * **Nothing else holds key material, and nothing rotates it.** `SECRET_KEY_FALLBACKS` is `[]` and no
-  project module mentions it; `argon2-cffi` and `cryptography` are not installed; the 12 management
+  project module mentions it; `argon2-cffi` and `cryptography` are not installed; the 13 management
   commands include no rotation or rekey command; `cleanup_staff_login_windows` is debug-only and
   deletes at most 500 login windows older than 24 hours, and no command names `PublicReadWindow` at
   all. The deployment readiness report's only secret check is `secret_key_shape`, which reports

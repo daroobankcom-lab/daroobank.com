@@ -246,8 +246,8 @@ stack needs: **0** of `mem_limit`, `cpus`, `deploy:`, `replicas`, `read_only`, `
 `security_opt`, `user:` and `networks:`, and **0** healthchecks on `web`.
 
 `.dockerignore` exists, is 22 lines, and excludes both `.env` and `.git`, so the build context
-does not carry secrets or history into the image. `.github/workflows/checks.yml` is 222 lines with
-two jobs, `django` and `compose`, and **0** lines naming a registry, a tag, a push, a publish or a
+does not carry secrets or history into the image. `.github/workflows/checks.yml` is 248 lines with
+four jobs, `django`, `local-review`, `windows-scripts` and `compose`, and **0** lines naming a registry, a tag, a push, a publish or a
 deploy target — CI builds the image and never publishes it, which is what
 [ADR 0226](ARCHITECTURE_DECISIONS/0226-ci-artifact-gate.md) measured from the artifact side and
 is not repeated here.

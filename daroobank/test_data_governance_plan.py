@@ -177,6 +177,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
     'docs/CI_SUPPLY_CHAIN_PLAN.md',
     'docs/PRODUCTION_DEPLOYMENT_PLAN.md',
+    'docs/LOCAL_REVIEW.md',
 )
 # The suites those deliveries wrote. Like the documents, they are files the plan could not count.
 SUITES_ADDED_SINCE_MEASUREMENT = 7
@@ -495,6 +496,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                     writers.append(('%s:%d' % (path, number), line.strip()))
         self.assertEqual([site for site, _ in writers], ['catalog/models.py:24',
                                                          'catalog/services.py:67',
+                                                         'daroobank/demo_data.py:46',
                                                          'pricing/approvals.py:186',
                                                          'pricing/models.py:154'],
                          'project code began writing the publication state: %s' % writers)
@@ -935,7 +937,7 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(len(commands), COMMAND_COUNT,
                          'the command count moved; its owner is test_backup_recovery_plan.py')
         section = self.plan.split('### Who can write outside all of it')[1].split('## ')[0]
-        for phrase in ('`manage.py shell`, named in two documents', 'the 12 management commands',
+        for phrase in ('`manage.py shell`, named in two documents', 'the 13 management commands',
                        'SQL issued as the one login role', 'Nothing would notice any of it'):
             with self.subTest(phrase=phrase):
                 self.assertIn(flat(phrase), flat(section), 'the outside-write section was rewritten')
@@ -1214,7 +1216,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 24,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 38,
                          'the tree moved by more than later deliveries added')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

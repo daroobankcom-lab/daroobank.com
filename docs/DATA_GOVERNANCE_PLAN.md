@@ -338,7 +338,7 @@ Every guard measured above lives in Python, in a process whose database role is 
 owns all 38 tables (33 at ADR 0239 measurement; [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md),
 [ADR 0238](ARCHITECTURE_DECISIONS/0238-secrets-access-plan.md)). `django.contrib.admin` is not
 installed, so the write paths that bypass the guards are the ones this repository already
-documents: `manage.py shell`, named in two documents, the 12 management commands, and SQL issued
+documents: `manage.py shell`, named in two documents, the 13 management commands, and SQL issued
 as the one login role. Nothing would notice any of it — there is no read audit
 ([ADR 0221](ARCHITECTURE_DECISIONS/0221-no-read-audit.md)) and nothing detects a condition
 ([ADR 0237](ARCHITECTURE_DECISIONS/0237-monitoring-response-plan.md)).

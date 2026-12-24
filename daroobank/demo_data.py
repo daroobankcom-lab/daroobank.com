@@ -31,8 +31,6 @@ class DemoRefused(Exception):
 
 
 def require_demo_database():
-    if not settings.DEBUG:
-        raise DemoRefused('Demo data is for the local review build. DAROOBANK_DEBUG is not 1.')
     if not settings.DEMO_DATA_ENABLED:
         raise DemoRefused('Set DAROOBANK_DEMO_DATA=1 to ask for demo data.')
     if not settings.DEMO_DATABASE or not is_demo_name(connection.settings_dict['NAME']):

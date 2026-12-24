@@ -27,7 +27,7 @@ tests pinning the plan to the live tree:
   cross-revision self-review in `clinical` and `catalog.identity`, 18 of 19 `lock=False`
   `recheck_actor` calls (`sources.review_claim` committing after deactivation + password rotation),
   ADR 0191 residual blockers and `5,000`-row session caps, `0` non-test `HTTP_X_FORWARDED_FOR`
-  readers referencing lane 2 (`docs/NETWORK_TLS_PLAN.md`), 6 of 12 non-debug CLI commands and
+  readers referencing lane 2 (`docs/NETWORK_TLS_PLAN.md`), 6 of 13 non-debug CLI commands and
   `LOGGING == {}`.
 
 All checks are synthetic measurements; nothing here approves endpoints or replaces an owner's
@@ -198,6 +198,7 @@ NON_DEBUG_COMMANDS_REFUSED = frozenset({
     'list_staff_sessions',
     'repair_catalog_projection',
     'revoke_staff_sessions',
+    'seed_demo_data',
 })
 HELPER_DELEGATED_ROUTES = frozenset({'staff_product_review_inspection', 'staff_price_review_inspection'})
 # The `CHECK` constraint count in schema `public`, measured live below and quoted by the plan.
@@ -300,7 +301,7 @@ class PlanStructureTests(SimpleTestCase):
                       '41 staff routes require `all of`', '4 routes require `any of`',
                       '17 permissions', '72 rows', '55 rows',
                       '46/46', '56 `CHECK` constraints', '18 of 19 `recheck_actor` sites',
-                      '5,000', '6 of 12 management commands', '120', '4,300', '4,301',
+                      '5,000', '6 of 13 management commands', '120', '4,300', '4,301',
                       '27,656', '3,174', '2,504', 'daroobank/error_views.py', 'Retry-After: 60', 'LOGGING == {}',
                       '`27` `OBJECT_ROUTES`', '`1,344` responses', 'HTTP_X_FORWARDED_FOR'):
             with self.subTest(token=token):
@@ -519,7 +520,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
 
         project_cmds = {name for name, app in get_commands().items()
                         if app in (*PROJECT_APPS, 'daroobank')}
-        self.assertEqual(len(project_cmds), 12)
+        self.assertEqual(len(project_cmds), 13)
         self.assertEqual(project_cmds, NON_DEBUG_COMMANDS_ALLOWED | NON_DEBUG_COMMANDS_REFUSED)
         debug_checks = {}
         for path in command_modules():

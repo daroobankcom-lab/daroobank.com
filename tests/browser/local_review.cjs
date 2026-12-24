@@ -11,11 +11,11 @@ const shots = process.env.LOCAL_REVIEW_SCREENSHOTS;
 const BANNER = 'نسخهٔ نمایشی محلی';
 const query = encodeURIComponent('ساختگی');
 
-async function get(url, status = 200, type = 'text/html') {
+async function get(url, status = 200, ...types) {
   const response = await fetch(base + url, {redirect: 'manual'});
   const body = await response.text();
   assert.equal(response.status, status, `${url} status`);
-  if (type) assert(response.headers.get('content-type').startsWith(type), `${url} content type`);
+  if (types.length) assert(types.includes(response.headers.get('content-type').split(';')[0]), `${url} content type`);
   return {response, body};
 }
 
@@ -30,12 +30,12 @@ async function checkHttp() {
   assert(JSON.stringify(record).includes('demo.example'), 'product API lacks the fabricated source');
   assert(JSON.parse((await get('/api/v1/openapi.json', 200, 'application/json')).body).openapi, 'OpenAPI document');
   await get('/static/css/site.css', 200, 'text/css');
-  await get('/static/js/site.js', 200, 'text/javascript');
-  await get('/static/fonts/Vazirmatn.woff2', 200, null);
+  await get('/static/js/site.js', 200, 'text/javascript', 'application/javascript');
+  await get('/static/fonts/Vazirmatn.woff2');
   // In debug this is Django's own page, not the site's; only the status matters here.
   await get('/no-such-page/', 404);
   await get('/products/999999999/', 404);
-  const staff = (await get('/staff/', 302, null)).response.headers.get('location');
+  const staff = (await get('/staff/', 302)).response.headers.get('location');
   assert(staff.startsWith('/staff/login/'), 'the staff portal must ask for a login');
   return product;
 }

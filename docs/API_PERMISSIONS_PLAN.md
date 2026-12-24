@@ -325,7 +325,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   is read by 0 non-test modules. Behind an un-rewritten reverse proxy, every caller collapses onto the
   proxy peer address for both login and public-read throttles. Trusting proxy headers and edge
   isolation are owned and priced in `docs/NETWORK_TLS_PLAN.md` and are not re-priced here.
-* **6 of 12 management commands operate with `DEBUG=False`, outside web RBAC and receipts.** While
+* **6 of 13 management commands operate with `DEBUG=False`, outside web RBAC and receipts.** While
   `inspect_postgresql_access`, `inspect_postgresql_schema`, `repair_catalog_projection`,
   `cleanup_staff_login_windows`, `list_staff_sessions` and `revoke_staff_sessions` raise
   `CommandError` under `DEBUG=False`, the other 6 (`stage_price_csv`, `list_price_candidates`,
@@ -335,7 +335,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   `PriceCandidate` with `staged_by_id=None`, `0` `ImportReceipt` rows and `0` `ImportReceiptItem`
   rows, and `list_price_candidates` prints the full JSON payload to stdout.
 * **Authorization decisions leave 0 in-application audit records.** `settings.LOGGING == {}` in debug, only the
-  event formatter among the 125 non-test project modules imports `logging`, `MIDDLEWARE` holds 13 entries in `DEBUG=True`
+  event formatter among the 127 non-test project modules imports `logging`, `MIDDLEWARE` holds 13 entries in `DEBUG=True`
   (14 in `DEBUG=False` with `XFrameOptionsMiddleware` inserted), and neither HTTP 403 denials,
   superuser bypasses, permission grants/revocations nor non-review staff actions write an audit row.
 

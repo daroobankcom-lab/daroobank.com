@@ -245,12 +245,12 @@ CONSTRAINT_NAME = 'catalog_published_requires_verified'
 LOCK_TIMEOUT_MODULES = ('staff_security/management/commands/cleanup_staff_login_windows.py',
                         'staff_security/read_limit.py', 'staff_security/throttle.py')
 STATEMENT_TIMEOUT_PLACES = 4
-COMMAND_COUNT = 12
+COMMAND_COUNT = 13
 PROJECT_MODEL_COUNT = 29
 REQUIREMENTS_LINES = 94
 SETTINGS_MODULES = 4
-DOCS_MARKDOWN_COUNT = 285
-TEST_MODULE_COUNT = 253
+DOCS_MARKDOWN_COUNT = 286
+TEST_MODULE_COUNT = 254
 WORKFLOW_MIGRATE_STEPS = ['python manage.py migrate --noinput', 'python manage.py check',
                           'python manage.py makemigrations --check --dry-run',
                           'python manage.py inspect_postgresql_schema']

@@ -216,7 +216,7 @@ class PlanDocumentTests(SimpleTestCase):
                 self.assertIn(conclusion, text, 'the budget table lost a conclusion')
         for fact in ('707–885 s', '900 s) cap', '178 s', '±2.5 minutes', '916 s',
                      'No run of this branch was cancelled',
-                     "line 113 pins the pair as `['30', '30']`",
+                     "line 113 pins the pair as `['30', '30', '10', '30']`",
                      'each `timeout-minutes: 15`'):
             with self.subTest(fact=fact[:44]):
                 self.assertIn(fact, text, 'the plan lost a budget fact')
@@ -267,14 +267,14 @@ class RecordTests(SimpleTestCase):
 class WorkflowInventoryTests(SimpleTestCase):
     def test_the_workflow_inventory_is_pinned(self):
         text = read(WORKFLOW)
-        self.assertEqual(len(text.splitlines()), 222, 'the workflow line count moved')
+        self.assertEqual(len(text.splitlines()), 248, 'the workflow line count moved')
         self.assertEqual(re.search(r'^name: (.*)$', text, re.M).group(1), 'Development checks')
         triggers = text.split('\npermissions:')[0].partition('\non:\n')[2]
         self.assertEqual(tuple(re.findall(r'^  ([\w-]+):', triggers, re.M)),
                          owner_value(GATE_SUITE, 'TRIGGERS'))
         self.assertEqual(tuple(re.findall(r'^  ([a-z][\w-]*):\n    runs-on:', text, re.M)),
                          owner_value(GATE_SUITE, 'JOBS'))
-        self.assertEqual(re.findall(r'^    timeout-minutes: (\d+)$', text, re.M), ['30', '30'],
+        self.assertEqual(re.findall(r'^    timeout-minutes: (\d+)$', text, re.M), ['30', '30', '10', '30'],
                          'the CI budget pin moved')
         self.assertEqual(len(STEP.findall(text)), owner_constant(GATE_SUITE, 'STEP_COUNT'))
         self.assertEqual(len(re.findall(r'^        run: ', text, re.M)),
@@ -303,7 +303,7 @@ class WorkflowInventoryTests(SimpleTestCase):
             pinned.append(match.group(1))
         self.assertEqual(tuple(sorted(set(pinned))),
                          owner_value(GATE_SUITE, 'DISTINCT_ACTIONS'))
-        self.assertEqual(text.count('persist-credentials: false'), 2)
+        self.assertEqual(text.count('persist-credentials: false'), 4)
 
     def test_no_job_is_gated_or_protected(self):
         text = read(WORKFLOW)

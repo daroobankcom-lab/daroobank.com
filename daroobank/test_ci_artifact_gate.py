@@ -57,10 +57,10 @@ ACTION_SHA = re.compile(r'^[0-9a-f]{40}$')
 # Measured inventory of the workflow, pinned so a change is a deliberate act.
 WORKFLOW_NAME = 'Development checks'
 TRIGGERS = ('push', 'pull_request')
-JOBS = ('django', 'compose')
-STEP_COUNT = 24
-RUN_STEP_COUNT = 19
-USES_COUNT = 5
+JOBS = ('django', 'local-review', 'windows-scripts', 'compose')
+STEP_COUNT = 30
+RUN_STEP_COUNT = 22
+USES_COUNT = 8
 DISTINCT_ACTIONS = ('actions/checkout', 'actions/setup-node', 'actions/setup-python')
 ERROR_ANNOTATIONS = 10
 RUNNER_TEMP_REFERENCES = 37
@@ -117,7 +117,7 @@ class WorkflowInventoryTests(SimpleTestCase):
         self.assertEqual(re.search(r'^name: (.*)$', text, re.M).group(1), WORKFLOW_NAME)
         self.assertEqual(triggers(text), TRIGGERS)
         self.assertEqual(tuple(re.findall(r'^  ([a-z][\w-]*):\n    runs-on:', text, re.M)), JOBS)
-        self.assertEqual(re.findall(r'^    timeout-minutes: (\d+)$', text, re.M), ['30', '30'])
+        self.assertEqual(re.findall(r'^    timeout-minutes: (\d+)$', text, re.M), ['30', '30', '10', '30'])
         self.assertEqual(len(STEP.findall(text)), STEP_COUNT)
         self.assertEqual(len(re.findall(r'^        run: ', text, re.M)), RUN_STEP_COUNT)
         self.assertEqual(len(ANY_USES.findall(text)), USES_COUNT)
@@ -154,8 +154,8 @@ class WorkflowInventoryTests(SimpleTestCase):
         self.assertEqual(tuple(sorted(set(pinned))), DISTINCT_ACTIONS)
         self.assertEqual(len(set(pinned)), 3, 'the workflow started using a fourth action')
         # Checkout runs twice, and neither run keeps a credential.
-        self.assertEqual(pinned.count('actions/checkout'), 2)
-        self.assertEqual(text.count('persist-credentials: false'), 2)
+        self.assertEqual(pinned.count('actions/checkout'), 4)
+        self.assertEqual(text.count('persist-credentials: false'), 4)
 
 
 class MissingArtifactGateTests(SimpleTestCase):

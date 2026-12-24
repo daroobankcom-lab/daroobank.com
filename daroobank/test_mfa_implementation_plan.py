@@ -103,8 +103,8 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
                 'daroobank/management/commands/check_deployment_readiness.py',
                 'daroobank/session_guard.py',
                 'daroobank/settings.py']
-PROJECT_MODULE_COUNT = 134
-TEST_MODULE_COUNT = 252
+PROJECT_MODULE_COUNT = 136
+TEST_MODULE_COUNT = 253
 LOGIN_ROUTE_TESTS = 48
 ROUTE_COUNT = 63
 STAFF_ROWS = 48
@@ -433,10 +433,10 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
                      'pip-audit" --strict'):
             with self.subTest(gate=gate):
                 self.assertIn(gate, workflow, 'a CI gate on dependencies disappeared')
-        self.assertEqual(len(re.findall(r'^[A-Z_]+=', environment, re.M)), 12,
+        self.assertEqual(len(re.findall(r'^[A-Z_]+=', environment, re.M)), 13,
                          'the .env.example variable count moved')
-        self.assertEqual(len(re.findall(r'^DAROOBANK_\w+', environment, re.M)), 6)
-        self.assertEqual(len(set(re.findall(r'DAROOBANK_\w+', read(ROOT / 'compose.yaml')))), 6,
+        self.assertEqual(len(re.findall(r'^DAROOBANK_\w+', environment, re.M)), 7)
+        self.assertEqual(len(set(re.findall(r'DAROOBANK_\w+', read(ROOT / 'compose.yaml')))), 7,
                          'the compose variable count moved')
 
     def test_signed_tokens_are_stateless_and_the_browser_harness_has_no_authenticator(self):
@@ -446,7 +446,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         self.assertIn('signing.loads(token, salt=SALT, max_age=TOKEN_AGE)', repair)
         self.assertIn('signing.loads', read(ROOT / 'daroobank' / 'signed_cursors.py'))
         smoke = read(SMOKE)
-        self.assertEqual(len(smoke.splitlines()), 1588, 'the browser harness changed size')
+        self.assertEqual(len(smoke.splitlines()), 1562, 'the browser harness changed size')
         self.assertEqual(len(re.findall(r'(?i)webauthn|authenticator', smoke)), 0,
                          'the browser harness grew an authenticator, which is an implementation')
         dependencies = json.loads(read(BROWSER_PACKAGE))['devDependencies']

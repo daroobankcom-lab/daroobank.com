@@ -112,7 +112,7 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
 
 ### Dependencies and configuration
 
-`.env.example` documents 12 variables, 6 of them `DAROOBANK_*`, and `compose.yaml` sets the same
+`.env.example` documents 13 variables, 7 of them `DAROOBANK_*`, and `compose.yaml` sets the same
 6; `daroobank/test_environment_documentation.py` counts both, so a factor secret or issuer is a
 new documented and counted variable.
 

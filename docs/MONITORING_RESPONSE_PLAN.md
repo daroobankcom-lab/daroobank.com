@@ -189,16 +189,16 @@ looks up, six of those ten through a tuple or a dictionary it iterates over rath
 given rather than by reading how that connection is configured.
 
 The environment behind those settings is inventoried elsewhere and none of it is monitoring
-configuration. `daroobank/settings.py` performs 15 `os.environ` reads naming 13 distinct variables
+configuration. `daroobank/settings.py` performs 16 `os.environ` reads naming 14 distinct variables
 — `DAROOBANK_ALLOWED_HOSTS` and `POSTGRES_SSLMODE` are each read twice — and reaches three more,
 `POSTGRES_DB`, `POSTGRES_USER` and `POSTGRES_HOST`, through `required_database_setting`, which is
-the sixteen `docs/PHASE1_RELEASE_EVIDENCE.md` counts when it says *"All sixteen environment
+the seventeen `docs/PHASE1_RELEASE_EVIDENCE.md` counts: *"All seventeen environment
 variables the application reads are now inventoried from the code and documented per audience"*.
-Not one of the sixteen names a handler, a level, a sink, a recipient, a metric, a threshold or a
+Not one of the seventeen names a handler, a level, a sink, a recipient, a metric, a threshold or a
 retention period, so there is no value an operator could set today that would make this
 application emit a signal it does not already emit.
 
-Nothing schedules it. `.github/workflows/checks.yml` is 222 lines across two jobs and contains the
+Nothing schedules it. `.github/workflows/checks.yml` is 248 lines across four jobs and contains the
 word `runserver` zero times and `alert` and `monitor` zero times; the closest thing to a liveness
 test anywhere in the repository is its compose job, which waits on `curl -fsS
 http://127.0.0.1:8000/` at line 184 and asserts the same URL at line 187 — the home page, not

@@ -33,10 +33,10 @@ EXTERNAL = ('http://', 'https://', 'mailto:')
 SUITE_LINE = re.compile(r'^Suite:\s*(.*)$')
 MODULE = re.compile(r'`([^`]+\.py)`')
 # Measured, so that a scan which silently finds nothing cannot pass.
-DOCUMENT_COUNT = 286
+DOCUMENT_COUNT = 287
 ADR_COUNT = 244
-LINK_COUNT = 1520
-EXTERNAL_COUNT = 31
+LINK_COUNT = 1526
+EXTERNAL_COUNT = 32
 ANCHOR_COUNT = 32
 SUITE_LINE_COUNT = 34
 

@@ -201,7 +201,7 @@ GUIDE_PROTECTIONS = ('set -C', 'umask 077', 'An absolute archive path is require
                      'A simple synthetic database name is required.', '-le 63')
 # The flags a recovery into an existing database would need, and the only documents that name them.
 LIVE_RESTORE_TOKENS = ('--clean', '--if-exists', '--create', 'dropdb', 'DROP DATABASE')
-DOCS_MARKDOWN_COUNT = 285
+DOCS_MARKDOWN_COUNT = 286
 DRILL_LINES = 315
 ENCRYPTED_DRILL_LINES = 225
 FIXTURE_LINES = 273
@@ -243,7 +243,7 @@ IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'compose.yaml': {'postgres:16': 1},
                     'Dockerfile': {'python:3.11-slim': 1},
                     'Dockerfile.production': {'python:3.11-slim': 1}}
-CI_GATE_FACTS = {'STEP_COUNT': 24, 'RUN_STEP_COUNT': 19, 'USES_COUNT': 5, 'ERROR_ANNOTATIONS': 10,
+CI_GATE_FACTS = {'STEP_COUNT': 30, 'RUN_STEP_COUNT': 22, 'USES_COUNT': 8, 'ERROR_ANNOTATIONS': 10,
                  'RUNNER_TEMP_REFERENCES': 37}
 CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, 'constraints': 180,
                   'foreign keys': 64, 'applied migrations': 34}
@@ -258,7 +258,7 @@ POPULATED_TABLES = 29
 POPULATED_ROWS = 36
 MIGRATION_MODULES = 19
 APPLIED_MIGRATIONS = 34
-COMMAND_COUNT = 12
+COMMAND_COUNT = 13
 REQUIREMENTS_LINES = 94
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']

@@ -130,7 +130,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
 )
 # Later documents that are not decision records, kept apart because the tuple above counts records.
-PLANS_ADDED_SINCE_MEASUREMENT = ('docs/PRODUCTION_DEPLOYMENT_PLAN.md',)
+PLANS_ADDED_SINCE_MEASUREMENT = ('docs/LOCAL_REVIEW.md', 'docs/PRODUCTION_DEPLOYMENT_PLAN.md')
 
 SECTIONS = ['What is true today, measured',
             'Candidate approach and decisions required',
@@ -199,15 +199,15 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 796
-DOCUMENT_TOTAL = 286
-NON_DOCUMENT_TOTAL = 510
+TRACKED_FILES = 811
+DOCUMENT_TOTAL = 287
+NON_DOCUMENT_TOTAL = 524
 DOCUMENT_POPULATION = 271
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
-NON_TEST_CODE_FILES = 210
-NON_TEST_PYTHON_MODULES = 134
+NON_TEST_CODE_FILES = 216
+NON_TEST_PYTHON_MODULES = 136
 DOCUMENTS_WITH_A_BACKUP_TERM = 89
 DOCUMENTS_WITH_A_RETENTION_WORD = 81
 DOCUMENTS_WITH_AN_OWNER_WORD = 47
@@ -237,7 +237,7 @@ TRANSFER_TOOLS = ('rclone', 'a' + 'ws', 's' + '3', 'gsutil', 'azcopy', 'rsync', 
 CUSTODY_WORDS = ('custodian', 'key custody', r'\bHSM\b', r'\bKMS\b', 'escrow')
 
 # ── the workflow, the ignore file and the locks ──
-WORKFLOW_LINES = 222
+WORKFLOW_LINES = 248
 WORKFLOW_TRIGGERS = ('push:', 'pull_request:')
 WORKFLOW_ABSENT_TRIGGERS = ('schedule:', 'cron', 'workflow_dispatch:', 'release:')
 WORKFLOW_TEST_INVOCATIONS = 4
@@ -426,7 +426,7 @@ LINK_COUNT = owner_constant(LINKS_SUITE, 'LINK_COUNT')
 LINK_COUNT_BEFORE = 1409
 LINKS_THIS_DELIVERY_ADDS = 42
 LINKS_AFTER_THIS_DELIVERY = 17
-LINKS_ADDED_SINCE_MEASUREMENT = 52
+LINKS_ADDED_SINCE_MEASUREMENT = 58
 ADR_COUNT = owner_constant(LINKS_SUITE, 'ADR_COUNT')
 SUITE_LINE_COUNT = owner_constant(LINKS_SUITE, 'SUITE_LINE_COUNT')
 DOCS_MARKDOWN_COUNT = owner_constant(MIGRATION_SUITE, 'DOCS_MARKDOWN_COUNT')
@@ -844,7 +844,7 @@ class ScheduleTests(SimpleTestCase):
                          'the run-step count the backup suite pins is not the workflow\'s')
         self.assertEqual(facts['USES_COUNT'], text.count('uses:'),
                          'the uses-step count the backup suite pins is not the workflow\'s')
-        self.assertEqual(facts['STEP_COUNT'], 24, 'the step count the backup suite pins moved')
+        self.assertEqual(facts['STEP_COUNT'], 30, 'the step count the backup suite pins moved')
 
     def test_no_scheduler_dependency_exists(self):
         text = read(REQUIREMENTS)
@@ -1461,7 +1461,8 @@ class PinRecountTests(SimpleTestCase):
         # the CI and supply-chain plan and its record added 14, and the API permission plan's
         # recount of `auth_permission` rows and `CHECK` constraints added the 2 that name them. The
         # production deployment plan added 9 and its README entry 1; its production image section
-        # is linked twice.
+        # is linked twice. The local review guide added 4, and the pages that point to it 3 more,
+        # less one external link.
         self.assertEqual(LINK_COUNT,
                          LINK_COUNT_BEFORE + LINKS_THIS_DELIVERY_ADDS
                          + LINKS_AFTER_THIS_DELIVERY + LINKS_ADDED_SINCE_MEASUREMENT,
@@ -1491,7 +1492,7 @@ class PinRecountTests(SimpleTestCase):
     def test_the_neighbouring_tree_pins_are_recounted(self):
         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
                          'the hosting suite still pins the tracked total from before this delivery')
-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 508,
+        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 522,
                          'the non-document population this suite joins was not recounted')
         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),
@@ -1550,14 +1551,14 @@ class PinRecountTests(SimpleTestCase):
                               'the corpus does not exclude ADR 0244')
                 self.assertIn('PRODUCTION_DEPLOYMENT_PLAN.md', names,
                               'the corpus does not exclude the production deployment plan')
-                self.assertEqual(len(names), 9,
+                self.assertEqual(len(names), 10,
                                  'the documents added since that measurement moved')
         markdown = len(list((ROOT / 'docs').rglob('*.md')))
         self.assertEqual(markdown, DOCS_MARKDOWN_COUNT,
                          'the markdown total under docs/ is not the owner pin')
-        self.assertEqual(CONNECTION_CORPUS_COUNT, markdown - 11 - 9,
+        self.assertEqual(CONNECTION_CORPUS_COUNT, markdown - 11 - 10,
                          'the connection corpus is not docs/ minus the documents it excludes')
-        self.assertEqual(MONITORING_CORPUS_COUNT, markdown + 1 - 9 - 9,
+        self.assertEqual(MONITORING_CORPUS_COUNT, markdown + 1 - 9 - 10,
                          'the monitoring corpus is not the documents minus the ones it excludes')
         # The governance suite counts retention lines over every document but its own and the four
         # named above. Two clauses this delivery appends use the word "retention" to say that no

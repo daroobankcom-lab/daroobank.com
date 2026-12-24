@@ -212,7 +212,7 @@ what they hold by **9.4 times**, because the shared pages are counted once per p
 backend of this cluster holds about **1.1 MB** of private memory.
 
 No pooler exists anywhere in the tree: **0 files** mention `pgbouncer`, `pgpool`, `psycopg_pool`,
-`HAProxy` or `pg_stat_statements`. `compose.yaml` is 44 lines with 2 services and 15 environment
+`HAProxy` or `pg_stat_statements`. `compose.yaml` is 45 lines with 2 services and 16 environment
 assignments, sets `POSTGRES_CONN_MAX_AGE: ${POSTGRES_CONN_MAX_AGE:-0}`, and carries **no** resource
 limit of any kind — no `mem_limit`, no `cpus`, no `deploy.resources` — so nothing in the development
 stack bounds either side of that ratio. The ceiling a single Django process can reach is therefore

@@ -84,7 +84,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
 )
 # Later documents that are not decision records, kept apart because the tuple above counts records.
-PLANS_ADDED_SINCE_MEASUREMENT = ('docs/PRODUCTION_DEPLOYMENT_PLAN.md',)
+PLANS_ADDED_SINCE_MEASUREMENT = ('docs/LOCAL_REVIEW.md', 'docs/PRODUCTION_DEPLOYMENT_PLAN.md')
 
 # Counts this lane measured on 2026-11-28 against `origin/main` at `1867af4`. Each one is
 # re-derived from the tree by the test that uses it; the constant exists so that the plan and the
@@ -129,11 +129,11 @@ ARCHITECTURE_DOCUMENT_LINES = {'docs/SYSTEM_ARCHITECTURE.md': 31,
                                'docs/DESIGN_SYSTEM.md': 29,
                                'docs/DEPLOYMENT.md': 81,
                                'docs/OPERATIONS_RUNBOOK.md': 38}
-DAROObank_MODULES = 42
+DAROObank_MODULES = 44
 IMPORT_EDGES = 25
 TWO_WAY_PAIRS = 11
 ONE_WAY_PAIRS = 3
-CROSSING_MODULES = 51
+CROSSING_MODULES = 52
 TWO_WAY_PAIR_LIST = ['catalog|clinical', 'catalog|daroobank', 'catalog|ingestion',
                      'catalog|pricing', 'catalog|sources', 'clinical|daroobank',
                      'daroobank|ingestion', 'daroobank|pricing', 'daroobank|sources',
@@ -141,10 +141,10 @@ TWO_WAY_PAIR_LIST = ['catalog|clinical', 'catalog|daroobank', 'catalog|ingestion
 ONE_WAY_PAIR_LIST = ['clinical|sources', 'pricing|sources', 'pricing|staff_security']
 HOSTING_FILES = 2
 DOCKERFILE_LINES = 10
-COMPOSE_LINES = 44
+COMPOSE_LINES = 45
 DOCKERIGNORE_LINES = 22
-SETTINGS_LINES = 145
-DEBUG_GATED_SETTINGS_LINES = 8
+SETTINGS_LINES = 151
+DEBUG_GATED_SETTINGS_LINES = 10
 READINESS_LINES = 189
 MEASURED_CELL = 'ADRs and a modular Django/PostgreSQL skeleton exist.'
 OPEN_CELL = ('**Open:** owners approve architecture, data classification, provider/region, legal '
@@ -166,8 +166,8 @@ DOCUMENTS_NAMING_A_PLACE_QUESTION = 24
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
 DOCUMENTS_NAMING_IRAN = 16
 DOCUMENTS_NAMING_A_JURISDICTION = 1
-NON_DOCUMENT_TEXT_FILES = 508
-CODE_AND_CONFIG_FILES = 256
+NON_DOCUMENT_TEXT_FILES = 522
+CODE_AND_CONFIG_FILES = 269
 PLACES_NAMED_IN_NON_TEST_CODE = 2
 QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
                       'daphne', 'whitenoise', 'boto', 'boto3', 'rabbitmq', 'kombu')
@@ -203,7 +203,7 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.19'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 796
+TRACKED_FILES_AFTER = 811
 DOCUMENT_POPULATION = 277
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
@@ -900,7 +900,7 @@ class BoundaryTests(SimpleTestCase):
         self.assertEqual(biggest[0], ('catalog', 'daroobank'),
                          'the busiest boundary line is no longer catalog into the project package')
         self.assertEqual(len(biggest[1]), 16, 'the busiest line carries a different number of modules')
-        self.assertEqual(len(edges[('daroobank', 'catalog')]), 5,
+        self.assertEqual(len(edges[('daroobank', 'catalog')]), 6,
                          'the return direction of the busiest line moved')
 
     def test_the_two_way_pairs_are_pinned(self):
@@ -1027,7 +1027,7 @@ class HostingTests(SimpleTestCase):
         self.assertIn('DAROOBANK_ALLOWED_HOSTS: ${DAROOBANK_ALLOWED_HOSTS:-localhost,127.0.0.1}',
                       text, 'the compose stack no longer defaults to development hosts')
         self.assertEqual(text.count(':?'), 7, 'the number of required compose variables moved')
-        self.assertEqual(text.count(':-'), 7, 'the number of defaulted compose variables moved')
+        self.assertEqual(text.count(':-'), 8, 'the number of defaulted compose variables moved')
         self.assertIn('condition: service_healthy', text,
                       'the web service no longer waits for a healthy database')
 
@@ -1330,11 +1330,11 @@ class RelationTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
-        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 5 + 1 + 9 + 3)
+        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 5 + 1 + 9 + 3 + 15)
         self.assertEqual(PROJECT_MODEL_COUNT, 29, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.
-        self.assertEqual(COMMAND_COUNT, 12, 'the command count moved')
+        self.assertEqual(COMMAND_COUNT, 13, 'the command count moved')
         self.assertEqual(MIGRATION_MODULES, 19, 'the migration-module count moved')
         login_tokens = 'staff' + '_login|Staff' + 'LoginView|staff' + '/login'
         self.assertNotRegex(read(Path(__file__)), login_tokens,

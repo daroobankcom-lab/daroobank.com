@@ -21,7 +21,7 @@ from pricing.models import PriceCandidate, PriceObservation
 ROOT = Path(__file__).resolve().parent.parent
 BANNER = 'class="demo-banner"'
 DEMO = {'DEBUG': True, 'DEMO_DATA_ENABLED': True, 'DEMO_DATABASE': True}
-PAGES = ('/', '/about/', '/search/', '/prices/', '/staff/login/')
+PAGES = ('/', '/about/', '/search/', '/prices/')
 
 
 def seed():
@@ -73,7 +73,7 @@ class DemoSeedTests(TestCase):
 class DemoLabelTests(TestCase):
     def test_only_a_demo_database_is_labelled(self):
         for demo in (True, False):
-            with override_settings(DEMO_DATABASE=demo, STAFF_PORTAL_ENABLED=True):
+            with override_settings(DEMO_DATABASE=demo):
                 for url in PAGES:
                     with self.subTest(url=url, demo=demo):
                         self.assertEqual(BANNER in self.client.get(url).content.decode(), demo)

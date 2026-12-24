@@ -9,7 +9,9 @@ Edge, but not Docker Desktop itself. It changes the machine: only for a throwawa
 if ($env:CI -ne 'true') { throw 'This installs a Linux distribution and is meant for a throwaway CI machine.' }
 $ErrorActionPreference = 'Continue'
 $env:WSL_UTF8 = '1'
-$root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+# A Windows user name, and so the path, can have a space and Persian letters.
+$root = Join-Path ([IO.Path]::GetTempPath()) "Owner $([char]0x062F)$([char]0x0627)$([char]0x0631)$([char]0x0648)\daroobank.com"
+& robocopy (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) $root /E /XD .git /NFL /NDL /NJH /NJS | Out-Null
 $log = Join-Path ([IO.Path]::GetTempPath()) 'real-stack.log'
 Set-Location $root
 Set-Content $log ''
@@ -67,7 +69,7 @@ $secrets = @(Get-Content .env | Where-Object { $_ -match '^(DAROOBANK_SECRET_KEY
 Assert ($secrets.Count -eq 2 -and -not (Select-String -Path $log -SimpleMatch $secrets -Quiet)) 'no secret was printed'
 
 $versions = "Windows PowerShell $($PSVersionTable.PSVersion), docker.exe $(& docker version --format '{{.Client.Version}}'), Linux engine $(& docker version --format '{{.Server.Version}}'), Compose $(& docker compose version --short)"
-Write-Host "::notice::Real stack on Windows passed. First start $seconds s. $versions."
+Write-Host "::notice::Real stack on Windows passed, from a path with a space and Persian letters. First start $seconds s. $versions."
 Run 'docker compose down -v' | Out-Null
 Remove-Item .env
 exit 0

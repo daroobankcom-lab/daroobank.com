@@ -2,6 +2,7 @@
 import io
 import threading
 from decimal import Decimal
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -135,6 +136,54 @@ class ManualEntryTests(TestCase):
         self.assertEqual(len(second['skipped']), 2)
         self.assertEqual(ProductPresentation.objects.count(), total)
 
+    def test_csv_import_rolls_back_all_rows_on_an_unexpected_write_failure(self):
+        rows = [
+            {'source_record_id': '1', 'name_fa': 'داروی اول', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '10 mg', 'dosage_form': 'کپسول', 'package_description': 'بسته ۱۰ عددی', 'irc': ''},
+            {'source_record_id': '2', 'name_fa': 'داروی دوم', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '20 mg', 'dosage_form': 'قرص', 'package_description': 'بسته ۲۰ عددی', 'irc': ''},
+        ]
+        from . import manual_entry
+        create = manual_entry.create_presentation
+        calls = 0
+
+        def fail_on_second_write(**kwargs):
+            nonlocal calls
+            calls += 1
+            if calls == 2:
+                raise RuntimeError('synthetic write failure')
+            return create(**kwargs)
+
+        with patch('catalog.manual_entry.create_presentation', side_effect=fail_on_second_write):
+            with self.assertRaisesRegex(RuntimeError, 'synthetic write failure'):
+                import_rows(actor=self.owner, rows=rows, source_name='فایل مدیر',
+                            source_url='https://example.org/manual', reason='ورود گروهی')
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+        self.assertEqual(PresentationRevision.objects.count(), 0)
+
+    def test_csv_import_reports_a_duplicate_that_lands_during_the_import(self):
+        existing = create_presentation(actor=self.owner, data={**DATA, 'irc': '424242'}, reason=REASON)
+        rows = [{'source_record_id': '1', 'name_fa': 'داروی تازه', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+                 'strength': '10 mg', 'dosage_form': 'کپسول', 'package_description': 'بسته ۱۰ عددی', 'irc': '777'}]
+        from . import manual_entry
+        real_check = manual_entry.blocking_duplicates
+        checks = {'count': 0}
+
+        def raced(values, **kwargs):
+            checks['count'] += 1
+            if checks['count'] == 2:  # the write-time re-check sees a row that committed meanwhile
+                return [{'presentation': existing, 'kind': 'irc', 'fields': ('irc',)}]
+            return real_check(values, **kwargs)
+
+        with patch('catalog.manual_entry.blocking_duplicates', side_effect=raced):
+            result = import_rows(actor=self.owner, rows=rows, source_name='فایل مدیر',
+                                 source_url='https://example.org/manual', reason='ورود کمکی')
+        self.assertEqual(result['created'], [])
+        self.assertEqual(result['skipped'][0],
+                         {'row': 1, 'reason': 'duplicate', 'duplicate_of': existing.pk, 'kind': 'irc'})
+        self.assertEqual(ProductPresentation.objects.count(), 1)
+        self.assertEqual(PresentationRevision.objects.count(), 1)
+
     def test_csv_import_ignores_publication_columns_in_the_file(self):
         rows = [{'source_record_id': '1', 'name_fa': 'داروی سوم', 'name_en': '', 'manufacturer': 'سازنده فرضی',
                  'strength': '5 mg', 'dosage_form': 'شربت', 'package_description': 'بطری', 'irc': '',
@@ -228,3 +277,57 @@ class ManualViewTests(TestCase):
         self.assertContains(response, 'ساخته‌شده')
         item = ProductPresentation.objects.get()
         self.assertFalse(item.published)
+
+    def test_edit_form_round_trips_verified_at_through_datetime_local(self):
+        self.client.force_login(self.owner)
+        payload = {key: ('' if value is None else str(value)) for key, value in DATA.items()}
+        payload.update({'reason': REASON, 'synonyms': '', 'package_quantity': '20',
+                        'verified_at': '2026-06-01T10:30'})
+        response = self.client.post(reverse('staff_catalog_manual_create'), payload)
+        self.assertEqual(response.status_code, 302)
+        item = ProductPresentation.objects.get()
+        self.assertIsNotNone(item.verified_at)
+        edit = self.client.get(reverse('staff_catalog_manual_edit', kwargs={'pk': item.pk}))
+        # The rendered value must be one a datetime-local input accepts; the
+        # browser would discard Django's default space-separated rendering and
+        # submit an empty date, silently clearing the verification timestamp.
+        self.assertContains(edit, 'value="2026-06-01T10:30:00"')
+        payload.update({'strength': '250 mg', 'verified_at': '2026-06-01T10:30:00'})
+        response = self.client.post(reverse('staff_catalog_manual_edit', kwargs={'pk': item.pk}), payload)
+        self.assertEqual(response.status_code, 302)
+        revision = PresentationRevision.objects.get(presentation=item, action='update')
+        # The verification date round-tripped unchanged: only strength changed.
+        self.assertEqual(set(revision.changes), {'strength'})
+
+    def test_invalid_form_input_returns_a_controlled_response(self):
+        # Invalid input must re-render the form with errors (HTTP 200), never a
+        # 500, and must not write any record or revision.
+        self.client.force_login(self.owner)
+        payload = {key: ('' if value is None else str(value)) for key, value in DATA.items()}
+        payload.update({'reason': REASON, 'synonyms': '', 'package_quantity': '20',
+                        'name_fa': ''})
+        response = self.client.post(reverse('staff_catalog_manual_create'), payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context['form'].errors)
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+        self.assertEqual(PresentationRevision.objects.count(), 0)
+
+    def test_csv_import_skips_invalid_rows_without_failing_the_batch(self):
+        # A semantically invalid row is reported in `skipped`; the valid row in
+        # the same batch is still created and the batch never raises.
+        rows = [
+            {'source_record_id': '1', 'name_fa': '', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '10 mg', 'dosage_form': 'کپسول', 'package_description': 'بسته ۱۰ عددی',
+             'irc': '777'},
+            {'source_record_id': '2', 'name_fa': 'داروی معتبر', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '20 mg', 'dosage_form': 'قرص', 'package_description': 'بسته ۲۰ عددی',
+             'irc': ''},
+        ]
+        result = import_rows(actor=self.owner, rows=rows, source_name='فایل مدیر',
+                             source_url='https://example.org/manual', reason='ورود کمکی')
+        self.assertEqual(len(result['created']), 1)
+        self.assertEqual(len(result['skipped']), 1)
+        self.assertEqual(result['skipped'][0]['row'], 1)
+        self.assertIn('name_fa', result['skipped'][0]['reason'])
+        self.assertEqual(ProductPresentation.objects.count(), 1)
+        self.assertFalse(ProductPresentation.objects.get().published)

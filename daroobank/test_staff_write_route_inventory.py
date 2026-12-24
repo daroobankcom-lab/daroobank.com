@@ -6,6 +6,7 @@ actually named in the test module claimed to cover it. It says nothing about the
 quality of those tests, and the guards themselves remain partial mitigations
 (ADR 0191-0198).
 """
+from collections import Counter
 from pathlib import Path
 
 from django.test import SimpleTestCase
@@ -83,6 +84,13 @@ class StaffWriteRouteInventoryTests(SimpleTestCase):
         self.assertEqual(classified - names, set(),
                          'Classified staff routes no longer exist; update the inventory.')
         self.assertEqual(set(COVERED_WRITE_ROUTES) & set(NON_WRITE_ROUTES), set())
+
+    def test_every_route_is_registered_once(self):
+        # Two branches adding the same line merge without a conflict, and the lookup
+        # above holds one entry per name, so it cannot see the second registration.
+        patterns = get_resolver().url_patterns
+        for values in ([entry.name for entry in patterns], [str(entry.pattern) for entry in patterns]):
+            self.assertEqual([value for value, count in Counter(values).items() if count > 1], [])
 
     def test_covered_routes_are_named_by_their_claimed_test_module(self):
         for route, relative in sorted(COVERED_WRITE_ROUTES.items()):

@@ -75,7 +75,7 @@ measured by calling the project's own service functions with the repository's ow
 reconstruction of them. Tree facts at ADR 0239 measurement came from the 753 tracked files standing before that delivery,
 and from the 756 files that delivery left behind: 276 documents under `docs/`, 239 decision
 records, 246 test modules, 55 routes of which 43 were staff routes, 12 management commands and 33
-tables. On the current tree (after ADR 0245): 810 tracked files, 286 documents under `docs/`,
+tables. On the current tree (after ADR 0246): 810 tracked files, 286 documents under `docs/`,
 245 decision records, 256 test modules, 73 routes of which 58 are staff routes (and 15 non-staff),
 13 management commands, 37 project models and 46 tables. Phrase counts over documents are stated against the 271 this delivery does not write,
 because a sentence written here would otherwise move its own count.
@@ -121,7 +121,7 @@ qualification."*
 | model fields anywhere named for a profession, licence, credential or role title | 0 |
 | groups in a freshly migrated database | 0 |
 | permissions in that database | 77, of them 14 custom (63 and 5 at ADR 0239 measurement) |
-| custom permissions | `review_clinicaldraft`, `review_identityworkspace`, `review_pricecandidate`, `review_productcandidate`, `review_sourceclaim`, `review_sourceintelligence` (ADR 0245, with `view_`, `manage_`, `authorize_` and `run_sourceintelligence`), plus `approve_clinicaldraft`, `publish_clinicaldraft`, `withdraw_clinicalpublication`, `review_clinicalpublication` (ADR 0243) |
+| custom permissions | `review_clinicaldraft`, `review_identityworkspace`, `review_pricecandidate`, `review_productcandidate`, `review_sourceclaim`, `review_sourceintelligence` (ADR 0246, with `view_`, `manage_`, `authorize_` and `run_sourceintelligence`), plus `approve_clinicaldraft`, `publish_clinicaldraft`, `withdraw_clinicalpublication`, `review_clinicalpublication` (ADR 0243) |
 | of the 6 review permissions, help texts that claim more than triage | 1 (`review_clinicaldraft` says *"editorial"* under ADR 0243; the other 5 say *"preliminary"*, against all 5 at ADR 0239) |
 | `django.contrib.admin` | not installed, and `daroobank/test_no_django_admin.py` pins that |
 
@@ -144,7 +144,7 @@ Nine guards refuse an account the record it wrote, across four apps (six at ADR 
 | `clinical/publications.py:432` | publishing or acting against one's own clinical draft (ADR 0243) |
 | `clinical/publications.py:440` | publishing or acting against one's own clinical evidence item (ADR 0243) |
 | `pricing/reviews.py:106-107` | reviewing a price candidate one staged |
-| `sources/intelligence/registry.py:221` | authorizing a source under a claim one recorded (ADR 0245) |
+| `sources/intelligence/registry.py:221` | authorizing a source under a claim one recorded (ADR 0246) |
 | `sources/services.py:156-157` | reviewing a claim one recorded |
 
 Measured on the synthetic database with two staff accounts holding the same nine permissions and
@@ -261,7 +261,7 @@ FormulationComponent, IdentityPackageReview, IdentityPackageRevision, ImportRece
 ImportReceiptItem, PriceCandidateReview, PrivateIdentityRecord, PrivateIdentityRevision,
 ProductCandidateReview, SourceClaim and SourceClaimReview, joined by `PriceObservationDecision`
 ([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)) and by `ClinicalPublication`,
-`ClinicalPublicationWithdrawal` and `ClinicalPeriodicReview` (ADR 0243). ADR 0245 adds the abstract
+`ClinicalPublicationWithdrawal` and `ClinicalPeriodicReview` (ADR 0243). ADR 0246 adds the abstract
 `AppendOnlyRecord`, which four source-intelligence models inherit, and `MonitoredSource` and `SourceCheck`, which
 refuse only a delete. Their words are consistent — *"Review
 records cannot be edited; add a new review instead."*, *"Source claims cannot be deleted through

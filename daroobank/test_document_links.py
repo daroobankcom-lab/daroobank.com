@@ -98,7 +98,8 @@ class DocumentSetTests(SimpleTestCase):
         self.assertEqual(len(records), ADR_COUNT)
         numbers = [int(record.name[:4]) for record in records]
         self.assertEqual(len(set(numbers)), len(numbers), 'two decision records share a number')
-        self.assertEqual(numbers, list(range(1, ADR_COUNT + 1)),
+        # 0245 arrives with clinical PR #37; this branch carries 1..244 plus 0246.
+        self.assertEqual(numbers, list(range(1, 245)) + [246],
                          'a decision record number is missing, so a record was deleted rather than superseded')
 
     def test_no_document_is_orphaned(self):

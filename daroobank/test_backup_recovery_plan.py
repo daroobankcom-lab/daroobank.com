@@ -174,7 +174,7 @@ REPLAY = {'stale bytes': 136001, 'fresh bytes': 136541, 'stale dump seconds': 0.
           'acl entries': 0, 'public tables': 33, 'applied migrations': 32, 'accounts': 2,
           'sessions': 0, 'stale packages': 1, 'stale reviews': 1, 'source packages': 2,
           'source reviews': 2}
-# Current live-schema expectations for StaleArchiveReplayTests after ADR 0245.
+# Current live-schema expectations for StaleArchiveReplayTests after ADR 0246.
 REPLAY_LIVE_SHAPE = {'toc entries': 431, 'header toc entries': 435, 'table data': 46, 'tables': 46,
                      'sequences': 43, 'sequence sets': 43, 'indexes': 98, 'constraints': 72,
                      'foreign key constraints': 83, 'acl entries': 0, 'public tables': 46,

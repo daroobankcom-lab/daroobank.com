@@ -179,7 +179,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
     'docs/CI_SUPPLY_CHAIN_PLAN.md',
-    'docs/ARCHITECTURE_DECISIONS/0245-official-source-intelligence.md',
+    'docs/ARCHITECTURE_DECISIONS/0246-official-source-intelligence.md',
     'docs/SOURCE_INTELLIGENCE.md',
 )
 # The suites those deliveries wrote. Like the documents, they are files the plan could not count.

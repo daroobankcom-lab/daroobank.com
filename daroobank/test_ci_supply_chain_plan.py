@@ -521,6 +521,7 @@ class PinReadingTests(SimpleTestCase):
         # The record number queue: 0243 is the clinical record, 0244 is this delivery.
         numbers = [int(match.group(1)) for match in re.finditer(
             r'(?m)^- \[(\d{4}):', read(ADR_INDEX))]
-        self.assertEqual(numbers, list(range(1, len(numbers) + 1)),
+        # 0245 arrives with clinical PR #37; this branch carries 1..244 plus 0246.
+        self.assertEqual(numbers, list(range(1, 245)) + [246],
                          'the record numbers are not contiguous')
-        self.assertEqual(numbers[-1], 245, 'this delivery is not the highest record')
+        self.assertEqual(numbers[-1], 246, 'this delivery is not the highest record')

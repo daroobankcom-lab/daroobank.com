@@ -128,7 +128,7 @@ WRITTEN_FILES = NEW_FILES + tuple(path.relative_to(ROOT).as_posix()
 DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
-    'docs/ARCHITECTURE_DECISIONS/0245-official-source-intelligence.md',
+    'docs/ARCHITECTURE_DECISIONS/0246-official-source-intelligence.md',
 )
 GUIDES_ADDED_SINCE_MEASUREMENT = ('docs/SOURCE_INTELLIGENCE.md',)
 
@@ -721,7 +721,8 @@ class RecordTests(SimpleTestCase):
     def test_the_record_number_is_the_first_free_one(self):
         all_records = records(include_later=True)
         numbers = sorted(int(path.name[:4]) for path in all_records)
-        self.assertEqual(numbers, list(range(1, len(numbers) + 1)),
+        # 0245 arrives with clinical PR #37; this branch carries 1..244 plus 0246.
+        self.assertEqual(numbers, list(range(1, 245)) + [246],
                          'the record numbers are not contiguous from 0001')
         self.assertEqual(len(numbers), RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the record count moved')
@@ -729,7 +730,7 @@ class RecordTests(SimpleTestCase):
                          ['0242-price-observation-publication.md',
                           '0243-clinical-editorial-publication-lifecycle.md',
                           '0244-ci-supply-chain-plan.md',
-                          '0245-official-source-intelligence.md'],
+                          '0246-official-source-intelligence.md'],
                          'a record appeared after this one that is not accounted for')
         self.assertEqual(ADR_COUNT, RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the record total moved and its owner pin was not updated')
@@ -1548,8 +1549,8 @@ class PinRecountTests(SimpleTestCase):
                               'the corpus does not exclude ADR 0243')
                 self.assertIn('0244-ci-supply-chain-plan.md', names,
                               'the corpus does not exclude ADR 0244')
-                self.assertIn('0245-official-source-intelligence.md', names,
-                              'the corpus does not exclude ADR 0245')
+                self.assertIn('0246-official-source-intelligence.md', names,
+                              'the corpus does not exclude ADR 0246')
                 self.assertEqual(len(names), 10,
                                  'the documents added since that measurement moved')
         markdown = len(list((ROOT / 'docs').rglob('*.md')))

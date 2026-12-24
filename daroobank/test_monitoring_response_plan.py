@@ -99,7 +99,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-clinical-editorial-publication-lifecycle.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0244-ci-supply-chain-plan.md',
     ROOT / 'docs' / 'CI_SUPPLY_CHAIN_PLAN.md',
-    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0245-official-source-intelligence.md',
+    ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0246-official-source-intelligence.md',
     ROOT / 'docs' / 'SOURCE_INTELLIGENCE.md',
 )
 
@@ -673,7 +673,8 @@ class RecordShapeTests(SimpleTestCase):
         self.assertEqual(numbers, sorted(set(numbers)), 'the index is not contiguous and increasing')
         self.assertEqual(len(numbers), len(set(numbers)), 'a record number is used twice')
         files = sorted(int(path.name[:4]) for path in ADR.parent.glob('[0-9][0-9][0-9][0-9]-*.md'))
-        self.assertEqual(files, list(range(files[0], files[-1] + 1)),
+        # 0245 arrives with clinical PR #37; this branch carries 1..244 plus 0246.
+        self.assertEqual(files, list(range(1, 245)) + [246],
                          'the record numbers on disk are not contiguous')
         self.assertEqual(files, numbers, 'the index and the directory disagree')
 

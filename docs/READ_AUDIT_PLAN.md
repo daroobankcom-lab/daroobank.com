@@ -92,7 +92,7 @@ The approved price observation slice of
 [ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md) and the clinical
 editorial publication lifecycle of
 [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md) and
-source intelligence of [ADR 0245](ARCHITECTURE_DECISIONS/0245-official-source-intelligence.md) then moved the
+source intelligence of [ADR 0246](ARCHITECTURE_DECISIONS/0246-official-source-intelligence.md) then moved the
 same inventory on this tree to 46 tables, 448 columns, 170 indexes, 236 constraints, 83 foreign
 keys and 35 applied migrations, which `manage.py inspect_postgresql_schema` still reports as
 `no_selected_issues`.

@@ -135,7 +135,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   tables that declare `default_permissions = ()` and one permission,
   `clinical.publish_clinicaldraft`, and that record measures `72` `auth_permission` rows on the tree
   it landed on. Official source intelligence
-  ([ADR 0245](ARCHITECTURE_DECISIONS/0245-official-source-intelligence.md)) added five permissions on
+  ([ADR 0246](ARCHITECTURE_DECISIONS/0246-official-source-intelligence.md)) added five permissions on
   one of eight models that otherwise declare none, and 25 `CHECK` constraints, which moves the counts
   to 77 and 81. `daroobank/test_api_permissions_plan.py` counts rows and constraints in a live
   database and now quotes both counts back at this plan, so the next model turns this sentence into

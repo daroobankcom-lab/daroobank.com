@@ -82,7 +82,7 @@ OWN_DOCUMENTS = (PLAN, ADR, ADR_INDEX, EVIDENCE, CHANGELOG, TESTING)
 DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
-    'docs/ARCHITECTURE_DECISIONS/0245-official-source-intelligence.md',
+    'docs/ARCHITECTURE_DECISIONS/0246-official-source-intelligence.md',
 )
 GUIDES_ADDED_SINCE_MEASUREMENT = ('docs/SOURCE_INTELLIGENCE.md',)
 
@@ -275,7 +275,7 @@ RECORDS_AFTER_THIS_ONE = (
     '0242-price-observation-publication.md',
     '0243-clinical-editorial-publication-lifecycle.md',
     '0244-ci-supply-chain-plan.md',
-    '0245-official-source-intelligence.md',
+    '0246-official-source-intelligence.md',
 )
 RECORDS_ADDED_SINCE_THE_PLAN = 3
 COMMAND_COUNT = owner_constant(BACKUP_SUITE, 'COMMAND_COUNT')
@@ -694,7 +694,8 @@ class DecisionRecordTests(SimpleTestCase):
         all_records = self.records(include_later=True)
         self.assertEqual(len(all_records), ADR_COUNT, 'the record total moved')
         numbers = [int(path.name[:4]) for path in all_records]
-        self.assertEqual(numbers, list(range(1, ADR_COUNT + 1)),
+        # 0245 arrives with clinical PR #37; this branch carries 1..244 plus 0246.
+        self.assertEqual(numbers, list(range(1, 245)) + [246],
                          'a record number is missing or duplicated')
         found = self.records()
         self.assertEqual(len(found), ADR_COUNT - len(DOCS_ADDED_SINCE_MEASUREMENT),

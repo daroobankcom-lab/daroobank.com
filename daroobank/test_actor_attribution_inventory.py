@@ -17,7 +17,7 @@ reviewer will ask about:
   reviewed in the portal, which requires a known stager.
 * `sources.SourceCheck.started_by` is the other nullable actor column: a check started by
   `manage.py check_official_sources` names nobody, and one started on the staff page names the
-  session account (ADR 0245).
+  session account (ADR 0246).
 
 These are measurements of what the schema records. They are not an audit log: nothing here is
 tamper-resistant, nothing is retained on a policy, and no row records a change to another row.

@@ -1,4 +1,4 @@
-# 0245 — advisory official source intelligence behind an explicit authorization gate
+# 0246 — advisory official source intelligence behind an explicit authorization gate
 
 Date: 2026-12-22
 Status: development-only implementation; no source is authorized or contacted

@@ -11,5 +11,5 @@
 {% if can_change %}<p><a class="staff-detail-link" href="{% url 'staff_catalog_manual_edit' presentation.pk %}">ویرایش ←</a></p>{% endif %}</div>
 {% if possible_duplicates %}<h2>موارد مشابه احتمالی</h2><ul>{% for item in possible_duplicates %}<li>#{{ item.presentation.pk }} — {{ item.presentation.name_fa }} ({{ item.kind }})</li>{% endfor %}</ul>{% endif %}
 <h2>تاریخچه ویرایش</h2>
-<div class="staff-candidate-list">{% for rev in revisions %}<article class="staff-candidate"><div><h2>{{ rev.get_action_display }} — {{ rev.editor }}</h2><p>{{ rev.created_at }} · {{ rev.reason }}</p><p>{{ rev.changes }}</p></div></article>{% empty %}<p>تاریخچه‌ای ثبت نشده است (رکوردهای قدیمی‌تر از این قابلیت).</p>{% endfor %}</div>
+<div class="staff-candidate-list">{% for rev in revisions %}<article class="staff-candidate"><div><h2>{% if rev.action == 'create' %}ایجاد{% else %}ویرایش{% endif %} — {{ rev.editor }}</h2><p>{{ rev.created_at }} · {{ rev.reason }}</p><p>{{ rev.changes }}</p></div></article>{% empty %}<p>تاریخچه‌ای ثبت نشده است (رکوردهای قدیمی‌تر از این قابلیت).</p>{% endfor %}</div>
 </div></section>{% endblock %}

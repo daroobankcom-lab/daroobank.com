@@ -10,6 +10,7 @@ the editor, a reason and a field-level diff.
 import unicodedata
 from decimal import Decimal, InvalidOperation
 
+from django.core.exceptions import ValidationError
 from django.db import transaction
 
 from daroobank.actor_recheck import recheck_actor
@@ -109,6 +110,23 @@ def _valid_reason(reason):
     return reason
 
 
+def _save_presentation(presentation, **kwargs):
+    """Save, translating the model's overlong-IRC rejection to ManualEntryError.
+
+    The model refuses a presentation whose normalized IRC exceeds its
+    80-character lookup column (ValidationError on the derived field). At
+    this owner-entry boundary that is a field error the editor can act on,
+    like every other ManualEntryError, not an unhandled exception.
+    """
+    try:
+        presentation.save(**kwargs)
+    except ValidationError as exc:
+        if 'irc_normalized' in exc.message_dict:
+            raise ManualEntryError(
+                'کد IRC پس از نرمال‌سازی بیش از ۸۰ نویسه می‌شود؛ کد کوتاه‌تری وارد کنید.') from exc
+        raise
+
+
 def _display(value):
     return None if value is None else str(value)
 
@@ -141,10 +159,10 @@ def create_presentation(*, actor, data, synonyms=(), reason, acknowledge_duplica
     if duplicates and not acknowledge_duplicates:
         raise DuplicateAcknowledgementRequired(duplicates)
     presentation = ProductPresentation(**cleaned)
-    presentation.save()
+    _save_presentation(presentation)
     _replace_synonyms(presentation, synonyms)
     if synonyms:
-        presentation.save(update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
+        _save_presentation(presentation, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
     changes = {field: {'old': None, 'new': _display(cleaned[field])} for field in PRESENTATION_EDITABLE_FIELDS}
     if synonyms:
         changes['synonyms'] = {'old': [], 'new': synonyms}
@@ -182,19 +200,24 @@ def update_presentation(*, actor, presentation, data, synonyms=None, reason, ack
         changes['duplicates_acknowledged'] = {'old': None, 'new': [item['presentation'].pk for item in duplicates]}
     if not changes:
         raise ManualEntryError('هیچ تغییری برای ثبت وجود ندارد.')
-    locked.save()
+    _save_presentation(locked)
     if synonyms is not None and old_synonyms != synonyms:
         _replace_synonyms(locked, synonyms)
-        locked.save(update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
+        _save_presentation(locked, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
     _record(actor, locked, PresentationRevision.UPDATE, changes, reason)
     return locked
 
 
+# One transaction per import: an unexpected failure mid-batch must not leave a
+# partially written import behind (validation skips are reported, not raised).
+@transaction.atomic
 def import_rows(*, actor, rows, source_name, source_url, reason, session_auth_hash=None):
     """Create unpublished records from owner-supplied CSV rows (manual aid).
 
     Rows with an exact IRC/identity duplicate are skipped and reported, never
-    overwritten. Nothing is published and ``verified_at`` stays empty.
+    overwritten. Nothing is published and ``verified_at`` stays empty. The whole
+    batch runs in one transaction, so an unexpected failure writes no partial
+    import.
     """
     require_staff(actor, VIEW, ADD)
     recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
@@ -216,8 +239,23 @@ def import_rows(*, actor, rows, source_name, source_url, reason, session_auth_ha
             skipped.append({'row': index, 'reason': 'duplicate',
                             'duplicate_of': duplicates[0]['presentation'].pk, 'kind': duplicates[0]['kind']})
             continue
-        presentation = create_presentation(actor=actor, data=cleaned, reason=reason,
-                                           session_auth_hash=session_auth_hash)
+        try:
+            presentation = create_presentation(actor=actor, data=cleaned, reason=reason,
+                                               session_auth_hash=session_auth_hash)
+        except DuplicateAcknowledgementRequired as exc:
+            # An exact duplicate committed between this row's pre-check and its
+            # write; report it like any other duplicate instead of failing the
+            # whole batch. Nothing of this row was written.
+            first = exc.duplicates[0]
+            skipped.append({'row': index, 'reason': 'duplicate',
+                            'duplicate_of': first['presentation'].pk, 'kind': first['kind']})
+            continue
+        except ManualEntryError as exc:
+            # A row the model rejects at save time (e.g. an IRC whose
+            # normalization exceeds the lookup column) is a reported skip,
+            # like a validation failure, never a batch-killing exception.
+            skipped.append({'row': index, 'reason': str(exc)})
+            continue
         created.append(presentation.pk)
     return {'created': created, 'skipped': skipped}
 

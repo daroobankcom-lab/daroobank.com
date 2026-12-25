@@ -2,7 +2,9 @@
 import io
 import os
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from threading import Event
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -10,8 +12,8 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.management import call_command
-from django.db import connection, transaction
-from django.test import TestCase, TransactionTestCase, override_settings
+from django.db import close_old_connections, connection, transaction
+from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 from django.utils import timezone
@@ -535,3 +537,156 @@ class ManualViewTests(TestCase):
         self.client.force_login(operator)
         response = self.client.get(reverse('staff_catalog_manual_list'))
         self.assertEqual(response.status_code, 200)
+
+    def test_manual_pages_are_rtl_persian_with_controlled_datetime_errors(self):
+        # Owner-facing pages must render right-to-left with Persian labels, and
+        # an invalid datetime must come back as a controlled Persian form error
+        # (HTTP 200, no row), never a 500 page.
+        self.client.force_login(self.owner)
+        create_page = self.client.get(reverse('staff_catalog_manual_create'))
+        self.assertEqual(create_page.status_code, 200)
+        self.assertContains(create_page, '<html lang="fa" dir="rtl">')
+        self.assertContains(create_page, 'تاریخ راستی‌آزمایی')
+        import_page = self.client.get(reverse('staff_catalog_manual_import'))
+        self.assertEqual(import_page.status_code, 200)
+        self.assertContains(import_page, '<html lang="fa" dir="rtl">')
+        payload = {key: ('' if value is None else str(value)) for key, value in DATA.items()}
+        payload.update({'reason': REASON, 'synonyms': '', 'package_quantity': '20',
+                        'verified_at': 'not-a-date'})
+        response = self.client.post(reverse('staff_catalog_manual_create'), payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'تاریخ/زمان واردشده معتبر نیست.')
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+        self.assertEqual(PresentationRevision.objects.count(), 0)
+
+    def test_missing_verified_at_stays_empty_and_midnight_round_trips(self):
+        # The optional verification date must not invent a timestamp when left
+        # empty, and a Tehran wall-clock midnight must survive the datetime-local
+        # round trip instead of drifting or being dropped by the browser.
+        self.client.force_login(self.owner)
+        payload = {key: ('' if value is None else str(value)) for key, value in DATA.items()}
+        payload.update({'reason': REASON, 'synonyms': '', 'package_quantity': '20',
+                        'verified_at': ''})
+        response = self.client.post(reverse('staff_catalog_manual_create'), payload)
+        self.assertEqual(response.status_code, 302)
+        item = ProductPresentation.objects.get()
+        self.assertIsNone(item.verified_at)
+        payload.update({'verified_at': '2026-06-01T00:00'})
+        response = self.client.post(reverse('staff_catalog_manual_edit', kwargs={'pk': item.pk}),
+                                    payload)
+        self.assertEqual(response.status_code, 302)
+        edit = self.client.get(reverse('staff_catalog_manual_edit', kwargs={'pk': item.pk}))
+        self.assertContains(edit, 'value="2026-06-01T00:00:00"')
+
+    def test_second_session_importing_the_same_irc_reports_a_duplicate(self):
+        # Two independent staff sessions: the second session's confirmation must
+        # report the IRC as an exact duplicate and leave the first row untouched.
+        self.client.force_login(self.owner)
+        first_csv = ('source_record_id,name_fa,name_en,manufacturer,strength,dosage_form,'
+                     'package_description,irc\n'
+                     '1,داروی آزمایشی,,سازنده فرضی,10 mg,قرص,بسته ۱۰ عددی,9999000000001\n')
+        response = self.client.post(reverse('staff_catalog_manual_import'), {
+            'source_name': 'فایل اول', 'source_url': 'https://example.org/manual',
+            'reason': 'ورود کمکی', 'csv_file': io.BytesIO(first_csv.encode('utf-8'))})
+        self.assertEqual(response.status_code, 200)
+        response = self.client.post(reverse('staff_catalog_manual_import'), {'action': 'confirm'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'ساخته‌شده (منتشرنشده): 1 رکورد')
+        other_session = Client()
+        other_session.force_login(self.owner)
+        second_csv = ('source_record_id,name_fa,name_en,manufacturer,strength,dosage_form,'
+                      'package_description,irc\n'
+                      '2,نام متفاوت دیگر,,سازنده دیگر,20 mg,کپسول,بسته ۱۰ عددی,9999000000001\n')
+        response = other_session.post(reverse('staff_catalog_manual_import'), {
+            'source_name': 'فایل دوم', 'source_url': 'https://example.org/manual',
+            'reason': 'ورود کمکی', 'csv_file': io.BytesIO(second_csv.encode('utf-8'))})
+        self.assertEqual(response.status_code, 200)
+        response = other_session.post(reverse('staff_catalog_manual_import'), {'action': 'confirm'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'ساخته‌شده (منتشرنشده): 0 رکورد')
+        self.assertContains(response, 'ردشده: 1 ردیف')
+        self.assertContains(response, 'مشابه رکورد #')
+        # The duplicate was reported, never overwritten: the first row kept its
+        # own name and stays unpublished and unverified.
+        item = ProductPresentation.objects.get()
+        self.assertEqual(item.name_fa, 'داروی آزمایشی')
+        self.assertFalse(item.published)
+        self.assertIsNone(item.verified_at)
+
+    def test_revision_rows_are_immutable_once_written(self):
+        # Revision history is append-only: an update adds a row, never rewrites
+        # the create row, and the model refuses a direct save on an old revision.
+        owner = make_user('immutable-history-owner', 'view_productpresentation',
+                          'add_productpresentation', 'change_productpresentation')
+        item = create_presentation(actor=owner, data=DATA, reason=REASON)
+        first = PresentationRevision.objects.get(presentation=item, action='create')
+        before = (first.pk, first.action, dict(first.changes), first.reason,
+                  first.editor_id, first.created_at)
+        update_presentation(actor=owner, presentation=item,
+                            data={**DATA, 'strength': '250 mg'}, reason='ویرایش قدرت')
+        first.refresh_from_db()
+        after = (first.pk, first.action, dict(first.changes), first.reason,
+                 first.editor_id, first.created_at)
+        self.assertEqual(before, after)
+        first.reason = 'بازنویسی تاریخچه'
+        with self.assertRaises(ValidationError):
+            first.save()
+        self.assertEqual(PresentationRevision.objects.filter(presentation=item).count(), 2)
+
+
+@override_settings(STAFF_PORTAL_ENABLED=True,
+                   AUTHENTICATION_BACKENDS=['django.contrib.auth.backends.ModelBackend'],
+                   SESSION_ENGINE='django.contrib.sessions.backends.db')
+class StaffPermissionRevocationTests(TransactionTestCase):
+    """Permission removal between view admission and the service recheck."""
+
+    def setUp(self):
+        self.owner = make_user('revocation-owner', 'view_productpresentation',
+                               'add_productpresentation', 'change_productpresentation')
+
+    def test_import_confirm_rechecks_permission_after_waiting_and_writes_nothing(self):
+        # Park a confirm at the service recheck (after the view's admission and
+        # advisory lock), revoke the add permission while it waits, then resume:
+        # the recheck must deny with 403 and the batch must write nothing.
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.owner)
+        client.get(reverse('staff_catalog_manual_list'))  # obtain the CSRF cookie
+        token = client.cookies['csrftoken'].value
+        session = client.session
+        session['manual_csv_preview'] = {
+            'rows': [{'source_record_id': '1', 'name_fa': 'داروی آزمایشی', 'name_en': '',
+                      'manufacturer': 'سازنده فرضی', 'strength': '10 mg', 'dosage_form': 'قرص',
+                      'package_description': 'بسته ۱۰ عددی', 'irc': ''}],
+            'source_name': 'فایل مدیر', 'source_url': 'https://example.org/manual',
+            'reason': 'ورود کمکی'}
+        session.save()
+        ready, resume = Event(), Event()
+        from catalog import manual_entry as manual_entry_module
+        real_require_staff = manual_entry_module.require_staff
+
+        def paused(*args, **kwargs):
+            ready.set()
+            if not resume.wait(10):
+                raise TimeoutError('Synthetic permission-revocation confirm did not resume')
+            return real_require_staff(*args, **kwargs)
+
+        def post_confirm():
+            close_old_connections()
+            try:
+                return client.post(reverse('staff_catalog_manual_import'), {'action': 'confirm'},
+                                   HTTP_X_CSRFTOKEN=token)
+            finally:
+                close_old_connections()
+
+        with patch('catalog.manual_entry.require_staff', side_effect=paused):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                future = pool.submit(post_confirm)
+                self.assertTrue(ready.wait(10), 'Confirm did not reach its service recheck')
+                self.owner.user_permissions.remove(*Permission.objects.filter(
+                    content_type__app_label='catalog',
+                    codename__in=['add_productpresentation']))
+                resume.set()
+                response = future.result(timeout=20)
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+        self.assertEqual(PresentationRevision.objects.count(), 0)

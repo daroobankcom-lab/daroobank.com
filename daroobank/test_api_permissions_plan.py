@@ -545,7 +545,7 @@ class NothingImplementedTests(SimpleTestCase):
         self.assertEqual(len(models), 31)
         self.assertEqual([m.__name__ for m in models
                           if re.search(r'(?i)(ApiToken|ApiKey|RoleAssignment|PermissionAudit)', m.__name__)], [])
-        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 20)
+        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 21)
         self.assertNotIn('AUTHENTICATION_BACKENDS', read(SETTINGS))
         self.assertEqual(settings.SECRET_KEY_FALLBACKS, [])
 

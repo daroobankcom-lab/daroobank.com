@@ -155,7 +155,7 @@ DATABASE_TABLES = 38
 TRACKED_FILES_AT_MEASUREMENT = 753
 TRACKED_FILES_AFTER = 756
 POSTGRESQL_VERSION = '16.2'
-DJANGO_VERSION = '5.2.19'
+DJANGO_VERSION = '5.2.20'
 
 NEIGHBOURING_RECORDS = ('0013-synthetic-package-revisions.md', '0014-synthetic-component-revisions.md',
                         '0065-price-detail-payload-gate.md', '0072-postgresql-foreign-key-behavior.md',
@@ -1207,13 +1207,14 @@ class DataGovernancePlanTests(SimpleTestCase):
         # third file and was written after the plan counted, because later deliveries added
         # documents and suites — all six documents named above — and because the price and clinical
         # publication slices add nine code/template files beside their documents, and the
-        # manual catalog entry delivery (AI-02) adds nine more code/template/migration files.
+        # manual catalog entry delivery (AI-02) adds nine more code/template/migration files, and
+        # the catalog identity-package IRC migration adds one more code file.
         tree_files = owner_constant('daroobank/test_database_connection_plan.py', 'TREE_FILE_COUNT')
         self.assertEqual(len(tracked_files()), tree_files + 3,
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1,
                          'the tree moved by more than later deliveries added')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

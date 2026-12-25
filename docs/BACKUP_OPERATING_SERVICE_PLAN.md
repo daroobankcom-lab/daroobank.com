@@ -57,11 +57,11 @@ Every number in this section came from one of three places, and each is named so
 tell a repository fact from a machine fact.
 
 * **The tree.** Counts of files, lines, records, tests and words are over `git ls-files` on 2026-12-22:
-  812 tracked paths (778 tracked paths after ADRs 0242–0243), of which 287 end in `.md` and 525
-  do not. Of those 525, 216 are
+  824 tracked paths (778 tracked paths after ADRs 0242–0243), of which 287 end in `.md` and 537
+  do not. Of those 537, 224 are
   non-test code, configuration or template files (`.py`, `.cjs`, `.js`, `.yaml`, `.yml`, `.toml`,
   `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration; 193 at ADR 0241 measurement), and 136 are
-  non-test Python modules (127 at ADR 0241 measurement); adding only a test module leaves both populations unchanged.
+  non-test Python modules (140 at ADR 0241 measurement); adding only a test module leaves both populations unchanged.
   Every count phrased as *"N documents"* runs over 271 documents — the 287 tracked ones minus the
   twelve this delivery writes or edits: this plan, its record, the record index, the release-evidence
   table, the changelog and the testing strategy, plus the six neighbours that gain one line each —

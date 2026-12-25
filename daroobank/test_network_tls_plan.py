@@ -154,10 +154,10 @@ MEASURED = [
     '0 non-test modules',
     '200, 200, 200, then 429 with `Retry-After: 60`',
     '120 reads per keyed client in a 60-second window',
-    '71 HTML templates',
-    '25,995 bytes',
-    '8,598 bytes',
-    '217 lines with 0 occurrences of `tls`, `hsts` or `proxy`',
+    '74 HTML templates',
+    '27,970 bytes',
+    '9,636 bytes',
+    '251 lines with 0 occurrences of `tls`, `hsts` or `proxy`',
     '46/1/1 staff statuses',
     '13/14 middleware split',
 ]
@@ -298,11 +298,11 @@ class PlanStructureTests(SimpleTestCase):
 class MeasuredTreeTests(TestCase):
     def test_the_static_counts_are_the_measured_ones(self):
         templates = list((ROOT / 'templates').rglob('*.html'))
-        self.assertEqual(len(templates), 71, 'the template count moved')
-        self.assertEqual(len(list((ROOT / 'templates').glob('*.html'))), 11)
+        self.assertEqual(len(templates), 74, 'the template count moved')
+        self.assertEqual(len(list((ROOT / 'templates').glob('*.html'))), 12)
         self.assertEqual(len(list((ROOT / 'templates' / 'staff').rglob('*.html'))), 59)
-        self.assertEqual(len(list((ROOT / 'templates' / 'partials').glob('*.html'))), 1)
-        self.assertEqual((ROOT / 'static' / 'css' / 'site.css').stat().st_size, 25995,
+        self.assertEqual(len(list((ROOT / 'templates' / 'partials').glob('*.html'))), 3)
+        self.assertEqual((ROOT / 'static' / 'css' / 'site.css').stat().st_size, 27970,
                          'site.css byte count moved')
         self.assertEqual((ROOT / 'static' / 'css' / 'staff.css').stat().st_size, 9636,
                          'staff.css byte count moved')

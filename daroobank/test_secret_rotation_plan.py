@@ -144,14 +144,14 @@ SHAPE_FRAGMENTS = ['50 <= len(value) <= 512', 'len(set(value)) < 5',
                    'this cannot determine randomness or secrecy']
 # A shape-valid secret with no entropy at all: the shape check accepts it and says so.
 DICTIONARY_PHRASE = 'the-quick-brown-fox-jumps-over-the-lazy-dog-in-tehran'
-PROJECT_MODULE_COUNT = 134
-TEST_MODULE_COUNT = 252
-COMMAND_COUNT = 12
+PROJECT_MODULE_COUNT = 140
+TEST_MODULE_COUNT = 255
+COMMAND_COUNT = 13
 READINESS_CHECKS = ['debug_disabled', 'staff_portal_disabled', 'secret_key_shape',
                     'allowed_hosts_explicit', 'cookies_secure', 'session_flags',
                     'ssl_redirect_enabled', 'migrations_applied', 'migration_history_consistent',
                     'database_reachable']
-LOCK_FACTS = {'names': 7, 'hashes': 78, 'template variables': 12, 'compose variables': 12}
+LOCK_FACTS = {'names': 7, 'hashes': 78, 'template variables': 13, 'compose variables': 13}
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
 KEY_MANAGEMENT_WORDS = ('argon2', 'cryptography', 'kms', 'vault', 'keyring', 'boto', 'secretmanager')

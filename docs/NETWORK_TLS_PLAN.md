@@ -161,9 +161,9 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ### Templates, stylesheets and the workflow
 
-* **71 HTML templates:** 11 in `templates/`, 59 under `templates/staff/` (including the three
-  identity partials) and 1 in `templates/partials/`.
-* **Two stylesheets:** `static/css/site.css` is 25,995 bytes and `static/css/staff.css` is 8,598
+* **74 HTML templates:** 12 in `templates/`, 59 under `templates/staff/` and 3 in
+  `templates/partials/`.
+* **Two stylesheets:** `static/css/site.css` is 27,970 bytes and `static/css/staff.css` is 9,636
   bytes. `docs/DESIGN_SYSTEM.md` says *"The shared stylesheet `static/css/site.css` is used by
   every current page"* and names *"supplemental `static/css/staff.css`"*.
 * **The workflow says nothing about TLS.** `.github/workflows/checks.yml` is 251 lines with 0

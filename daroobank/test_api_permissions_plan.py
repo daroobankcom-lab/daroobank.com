@@ -301,8 +301,8 @@ class PlanStructureTests(SimpleTestCase):
                       '47 staff routes require `all of`', '4 routes require `any of`',
                       '19 permissions', '80 rows', '61 rows',
                       '52/52', '58 `CHECK` constraints', '21 of 22 `recheck_actor` sites',
-                      '5,000', '6 of 12 management commands', '120', '4,300', '4,301',
-                      '179', '28,919', '1,709', 'Retry-After: 60', 'LOGGING == {}',
+                      '5,000', '6 of 13 management commands', '120', '4,300', '4,301',
+                      '3,258', '28,919', '3,174', 'Retry-After: 60', 'LOGGING == {}',
                       '`29` `OBJECT_ROUTES`', '`1,512` responses', 'HTTP_X_FORWARDED_FOR'):
             with self.subTest(token=token):
                 self.assertIn(token, flat_plan)

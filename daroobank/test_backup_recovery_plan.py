@@ -243,9 +243,10 @@ WORKFLOW_FACTS = {'postgres:16': 2, 'python:3.11-slim': 0, '@sha256:': 0, 'secre
 # The four mutable base-image references ADR 0226 counted and the production image's, by file.
 IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'compose.yaml': {'postgres:16': 1},
-                    'Dockerfile': {'python:3.11-slim': 1}}
-CI_GATE_FACTS = {'STEP_COUNT': 22, 'RUN_STEP_COUNT': 17, 'USES_COUNT': 5, 'ERROR_ANNOTATIONS': 10,
-                 'RUNNER_TEMP_REFERENCES': 35}
+                    'Dockerfile': {'python:3.11-slim': 1},
+                    'Dockerfile.production': {'python:3.11-slim': 1}}
+CI_GATE_FACTS = {'STEP_COUNT': 31, 'RUN_STEP_COUNT': 23, 'USES_COUNT': 8, 'ERROR_ANNOTATIONS': 10,
+                 'RUNNER_TEMP_REFERENCES': 37}
 CURRENT_SCHEMA = {'tables': 40, 'columns': 376, 'indexes': 147, 'constraints': 188,
                   'foreign keys': 67, 'applied migrations': 36}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
@@ -259,7 +260,7 @@ POPULATED_TABLES = 31
 POPULATED_ROWS = 38
 MIGRATION_MODULES = 21
 APPLIED_MIGRATIONS = 36
-COMMAND_COUNT = 12
+COMMAND_COUNT = 13
 REQUIREMENTS_LINES = 94
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']

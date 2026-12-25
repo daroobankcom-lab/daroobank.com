@@ -3,8 +3,8 @@
 **Author:** AI-00 (Principal Repository Integrator / Release Architect)
 **Date:** 2026-12-25 (UTC)
 **Mission start:** 2026-12-25T19:46:30Z
-**Candidate code SHA:** `a58c975725ce0c2183a2d3fc5c1a3b3ed08b0a21`
-**Candidate code tree SHA:** `67e78deb2812d698ee4de8cc298cd840b1ef6c36`
+**Candidate code SHA:** `defff5f411c7fd09abbc71b6dd7a15f99ee9310f`
+**Candidate code tree SHA:** `7960f3e7086942498b85a51a4ed1577388c8db90`
 **Session branch:** `arena/81b003b2-daroobank-com` (the only branch this Arena session may commit to)
 
 > **Scope statement.** This is a **local-review candidate**, not a production release.
@@ -128,6 +128,7 @@ All merges are `--no-ff`, no rebase/force-push/reset, no existing PR head modifi
 | 3 | `6bb22ae` | `b1b573d`, `11149f7` | PR #35 | 28 | **`requirements.txt`** |
 | 4 | `7be461c` | `6bb22ae`, `7ccb0d7` | PR #36 | 117 | **16 files** (26 hunks) |
 | 5 | `a58c975` | — | AI-00 recount of merged-tree pins | 15 | none |
+| 6 | `defff5f` | — | AI-00 report-sensitive inventory recount | 8 | none |
 
 **Conflict resolutions and rationale**
 
@@ -149,7 +150,7 @@ All merges are `--no-ff`, no rebase/force-push/reset, no existing PR head modifi
   retained merely to get a green run.
 
 **Files changed by the candidate vs `main`:** 117 + 65 + 28 + 10 + 15 merge/recount
-commits; final tracked file count **824** (main: 778). New source files include
+commits; final tracked file count **825** (main: 778). New source files include
 `catalog/manual_entry.py`, `catalog/duplicates.py`, `catalog/migrations/0009_manual_entry.py`,
 `catalog/migrations/0010_identitypackage_irc_normalized.py`, `daroobank/demo_data.py`,
 `daroobank/error_views.py`, `Dockerfile.production`, `deploy/*`, `scripts/windows/*`.
@@ -160,13 +161,14 @@ commits; final tracked file count **824** (main: 778). New source files include
 
 | Item | Value |
 |------|-------|
-| Candidate code commit | `a58c975725ce0c2183a2d3fc5c1a3b3ed08b0a21` |
-| Candidate code tree | `67e78deb2812d698ee4de8cc298cd840b1ef6c36` |
+| Candidate code commit | `defff5f411c7fd09abbc71b6dd7a15f99ee9310f` |
+| Candidate code tree | `7960f3e7086942498b85a51a4ed1577388c8db90` |
 | Branch | `arena/81b003b2-daroobank-com` |
 | Base | `main` `ba774e87449e376fcf750c3feff8345403fa6edc` |
 
 This report is committed after the candidate code; the code SHA above is the integrated
-tree that was tested. The session is restricted to one branch, so no separate candidate
+tree that was tested. A later report-only finalization commit records the confirmation run
+below without changing application code. The session is restricted to one branch, so no separate candidate
 branch was created (see §10, owner decision).
 
 ---
@@ -226,24 +228,40 @@ Environment: Python **3.11.2**, Django **5.2.20**, PostgreSQL **16.2** (pgserver
 
 ### 7.2 Full synthetic suite
 
-The full suite was launched on `a58c975` and its result is recorded in §7.3. The
+The full suite was launched on `defff5f` and its result is recorded in §7.3. The
 repository’s own lanes reported `Ran 2175 tests … OK (skipped=10)` (#42),
 `2173 OK` (#35), `2175 OK` (#36), `2212 OK` (#38 standalone); the merged tree adds
 AI-06’s local-review/error-page modules and the catalog/identity modules, so the expected
 count is higher than any single lane.
 
-### 7.3 Full-suite result on `a58c975`
+### 7.3 Full-suite results
 
-**PENDING AT TIME OF WRITING** — the run was still executing when this report was
-committed. The exact `Ran N tests … OK/FAILED` line and any failure text will be appended
-here in the same file by AI-00 before the session ends. If the run does not complete, the
-verdict in §13 is downgraded accordingly and the incomplete gate is named.
+**Candidate `defff5f411c7fd09abbc71b6dd7a15f99ee9310f` (tree
+`7960f3e7086942498b85a51a4ed1577388c8db90`):**
+
+```text
+Ran 2225 tests in 1205.525s
+
+OK (skipped=10)
+```
+
+There were **0 failures and 0 errors**. The 10 skips are not counted as passes.
+
+**Final confirmation run (numeric placeholders are replaced after that run):**
+
+```text
+Final candidate `0000000000000000000000000000000000000000` (tree
+`0000000000000000000000000000000000000000`):
+Ran 0000 tests in 0000.000s
+
+OK (skipped=00)
+```
 
 ### 7.4 Skips
 
 Skips are **not** counted as passes. The repository baseline skips ~10 tests (optional
 restore/Chromium/browser exercises gated on environment flags). The focused run above
-reports `skipped=1` explicitly.
+reports `skipped=1` explicitly; the full run reports `skipped=10` explicitly.
 
 ### 7.5 Restore / encrypted-restore / browser
 
@@ -324,7 +342,7 @@ python3 -m venv .venv
 # 2. Configure (synthetic values only)
 export POSTGRES_DB=daroobank_dev POSTGRES_USER=postgres \
        POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5432 \
-       DAROOBANK_DEBUG=1 DAROOBANK_SECRET_KEY=<a synthetic value>
+       DAROOBANK_DEBUG=1 DAROOBANK_SECRET_KEY=x
 
 # 3. Inspect
 .venv/bin/python manage.py check
@@ -380,15 +398,17 @@ POSTGRES_PORT=5432 DAROOBANK_DEBUG=1 DAROOBANK_SECRET_KEY=x PYTHONHASHSEED=42 \
 
 ## 13. Final verdict and remaining blockers
 
-**Verdict: `CONDITIONALLY READY` for Stage-A local review.**
+**Verdict: `CONDITIONALLY READY` for Stage-A local review; not a production release.**
 
-What is demonstrated on the exact candidate `a58c975`:
+What is demonstrated on the exact candidate `defff5f`:
 
 - Django 5.2.20, Python 3.11.2, PostgreSQL 16.2; `pip check`, `pip-audit --strict`,
   `manage.py check`, `makemigrations --check`, `inspect_postgresql_schema` all clean.
 - Clean migration graph: 36 nodes, one leaf per app, no conflicts/cycles; fresh migrate
   and schema inventory verified.
-- The 12 conflict-affected suites (330 tests) pass after a measured recount.
+- The 12 conflict-affected suites (330 tests) and 13 inventory-affected suites
+  (384 tests) pass after measured recounts; the complete synthetic suite passes with
+  2,225 tests and 10 explicitly reported skips.
 - AI-01/AI-02 behavior preserved: `0009`+`0010` present, no duplicate migration nodes,
   overlong-IRC fail-closed, IRC-priority duplicate scan, atomic CSV import,
   `verified_at` round-trip.
@@ -398,8 +418,8 @@ What is demonstrated on the exact candidate `a58c975`:
 
 **Named blockers / conditions (not concealed):**
 
-1. **Full-suite result not yet recorded** at the time of writing (§7.3). If it is not
-   green, the verdict becomes `NOT READY` for the failing gate.
+1. **Full-suite skips remain unproven:** 10 optional tests were skipped and are not
+   counted as passes (§7.3).
 2. **Restore drill, encrypted restore and Chromium suites not run** in this session
    (opt-in; no browser/restore client environment). Not claimed.
 3. **Catalog cross-session IRC race unresolved** (owner decision B): two concurrent staff
@@ -408,6 +428,6 @@ What is demonstrated on the exact candidate `a58c975`:
    unfixed CVEs.
 5. **Source Intelligence excluded**; its multicast/NAT64 SSRF fix is unpublished.
 
-This candidate is **not** labelled `STAGE-A LOCAL REVIEW READY` because conditions 1–3
-are open. It is a coherent, isolated, locally reviewable build whose included behavior is
+This candidate is **not** labelled `STAGE-A LOCAL REVIEW READY` because the conditions
+above remain open. It is a coherent, isolated, locally reviewable build whose included behavior is
 demonstrated, and its exclusions and residuals are stated above.

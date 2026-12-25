@@ -3,7 +3,7 @@
 **Repository:** `daroobankcom-lab/daroobank.com`
 **PR under review:** [#36](https://github.com/daroobankcom-lab/daroobank.com/pull/36)
 **Scope:** local demonstration/review environment for Windows 11 + Docker Desktop. **Not a production deployment.**
-**Work window (UTC):** `2026-12-25T21:03:52Z` → `2026-12-25T21:27Z` (≈23 min wall clock, hard limit 110 min). Of that, ≈19 min was the 2,175-test suite running unattended in the background while the other checks ran; the only waiting in this review is that real test time. No capability was claimed without a command behind it.
+**Work window (UTC):** `2026-12-25T21:03:52Z` → `2026-12-25T21:24:24Z` (≈24 min wall clock, hard limit 110 min). Of that, ≈19 min was the 2,175-test suite running unattended in the background while the other checks ran; the only waiting in this review is that real test time. No capability was claimed without a command behind it.
 
 ---
 
@@ -488,5 +488,5 @@ the two follow-ups in §7 are quality improvements, not blockers.
 ### Timestamps
 
 * Review start: `2026-12-25T21:03:52Z`
-* Review end: `2026-12-25T21:27Z`
-* Active work: ~23 minutes of 110 allowed; ≈19 min of it was the full suite running in the background (started 21:04:43Z, finished 21:24:01Z) while the rest of the checks ran in parallel.
+* Review end: `2026-12-25T21:24:24Z`±1 min (stamped just before the final delivery commit)
+* Active work: ~24 minutes of 110 allowed; ≈19 min of it was the full suite running in the background (started 21:04:43Z, finished 21:24:01Z) while the rest of the checks ran in parallel.

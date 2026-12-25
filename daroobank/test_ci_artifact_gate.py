@@ -203,7 +203,7 @@ class DependencyImmutabilityTests(SimpleTestCase):
         self.assertEqual(hash_lines(read(REQUIREMENTS_BUILD)), 4)
         direct = [line for line in read(REQUIREMENTS_IN).splitlines()
                   if line.strip() and not line.startswith('#')]
-        self.assertEqual(direct, ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
+        self.assertEqual(direct, ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                                   'psycopg[binary]==3.3.9'])
 
     def test_every_install_requires_hashes_and_the_pin_is_negatively_controlled(self):

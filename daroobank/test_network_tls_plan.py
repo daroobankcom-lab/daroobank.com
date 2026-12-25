@@ -424,7 +424,7 @@ class NothingImplementedTests(SimpleTestCase):
         self.assertEqual(found, ENV_READS,
                          'settings.py now reads an environment variable this plan did not price')
         self.assertEqual(len(settings.MIDDLEWARE), 13, 'a middleware entry was added')
-        self.assertIn('Django==5.2.19', read(REQUIREMENTS_IN))
+        self.assertIn('Django==5.2.20', read(REQUIREMENTS_IN))
         self.assertIn('psycopg[binary]==3.3.9', read(REQUIREMENTS_IN))
         self.assertNotIn('cors', read(REQUIREMENTS).lower(), 'a CORS dependency was added')
         self.assertEqual(tree_count(r'Permissions-Policy|Cross-Origin-Resource-'

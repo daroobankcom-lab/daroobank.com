@@ -613,6 +613,26 @@ class ManualViewTests(TestCase):
         self.assertFalse(item.published)
         self.assertIsNone(item.verified_at)
 
+    def test_detail_history_renders_persian_action_labels(self):
+        # The owner reads the history in Persian: action labels must not leak
+        # the model's English choice strings into the detail page.
+        self.client.force_login(self.owner)
+        payload = {key: ('' if value is None else str(value)) for key, value in DATA.items()}
+        payload.update({'reason': REASON, 'synonyms': '', 'package_quantity': '20'})
+        response = self.client.post(reverse('staff_catalog_manual_create'), payload)
+        self.assertEqual(response.status_code, 302)
+        item = ProductPresentation.objects.get()
+        payload.update({'strength': '250 mg', 'reason': 'اصلاح قدرت'})
+        response = self.client.post(reverse('staff_catalog_manual_edit', kwargs={'pk': item.pk}),
+                                    payload)
+        self.assertEqual(response.status_code, 302)
+        detail = self.client.get(reverse('staff_catalog_manual_detail', kwargs={'pk': item.pk}))
+        self.assertEqual(detail.status_code, 200)
+        self.assertContains(detail, 'ایجاد — ')
+        self.assertContains(detail, 'ویرایش — ')
+        self.assertNotContains(detail, 'Create —')
+        self.assertNotContains(detail, 'Update —')
+
     def test_revision_rows_are_immutable_once_written(self):
         # Revision history is append-only: an update adds a row, never rewrites
         # the create row, and the model refuses a direct save on an old revision.

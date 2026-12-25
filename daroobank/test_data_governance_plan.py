@@ -176,6 +176,8 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
     'docs/CI_SUPPLY_CHAIN_PLAN.md',
+    'docs/PRODUCTION_DEPLOYMENT_PLAN.md',
+    'docs/LOCAL_REVIEW.md',
 )
 # The suites those deliveries wrote. Like the documents, they are files the plan could not count.
 SUITES_ADDED_SINCE_MEASUREMENT = 7
@@ -495,8 +497,9 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual([site for site, _ in writers], ['catalog/manual_forms.py:39',
                                                          'catalog/models.py:44',
                                                          'catalog/services.py:67',
+                                                         'daroobank/demo_data.py:46',
                                                          'pricing/approvals.py:186',
-                                                         'pricing/models.py:146'],
+                                                         'pricing/models.py:154'],
                          'project code began writing the publication state: %s' % writers)
         self.assertIn('verified_at = models.DateTimeField(null=True, blank=True)', writers[1][1],
                       'the one `verified_at =` is no longer the field declaration')
@@ -936,7 +939,7 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(len(commands), COMMAND_COUNT,
                          'the command count moved; its owner is test_backup_recovery_plan.py')
         section = self.plan.split('### Who can write outside all of it')[1].split('## ')[0]
-        for phrase in ('`manage.py shell`, named in two documents', 'the 12 management commands',
+        for phrase in ('`manage.py shell`, named in two documents', 'the 13 management commands',
                        'SQL issued as the one login role', 'Nothing would notice any of it'):
             with self.subTest(phrase=phrase):
                 self.assertIn(flat(phrase), flat(section), 'the outside-write section was rewritten')

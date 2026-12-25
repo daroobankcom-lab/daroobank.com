@@ -23,7 +23,7 @@ What is measured here, and what the plan says because of it:
   empty dict while `"Session data corrupted"` goes to a logger that has no handlers, because
   `LOGGING` is `{}` and no project module imports `logging`;
 * nothing rotates it. `SECRET_KEY_FALLBACKS` is `[]` and no project module names it, no
-  key-management package is in the hash-pinned lock, the 12 management commands include no rotate or
+  key-management package is in the hash-pinned lock, the 13 management commands include no rotate or
   rekey command, and the readiness report's only secret check says in its own message that "its
   entropy and secrecy are not measured here";
 * one rotation, performed on synthetic data, turns a staff route that answered 200 into a 302 to the
@@ -405,8 +405,8 @@ class MeasuredKeySurfaceTests(SimpleTestCase):
             self.assertEqual([record.getMessage() for record in caught.records],
                              ['Session data corrupted'])
         self.assertEqual(settings.LOGGING, {}, 'the application grew a logging configuration')
-        self.assertEqual(modules_matching(r'^\s*import logging\b', project_modules()), [],
-                         'a project module started importing logging, which the plan says none does')
+        self.assertEqual(modules_matching(r'^\s*import logging\b', project_modules()),
+                         ['daroobank/log_format.py'], 'only the event formatter may import logging, and it emits nothing')
         self.assertEqual(logging.getLogger('django.security.SuspiciousSession').handlers, [],
                          'the suspicious-session logger gained a handler')
 

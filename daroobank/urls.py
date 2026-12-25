@@ -78,3 +78,8 @@ urlpatterns = [
     path('robots.txt', views.robots, name='robots'),
     path('sitemap.xml', views.sitemap, name='sitemap'),
 ]
+
+handler400 = 'daroobank.error_views.bad_request'
+handler403 = 'daroobank.error_views.permission_denied'
+handler404 = 'daroobank.error_views.page_not_found'
+handler500 = 'daroobank.error_views.server_error'

@@ -1,10 +1,10 @@
 """Every environment variable the application reads is documented where it is set.
 
-Configuration is the part of this project an operator touches without reading code: sixteen
+Configuration is the part of this project an operator touches without reading code: seventeen
 environment variables decide whether debug mode is on, which hosts are served, whether the
 staff portal exists, whether health probes are reachable, whether HSTS is sent, whether a proxy
 header is trusted, and how the database is reached — including whether that connection is
-encrypted. All sixteen are read in one module, `daroobank/settings.py`, and the fail-closed
+encrypted. All seventeen are read in one module, `daroobank/settings.py`, and the fail-closed
 shape of each is measured elsewhere (`test_nondebug_configuration.py`,
 `test_hsts_configuration.py`, `test_database_configuration.py`, and the readiness report of
 ADR 0217).
@@ -44,10 +44,11 @@ DOCUMENTS = ('README.md', DEPLOYMENT_GUIDE, DEVELOPMENT_GUIDE, 'docs/OPERATIONS_
              'docs/SECURITY.md', 'docs/TESTING_STRATEGY.md', ENVIRONMENT_FILE, COMPOSE_FILE,
              '.github/workflows/checks.yml')
 
-# The sixteen variables the application reads, and the module that reads each of them.
+# The seventeen variables the application reads, and the module that reads each of them.
 READS = {
     'DAROOBANK_ALLOWED_HOSTS': 'daroobank/settings.py',
     'DAROOBANK_DEBUG': 'daroobank/settings.py',
+    'DAROOBANK_DEMO_DATA': 'daroobank/settings.py',
     'DAROOBANK_HEALTH_PROBES_ENABLED': 'daroobank/settings.py',
     'DAROOBANK_HSTS_SECONDS': 'daroobank/settings.py',
     'DAROOBANK_PUBLIC_READ_LIMIT': 'daroobank/settings.py',
@@ -80,10 +81,10 @@ TEST_SWITCHES = {
 EXTERNAL = {'GITHUB_ACTIONS': 'daroobank/test_browser.py'}
 SWITCH_DOCUMENTS = ('docs/DEVELOPMENT_GUIDE.md', 'docs/TESTING_STRATEGY.md', '.github/workflows/checks.yml')
 # Development-only: the opt-in login limiter the development guide documents (ADR 0219).
-DEVELOPMENT_ONLY = frozenset({'DAROOBANK_STAFF_LOGIN_THROTTLE'})
+DEVELOPMENT_ONLY = frozenset({'DAROOBANK_DEMO_DATA', 'DAROOBANK_STAFF_LOGIN_THROTTLE'})
 PRODUCTION = frozenset(READS) - DEVELOPMENT_ONLY
 # What the local Compose stack passes to the application service.
-COMPOSE_SETS = frozenset({'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_HEALTH_PROBES_ENABLED',
+COMPOSE_SETS = frozenset({'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_DEMO_DATA', 'DAROOBANK_HEALTH_PROBES_ENABLED',
                           'DAROOBANK_PUBLIC_READ_LIMIT', 'DAROOBANK_SECRET_KEY',
                           'DAROOBANK_STAFF_LOGIN_THROTTLE', 'POSTGRES_CONN_MAX_AGE', 'POSTGRES_DB',
                           'POSTGRES_HOST', 'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_USER'})
@@ -92,7 +93,7 @@ COMPOSE_SETS = frozenset({'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBA
 COMPOSE_REQUIRED = {'DAROOBANK_SECRET_KEY': 1, 'POSTGRES_DB': 2, 'POSTGRES_PASSWORD': 2,
                     'POSTGRES_USER': 2}
 # What a local operator sets by hand, per the development guide.
-DEVELOPMENT_SETS = frozenset({'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_SECRET_KEY',
+DEVELOPMENT_SETS = frozenset({'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_DEMO_DATA', 'DAROOBANK_SECRET_KEY',
                               'DAROOBANK_STAFF_LOGIN_THROTTLE', 'POSTGRES_CONN_MAX_AGE', 'POSTGRES_DB',
                               'POSTGRES_HOST', 'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_SSLMODE',
                               'POSTGRES_USER'})

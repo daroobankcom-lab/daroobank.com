@@ -171,9 +171,9 @@ DEPENDENT_SUITES = ('daroobank/test_no_read_audit.py', 'daroobank/test_hsts_conf
                     'daroobank/test_environment_documentation.py',
                     'daroobank/test_document_links.py', 'daroobank/test_mfa_implementation_plan.py',
                     'daroobank/test_secret_rotation_plan.py')
-# The sixteen environment variables the application reads; no plan may add one.
+# The seventeen environment variables the application reads; no plan may add one.
 ENV_READS = frozenset({
-    'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_HEALTH_PROBES_ENABLED',
+    'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_DEMO_DATA', 'DAROOBANK_HEALTH_PROBES_ENABLED',
     'DAROOBANK_HSTS_SECONDS', 'DAROOBANK_PUBLIC_READ_LIMIT', 'DAROOBANK_SECRET_KEY',
     'DAROOBANK_STAFF_LOGIN_THROTTLE', 'DAROOBANK_TRUSTED_PROXY_CIDRS',
     'DAROOBANK_TRUST_PROXY_SSL_HEADER', 'POSTGRES_CONN_MAX_AGE', 'POSTGRES_DB', 'POSTGRES_HOST',
@@ -304,10 +304,10 @@ class MeasuredTreeTests(TestCase):
         self.assertEqual(len(list((ROOT / 'templates' / 'partials').glob('*.html'))), 1)
         self.assertEqual((ROOT / 'static' / 'css' / 'site.css').stat().st_size, 25995,
                          'site.css byte count moved')
-        self.assertEqual((ROOT / 'static' / 'css' / 'staff.css').stat().st_size, 8598,
+        self.assertEqual((ROOT / 'static' / 'css' / 'staff.css').stat().st_size, 9636,
                          'staff.css byte count moved')
         workflow = read(WORKFLOW)
-        self.assertEqual(len(workflow.splitlines()), 217, 'the workflow line count moved')
+        self.assertEqual(len(workflow.splitlines()), 251, 'the workflow line count moved')
         self.assertEqual(len(re.findall(r'tls|hsts|proxy', workflow, re.I)), 0,
                          'the workflow now mentions TLS, HSTS or a proxy')
         self.assertEqual(len(re.findall(r'https|header', workflow, re.I)), 0,

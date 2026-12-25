@@ -37,7 +37,12 @@ class PresentationEntryForm(forms.Form):
     source_name = forms.CharField(label=LABELS['source_name'], max_length=200)
     source_url = forms.URLField(label=LABELS['source_url'], max_length=200)
     verified_at = forms.DateTimeField(label=LABELS['verified_at'], required=False,
-                                      widget=forms.DateTimeInput(attrs={'type': 'datetime-local'}))
+                                      widget=forms.DateTimeInput(attrs={'type': 'datetime-local', 'step': 1},
+                                                                 format='%Y-%m-%dT%H:%M:%S'))
+    # A datetime-local field only accepts `YYYY-MM-DDTHH:MM[:SS]` values, so the
+    # widget formats the initial date with a T separator; Django's default
+    # space-separated rendering would be discarded by the browser, blanking an
+    # existing verification date on every edit of the record.
     published = forms.BooleanField(label=LABELS['published'], required=False)
     synonyms = forms.CharField(label='مترادف‌ها و گونه‌های املایی (هر خط یک مورد)', max_length=4000, required=False,
                                widget=forms.Textarea(attrs={'rows': 3}))
@@ -65,3 +70,30 @@ class ManualCsvImportForm(forms.Form):
         if file.size > MAX_FILE_BYTES:
             raise forms.ValidationError('حجم فایل نباید بیشتر از یک مگابایت باشد.')
         return file
+
+
+# Persian validation messages: Django's built-in field defaults are English.
+# They are attached after the class bodies so the pinned writers site on the
+# verified_at field declaration keeps its exact line number; Field.validate
+# reads `required` from `field.error_messages` at validation time and
+# Field.run_validators rewrites a raised validator code through the same
+# mapping, so mutating the base-field instances here is complete.
+_PERSIAN_ERRORS = {
+    'required': 'این فیلد الزامی است.',
+    'max_length': 'مقدار این فیلد نباید بیش از %(limit_value)s نویسه باشد.',
+    'invalid': 'مقدار واردشده معتبر نیست.',
+    'min_value': 'مقدار نباید کمتر از %(min_value)s باشد.',
+    'max_value': 'مقدار نباید بیشتر از %(max_value)s باشد.',
+    'max_digits': 'مجموع رقم‌های عدد بیش از حد مجاز است.',
+    'max_decimal_places': 'تعداد اعشار بیش از حد مجاز است.',
+}
+_PERSIAN_URL_ERRORS = {**_PERSIAN_ERRORS,
+                       'invalid': 'نشانی واردشده معتبر نیست؛ نشانی باید HTTPS معتبر باشد.'}
+for _field in PresentationEntryForm.base_fields.values():
+    _field.error_messages = {**_field.error_messages, **_PERSIAN_ERRORS}
+PresentationEntryForm.base_fields['source_url'].error_messages.update(_PERSIAN_URL_ERRORS)
+PresentationEntryForm.base_fields['verified_at'].error_messages['invalid'] = 'تاریخ/زمان واردشده معتبر نیست.'
+PresentationEntryForm.base_fields['package_quantity'].error_messages['invalid'] = 'یک عدد معتبر وارد کنید.'
+for _field in ManualCsvImportForm.base_fields.values():
+    _field.error_messages = {**_field.error_messages, **_PERSIAN_ERRORS}
+ManualCsvImportForm.base_fields['source_url'].error_messages.update(_PERSIAN_URL_ERRORS)

@@ -7,6 +7,7 @@ exact duplicates. External-source candidates remain a separate workflow.
 from django.contrib.auth import HASH_SESSION_KEY
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
+from django.db import connection, transaction
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
@@ -21,6 +22,8 @@ from .models import ProductPresentation
 from .normalization import normalize_search
 
 SESSION_KEY = 'manual_csv_preview'
+IMPORT_CONFIRM_LOCK_SCOPE = 'daroobank.manual_csv_import:'
+IMPORT_CONFIRM_LOCK = 'SELECT pg_advisory_xact_lock(hashtext(%s))'
 BASE_CONTEXT = {'page_title': 'ورود دستی کاتالوگ | داروبانک', 'description': 'ورود و نگهداری دستی کاتالوگ دارو.',
                 'noindex': True, 'private_staff': True}
 
@@ -126,9 +129,19 @@ def csv_import(request):
     require_staff(request.user, VIEW, ADD)
     preview = request.session.get(SESSION_KEY)
     if request.method == 'POST' and request.POST.get('action') == 'confirm' and preview:
-        result = import_rows(actor=request.user, rows=preview['rows'], source_name=preview['source_name'],
-                             source_url=preview['source_url'], reason=preview['reason'],
-                             session_auth_hash=request.session.get(HASH_SESSION_KEY))
+        with transaction.atomic():
+            # Serialize confirmations of one session (double click, parallel
+            # tab): a waiter then imports the first batch's rows as reported
+            # duplicates instead of racing the write-time re-check. The lock is
+            # released when this transaction commits or rolls back. Sessions
+            # other than this one stay subject to the owner-gated IRC
+            # uniqueness policy, which this view does not change.
+            with connection.cursor() as cursor:
+                cursor.execute(IMPORT_CONFIRM_LOCK,
+                               [IMPORT_CONFIRM_LOCK_SCOPE + (request.session.session_key or '')])
+            result = import_rows(actor=request.user, rows=preview['rows'], source_name=preview['source_name'],
+                                 source_url=preview['source_url'], reason=preview['reason'],
+                                 session_auth_hash=request.session.get(HASH_SESSION_KEY))
         del request.session[SESSION_KEY]
         return render(request, 'staff/manual_import.html', {**BASE_CONTEXT, 'result': result, 'form': None})
     form = ManualCsvImportForm(request.POST if request.method == 'POST' else None,

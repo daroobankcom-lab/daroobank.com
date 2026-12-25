@@ -37,13 +37,17 @@ POST_ONLY_ROUTES = frozenset({'staff_source_review', 'staff_product_review', 'st
                               'staff_price_observation_action',
                               'staff_clinical_review', 'staff_clinical_publish',
                               'staff_clinical_publication_rereview', 'staff_clinical_publication_withdraw',
-                              'staff_identity_review', 'staff_catalog_manual_import_cancel'})
+                              'staff_identity_review', 'staff_catalog_manual_import_cancel',
+                              'staff_intelligence_source_check', 'staff_intelligence_check_decide',
+                              'staff_intelligence_finding_review'})
 DUAL_METHOD_ROUTES = frozenset({'staff_source_create', 'staff_product_upload', 'staff_price_upload',
                                 'staff_clinical_create', 'staff_clinical_revise',
                                 'staff_clinical_reference_create', 'staff_identity_create',
                                 'staff_identity_revise', 'staff_identity_revise_component',
                                 'staff_catalog_manual_create', 'staff_catalog_manual_edit',
-                                'staff_catalog_manual_import'})
+                                'staff_catalog_manual_import',
+                                'staff_intelligence_source_create', 'staff_intelligence_source_edit',
+                                'staff_intelligence_source_authorize'})
 EVIL_ORIGIN = 'https://evil.example'
 
 
@@ -122,7 +126,7 @@ class StaffCsrfGateTests(TestCase):
 
     def test_the_method_classification_matches_the_route_inventory(self):
         names = {name for name in get_resolver().reverse_dict if isinstance(name, str) and name.startswith('staff_')}
-        self.assertEqual(len(names), 55)
+        self.assertEqual(len(names), 65)
         self.assertEqual(POST_ONLY_ROUTES | DUAL_METHOD_ROUTES | AUTH_ROUTES,
                          {'staff_source_review', 'staff_product_review', 'staff_price_review', 'staff_clinical_review',
                           'staff_clinical_publish', 'staff_clinical_publication_rereview',
@@ -132,11 +136,15 @@ class StaffCsrfGateTests(TestCase):
                           'staff_clinical_reference_create', 'staff_identity_create', 'staff_identity_revise',
                           'staff_identity_revise_component', 'staff_catalog_manual_create',
                           'staff_catalog_manual_edit', 'staff_catalog_manual_import',
-                          'staff_catalog_manual_import_cancel', 'staff_login', 'staff_logout'})
-        self.assertEqual(len(POST_ONLY_ROUTES), 10)
-        self.assertEqual(len(DUAL_METHOD_ROUTES), 12)
+                          'staff_catalog_manual_import_cancel',
+                          'staff_intelligence_source_check', 'staff_intelligence_check_decide',
+                          'staff_intelligence_finding_review', 'staff_intelligence_source_create',
+                          'staff_intelligence_source_edit', 'staff_intelligence_source_authorize',
+                          'staff_login', 'staff_logout'})
+        self.assertEqual(len(POST_ONLY_ROUTES), 13)
+        self.assertEqual(len(DUAL_METHOD_ROUTES), 15)
         self.assertEqual(POST_ONLY_ROUTES & DUAL_METHOD_ROUTES, frozenset())
-        self.assertEqual(len(names - POST_ONLY_ROUTES - DUAL_METHOD_ROUTES - AUTH_ROUTES), 31)
+        self.assertEqual(len(names - POST_ONLY_ROUTES - DUAL_METHOD_ROUTES - AUTH_ROUTES), 35)
         self.assertTrue(POST_ONLY_ROUTES <= names and DUAL_METHOD_ROUTES <= names)
         # The POST-only routes are exactly the review/publish/withdraw routes the matrix marks POST.
         self.assertEqual(POST_ONLY_ROUTES, {name for name, _kwargs, method, _requirement in ROUTES
@@ -156,7 +164,7 @@ class StaffCsrfGateTests(TestCase):
                              f'{[(key[0], len(value)) for key, value in seen.items()]}')
         status, body, headers = next(iter(seen))
         self.assertEqual(status, 403)
-        self.assertEqual(len(seen[next(iter(seen))]), 5 * 55)
+        self.assertEqual(len(seen[next(iter(seen))]), 5 * 65)
         header_map = dict(headers)
         self.assertIn('no-store', header_map['cache-control'])
         self.assertEqual(header_map['x-robots-tag'], 'noindex, nofollow')

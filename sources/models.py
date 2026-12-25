@@ -63,3 +63,8 @@ class SourceClaimReview(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError('Source reviews cannot be deleted through this model.')
+
+
+# Registered under this app: the intelligence center builds on the claims above.
+from .intelligence.models import (ExternalRecord, MonitoredSource, SourceAuthorization, SourceCheck,  # noqa: E402,F401
+                                  SourceCheckRow, SourceFinding, SourceFindingReview, SourceRegistryChange)

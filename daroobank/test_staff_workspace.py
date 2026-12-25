@@ -87,6 +87,7 @@ class StaffWorkspaceTests(TestCase):
             ('catalog', 'view_productcandidate', {'staff_products', 'staff_import_receipts', 'staff_ingestion_window'}),
             ('pricing', 'view_pricecandidate', {'staff_prices', 'staff_import_receipts', 'staff_ingestion_window'}),
             ('sources', 'view_sourceclaim', {'staff_sources', 'staff_ingestion_window'}),
+            ('sources', 'view_sourceintelligence', {'staff_intelligence'}),
             ('clinical', 'view_clinicaldraft', {'staff_clinical_drafts'}),
             ('catalog', 'view_identityworkspace', {'staff_identity_list'}),
             ('catalog', 'view_productpresentation', {'staff_catalog_quality'}),
@@ -204,7 +205,7 @@ class StaffWorkspaceTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(user)
         response = client.get(reverse('staff_workspace'))
-        self.assertEqual(len(response.context['links']), 9)
+        self.assertEqual(len(response.context['links']), 10)
         self.assertEqual(client.post(reverse('staff_logout')).status_code, 403)
         token = client.cookies['csrftoken'].value
         self.assertRedirects(client.post(reverse('staff_logout'), {'csrfmiddlewaretoken': token}), reverse('home'))

@@ -38,8 +38,13 @@ from pricing.importer import stage_csv
 from pricing.models import (PriceCandidate, PriceCandidateReview, PriceObservation,
                             PriceObservationDecision)
 from pricing.test_workflow import csv_bytes
+from sources.intelligence.models import (MonitoredSource, SourceAuthorization, SourceCheck, SourceFinding,
+                                        SourceFindingReview, SourceRegistryChange)
+from sources.intelligence.registry import register_source
+from sources.intelligence.runner import run_file_check
 from sources.models import SourceClaim, SourceClaimReview
 from sources.services import record_claim
+from sources.test_intelligence_support import config
 
 from .test_staff_authorization_matrix import (ALL_PERMISSIONS, CLAIM, DRAFT, IDENTITY, PRESENTATION, PRICE,
                                               PRODUCT, ROUTES, STAFF_ONLY, VIEW_PERMISSIONS, satisfies)
@@ -67,7 +72,9 @@ COUNTED_MODELS = (SourceClaim, SourceClaimReview, ProductCandidate, ProductCandi
                   PriceCandidateReview, ClinicalDraft, ClinicalDraftReview, ClinicalReferenceAssertion,
                   ClinicalPublication, ClinicalPublicationWithdrawal, ClinicalPeriodicReview,
                   IngredientDraft, IdentityPackageDraft, IdentityPackageReview, ImportReceipt, ImportReceiptItem,
-                  ProductPresentation, PriceObservation, PriceObservationDecision)
+                  ProductPresentation, PriceObservation, PriceObservationDecision,
+                  MonitoredSource, SourceAuthorization, SourceCheck, SourceFinding,
+                  SourceFindingReview, SourceRegistryChange)
 
 
 def build_object_rows(author):
@@ -117,6 +124,12 @@ def build_object_rows(author):
     _counts, rows.receipt = stage_product_with_receipt(
         io.BytesIO(make_csv([dict(PRODUCT_ROW, source_record_id='two')])), 'منبع ساختگی',
         'https://example.org/matrix-receipt', actor=author, rights_attested=True)
+    # An unauthorized source: its refused check and finding are real rows without any granted access.
+    rows.intelligence_source = register_source(actor=author, code='matrix-object', data=config(),
+                                               reason='منبع ساختگی برای ماتریس اشیاء')
+    rows.intelligence_check = run_file_check(actor=author, source_id=rows.intelligence_source.pk,
+                                             file=io.BytesIO(b''))
+    rows.intelligence_finding = rows.intelligence_check.findings.get()
     return rows
 
 
@@ -133,6 +146,9 @@ OBJECT_ROUTES = (
         'staff_identity_revise', 'staff_identity_review', 'staff_catalog_quality_irc',
         'staff_catalog_manual_detail', 'staff_catalog_manual_edit',
         'staff_import_receipt_detail', 'staff_import_manifest_inspection',
+        'staff_intelligence_source', 'staff_intelligence_source_edit', 'staff_intelligence_source_authorize',
+        'staff_intelligence_source_check', 'staff_intelligence_check', 'staff_intelligence_check_decide',
+        'staff_intelligence_finding', 'staff_intelligence_finding_review',
 )
 
 
@@ -156,6 +172,8 @@ class StaffAuthorizationObjectTests(TestCase):
         cls.publication = rows.publication
         cls.ingredient, cls.package = rows.ingredient, rows.package
         cls.presentation, cls.receipt = rows.presentation, rows.receipt
+        cls.intelligence_source, cls.intelligence_check = rows.intelligence_source, rows.intelligence_check
+        cls.intelligence_finding = rows.intelligence_finding
 
     OBJECT_ROUTES = OBJECT_ROUTES
 
@@ -191,6 +209,14 @@ class StaffAuthorizationObjectTests(TestCase):
             'staff_catalog_manual_edit': {'pk': self.presentation.pk},
             'staff_import_receipt_detail': {'pk': self.receipt.pk},
             'staff_import_manifest_inspection': {'pk': self.receipt.pk},
+            'staff_intelligence_source': {'pk': self.intelligence_source.pk},
+            'staff_intelligence_source_edit': {'pk': self.intelligence_source.pk},
+            'staff_intelligence_source_authorize': {'pk': self.intelligence_source.pk},
+            'staff_intelligence_source_check': {'pk': self.intelligence_source.pk},
+            'staff_intelligence_check': {'pk': self.intelligence_check.pk},
+            'staff_intelligence_check_decide': {'pk': self.intelligence_check.pk},
+            'staff_intelligence_finding': {'pk': self.intelligence_finding.pk},
+            'staff_intelligence_finding_review': {'pk': self.intelligence_finding.pk},
         }
         return objects[name]
 
@@ -211,7 +237,7 @@ class StaffAuthorizationObjectTests(TestCase):
         return client.get(url) if method == 'GET' else client.post(url, {})
 
     def test_object_routes_are_exactly_the_routes_that_take_a_primary_key(self):
-        self.assertEqual(len(self.object_routes()), 30)
+        self.assertEqual(len(self.object_routes()), 38)
         self.assertEqual(set(self.OBJECT_ROUTES),
                          {name for name, kwargs, _method, _requirement in ROUTES if 'pk' in kwargs})
         self.assertEqual(len(set(self.OBJECT_ROUTES)), len(self.OBJECT_ROUTES))

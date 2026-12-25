@@ -31,6 +31,12 @@ COVERED_WRITE_ROUTES = {
     'staff_identity_review': 'daroobank/test_staff_inflight_identity_writes.py',
     'staff_identity_revise': 'daroobank/test_staff_inflight_revision_writes.py',
     'staff_identity_revise_component': 'daroobank/test_staff_inflight_revision_writes.py',
+    'staff_intelligence_source_create': 'daroobank/test_staff_inflight_intelligence_writes.py',
+    'staff_intelligence_source_edit': 'daroobank/test_staff_inflight_intelligence_writes.py',
+    'staff_intelligence_source_authorize': 'daroobank/test_staff_inflight_intelligence_writes.py',
+    'staff_intelligence_source_check': 'daroobank/test_staff_inflight_intelligence_writes.py',
+    'staff_intelligence_check_decide': 'daroobank/test_staff_inflight_intelligence_writes.py',
+    'staff_intelligence_finding_review': 'daroobank/test_staff_inflight_intelligence_writes.py',
     'staff_catalog_manual_create': 'daroobank/test_staff_inflight_manual_writes.py',
     'staff_catalog_manual_edit': 'daroobank/test_staff_inflight_manual_writes.py',
     'staff_catalog_manual_import': 'daroobank/test_staff_inflight_manual_writes.py',
@@ -72,6 +78,10 @@ NON_WRITE_ROUTES = {
     'staff_import_receipt_detail': 'read-only receipt detail',
     'staff_import_manifest_inspection': 'read-only manifest inspection',
     'staff_ingestion_window': 'read-only limiter window',
+    'staff_intelligence': 'read-only findings and source list',
+    'staff_intelligence_source': 'read-only source detail',
+    'staff_intelligence_check': 'read-only check detail',
+    'staff_intelligence_finding': 'read-only finding detail',
 }
 
 ROOT = Path(__file__).resolve().parent.parent

@@ -161,7 +161,7 @@ class AuthorizationReviewDriftTests(SimpleTestCase):
                 shapes['staff-only'] += 1
             else:
                 shapes['prose'] += 1
-        self.assertEqual(shapes, {'all': 48, 'any': 4, 'staff-only': 1, 'prose': 2})
+        self.assertEqual(shapes, {'all': 58, 'any': 4, 'staff-only': 1, 'prose': 2})
         self.assertEqual(sum(shapes.values()), len(rows))
         self.assertEqual(sum(row['writes'].startswith('yes') for row in rows), 21)
         self.assertEqual(sum(row['writes'].startswith('no') for row in rows), 34)

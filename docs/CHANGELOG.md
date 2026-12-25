@@ -2,6 +2,12 @@
 
 Entries describe the state at each change; later entries can supersede earlier limitations.
 
+## 2026-12-22 — administrator-only official source intelligence
+
+**Changes:** Added a private registry of official sources, expiring authorization decisions, staged comparison of authorized CSV/JSON exports or an HTTPS JSON API with the previous delivery and the internal catalog, and a findings page with evidence, confidence and suggested actions at `/staff/intelligence/` ([ADR 0246](ARCHITECTURE_DECISIONS/0246-official-source-intelligence.md), [guide](SOURCE_INTELLIGENCE.md)). Migration `sources/0002_source_intelligence` creates eight tables and changes no existing one. Five new permissions separate viewing, configuring, authorizing, running and reviewing. An entry is reported as removed only after two deliveries that each state their total and match it with distinct entries, so a file cut short, an outage or a repeated page cannot look like a removal. Access is checked again before every request, retries included. `check_official_sources` lists due API checks and is read-only without `--apply`. Research on the Iranian drug list and TTAC was updated in [data sources](DATA_SOURCES.md). The Django pin moved from 5.2.19 to 5.2.20, which fixes seven published advisories that failed the dependency audit.
+
+**Limits:** No real source is registered, authorized or contacted, and no permission was found for any Iranian source. Findings never create or change a medicine, price or clinical content. Tests use synthetic data; hold limits are provisional. There is no scheduler, email delivery, credential handling or `.xls` support.
+
 ## 2026-12-23 — tighten manual catalog write and CSV atomicity safeguards
 
 **Changes:** Manual catalog draft creation still requires view+add, but asserting `verified_at` or `published` during creation also requires `catalog.change_productpresentation`; add-only staff can no longer assert verification or publication. CSV confirmation now runs as one transaction so an unexpected write failure rolls back all rows and revision records. Regression tests cover both denial behavior and batch rollback. This changes no clinical policy and introduces no automatic publication.

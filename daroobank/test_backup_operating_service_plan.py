@@ -111,7 +111,7 @@ SECRETS_CADENCE_ACCESS_LINES = ('docs/API_PERMISSIONS_PLAN.md:13',
                                 'docs/ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md:22',
                                 'docs/CRAWLER_ARCHITECTURE.md:15',
                                 'docs/DATA_SOURCES.md:20',
-                                'docs/DEVELOPMENT_GUIDE.md:316')
+                                'docs/DEVELOPMENT_GUIDE.md:332')
 SECRETS_COUNTED_DOCUMENTS = ('docs/ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md',
                              'docs/ARCHITECTURE_DECISIONS/0241-backup-operating-service-plan.md',
                              'docs/BACKUP_OPERATING_SERVICE_PLAN.md',
@@ -197,16 +197,16 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 778
+TRACKED_FILES = 789
 DOCUMENT_TOTAL_AT_MEASUREMENT = 285
 DOCUMENT_TOTAL = 285
-NON_DOCUMENT_TOTAL = 493
+NON_DOCUMENT_TOTAL = 504
 DOCUMENT_POPULATION = 271
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
-NON_TEST_CODE_FILES = 200
-NON_TEST_PYTHON_MODULES = 130
+NON_TEST_CODE_FILES = 208
+NON_TEST_PYTHON_MODULES = 134
 DOCUMENTS_WITH_A_BACKUP_TERM = 89
 DOCUMENTS_WITH_A_RETENTION_WORD = 81
 DOCUMENTS_WITH_AN_OWNER_WORD = 47
@@ -288,9 +288,9 @@ CONSEQUENCES = ('The gate row is honest about two things at once.',
 DIRECT_PACKAGES = ('Django', 'asgiref', 'sqlparse', 'psycopg-binary', 'typing-extensions', 'tzdata')
 
 # ── the documents that ask for the service ──
-GUIDE_LINES = 477
-GUIDE_SECTION_LINE = 290
-GUIDE_LISTING_LINE = 308
+GUIDE_LINES = 493
+GUIDE_SECTION_LINE = 306
+GUIDE_LISTING_LINE = 324
 RUNBOOK_LINES = 38
 RUNBOOK_RESTORE_SECTION_LINE = 15
 RUNBOOK_OBJECTIVE_LINE = 17
@@ -331,7 +331,7 @@ ENCRYPTED_OPENSSL_INVOCATIONS = 9
 ENCRYPTED_KEY_LIFETIME_DAYS = '1'
 ENCRYPTED_SUBJECT = '/CN=synthetic-only'
 GUARD_CALL_COMMAND = 3
-MODULES_WITH_PERMISSION_READS = 20
+MODULES_WITH_PERMISSION_READS = 21
 
 # ── the record census ──
 RECORD_COUNT = 242
@@ -1488,7 +1488,7 @@ class PinRecountTests(SimpleTestCase):
     def test_the_neighbouring_tree_pins_are_recounted(self):
         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
                          'the hosting suite still pins the tracked total from before this delivery')
-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 491,
+        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 502,
                          'the non-document population this suite joins was not recounted')
         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),

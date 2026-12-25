@@ -682,8 +682,10 @@ class ClinicalDocumentationTests(SimpleTestCase):
         headings = [idx for idx, line in enumerate(lines) if line.startswith('## ')]
         mine = ('## 2026-11-29 — development-only clinical editorial approval, publication, '
                 'supersession, withdrawal, and periodic re-review lifecycle')
-        self.assertEqual(lines[headings[0]], mine)
-        body = lines[headings[0] + 1:headings[1]]
+        self.assertIn(mine, lines)
+        at = lines.index(mine)
+        following = next(index for index in headings if index > at)
+        body = lines[at + 1:following]
         self.assertEqual(sum(1 for line in body if line.startswith('**Changes:**')), 1)
         self.assertTrue(body[1].startswith('**Changes:**'))
         self.assertIn('0243-clinical-editorial-publication-lifecycle.md', body[1])

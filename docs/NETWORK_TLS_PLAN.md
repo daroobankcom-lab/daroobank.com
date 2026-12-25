@@ -56,7 +56,7 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ### The two header profiles
 
-* **The route surface is 63 routes: 15 public and 48 staff.** Counted from the live URL resolver in
+* **The route surface is 69 routes: 15 public and 54 staff.** Counted from the live URL resolver in
   one run, matching the sweep sizes `daroobank/test_no_read_audit.py` pins (9×200 and 6×404 for the
   public fifteen when health probes are off).
 * **Debug-import profile, 13 middleware entries.** A fresh process started with `DAROOBANK_DEBUG=1`
@@ -161,7 +161,7 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ### Templates, stylesheets and the workflow
 
-* **67 HTML templates:** 11 in `templates/`, 55 under `templates/staff/` (including the three
+* **71 HTML templates:** 11 in `templates/`, 59 under `templates/staff/` (including the three
   identity partials) and 1 in `templates/partials/`.
 * **Two stylesheets:** `static/css/site.css` is 25,995 bytes and `static/css/staff.css` is 8,598
   bytes. `docs/DESIGN_SYSTEM.md` says *"The shared stylesheet `static/css/site.css` is used by
@@ -194,7 +194,7 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ## Candidate approach and decisions required
 
-The measured starting point is two fresh-process profiles over 63 routes, an HSTS configuration of
+The measured starting point is two fresh-process profiles over 69 routes, an HSTS configuration of
 0 of 3 features, a forwarded scheme that is stripped unless a reviewed opt-in trusts the peer, no
 `Access-Control` header on any response and none in non-test code, a referrer policy that splits
 10/15, an opt-in limiter that is off, a workflow that never says TLS, and a closed header inventory

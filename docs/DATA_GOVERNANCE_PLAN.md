@@ -86,7 +86,7 @@ because a sentence written here would otherwise move its own count.
 | --- | --- | --- |
 | *"Author and final reviewer must be different people"* | eight guards in four apps (six at ADR 0239 measurement) | enforced — self-review refused twice, cross-review accepted; ADR 0243 extends SoD across editorial approval, publication and re-review |
 | *"Each action has actor, time, reason and version"* | review, decision and clinical publication models hold actor, `created_at`, reason and/or digest | enforced for reviews, price-observation decisions and `ClinicalPublication`; legacy `ProductPresentation` still holds none |
-| *"The publication shows author/reviewer qualifications"* | nothing | 14 columns on `ProductPresentation`, 0 naming an account, 0 naming a qualification |
+| *"The publication shows author/reviewer qualifications"* | nothing | 23 columns on `ProductPresentation`, 0 naming an account, 0 naming a qualification |
 | *"last reviewed and next review policy"* | `verified_at`, nullable on `ProductPresentation`; `review_due_at` on clinical publications/re-reviews | a date is required to publish catalog rows; 2 clinical due-date fields exist, but no automated schedule enforces them |
 | *"urgent regulatory changes trigger earlier review"* | nothing | 0 triggers, 0 event triggers, 0 schedulers |
 | *"Corrections create a new immutable version, link the prior version and log reason"* | 18 models refuse an edit and a delete (14 at ADR 0239 measurement) | enforced at the model layer; bypassed at four others |
@@ -94,7 +94,7 @@ because a sentence written here would otherwise move its own count.
 | *"Source/licence expiry … triggers review or withdrawal"* | a display label | staging and presentation publication both succeeded under an expired, rejected claim |
 
 Of the six workflow steps the first sentence promises, three had routes at ADR 0239 measurement:
-draft (7 routes), evidence attachment (1) and review (5), while editorial approval, publication
+draft (8 routes), evidence attachment (1) and review (5), while editorial approval, publication
 and scheduled re-review had 0. Under ADR 0243, synthetic clinical editorial approval (`'approve'`
 review), publication (`staff/clinical/<int:pk>/publish/`), withdrawal
 (`staff/clinical/publications/<int:pk>/withdraw/`) and re-review routes now exist alongside the five
@@ -239,8 +239,10 @@ name, and all four passed `is_public_presentation()`. The word `sources` does no
 `catalog/services.py`: the public read path never consults the rights ledger, so the rejected,
 expired claim above withheld nothing from a public page.
 
-The published row itself carries no governance information. `catalog_productpresentation` has 14
-columns — id, name_fa, name_en, manufacturer, strength, dosage_form, package_description, irc,
+The published row itself carries no governance information. `catalog_productpresentation` has 23
+columns — id, name_fa, name_en, generic_name_fa, generic_name_en, brand_name, active_ingredients,
+registration_holder, route, package_quantity, package_unit, synonyms_text, manufacturer, strength,
+dosage_form, package_description, irc,
 irc_normalized, source_name, source_url, verified_at, published, search_text. Zero of them name an
 account, zero name a right, licence, attestation, approval or claim, and the table has zero
 foreign keys. It is also the one governance row that can be edited in place:
@@ -253,11 +255,12 @@ the three is saying it has not happened.
 
 ### Protected audit: fourteen models refuse, and four layers do not
 
-Eighteen models refuse an in-place edit and a delete at the model layer, with 36 guard messages
+Nineteen models refuse an in-place edit and a delete at the model layer, with 38 guard messages
 between them (14 models and 28 guard messages at ADR 0239 measurement): ClinicalDraft, ClinicalDraftReview, ClinicalReferenceAssertion,
 FormulationComponent, IdentityPackageReview, IdentityPackageRevision, ImportReceipt,
 ImportReceiptItem, PriceCandidateReview, PrivateIdentityRecord, PrivateIdentityRevision,
-ProductCandidateReview, SourceClaim and SourceClaimReview, joined by `PriceObservationDecision`
+ProductCandidateReview, SourceClaim and SourceClaimReview, joined by `PresentationRevision`
+(AI-02 manual catalog entry history), by `PriceObservationDecision`
 ([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)) and by `ClinicalPublication`,
 `ClinicalPublicationWithdrawal` and `ClinicalPeriodicReview` (ADR 0243). Their words are consistent — *"Review
 records cannot be edited; add a new review instead."*, *"Source claims cannot be deleted through
@@ -279,8 +282,8 @@ attempt's own transaction so that a refusal could not remove the state the next 
 
 Nothing on the database side objects to any of it. The synthetic cluster holds 0 non-internal
 triggers, 0 event triggers, 0 rules, 0 row-level security policies, 0 tables with row-level
-security enabled and 0 grants to a role other than the owner. It holds 56 CHECK constraints and 64
-foreign keys, and all 64 foreign keys are `NO ACTION`, deferrable, and deferred at session start —
+security enabled and 0 grants to a role other than the owner. It holds 58 CHECK constraints and 67
+foreign keys, and all 67 foreign keys are `NO ACTION`, deferrable, and deferred at session start —
 which is why the last row of the table above works: `PROTECT` is a Django collector behaviour
 sitting on a deferrable constraint.
 
@@ -314,8 +317,8 @@ deletes nothing.)
 | model fields that name a retention period | 0 |
 | commands that prune candidates, reviews, claims, receipts or presentations | 0 of the 12 |
 | scheduled jobs of any kind | 0 — no line in project code names cron, celery, APScheduler or a periodic task, and the two `interval` lines are `tools/wait_for_database.py` waiting for a server to start |
-| `on_delete` strategies in the models | 52 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
-| foreign keys in the database with an `ON DELETE` action | 0 of 64 — all are `NO ACTION` |
+| `on_delete` strategies in the models | 55 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
+| foreign keys in the database with an `ON DELETE` action | 0 of 67 — all are `NO ACTION` |
 | document lines that mention retention or retaining, over the 271 documents this delivery does not write | 177 (175 at ADR 0239 measurement) |
 | of those, lines stating a period for a governance record | 0 |
 
@@ -328,7 +331,7 @@ phrase `retention period`, and two of them are saying it does not exist: `docs/S
 retention period, a dry-run mode, an actor recorded for the prune itself"*.
 
 The consequence runs in the opposite direction from the one usually meant. Because every foreign
-key protects and nothing cascades, and because 18 models refuse a delete at the model layer (14 at ADR 0239 measurement),
+key protects and nothing cascades, and because 19 models refuse a delete at the model layer (14 at ADR 0239 measurement),
 governance rows cannot be removed by the application at all. Retention here is not too short; it
 is undefined and effectively infinite, with the single debug-gated exception above.
 

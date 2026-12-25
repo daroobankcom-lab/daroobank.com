@@ -37,7 +37,8 @@ ALL_INVALID = RESOLVING + NON_MATCHING
 # Object routes declared with `require_http_methods(['GET', 'POST'])`: the method is
 # not a gate, because the same view renders the form and accepts its submission.
 DUAL_METHOD_ROUTES = frozenset({'staff_clinical_revise', 'staff_clinical_reference_create',
-                                'staff_identity_revise', 'staff_identity_revise_component'})
+                                'staff_identity_revise', 'staff_identity_revise_component',
+                                'staff_catalog_manual_edit'})
 
 
 def comparable_of(response):
@@ -92,6 +93,8 @@ class StaffIdentifierParityTests(TestCase):
             'staff_identity_revise_component': (rows.ingredient.pk, {'kind': 'ingredient'}),
             'staff_identity_revise': (rows.package.pk, {}), 'staff_identity_review': (rows.package.pk, {}),
             'staff_catalog_quality_irc': (rows.presentation.pk, {}),
+            'staff_catalog_manual_detail': (rows.presentation.pk, {}),
+            'staff_catalog_manual_edit': (rows.presentation.pk, {}),
             'staff_import_receipt_detail': (rows.receipt.pk, {}),
             'staff_import_manifest_inspection': (rows.receipt.pk, {}),
         }
@@ -113,8 +116,8 @@ class StaffIdentifierParityTests(TestCase):
         return {model: model.objects.count() for model in COUNTED_MODELS}
 
     def test_the_variant_lists_are_what_the_pins_describe(self):
-        self.assertEqual(len(OBJECT_ROUTES), 27)
-        self.assertEqual(len(self.object_routes()), 27)
+        self.assertEqual(len(OBJECT_ROUTES), 29)
+        self.assertEqual(len(self.object_routes()), 29)
         self.assertEqual(len(RESOLVING), 4)
         self.assertEqual(len(NON_MATCHING), 9)
         self.assertEqual(len(ALL_INVALID), 13)
@@ -228,9 +231,9 @@ class StaffIdentifierParityTests(TestCase):
         for name, method, _requirement in self.object_routes():
             groups['dual' if name in DUAL_METHOD_ROUTES else 'post-only' if method == 'POST'
                    else 'safe-only'].append(name)
-        self.assertEqual(len(groups['dual']), 4)
+        self.assertEqual(len(groups['dual']), 5)
         self.assertEqual(len(groups['post-only']), 8)
-        self.assertEqual(len(groups['safe-only']), 15)
+        self.assertEqual(len(groups['safe-only']), 16)
         self.assertEqual(set(groups['dual']), set(DUAL_METHOD_ROUTES))
 
     def test_probing_every_identifier_and_method_variant_writes_nothing(self):

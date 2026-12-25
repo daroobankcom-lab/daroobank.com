@@ -20,7 +20,7 @@ migrations"* in Phase 1, and `docs/PHASE1_RELEASE_EVIDENCE.md` carries the subje
 *"a staging upgrade and rollback **plan** — environment, order, backup and restore step, owner and
 authorization for a destructive operation."*
 
-So the repository has 19 migration modules across six apps, two drills that measure the rollback
+So the repository has 20 migration modules across six apps, two drills that measure the rollback
 direction on synthetic databases, and one deployment paragraph about lock timeouts — and no answer to
 the four questions a staging migration actually raises: **which environment, in which order, with
 what copied beforehand, and who says go?**
@@ -51,14 +51,14 @@ throwaway databases that each experiment created and dropped. Durations and byte
 
 ### What the tree migrates
 
-* **19 project migration modules in six linear chains, and 15 more from Django.** `catalog` 8,
+* **20 project migration modules in six linear chains, and 15 more from Django.** `catalog` 9,
   `clinical` 3, `ingestion` 2, `pricing` 3, `sources` 1, `staff_security` 2 — the counts
   `daroobank/test_migration_reversibility.py` pins as `MIGRATION_COUNTS` — plus `auth` 12,
-  `contenttypes` 2 and `sessions` 1, which is the 34 rows a freshly migrated `django_migrations`
-  holds. The schema they produce is 38 tables, 355 columns, 137 indexes, 180 constraints and 64
+  `contenttypes` 2 and `sessions` 1, which is the 35 rows a freshly migrated `django_migrations`
+  holds. The schema they produce is 40 tables, 375 columns, 145 indexes, 188 constraints and 67
   foreign keys.
 * **Every migration is atomic, so none of them can hold a concurrent index build.** The string
-  `atomic = False` appears in **zero** of the 19 modules, and `CREATE INDEX CONCURRENTLY` inside a
+  `atomic = False` appears in **zero** of the 20 modules, and `CREATE INDEX CONCURRENTLY` inside a
   transaction is refused by PostgreSQL itself — measured as
   `ActiveSqlTransaction: CREATE INDEX CONCURRENTLY cannot run inside a transaction block`. Run
   outside a transaction on the same 2-row table it took 0.003 s and blocked no writer.
@@ -361,7 +361,7 @@ Prices are counted from the pins and files above, not prototyped.
   statement, the writer stall under load, the validated constraint migration at 200,000 rows and its
   refusal against one violating row, the three Django-app cascades, the half-undone command table and
   the dump and restore at volume.
-- Confirm that a blocked rollback still leaves 33 of 34 migrations applied and 34 of 36 rows across
+- Confirm that a blocked rollback still leaves 34 of 35 migrations applied and 36 of 38 rows across
   36 tables (31 of 32 migrations and 29 rows in the 2026-11-28 ADR 0233 run) with the first migration
   of the cascade — `ingestion 0002` — already committed, that `check`, `makemigrations --check` and
   `showmigrations` still exit 0 on it, and that repairing forward still restores the schema without

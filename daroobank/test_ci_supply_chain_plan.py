@@ -434,8 +434,8 @@ class DocumentTests(SimpleTestCase):
         headings = [index for index, line in enumerate(lines) if line.startswith('## ')]
         mine = CHANGELOG_HEADING
         self.assertIn(mine, [lines[index] for index in headings], 'the entry lost its heading')
-        # The clinical delivery pins headings[0]; this entry sits directly beneath it.
-        self.assertEqual(headings[1], lines.index(mine),
+        # The clinical delivery sits under the newest entry; this entry sits directly beneath it.
+        self.assertEqual(headings[2], lines.index(mine),
                          'the entry must sit directly under the clinical entry')
         at = lines.index(mine)
         following = next((index for index in headings if index > at), len(lines))
@@ -516,7 +516,7 @@ class PinReadingTests(SimpleTestCase):
                           module + ' does not exclude the new record')
         joined = ' '.join(str(item) for item in governance.DOCS_ADDED_SINCE_MEASUREMENT)
         self.assertIn('CI_SUPPLY_CHAIN_PLAN.md', joined)
-        self.assertEqual(governance.SUITES_ADDED_SINCE_MEASUREMENT, 5,
+        self.assertEqual(governance.SUITES_ADDED_SINCE_MEASUREMENT, 7,
                          'the governance suite count moved with this delivery')
         # The record number queue: 0243 is the clinical record, 0244 is this delivery.
         numbers = [int(match.group(1)) for match in re.finditer(

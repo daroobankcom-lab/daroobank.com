@@ -163,6 +163,8 @@ commits; final tracked file count **825** (main: 778). New source files include
 |------|-------|
 | Candidate code commit | `defff5f411c7fd09abbc71b6dd7a15f99ee9310f` |
 | Candidate code tree | `7960f3e7086942498b85a51a4ed1577388c8db90` |
+| Full-suite confirmation commit | `385af0d696c69c39e9016c98ae9cb48c5a276c0c` |
+| Full-suite confirmation tree | `8044c634c7ab8c707017e365a778fb1955596dee` |
 | Branch | `arena/81b003b2-daroobank-com` |
 | Base | `main` `ba774e87449e376fcf750c3feff8345403fa6edc` |
 
@@ -247,15 +249,19 @@ OK (skipped=10)
 
 There were **0 failures and 0 errors**. The 10 skips are not counted as passes.
 
-**Final confirmation run (numeric placeholders are replaced after that run):**
+**Final confirmation on `385af0d696c69c39e9016c98ae9cb48c5a276c0c` (tree
+`8044c634c7ab8c707017e365a778fb1955596dee`):**
 
 ```text
-Final candidate `0000000000000000000000000000000000000000` (tree
-`0000000000000000000000000000000000000000`):
-Ran 0000 tests in 0000.000s
+Ran 2225 tests in 1257.570s
 
-OK (skipped=00)
+OK (skipped=10)
 ```
+
+This was a second green full-suite run on the report-containing commit. The final
+report-only edit replaces the confirmation placeholders with these measured values; it
+does not change application code. The report-sensitive suites are rerun on the final
+report tree before the report commit is made.
 
 ### 7.4 Skips
 

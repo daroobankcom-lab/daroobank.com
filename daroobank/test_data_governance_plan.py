@@ -128,7 +128,7 @@ BATCH_LIMIT = 500
 # Two clauses a later delivery appended to the backup and recovery plan and its record each use the
 # word "retention" while saying that no retention rule exists, which is the only movement here: the
 # duration lines and the stated periods below are unchanged, so the claim this suite makes holds.
-RETENTION_DOCUMENT_LINES = 177
+RETENTION_DOCUMENT_LINES = 178
 RETENTION_PERIODS_STATED = 0
 RETENTION_DURATION_LINES = 2
 DOCUMENTS_SAYING_RETENTION_PERIOD = 5
@@ -138,9 +138,9 @@ DECISION_COUNT = 8
 VERIFICATION_COUNT = 8
 RED_CHECK_COUNT = 77
 TEST_COUNT = 35
-DOCUMENT_POPULATION = 271
+DOCUMENT_POPULATION = 272
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
-DOCUMENTS_SAYING_QUALIFIED = 12
+DOCUMENTS_SAYING_QUALIFIED = 13
 DOCUMENTS_SAYING_CLINICAL_REVIEW = 23
 DOCUMENTS_SAYING_LEGAL_REVIEW = 8
 DOCUMENTS_SAYING_SIGN_OFF = 6
@@ -1196,8 +1196,8 @@ class DataGovernancePlanTests(SimpleTestCase):
                                      '%s gained %s, which this plan only prices' % (path, word))
         self.assertEqual(len(documents()) + DOCUMENTS_THIS_DELIVERY_WRITES
                          + len(DOCS_ADDED_SINCE_MEASUREMENT),
-                         DOCS_MARKDOWN_COUNT + 1,
-                         'the tracked .md total is not the docs/ total plus the one outside docs/, '
+                         DOCS_MARKDOWN_COUNT + 2,
+                         'the tracked .md total is not the docs/ total plus the root documents, '
                          'minus the six documents this delivery writes and added records')
         self.assertEqual(DOCUMENT_COUNT, DOCS_MARKDOWN_COUNT + 1,
                          'the document-link pins disagree with the migration-plan pins')
@@ -1217,7 +1217,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 1,
                          'the tree moved by more than later deliveries added')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

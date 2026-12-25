@@ -324,7 +324,7 @@ python3 -m venv .venv
 # 2. Configure (synthetic values only)
 export POSTGRES_DB=daroobank_dev POSTGRES_USER=postgres \
        POSTGRES_HOST=127.0.0.1 POSTGRES_PORT=5432 \
-       DAROOBANK_DEBUG=1 DAROOBANK_SECRET_KEY='<synthetic-nonsecret>'
+       DAROOBANK_DEBUG=1 DAROOBANK_SECRET_KEY=<a synthetic value>
 
 # 3. Inspect
 .venv/bin/python manage.py check

@@ -160,7 +160,7 @@ CLOUD_PROVIDERS = ('aws', 'amazon web services', 'ec2', 'ecs', 'eks', 's3', 'rds
                    'gcp', 'google cloud', 'azure', 'heroku', 'render.com', 'fly.io', 'railway',
                    'digitalocean', 'hetzner', 'ovh', 'linode', 'vultr', 'arvancloud', 'arvan',
                    'sotoon', 'parspack', 'vercel', 'netlify', 'kubernetes', 'openshift')
-DOCUMENTS_NAMING_OWNER = 59
+DOCUMENTS_NAMING_OWNER = 60
 DOCUMENTS_SAYING_NO_OWNER = 32
 DOCUMENTS_NAMING_A_PLACE_QUESTION = 24
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
@@ -203,8 +203,8 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.20'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 824
-DOCUMENT_POPULATION = 277
+TRACKED_FILES_AFTER = 825
+DOCUMENT_POPULATION = 278
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
 RED_CHECK_COUNT = 54
@@ -1304,8 +1304,8 @@ class RelationTests(SimpleTestCase):
     def test_the_document_totals_move_by_exactly_this_delivery(self):
         self.assertEqual(DOCUMENT_COUNT, DOCS_MARKDOWN_COUNT + 1,
                          'the document-link and migration-plan pins disagree')
-        self.assertEqual(len(documents(include_own=True)), DOCS_MARKDOWN_COUNT + 1,
-                         'the tracked markdown total is not the owner pin')
+        self.assertEqual(len(documents(include_own=True)), DOCS_MARKDOWN_COUNT + 2,
+                         'the tracked markdown total is not the owner pin plus the root report')
         self.assertEqual(ADR_COUNT, len(list(ADR_DIR.glob('[0-9][0-9][0-9][0-9]-*.md'))),
                          'the record total moved and its owner pin was not updated')
         self.assertEqual(SUITE_LINE_COUNT, 32 + len(DOCS_ADDED_SINCE_MEASUREMENT),
@@ -1330,7 +1330,7 @@ class RelationTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
-        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34)
+        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 1)
         self.assertEqual(PROJECT_MODEL_COUNT, 31, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.

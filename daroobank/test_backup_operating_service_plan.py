@@ -89,7 +89,7 @@ GOVERNANCE_OWN_DOCUMENTS = ('docs/DATA_GOVERNANCE_PLAN.md',
                             'docs/PHASE1_RELEASE_EVIDENCE.md',
                             'docs/CHANGELOG.md',
                             'docs/TESTING_STRATEGY.md')
-GOVERNANCE_RETENTION_LINES = 177
+GOVERNANCE_RETENTION_LINES = 178
 HOSTING_SUITE = 'daroobank/test_architecture_hosting_plan.py'
 THIS_SUITE = Path(__file__).resolve().relative_to(ROOT).as_posix()
 
@@ -199,19 +199,19 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 824
+TRACKED_FILES = 825
 DOCUMENT_TOTAL_AT_MEASUREMENT = 285
-DOCUMENT_TOTAL = 287
+DOCUMENT_TOTAL = 288
 NON_DOCUMENT_TOTAL = 537
-DOCUMENT_POPULATION = 271
+DOCUMENT_POPULATION = 272
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
 NON_TEST_CODE_FILES = 224
 NON_TEST_PYTHON_MODULES = 140
-DOCUMENTS_WITH_A_BACKUP_TERM = 89
+DOCUMENTS_WITH_A_BACKUP_TERM = 90
 DOCUMENTS_WITH_A_RETENTION_WORD = 81
-DOCUMENTS_WITH_AN_OWNER_WORD = 47
+DOCUMENTS_WITH_AN_OWNER_WORD = 48
 DOCUMENTS_WITH_A_CUSTODY_WORD = 7
 DOCUMENTS_WITH_A_SCHEDULER_WORD = 2
 RETENTION_AND_ARCHIVE = (10, 11)
@@ -1447,9 +1447,9 @@ class PinRecountTests(SimpleTestCase):
     """The pins this delivery moves, asserted as relations to their owners."""
 
     def test_the_document_and_record_totals_are_recounted(self):
-        self.assertEqual(DOCUMENT_COUNT, DOCUMENT_TOTAL,
-                         'the document-link total moved and its owner pin was not updated')
-        self.assertEqual(DOCS_MARKDOWN_COUNT, DOCUMENT_TOTAL - 1,
+        self.assertEqual(DOCUMENT_COUNT + 1, DOCUMENT_TOTAL,
+                         'the document-link total plus the root report moved and its owner pin was not updated')
+        self.assertEqual(DOCS_MARKDOWN_COUNT, DOCUMENT_TOTAL - 2,
                          'the migration suite and the link suite disagree about the markdown total')
         self.assertEqual(BACKUP_DOCS_MARKDOWN_COUNT, DOCS_MARKDOWN_COUNT,
                          'the backup suite and the migration suite disagree about the markdown '

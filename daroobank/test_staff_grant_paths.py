@@ -82,8 +82,8 @@ class StaffGrantPathTests(TestCase):
             self.assertEqual(reached, sum(1 for row in ROUTES if satisfies(loaded, row[3])))
         # A full group grant is equivalent to the 53/53 direct grant; a view-only
         # group reaches the same 29 routes as a view-only direct grant.
-        self.assertEqual(sum(1 for row in ROUTES if satisfies(fresh(self.group_full.pk), row[3])), 53)
-        self.assertEqual(sum(1 for row in ROUTES if satisfies(fresh(self.group_view.pk), row[3])), 29)
+        self.assertEqual(sum(1 for row in ROUTES if satisfies(fresh(self.group_full.pk), row[3])), 63)
+        self.assertEqual(sum(1 for row in ROUTES if satisfies(fresh(self.group_view.pk), row[3])), 33)
 
     def test_a_superuser_reaches_every_route_without_any_explicit_grant(self):
         # Recorded as the bypass it is: Django grants every permission to an active

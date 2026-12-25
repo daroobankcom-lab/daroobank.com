@@ -101,6 +101,14 @@ class StaffCsrfGateTests(TestCase):
             'staff_catalog_manual_edit': {'pk': rows.presentation.pk},
             'staff_import_receipt_detail': {'pk': rows.receipt.pk},
             'staff_import_manifest_inspection': {'pk': rows.receipt.pk},
+            'staff_intelligence_source': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_source_edit': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_source_authorize': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_source_check': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_check': {'pk': rows.intelligence_check.pk},
+            'staff_intelligence_check_decide': {'pk': rows.intelligence_check.pk},
+            'staff_intelligence_finding': {'pk': rows.intelligence_finding.pk},
+            'staff_intelligence_finding_review': {'pk': rows.intelligence_finding.pk},
         }
         for name, kwargs, _method, _requirement in ROUTES:
             yield name, real.get(name, kwargs)

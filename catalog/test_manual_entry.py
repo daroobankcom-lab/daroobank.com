@@ -1,13 +1,16 @@
 """AI-02: manual catalog entry, duplicates, synonyms, history, CSV aid."""
 import io
+import os
 import threading
+from datetime import datetime
 from decimal import Decimal
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import connection
+from django.core.management import call_command
+from django.db import connection, transaction
 from django.test import TestCase, TransactionTestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
@@ -16,6 +19,7 @@ from django.utils import timezone
 from .duplicates import find_duplicates
 from .manual_entry import (DuplicateAcknowledgementRequired, ManualEntryError, create_presentation,
                            import_rows, update_presentation)
+from .manual_views import IMPORT_CONFIRM_LOCK, IMPORT_CONFIRM_LOCK_SCOPE
 from .models import PresentationRevision, ProductPresentation
 from .normalization import normalize_search
 from .services import search_products
@@ -204,6 +208,23 @@ class ManualEntryTests(TestCase):
         self.assertLessEqual(len(captured), 2, 'synonym search must not add per-record queries')
 
 
+    def test_csv_import_skips_a_duplicate_row_inside_the_same_batch(self):
+        rows = [
+            {'source_record_id': '1', 'name_fa': 'داروی یکسان', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '10 mg', 'dosage_form': 'قرص', 'package_description': 'بسته ۱۰ عددی', 'irc': '555001'},
+            {'source_record_id': '2', 'name_fa': 'داروی یکسان', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '10 mg', 'dosage_form': 'قرص', 'package_description': 'بسته ۱۰ عددی', 'irc': '555001'},
+        ]
+        result = import_rows(actor=self.owner, rows=rows, source_name='فایل مدیر',
+                             source_url='https://example.org/manual', reason='ورود کمکی')
+        self.assertEqual(len(result['created']), 1)
+        self.assertEqual(len(result['skipped']), 1)
+        self.assertEqual(result['skipped'][0]['row'], 2)
+        self.assertEqual(result['skipped'][0]['kind'], 'irc')
+        self.assertEqual(ProductPresentation.objects.count(), 1)
+        self.assertEqual(PresentationRevision.objects.count(), 1)
+
+
 class ConcurrentManualWriteTests(TransactionTestCase):
     def test_concurrent_updates_serialize_and_keep_the_full_history(self):
         owner = make_user('concurrent-owner', 'view_productpresentation', 'add_productpresentation',
@@ -230,6 +251,70 @@ class ConcurrentManualWriteTests(TransactionTestCase):
         revisions = PresentationRevision.objects.filter(presentation=item).order_by('pk')
         self.assertEqual([row.action for row in revisions], ['create', 'update', 'update'])
         self.assertEqual({row.reason for row in revisions[1:]}, {'ویرایش قدرت', 'ویرایش برند'})
+
+    def test_confirm_lock_serializes_parallel_confirmations_of_one_session(self):
+        owner = make_user('concurrent-confirm-owner', 'view_productpresentation', 'add_productpresentation',
+                          'change_productpresentation')
+        rows = [{'source_record_id': '1', 'name_fa': 'داروی هم‌زمان', 'name_en': '',
+                 'manufacturer': 'سازنده فرضی', 'strength': '10 mg', 'dosage_form': 'قرص',
+                 'package_description': 'بسته ۱۰ عددی', 'irc': '666123'}]
+        key = 'concurrent-confirm-session'
+        errors = []
+        outcomes = {}
+        acquired = threading.Event()
+        release = threading.Event()
+
+        def first_confirmation():
+            try:
+                with transaction.atomic():
+                    with connection.cursor() as cursor:
+                        cursor.execute(IMPORT_CONFIRM_LOCK, [IMPORT_CONFIRM_LOCK_SCOPE + key])
+                    outcomes['first'] = import_rows(actor=owner, rows=rows, source_name='فایل مدیر',
+                                                    source_url='https://example.org/manual', reason='ورود گروهی')
+                    acquired.set()
+                    release.wait(30)
+            except Exception as exc:  # collected and asserted below
+                errors.append(exc)
+                acquired.set()
+            finally:
+                connection.close()
+
+        def waiting_confirmation():
+            try:
+                with transaction.atomic():
+                    with connection.cursor() as cursor:
+                        cursor.execute(IMPORT_CONFIRM_LOCK, [IMPORT_CONFIRM_LOCK_SCOPE + key])
+                    outcomes['second'] = import_rows(actor=owner, rows=rows, source_name='فایل مدیر',
+                                                     source_url='https://example.org/manual', reason='ورود گروهی')
+            except Exception as exc:  # collected and asserted below
+                errors.append(exc)
+            finally:
+                connection.close()
+
+        first = threading.Thread(target=first_confirmation)
+        second = threading.Thread(target=waiting_confirmation)
+        first.start()
+        self.assertTrue(acquired.wait(30), 'the first confirmation never acquired the session lock')
+        second.start()
+        waited = False
+        for _ in range(200):  # the parallel confirm must be parked on the lock
+            with connection.cursor() as cursor:
+                cursor.execute('SELECT count(*) FROM pg_locks WHERE locktype = %s AND granted = false',
+                               ['advisory'])
+                if cursor.fetchone()[0] >= 1:
+                    waited = True
+                    break
+            threading.Event().wait(0.05)
+        self.assertTrue(waited, 'a parallel confirmation did not wait for the session lock')
+        release.set()
+        first.join(30)
+        second.join(30)
+        self.assertEqual(errors, [])
+        self.assertEqual(outcomes['first']['created'].__len__(), 1)
+        self.assertEqual(outcomes['second']['created'], [])
+        self.assertEqual(outcomes['second']['skipped'][0]['kind'], 'irc')
+        self.assertEqual(ProductPresentation.objects.count(), 1)
+        self.assertEqual(PresentationRevision.objects.count(), 1)
 
 
 class NormalizationTests(TestCase):
@@ -364,3 +449,122 @@ class ManualViewTests(TestCase):
         self.assertEqual(len(result['skipped']), 1)
         self.assertEqual(result['skipped'][0]['row'], 1)
         self.assertEqual(ProductPresentation.objects.count(), 1)
+
+    def test_form_validation_errors_are_persian_and_controlled(self):
+        # Invalid submissions must re-render with Persian field errors (HTTP
+        # 200), never an accidental 500 and never Django's English defaults.
+        self.client.force_login(self.owner)
+        payload = {key: ('' if value is None else str(value)) for key, value in DATA.items()}
+        payload.update({'reason': REASON, 'synonyms': '', 'package_quantity': 'not-a-number',
+                        'source_url': 'not a url', 'name_fa': ''})
+        response = self.client.post(reverse('staff_catalog_manual_create'), payload)
+        self.assertEqual(response.status_code, 200)
+        form = response.context['form']
+        self.assertIn('این فیلد الزامی است.', form.errors['name_fa'])
+        self.assertIn('یک عدد معتبر وارد کنید.', form.errors['package_quantity'])
+        self.assertIn('نشانی واردشده معتبر نیست؛ نشانی باید HTTPS معتبر باشد.', form.errors['source_url'])
+        content = response.content.decode()
+        for english in ('This field is required', 'Enter a number', 'Enter a valid URL'):
+            self.assertNotIn(english, content)
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+        self.assertEqual(PresentationRevision.objects.count(), 0)
+
+    def test_csv_preview_then_confirm_reports_a_record_created_after_preview(self):
+        # Duplicate behaviour between preview and confirmation: the row is
+        # re-checked at import time and reported, never merged or overwritten.
+        self.client.force_login(self.owner)
+        csv_data = ('source_record_id,name_fa,name_en,manufacturer,strength,dosage_form,package_description,irc\n'
+                    '1,داروی پیش‌نمایش,,سازنده فرضی,10 mg,قرص,بسته ۱۰ عددی,777777\n')
+        response = self.client.post(reverse('staff_catalog_manual_import'), {
+            'source_name': 'فایل مدیر', 'source_url': 'https://example.org/manual', 'reason': 'ورود کمکی',
+            'csv_file': io.BytesIO(csv_data.encode('utf-8'))})
+        self.assertContains(response, 'آماده است')
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+        competing = create_presentation(actor=self.owner, data={**DATA, 'irc': '777777'}, reason=REASON)
+        response = self.client.post(reverse('staff_catalog_manual_import'), {'action': 'confirm'})
+        self.assertContains(response, 'ساخته‌شده (منتشرنشده): 0 رکورد')
+        self.assertContains(response, 'ردیف 1')
+        self.assertContains(response, f'مشابه رکورد #{competing.pk}')
+        self.assertEqual(ProductPresentation.objects.count(), 1)
+        self.assertNotIn('manual_csv_preview', self.client.session)
+
+    def test_csv_import_view_rejects_empty_malformed_and_oversized_files(self):
+        self.client.force_login(self.owner)
+        header = ('source_record_id,name_fa,name_en,manufacturer,strength,dosage_form,'
+                  'package_description,irc\n').encode('utf-8')
+        cases = [
+            ('empty', b'', 'پروندهٔ ارسال\u200cشده خالیست.'),
+            ('header-only', header, 'فایل بدون ردیف داده است.'),
+            ('wrong-headers', b'name_fa,irc\nx,y\n', 'ستون‌های فایل باید'),
+            ('not-utf8', b'\xff\xfe\xfa\x00', 'کدگذاری UTF-8'),
+            ('ragged-extra-cell', header + b'1,a,b,c,d,e,f,g,extra\n', 'تعداد ستون‌های ردیف 2 معتبر نیست'),
+            ('missing-cell', header + b'1,a,b,c,d,e,f\n', 'تعداد ستون‌های ردیف 2 معتبر نیست'),
+            ('oversized', b'x' * (1024 * 1024 + 1), 'حجم فایل نباید بیشتر از یک مگابایت باشد.'),
+        ]
+        for name, blob, expected in cases:
+            with self.subTest(name=name):
+                response = self.client.post(reverse('staff_catalog_manual_import'), {
+                    'source_name': 'فایل مدیر', 'source_url': 'https://example.org/manual',
+                    'reason': 'ورود کمکی', 'csv_file': io.BytesIO(blob)})
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, expected, status_code=200)
+                self.assertEqual(ProductPresentation.objects.count(), 0)
+                self.assertNotIn('manual_csv_preview', self.client.session)
+
+    def test_second_confirmation_without_a_preview_is_controlled(self):
+        self.client.force_login(self.owner)
+        csv_data = ('source_record_id,name_fa,name_en,manufacturer,strength,dosage_form,package_description,irc\n'
+                    '1,داروی تک‌مورد,,سازنده فرضی,10 mg,قرص,بسته ۱۰ عددی,888444\n')
+        response = self.client.post(reverse('staff_catalog_manual_import'), {
+            'source_name': 'فایل مدیر', 'source_url': 'https://example.org/manual', 'reason': 'ورود کمکی',
+            'csv_file': io.BytesIO(csv_data.encode('utf-8'))})
+        self.assertContains(response, 'آماده است')
+        response = self.client.post(reverse('staff_catalog_manual_import'), {'action': 'confirm'})
+        self.assertContains(response, 'ساخته‌شده (منتشرنشده): 1 رکورد')
+        self.assertEqual(ProductPresentation.objects.count(), 1)
+        # A repeated confirm has no preview left: the request re-renders the
+        # upload form with controlled field errors instead of importing twice.
+        response = self.client.post(reverse('staff_catalog_manual_import'), {'action': 'confirm'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'این فیلد الزامی است.', status_code=200)
+        self.assertEqual(ProductPresentation.objects.count(), 1)
+
+    def test_verified_at_round_trips_in_tehran_wall_clock(self):
+        # settings.TIME_ZONE pins the local zone; deriving it keeps this test
+        # about the wall-clock round-trip rather than naming a place itself.
+        local_tz = timezone.get_current_timezone()
+        moment = datetime(2026, 6, 1, 10, 30, tzinfo=local_tz)
+        self.client.force_login(self.owner)
+        payload = {key: ('' if value is None else str(value)) for key, value in DATA.items()}
+        payload.update({'reason': REASON, 'synonyms': '', 'package_quantity': '20',
+                        'verified_at': '2026-06-01T10:30:00'})
+        response = self.client.post(reverse('staff_catalog_manual_create'), payload)
+        self.assertEqual(response.status_code, 302)
+        item = ProductPresentation.objects.get()
+        # The submitted Tehran wall clock is stored as the matching instant.
+        self.assertEqual(item.verified_at, moment)
+        edit = self.client.get(reverse('staff_catalog_manual_edit', kwargs={'pk': item.pk}))
+        self.assertContains(edit, 'value="2026-06-01T10:30:00"')
+        payload.update({'strength': '250 mg', 'verified_at': '2026-06-01T10:30:00'})
+        response = self.client.post(reverse('staff_catalog_manual_edit', kwargs={'pk': item.pk}), payload)
+        self.assertEqual(response.status_code, 302)
+        revision = PresentationRevision.objects.get(presentation=item, action='update')
+        # Only strength changed: the verification instant round-tripped exactly.
+        self.assertEqual(set(revision.changes), {'strength'})
+        self.assertEqual(ProductPresentation.objects.get().verified_at, moment)
+
+    def test_review_staff_provisioning_comes_from_the_environment(self):
+        # The local review workflow provisions its account with Django's own
+        # createsuperuser --noinput reading DJANGO_SUPERUSER_* from the
+        # environment: no staff credential is hard-coded anywhere in the tree.
+        env = {'DJANGO_SUPERUSER_USERNAME': 'review-operator',
+               'DJANGO_SUPERUSER_PASSWORD': 'env-only-review-secret-9f2c',
+               'DJANGO_SUPERUSER_EMAIL': ''}
+        with patch.dict(os.environ, env, clear=False):
+            call_command('createsuperuser', '--noinput', verbosity=0)
+        operator = get_user_model().objects.get(username='review-operator')
+        self.assertTrue(operator.is_superuser)
+        self.assertTrue(operator.check_password(env['DJANGO_SUPERUSER_PASSWORD']))
+        self.client.force_login(operator)
+        response = self.client.get(reverse('staff_catalog_manual_list'))
+        self.assertEqual(response.status_code, 200)

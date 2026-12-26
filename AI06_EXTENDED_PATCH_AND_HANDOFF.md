@@ -317,6 +317,43 @@ never written, which is what the guide says and what the browser smoke asserts
 This check also corrected one line of the owner checklist: it said "code `DEMO-0001`", and the field is
 the IRC. The checklist is updated on the branch; nothing in the patch changed.
 
+### 4.9c The outcome the patch promises, proven without PowerShell
+
+`Clear-DemoFlag` is PowerShell, so the *decision* was simulated (§4.4) — but the *outcome* the owner
+cares about can be produced and checked for real, on a throwaway normal database (`ai06b_after_clear`):
+
+```
+ok   [migrate the normal database]
+ok   [the seed refuses with the flag cleared (exit 1)]
+ok   [the refusal names the flag]
+ok   [the normal database is still empty]
+ok   [/prices/ answers 200 on the normal database]
+ok   [no demo banner on a normal database]
+ok   [still empty after the site served pages]
+passed 7, failed 0
+```
+
+That is the whole claim of the patch in seven lines: after the flag is cleared, the site starts and
+answers, the database it names stays empty, nothing is seeded, and the demo label does not appear. The
+old behaviour — site up, then `STOPPED: The site runs, but the demo data was refused` and exit 1 — is
+what the refusal in line 2 would have produced if `Start` still called the seed.
+
+### 4.9d A cluster that did not exist an hour ago
+
+Every database test in this report so far used the cluster that was already running. To check that
+nothing depends on its state, a second cluster was created with `initdb` (PostgreSQL 16.2, socket in
+`/tmp/pgdata2`, no TCP), and the whole path was repeated there:
+
+* `migrate` applied every migration from nothing to the last one (13 apps, ending `staff_security.0002`);
+* the seed **refused** a database called `ai06b_freshcluster` with the same message as always
+  (`The database name must end in "_demo". No other database is ever changed.`);
+* a database called `ai06b_fresh_demo` was created, migrated and seeded: **36 rows**, IRC `DEMO-0001`
+  present, and a second run printed `The demo records are already there; nothing was changed.`;
+* `manage.py check` reported no issues.
+
+So the guards are properties of the code, not of the cluster — which is what the CI job's fresh
+containers already suggested, checked here in a place the CI job does not reach.
+
 ### 4.10 Dependencies, audited here
 
 The environment has no registry for images but it does have PyPI, so the *Python* dependencies could be

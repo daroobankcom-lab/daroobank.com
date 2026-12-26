@@ -74,6 +74,7 @@ urlpatterns = [
     path('staff/prices/import/sample/', staff_views.sample_download, name='staff_price_sample'),
     path('staff/prices/<int:pk>/reviews/inspection/', staff_views.review_inspection, name='staff_price_review_inspection'),
     path('staff/prices/<int:pk>/review/', staff_views.price_review, name='staff_price_review'),
+    path('staff/prices/observations/<int:pk>/action/', staff_views.price_observation_action, name='staff_price_observation_action'),
     path('staff/prices/<int:pk>/', staff_views.price_candidate_detail, name='staff_price_detail'),
     path('robots.txt', views.robots, name='robots'),
     path('sitemap.xml', views.sitemap, name='sitemap'),

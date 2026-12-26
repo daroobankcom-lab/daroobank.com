@@ -2,6 +2,10 @@
 
 Entries describe the state at each change; later entries can supersede earlier limitations.
 
+## 2026-12-23 — tighten manual catalog write and CSV atomicity safeguards
+
+**Changes:** Manual catalog draft creation still requires view+add, but asserting `verified_at` or `published` during creation also requires `catalog.change_productpresentation`; add-only staff can no longer assert verification or publication. CSV confirmation now runs as one transaction so an unexpected write failure rolls back all rows and revision records. Regression tests cover both denial behavior and batch rollback. This changes no clinical policy and introduces no automatic publication.
+
 ## 2026-12-22 — owner-operated manual medicine catalog entry (AI-02)
 
 **Changes:** Structured manual data entry for the medicine catalog, maintained by the owner and never populated automatically from any external list: `catalog/migrations/0009_manual_entry.py` adds structured fields on `ProductPresentation` (Persian/English generic names, brand name, active ingredients, registration holder, route, package quantity and unit, plus a denormalized synonym projection), the `PresentationSynonym` and immutable `PresentationRevision` tables, and a positive package-quantity check while leaving every existing row untouched. `catalog/manual_entry.py` is the only write path (permission-checked, actor-rechecked, mandatory change reason, exact IRC/package-identity duplicates block until the owner explicitly acknowledges them, and nothing is auto-merged or overwritten); `catalog/duplicates.py` bounds advisory duplicate candidates at 50. Six debug-only staff routes under `/staff/catalog/manual/` provide list, detail, create, edit and a two-step CSV preview/confirm import that creates only unpublished, unverified records and skips exact duplicates; there is no record cap. Persian/Arabic search normalization now also folds teh marbuta and strips tatweel, and synonyms participate in public search without extra queries. Census pins across the authorization, migration, backup, monitoring and governance suites were recounted for the six routes, two models, one migration and two tables this adds.

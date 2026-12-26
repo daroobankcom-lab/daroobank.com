@@ -158,7 +158,7 @@ CLOUD_PROVIDERS = ('aws', 'amazon web services', 'ec2', 'ecs', 'eks', 's3', 'rds
                    'gcp', 'google cloud', 'azure', 'heroku', 'render.com', 'fly.io', 'railway',
                    'digitalocean', 'hetzner', 'ovh', 'linode', 'vultr', 'arvancloud', 'arvan',
                    'sotoon', 'parspack', 'vercel', 'netlify', 'kubernetes', 'openshift')
-DOCUMENTS_NAMING_OWNER = 59
+DOCUMENTS_NAMING_OWNER = 60
 DOCUMENTS_SAYING_NO_OWNER = 32
 DOCUMENTS_NAMING_A_PLACE_QUESTION = 24
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7

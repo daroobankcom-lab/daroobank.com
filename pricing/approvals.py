@@ -13,8 +13,10 @@ import unicodedata
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied
+from django.db import transaction
 from django.utils import timezone
 
+from daroobank.actor_recheck import recheck_actor
 from daroobank.candidate_content_bounds import bounded_candidates, materialize_candidate
 from daroobank.validation import valid_review_reason
 
@@ -227,23 +229,34 @@ def submit_for_review(observation, *, actor):
     return observation
 
 
-def publish(observation, *, actor, reason=''):
-    """The approving reviewer publishes an approved observation."""
+def publish(observation, *, actor, reason='', session_auth_hash=None):
+    """The current approving reviewer publishes an approved observation.
+
+    The row lock serializes publication with other status transitions. Reload the
+    actor's current account and review permission inside that transaction; a
+    permission or active-state change made after approval must deny this write.
+    """
     _account(actor)
-    if observation.status != PriceObservation.STATUS_APPROVED:
-        raise ObservationConflict('فقط نامزد تأییدشده قابل انتشار است؛ انتشار متوقف شد.')
-    approver = (observation.decisions
-                .filter(action=PriceObservationDecision.APPROVE)
-                .order_by('-pk').first())
-    if approver is None or approver.actor_id != actor.pk:
-        raise PermissionDenied
-    if observation.anomaly_flagged and not reason.strip():
-        raise ObservationConflict('تغییر آستانه‌ای علامت‌خورده برای انتشار به دلیل نیاز دارد.')
-    observation.status = PriceObservation.STATUS_PUBLISHED
-    observation.published_at = timezone.now()
-    observation.save(update_fields=['status', 'published_at'])
-    PriceObservationDecision.objects.create(
-        observation=observation, actor=actor,
-        action=PriceObservationDecision.PUBLISH, reason=reason.strip(),
-    )
+    with transaction.atomic():
+        locked = PriceObservation.objects.select_for_update().get(pk=observation.pk)
+        current_actor = recheck_actor(
+            actor, ('pricing.review_pricecandidate',), session_auth_hash=session_auth_hash)
+        if locked.status != PriceObservation.STATUS_APPROVED:
+            raise ObservationConflict('فقط نامزد تأییدشده قابل انتشار است؛ انتشار متوقف شد.')
+        approver = (locked.decisions
+                    .filter(action=PriceObservationDecision.APPROVE)
+                    .order_by('-pk').first())
+        if approver is None or approver.actor_id != current_actor.pk:
+            raise PermissionDenied
+        if locked.anomaly_flagged and not reason.strip():
+            raise ObservationConflict('تغییر آستانه‌ای علامت‌خورده برای انتشار به دلیل نیاز دارد.')
+        locked.status = PriceObservation.STATUS_PUBLISHED
+        locked.published_at = timezone.now()
+        locked.save(update_fields=['status', 'published_at'])
+        PriceObservationDecision.objects.create(
+            observation=locked, actor=current_actor,
+            action=PriceObservationDecision.PUBLISH, reason=reason.strip(),
+        )
+    observation.status = locked.status
+    observation.published_at = locked.published_at
     return observation

@@ -2,7 +2,7 @@
 
 `test_staff_authorization_matrix.py` grants permissions directly to an account.
 Real deployments grant them through groups, and Django also grants everything to a
-superuser. This suite repeats the same 41-route matrix for grant paths that the
+superuser. This suite repeats the same 53-route matrix for grant paths that the
 matrix does not cover, so that:
 
 * a group grant is equivalent to a direct grant of the same permissions;
@@ -80,9 +80,9 @@ class StaffGrantPathTests(TestCase):
                         reached += 1
                         self.assertIn(response.status_code, (200, 302, 400, 404, 405, 409))
             self.assertEqual(reached, sum(1 for row in ROUTES if satisfies(loaded, row[3])))
-        # A full group grant is equivalent to the 46/46 direct grant; a view-only
-        # group reaches the same 27 routes as a view-only direct grant.
-        self.assertEqual(sum(1 for row in ROUTES if satisfies(fresh(self.group_full.pk), row[3])), 52)
+        # A full group grant is equivalent to the 53/53 direct grant; a view-only
+        # group reaches the same 29 routes as a view-only direct grant.
+        self.assertEqual(sum(1 for row in ROUTES if satisfies(fresh(self.group_full.pk), row[3])), 53)
         self.assertEqual(sum(1 for row in ROUTES if satisfies(fresh(self.group_view.pk), row[3])), 29)
 
     def test_a_superuser_reaches_every_route_without_any_explicit_grant(self):

@@ -2,7 +2,7 @@
 
 The write services bind a session hash (ADR 0193–0198) and the login/logout views
 are covered where they live, but nothing pinned what an *ended* session means for
-every route. This suite drives four lifecycle events and then walks all 41 staff
+every route. This suite drives four lifecycle events and then walks all 53 staff
 routes from the authorization matrix:
 
 * an explicit logout;
@@ -97,8 +97,8 @@ class StaffSessionLifecycleTests(TestCase):
         return {model: model.objects.count() for model in COUNTED_MODELS}
 
     def test_the_walk_covers_every_matrix_route(self):
-        self.assertEqual(len(ROUTES), 52)
-        self.assertEqual(len({name for name, _kwargs, _method, _requirement in ROUTES}), 52)
+        self.assertEqual(len(ROUTES), 53)
+        self.assertEqual(len({name for name, _kwargs, _method, _requirement in ROUTES}), 53)
         self.assertNotIn(LOGIN, {name for name, _kwargs, _method, _requirement in ROUTES})
         self.assertNotIn(LOGOUT, {name for name, _kwargs, _method, _requirement in ROUTES})
 

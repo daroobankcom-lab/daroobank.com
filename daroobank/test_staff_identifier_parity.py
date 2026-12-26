@@ -6,8 +6,8 @@ different answer for zero, for an out-of-range value, for a non-numeric segment 
 for a wrong HTTP method tells a probing client something about the row or about the
 view's internals even when the status code stays a denial.
 
-This suite probes all 23 object routes with eight identifier variants and both
-method directions, and pins what each account shape receives:
+This suite probes all 30 object routes with 13 invalid identifier shapes, the existing row,
+and both method directions, and pins what each account shape receives:
 
 * an unauthorized shape gets one identical 403 for every variant, including the
   existing row;
@@ -80,7 +80,9 @@ class StaffIdentifierParityTests(TestCase):
             'staff_source_review': (rows.claim.pk, {}), 'staff_product_detail': (rows.candidate.pk, {}),
             'staff_product_review_inspection': (rows.candidate.pk, {}), 'staff_product_review': (rows.candidate.pk, {}),
             'staff_price_detail': (rows.price.pk, {}), 'staff_price_review_inspection': (rows.price.pk, {}),
-            'staff_price_review': (rows.price.pk, {}), 'staff_clinical_detail': (rows.draft.pk, {}),
+            'staff_price_review': (rows.price.pk, {}),
+            'staff_price_observation_action': (rows.observation.pk, {}),
+            'staff_clinical_detail': (rows.draft.pk, {}),
             'staff_clinical_review_inspection': (rows.draft.pk, {}), 'staff_clinical_lineage': (rows.draft.pk, {}),
             'staff_clinical_revise': (rows.draft.pk, {}), 'staff_clinical_reference_create': (rows.draft.pk, {}),
             'staff_clinical_review': (rows.draft.pk, {}),
@@ -116,8 +118,8 @@ class StaffIdentifierParityTests(TestCase):
         return {model: model.objects.count() for model in COUNTED_MODELS}
 
     def test_the_variant_lists_are_what_the_pins_describe(self):
-        self.assertEqual(len(OBJECT_ROUTES), 29)
-        self.assertEqual(len(self.object_routes()), 29)
+        self.assertEqual(len(OBJECT_ROUTES), 30)
+        self.assertEqual(len(self.object_routes()), 30)
         self.assertEqual(len(RESOLVING), 4)
         self.assertEqual(len(NON_MATCHING), 9)
         self.assertEqual(len(ALL_INVALID), 13)
@@ -148,7 +150,12 @@ class StaffIdentifierParityTests(TestCase):
                 with self.subTest(account=account.username, route=name):
                     self.assertEqual(len(set(seen.values())), 1,
                                      f'The answer differs by identifier shape: {sorted(seen)}')
-                    self.assertEqual(next(iter(seen.values()))[0], 404 if authorized else 403)
+                    # The publication route validates the command before looking up the row.
+                    # With this deliberately empty command every converted identifier is
+                    # answered as the same 400, avoiding an existence oracle before validation.
+                    expected = (400 if name == 'staff_price_observation_action' and authorized
+                                else 404 if authorized else 403)
+                    self.assertEqual(next(iter(seen.values()))[0], expected)
 
     def test_identifiers_the_converter_rejects_never_reach_the_view(self):
         # Group B: no route matches, so every shape - including an unauthorized or
@@ -179,15 +186,15 @@ class StaffIdentifierParityTests(TestCase):
 
     def test_method_mismatches_are_answered_identically_for_authenticated_accounts(self):
         # The route table records the method the matrix probes with, not the set of
-        # allowed methods. Three groups exist among the 23 object routes:
+        # allowed methods. Three groups exist among the 30 object routes:
         #
-        #   safe-only (14)  - an unsafe method is rejected with 405 *before*
+        #   safe-only (16)  - an unsafe method is rejected with 405 *before*
         #                     authorization, identically for every authenticated
         #                     account, with an empty body and an Allow header;
-        #   POST-only (5)   - a GET is rejected the same way, again before
+        #   POST-only (9)   - a GET is rejected the same way, again before
         #                     authorization, so the method answer reveals nothing
         #                     about the account or the row;
-        #   GET+POST (4)    - the method is not a gate at all: an unauthorized
+        #   GET+POST (5)    - the method is not a gate at all: an unauthorized
         #                     account gets the usual 403 and an authorized one gets
         #                     the form re-rendered for its empty POST.
         #
@@ -232,7 +239,7 @@ class StaffIdentifierParityTests(TestCase):
             groups['dual' if name in DUAL_METHOD_ROUTES else 'post-only' if method == 'POST'
                    else 'safe-only'].append(name)
         self.assertEqual(len(groups['dual']), 5)
-        self.assertEqual(len(groups['post-only']), 8)
+        self.assertEqual(len(groups['post-only']), 9)
         self.assertEqual(len(groups['safe-only']), 16)
         self.assertEqual(set(groups['dual']), set(DUAL_METHOD_ROUTES))
 

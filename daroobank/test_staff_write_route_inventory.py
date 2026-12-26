@@ -16,6 +16,7 @@ COVERED_WRITE_ROUTES = {
     'staff_source_create': 'daroobank/test_staff_inflight_write.py',
     'staff_source_review': 'daroobank/test_staff_inflight_write.py',
     'staff_price_review': 'daroobank/test_staff_inflight_review_writes.py',
+    'staff_price_observation_action': 'daroobank/test_price_observation_publication.py',
     'staff_clinical_review': 'daroobank/test_staff_inflight_review_writes.py',
     'staff_product_review': 'daroobank/test_staff_inflight_review_writes.py',
     'staff_product_upload': 'daroobank/test_staff_inflight_stage_writes.py',

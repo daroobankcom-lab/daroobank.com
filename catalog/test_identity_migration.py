@@ -127,3 +127,15 @@ class IdentityPackageIRCMigrationTests(TransactionTestCase):
         found = [(Package.objects.get(pk=pk).irc, Package.objects.get(pk=pk).irc_normalized)
                  for pk in self.ids]
         self.assertEqual(found, [('۰۰۱۲۳', '00123'), ('ﬃ' * 40, ''), ('', '')])
+
+    def test_rollback_from_0010_to_0009_preserves_populated_packages_and_raw_irc(self):
+        executor = MigrationExecutor(connection)
+        executor.migrate([('catalog', '0009_manual_entry')])
+        apps_0009 = executor.loader.project_state(
+            [('catalog', '0009_manual_entry')]).apps
+        Package = apps_0009.get_model('catalog', 'IdentityPackageDraft')
+        packages = list(Package.objects.filter(pk__in=self.ids).order_by('pk'))
+
+        self.assertEqual(len(packages), 3)
+        self.assertEqual([package.irc for package in packages], ['۰۰۱۲۳', 'ﬃ' * 40, ''])
+        self.assertFalse(hasattr(packages[0], 'irc_normalized'))

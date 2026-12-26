@@ -216,9 +216,9 @@ got a pinning phrase or a wider range, and the whole sweep was run again from th
 8. `docs/DATA_GOVERNANCE_PLAN.md`: publication was given a route count above 0 —
    `test_the_six_workflow_steps_are_counted_against_the_routes`.
 9. `daroobank/urls.py`: a route named `publish` was added —
-   `test_no_route_publishes_approves_or_schedules_a_review`.
+   `test_only_documented_routes_publish_or_withdraw`.
 10. `daroobank/urls.py`: a route named `approve` was added —
-    `test_no_route_publishes_approves_or_schedules_a_review`.
+    `test_only_documented_routes_publish_or_withdraw`.
 11. `docs/DATA_GOVERNANCE_PLAN.md`: the qualification vocabulary count moved off 25 —
     `test_a_qualification_is_not_representable`.
 12. `docs/DATA_GOVERNANCE_PLAN.md`: the plan claimed a group exists —

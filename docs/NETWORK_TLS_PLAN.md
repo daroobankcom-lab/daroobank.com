@@ -56,7 +56,13 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ### The two header profiles
 
-* **The route surface is 69 routes: 15 public and 54 staff.** Counted from the live URL resolver in
+The current integration resolver has 70 named routes (55 staff and 15 non-staff) after adding the
+manual PriceObservation publication action. No proxy, TLS, middleware or header configuration
+changed. The profiles below retain their original 69-route / 54-staff sweep as historical evidence;
+the new action route is also covered by the current route-level staff header matrix, while the
+fresh-process header profiles below have not been recomputed for it.
+
+* **The historical profile baseline is 69 routes: 15 public and 54 staff.** Counted from the live URL resolver in
   one run, matching the sweep sizes `daroobank/test_no_read_audit.py` pins (9×200 and 6×404 for the
   public fifteen when health probes are off).
 * **Debug-import profile, 13 middleware entries.** A fresh process started with `DAROOBANK_DEBUG=1`
@@ -75,8 +81,9 @@ the middleware, the workflow and the documents quoted above. They are pinned by
   on, as 200 `ok` for live and 200 `ok` for ready outside a test transaction — inside one, ready
   answers 503 because `database_ready` refuses an atomic block, which is a property of the test
   harness and not of the probe.
-* **Staff profile in the same configuration: 48 routes, anonymous GET.** 46 answers are 302 to the
-  login page, 1 is 200 (`/staff/login/`) and 1 is 405 (`/staff/logout/`). Every response carries
+* **Staff profile in the same configuration: 48 routes, anonymous GET.** The historical 46/1/1
+  staff statuses are: 46 answers are 302 to the login page, 1 is 200 (`/staff/login/`) and 1 is 405
+  (`/staff/logout/`). Every response carries
   `cache-control: private, no-store, max-age=0`; the class shares ten header names — the public
   eight with `pragma: no-cache` and `vary` added — and the union adds only `allow`, `expires` and
   `location`.
@@ -194,7 +201,8 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ## Candidate approach and decisions required
 
-The measured starting point is two fresh-process profiles over 69 routes, an HSTS configuration of
+The historical measured starting point is two fresh-process profiles over the then-current 69 routes. The
+live resolver now has 70 named routes; a full current profile is not recorded. HSTS remains configured at
 0 of 3 features, a forwarded scheme that is stripped unless a reviewed opt-in trusts the peer, no
 `Access-Control` header on any response and none in non-test code, a referrer policy that splits
 10/15, an opt-in limiter that is off, a workflow that never says TLS, and a closed header inventory
@@ -271,9 +279,10 @@ Prices are counted from the pins and files above, not prototyped.
 ## Verification before any enablement
 
 - Re-run both profiles — a fresh process with `DAROOBANK_DEBUG=1` and one with `DAROOBANK_DEBUG=0`
-  — over the 15 public routes (including 5 API paths) and the 48 staff routes, and re-derive every count
-  in this document rather than trusting it: the six- and eight-header public classes, the ten-header
-  staff class, the 46/1/1 staff statuses, the 13/14 middleware split, the 10/5 referrer split and the
+  — over the 15 public routes (including 5 API paths) and all 55 current staff routes, and re-derive
+  every count in this document rather than trusting it: the six- and eight-header public classes, the
+  current staff header class, the expected 53/1/1 anonymous staff statuses, the 13/14 middleware
+  split, the 10/5 referrer split and the
   set of headers that never appear.
 - Re-run the HSTS, proxy and limiter measurements: 0 of 3 HSTS features, the 301/200/301/200
   strip-and-honor matrix, startup failing without `DAROOBANK_TRUSTED_PROXY_CIDRS`, the

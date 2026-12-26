@@ -1,6 +1,6 @@
 # Endpoint-by-endpoint authorization review
 
-Generated 2026-11-26 from the live resolver and the pinned staff suites; prose pinned 2026-11-30.
+Generated 2026-12-23 from the live resolver and the pinned staff suites; prose updated 2026-12-23.
 
 **Status: the inventory is derived and drift-checked; the judgement is unsigned.** This
 document is not an approval, not a threat model, not a percentage complete, and not
@@ -57,11 +57,11 @@ Evidence entries are ADR numbers, not coverage percentages and not sign-offs.
 `0200, 0209` means those suites send requests to this route and assert the statuses
 recorded in them; it does not mean a person reviewed the route. The ADR 0200 matrix
 deliberately excludes the two authentication endpoints, and the ADR 0213 guard's suite
-measures the other 52 routes plus the session binding that happens at login, which is why
+measures the other 53 routes plus the session binding that happens at login, which is why
 those two rows carry an explicit evidence list of their own.
 
 <!-- GENERATED BEGIN: DJANGO_SETTINGS_MODULE=daroobank.settings python -m daroobank.authorization_review -->
-Counts derived from the live resolver: **54 staff routes** and **15 non-staff routes**, 27 public probe rows.
+Counts derived from the live resolver: **55 staff routes** and **15 non-staff routes**, 27 public probe rows.
 
 ## Staff routes
 
@@ -88,6 +88,7 @@ Requirement columns are what the route declares; the evidence columns are the AD
 | `staff_price_upload` | `staff/prices/import/` | `GET, POST` | all of `pricing.view_pricecandidate`, `pricing.add_pricecandidate` | yes — `daroobank/test_staff_inflight_stage_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0192–0199 |
 | `staff_price_sample` | `staff/prices/import/sample/` | `GET, HEAD` | all of `pricing.view_pricecandidate`, `pricing.add_pricecandidate` | no — static sample download | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
 | `staff_price_review` | `staff/prices/<int:pk>/review/` | `POST` | all of `pricing.view_pricecandidate`, `pricing.review_pricecandidate` | yes — `daroobank/test_staff_inflight_review_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_price_observation_action` | `staff/prices/observations/<int:pk>/action/` | `POST` | all of `pricing.view_pricecandidate`, `pricing.review_pricecandidate` | yes — `daroobank/test_price_observation_publication.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
 | `staff_clinical_drafts` | `staff/clinical/` | `GET, HEAD` | all of `clinical.view_clinicaldraft` | no — read-only list | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
 | `staff_clinical_inspection` | `staff/clinical/inspection/` | `GET, HEAD` | all of `clinical.view_clinicaldraft` | no — read-only inspection | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
 | `staff_clinical_detail` | `staff/clinical/<int:pk>/` | `GET, HEAD` | all of `clinical.view_clinicaldraft` | no — read-only detail | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
@@ -151,10 +152,12 @@ Every one of these is probed anonymously and as a fully permitted staff account 
 
 `STAFF_PORTAL_ENABLED = DEBUG` (`daroobank/settings.py`), and
 `StaffPrivacyHeadersMiddleware` answers every `/staff/…` request with a 404 when that flag
-is off. So the 54 routes above are a development-only portal: under default settings they
+is off. So the 55 routes above are a development-only portal: under default settings they
 are unreachable, and this review describes code that is not exposed. The two `health_*`
 routes are likewise behind `DAROOBANK_HEALTH_PROBES_ENABLED` and answer 404 without it,
 which is why their expected status is 404 rather than 200.
+
+The generated route rows show the endpoint-level guard. The new `staff_price_observation_action` row is a manual POST that requires active staff with `pricing.view_pricecandidate` and `pricing.review_pricecandidate`; its service locks the observation, rechecks current reviewer permission, and permits only the recorded approver to publish. Only `publish` is exposed; synthetic route/service/in-flight regression tests cover denials and no production pricing record was published. Manual-catalog state changes add a service-level check: an active staff member with view+add may create an unpublished draft, but setting `verified_at` or `published` on create also requires `catalog.change_productpresentation`; editing requires change already. CSV confirmation always creates unverified, unpublished rows. These conditional checks are re-verified immediately before writing and are covered by `catalog.test_manual_entry`.
 
 The 15 non-staff routes are the public surface and carry no authorization at all by
 design; ADR 0202 probes each of them for private-data leakage rather than for
@@ -192,9 +195,9 @@ staff account.
   signals and background jobs are not routes and do not appear.
 - **Boundaries outside the parity suites.** [API_PERMISSIONS_PLAN.md](API_PERMISSIONS_PLAN.md)
   ([ADR 0235](ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md)) measures what route parity
-  does not: **0** view permission decorators (`47` inline, `2` `scan_response`-delegated, `3`
+  does not: **0** view permission decorators (`48` inline, `2` `scan_response`-delegated, `3`
   downstream-service `inspect_lineage`/`inspect_manifest` guards, `2` decorator-free auth CBVs),
-  active superusers bypass all 52 matrix permissions (`0` explicit grants required), users or
+  active superusers bypass all 53 matrix permissions (`0` explicit grants required), users or
   `Group` grants can accumulate all 19 permissions, `0` of 58 PostgreSQL `CHECK` constraints
   enforce actor separation, cross-revision self-review succeeds in `clinical/services.py` and
   `catalog/identity.py`, 21 of 22 `recheck_actor` sites run `lock=False`, ADR 0191 residual blockers

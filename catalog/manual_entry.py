@@ -157,6 +157,11 @@ def create_presentation(*, actor, data, synonyms=(), reason, acknowledge_duplica
     # is a point-in-time check, not durable revocation. ADR 0198 pattern.
     recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
     cleaned = validate_entry_data(data)
+    # Creating an unpublished draft needs add permission; asserting verification
+    # or making it public is an edit-level decision and also requires change.
+    if cleaned['verified_at'] is not None or cleaned['published']:
+        require_staff(actor, VIEW, ADD, CHANGE)
+        recheck_actor(actor, (VIEW, ADD, CHANGE), session_auth_hash=session_auth_hash)
     synonyms = validate_synonyms(synonyms)
     reason = _valid_reason(reason)
     duplicates = blocking_duplicates(cleaned)

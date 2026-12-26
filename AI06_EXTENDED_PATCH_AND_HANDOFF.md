@@ -456,6 +456,25 @@ sh deploy/check_image.sh       # no secret in config or history, refuses DEBUG=1
 Not done here: no registry access, no Docker. **The production image stays not production-ready**, on
 the strength of the last scan (215 findings, 2 Critical, 23 unfixable High/Critical) and of the tag above.
 
+### 8.6 What the production plan itself still requires — and where today's evidence lands
+
+`docs/PRODUCTION_DEPLOYMENT_PLAN.md` lists eight gaps in order. Reading them against what could be
+measured here, without inventing anything:
+
+| Plan item | Status after this mission |
+|---|---|
+| 1. `main` locks Django 5.2.19, which fails the dependency audit | **covered by this PR**: the candidate tree pins Django 5.2.20 and `pip-audit 2.10.1` reports no known vulnerabilities for all three requirement files (§4.10) |
+| 2. the production image is built and scanned but 23 serious findings have no fix; nothing is published | **unchanged and not re-run**: no Docker, no registry (§6) |
+| 3. static files need a real proxy | untouched — needs a host |
+| 4. the staff portal is debug-only until a second factor exists | untouched — owner decision |
+| 5. nothing retains or watches the logs | untouched; note that neither Compose service caps its log size (§7, item 5) |
+| 6. the development stack connects as a superuser | untouched — CI proves the runtime role on synthetic data |
+| 7. no scheduled or off-host backup | the restore drills still pass (§4.8), which is the *local* half of the rehearsal |
+| 8. no monitoring and no named responder | untouched — owner decision |
+
+None of this is a defect of the patch, and none of it is claimed as done. It is the honest line between
+"the local review build works" and "the product can go live", and the plan already draws it.
+
 ### 8.5 For AI-00
 
 Take the four-file diff on top of `7ccb0d7`. It moves no count: the candidate tree is 812 tracked files

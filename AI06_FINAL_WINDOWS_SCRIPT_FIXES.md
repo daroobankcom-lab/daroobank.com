@@ -20,9 +20,19 @@ Five commits on the review branch. The first is a pure merge of PR #36 so that e
 | 4 | `3048090` | Follow the cleared demo flag in the PowerShell 7 stack check | `scripts/windows/check_stack.sh` |
 | 5 | `c72e637` | Pin what clearing the demo flag may and may not touch | `scripts/windows/Test-Scripts.ps1` |
 
-The complete change to scripts and guide is 157 diff lines; it is exported as
-[`ai06-patches/ai06-script-fixes.diff`](ai06-patches/ai06-script-fixes.diff) so the owner can apply it to PR #36 with
-`git apply`, and as three `git format-patch` files in the same folder.
+The complete change to scripts and guide is 86 inserted and 5 removed lines across four files; it is
+exported as [`ai06-patches/ai06-script-fixes.diff`](ai06-patches/ai06-script-fixes.diff) so the owner can
+apply it to PR #36 with one `git apply`, and as three `git format-patch` files that must be applied **in
+order** (`0001`, `0003`, `0004`; `0002` is the artifact-removal commit and is deliberately not shipped).
+
+Both routes were verified against a fresh worktree at PR #36's head `7ccb0d7`:
+
+```
+$ git apply --check ai06-patches/ai06-script-fixes.diff      # clean
+$ git apply 0001-*.patch && git apply 0003-*.patch && git apply 0004-*.patch
+$ md5sum scripts/windows/{Start,Test}-*.ps1 scripts/windows/check_stack.sh docs/LOCAL_REVIEW.md
+  -> identical to the candidate tree's four files
+```
 
 ### 1.1 Follow-up B — clearing a stale demo flag (implemented)
 
@@ -176,7 +186,7 @@ containers in **WSL 2** and Microsoft Edge, from a path with a space and Persian
 |---|---|---|---|---|---|
 | [51874232750](https://github.com/daroobankcom-lab/daroobank.com/actions/runs/51874232750) | `0e75286` | **success** | **success** | **success** | First start 65 s. Windows PowerShell 5.1.26100.34029, docker.exe 29.7.2, Linux engine 29.1.3, Compose 2.40.3 |
 | [51875688625](https://github.com/daroobankcom-lab/daroobank.com/actions/runs/51875688625) | `3048090` | **success** | **success** | **success** | same versions |
-| [51876377559](https://github.com/daroobankcom-lab/daroobank.com/actions/runs/51876377559) | `c72e637` | **success** | failure (WSL 2 leg) | failure | no annotation; see §4.1 |
+| [51876377559](https://github.com/daroobankcom-lab/daroobank.com/actions/runs/51876377559) | `c72e637` | **success** | failure on attempt 1, **success on attempt 2** | **success after rerun** | attempt 1: none. Attempt 2: *First start 56 s. Windows PowerShell 5.1.26100.34029, docker.exe 29.7.2, Linux engine 29.1.3, Compose 2.40.3* |
 
 Verbatim annotation of run 51874232750:
 
@@ -185,19 +195,27 @@ Verbatim annotation of run 51874232750:
 This is the validation the mission asked for: **both follow-ups ran on a real Windows runner under
 Windows PowerShell 5.1**, in two independent runs, including the full real-container leg.
 
-### 4.1 The single failure in run 51876377559
+### 4.1 The one failure in run 51876377559, and why it is the runner
 
 Run 51876377559 differs from the fully green run 51875688625 **only** by commit `c72e637`, which adds
-assertions to `Test-Scripts.ps1` and touches nothing the real-stack leg runs. The step that failed is
-`Run the documented commands on Windows against real Linux containers` — the WSL 2 leg — while
+assertions to `Test-Scripts.ps1` and touches nothing the real-stack leg runs. Its first attempt failed
+in `Run the documented commands on Windows against real Linux containers` — the WSL 2 leg — while
 `Run the owner's scripts in Windows PowerShell with a stand-in for Docker` succeeded in the same job,
-i.e. the new assertions passed. This is the known limitation recorded in the PR body: *"GitHub does
-not officially support WSL 2 on its hosted Windows runners"*. It is investigated and re-run in §6.
+so the new assertions themselves passed.
 
-Job logs could not be downloaded from this sandbox (`results-receiver*` and
-`productionresultssa*.blob.core.windows.net` are outside its network allowlist), so the evidence
-used here is the per-step conclusions and annotations from the Actions API, which is what the
-citations above quote. No log line is claimed that could not be read.
+The failed job was re-run (`gh run rerun 51876377559 --failed`, attempt 2) and **passed both steps**,
+with the usual annotation (`First start 56 s …`). Same commit, same runner label, same test: the
+attempt-1 failure is the limitation the PR body already records — *"GitHub does not officially support
+WSL 2 on its hosted Windows runners; if that step ever fails because of the runner, the other two
+still cover the scripts."* The other three jobs of that run (`django`, `compose`, `local-review`) were
+green on attempt 1 and needed no re-run. Nothing in the patch was changed to make it pass, and the
+observation is recorded rather than hidden: **the real-stack leg can flake, and a rerun is the
+prescribed response.**
+
+Job logs could not be downloaded from this sandbox (`results-receiver*` and the blob host that serves
+job logs are outside its network allowlist), so the evidence used here is the per-step conclusions and
+annotations from the Actions API, which is what the tables quote. No log line is claimed that could
+not be read.
 
 ## 5. Local verification of the same tree (PostgreSQL 16.2, Chromium, Django 5.2.20)
 

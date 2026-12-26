@@ -1,16 +1,21 @@
 {
-  "when_utc": "2026-12-26T09:26Z",
+  "when_utc": "2026-12-26T09:23:51Z",
   "environment": "rebuilt after the sandbox restart: fresh venv from requirements.txt (Django 5.2.19), pgserver PostgreSQL 16.2, PR #42 head + PR #34 patch + patch 04 applied to a fresh copy",
   "acknowledged_duplicate": {
     "result": "refused",
     "error": "ManualEntryError: شناسهٔ یکسان برای این رکورد مجاز نیست؛ پروندهٔ موجود را ویرایش کنید."
   },
   "rows_after_acknowledged": 1,
-  "csv_batch_with_duplicate": {"result": "returned", "created": 1, "skipped": 1},
+  "csv_batch_with_duplicate": {
+    "result": "returned",
+    "created": 1,
+    "skipped": 1
+  },
   "rows_before_batch": 1,
   "rows_after_batch": 2,
   "batch_survived": true,
   "constraint_present": false,
   "note_on_constraint_present": "the probe looks for the object in pg_constraint, where a bare unique index never appears; pg_indexes shows CREATE UNIQUE INDEX catalog_presentation_irc_normalized_unique ... WHERE irc_normalized <> ''. The false is a probe artefact, identical in the pre-restart run, and nothing in the audit depends on that field.",
-  "matches_pre_restart_run": true
+  "matches_pre_restart_run": true,
+  "timestamp_note": "the first version of this file carried a hand-written 09:26Z; that was wrong. Corrected from /proc/uptime on a sandbox whose boot time is known: the probe ran at 2026-12-26T09:23:51Z. No measurement changed."
 }

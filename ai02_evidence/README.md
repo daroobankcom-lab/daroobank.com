@@ -18,9 +18,20 @@ no merge commit. PR #35 was checked out read-only in a separate worktree
 | system | version |
 | --- | --- |
 | PostgreSQL | 16.2 (`pgserver` wheels, clusters on ports 55450/55451, sockets `/tmp/ai02x/sockA`, `/tmp/ai02x/sockB`) |
-| Django | 5.2.20 (hash-verified from `requirements.txt`) |
+| Django | 5.2.20 for the pre-restart campaigns, **5.2.19** (the version pinned in `requirements.txt`) for the post-restart re-check — the race and the remedy reproduce on both |
 | Python | 3.11.2 |
 | `track_commit_timestamp` | `on` for cluster B (commit order taken from `pg_xact_commit_timestamp`, never from Python clocks) |
+
+Rebuild recipe (this is what actually worked after the sandbox restart, and it is
+all `reproduce.sh` needs):
+
+```
+python3 -m venv venv && ./venv/bin/pip install -r requirements.txt && ./venv/bin/pip install pgserver
+export PYBIN=$PWD/venv/bin/python
+export PGBIN=$PWD/venv/lib/python3.11/site-packages/pgserver/pginstall/bin
+export BASE_TREE=<PR #42 checkout with PR #34 applied> PATCH=$PWD/ai02_evidence/patches/01_scoped_irc_advisory_lock.patch
+bash ai02_evidence/reproduce.sh          # own cluster, own port, ~52 s
+```
 
 Databases (all disposable, none shared with another agent):
 `race_b` baseline, `race_c` scoped lock, `race_d` single writer, `race_e` unique

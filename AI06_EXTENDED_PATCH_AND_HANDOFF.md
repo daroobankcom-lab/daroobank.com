@@ -579,3 +579,69 @@ path) and **39–42** (the missing Docker).
 41. a missing Docker is refused by status
 42. a missing Docker is refused by stop
 43. first start succeeds
+
+---
+
+## 11. Appendix — inspection of the Windows scripts (read line by line)
+
+Nothing here could be executed, so it is read, not run; every claim is a statement about the text, and
+the four CI passes are the only evidence that the text behaves as read.
+
+### 11.1 The four pieces and what each one owns
+
+| File | Functions / blocks | Owns |
+|---|---|---|
+| `Common.ps1` (62 lines) | `Stop-WithMessage`, `Get-DockerOutput`, `Assert-Docker`, `Assert-EnvFile`, `Get-PageStatus` | the three refusals every script shares (`no .env`, `Docker not found`, `engine not running`), the Docker call wrapper that stops 5.1 turning stderr progress into a fatal error, and the HTTP probe with `Proxy = $null` |
+| `Start-DarooBank.ps1` (175) | `New-Secret`, `Get-EnvValue`, `Set-EnvValue`, `Save-EnvFile`, `Test-PortFree`, `Get-ProjectName`, `Initialize-EnvFile`, `Select-DemoDatabase`, **`Clear-DemoFlag`**, `Stop-WithLogs`, then one `try/finally` body | `.env` creation and the one-line edits, the port search, the Compose project name and volume guard, the build/start/seed sequence, the readiness poll |
+| `Status-DarooBank.ps1` (25) | `param([int]$Lines = 30)`, one `try/finally` | `compose ps --all`, `compose logs --tail $Lines`, then a page probe: 0 → `nothing answers`, non-200 → `it answers with an error (N)`, both exit 1 |
+| `Stop-DarooBank.ps1` (15) | one `try/finally` | `compose stop` only; never `down`, never a volume |
+
+### 11.2 The order of operations in `Start`, which is where the patch sits
+
+```
+Assert-Docker                 -> refusal if docker is absent, the engine is down, containers are Windows,
+                                 or "docker compose" is missing
+Initialize-EnvFile            -> creates .env (random 96-hex secret, 24-hex password, free port, project
+                                 name) or refuses: placeholders left, or a volume exists without .env
+if ($Demo) Select-DemoDatabase else Clear-DemoFlag     <-- the patch
+docker compose config --quiet -> refusal if the Compose file or .env is invalid
+port check                    -> refusal if 8000 is taken by something else
+build (unless -SkipBuild)     -> refusal with the -SkipBuild hint
+compose up db --wait          -> refusal with logs; the patch's database switch happens before this
+demo database creation        -> only with -Demo
+compose up web
+poll /prices/ until 200       -> refusal after 180 s with logs
+seed_demo_data if the flag is 1  -> refusal; this is the branch the patch removes for a normal database
+compose ps + the "ready" line
+```
+
+Two consequences that are worth naming:
+
+* `Clear-DemoFlag` writes `.env` **before** `docker compose config --quiet`. If the Compose settings are
+  invalid, the owner's `.env` has already had its one line changed. It is a single, non-secret line and
+  the change is the one the owner asked for by switching databases, but it is not transactional.
+* the seed guard reads the **in-memory** text returned by `Clear-DemoFlag`, not the file, which is why
+  the stale-flag case cannot seed even if a later step failed to persist.
+
+### 11.3 Each of the 43 assertions and the code path it covers
+
+| # | Assertion | Covers |
+|---|---|---|
+| 1–2 | failing docker call is an exit code; LF checkout | `Get-DockerOutput` under 5.1; `.gitattributes` |
+| 3–6 | stop before start refused; Windows containers; stopped Docker; volume without `.env` | `Assert-EnvFile`, `Assert-Docker`, `Initialize-EnvFile` volume guard |
+| 7–14 | address shown; no BOM/CR; project name; secrets; no secret printed; git ignores `.env`; validate-build-db-web order; no temporary variable left | `Save-EnvFile`, `New-Secret`, `Get-ProjectName`, the Compose call order |
+| 15–20 | second start keeps `.env`; demo start; two lines change; demo db created and filled; the two `sh -c` arguments arrive intact | `Clear-DemoFlag`'s absence of effect, `Select-DemoDatabase`, the 5.1 quoting case |
+| **21–24** | **stale flag still starts; flag cleared; reason printed; nothing seeded** | **`Clear-DemoFlag` and the seed guard** |
+| **25–27** | **exactly one line changed; a second start clears nothing; file byte-identical** | **the minimal-write property of the patch** |
+| **28–29** | **a demo database with a cleared flag still starts and keeps its `.env`** | **the guard's first branch** |
+| 30–33 | status works; stop removes nothing; status after stop; used port reported | `Status`, `Stop`, `Test-PortFree` |
+| **34–38** | **copied checkout: starts, shows the address, writes its own `.env`, stops there** | **the space-and-Persian path, 5.1 leg** |
+| **39–42** | **Docker cannot be found; start, status and stop each refuse** | **`Assert-Docker`'s first branch, now executed** |
+| 43 | first start succeeds | the whole happy path |
+
+### 11.4 The nine refusals, and what the owner is told
+
+Every `Stop-WithMessage` either names the action (`Run "docker compose config --quiet"`, `Close that
+program, then try again`, `add -SkipBuild`, `Put the old .env back`, `Run Start-DarooBank.ps1`) or points
+at the message above it. Nine refusals, no dead ends — checked by reading, not by running.
+

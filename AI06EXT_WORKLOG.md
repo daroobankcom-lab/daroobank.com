@@ -49,3 +49,4 @@ Django suite, because a two-hour claim is only worth something if the waiting is
 | 39 | 2026-12-26T11:32:14Z | 1798284734 | 6047 | corrected fresh-cluster suite finished: Ran 2175 tests in 1187.979s, OK (skipped=10) -> a third full green run, the first on a cluster built from scratch |
 | 40 | 2026-12-26T11:32:14Z | 1798284734 | 6047 | collected the windows-scripts history for seven runs on this branch: six green (4 min 14 s to 4 min 44 s) and one red outlier at 52 s whose log the API would not return |
 | 41 | 2026-12-26T11:32:14Z | 1798284734 | 6047 | updated section 5.1 with the drained queue and section 4.1b with the third suite |
+| 42 | 2026-12-26T11:34:09Z | 1798284849 | 6162 | measured the delivery tip fc73a5b: 826 tracked files, 294 documents, and the same 21 count-pin failures with their exact drift (294 != 287, 284 != 277, 278 != 271, 274 != 270, 179 != 177, 26 != 24) - the documents a review branch carries are the only cause |

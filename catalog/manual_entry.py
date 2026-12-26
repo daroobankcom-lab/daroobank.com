@@ -15,8 +15,10 @@ from django.db import transaction
 
 from daroobank.actor_recheck import recheck_actor
 from daroobank.validation import valid_private_source_url
+from daroobank.write_conflict_boundary import write_conflict_boundary
 
 from .duplicates import blocking_duplicates, find_duplicates
+from .write_locks import lock_irc, locked_irc
 from .intake import require_staff
 from .models import PRESENTATION_EDITABLE_FIELDS, PresentationRevision, PresentationSynonym, ProductPresentation
 from .normalization import normalize_search
@@ -131,6 +133,18 @@ def _save_presentation(presentation, **kwargs):
         raise
 
 
+def _lock_identity(cleaned):
+    """Serialize this identity's pre-check + write against peer writers.
+
+    Taken before any row lock (one global lock order). A lock timeout or
+    deadlock on acquisition surfaces as ManualEntryError, not a bare
+    OperationalError/500. Acknowledged duplicates are unaffected: they
+    re-check under the lock after the holder commits, then record and write.
+    """
+    with write_conflict_boundary(ManualEntryError):
+        lock_irc(locked_irc(cleaned))
+
+
 def _display(value):
     return None if value is None else str(value)
 
@@ -164,6 +178,7 @@ def create_presentation(*, actor, data, synonyms=(), reason, acknowledge_duplica
         recheck_actor(actor, (VIEW, ADD, CHANGE), session_auth_hash=session_auth_hash)
     synonyms = validate_synonyms(synonyms)
     reason = _valid_reason(reason)
+    _lock_identity(cleaned)
     duplicates = blocking_duplicates(cleaned)
     if duplicates and not acknowledge_duplicates:
         raise DuplicateAcknowledgementRequired(duplicates)
@@ -190,6 +205,8 @@ def update_presentation(*, actor, presentation, data, synonyms=None, reason, ack
     cleaned = validate_entry_data(data)
     synonyms = validate_synonyms(synonyms)
     reason = _valid_reason(reason)
+    # Identity key before the row lock: one global lock order for every writer.
+    _lock_identity(cleaned)
     locked = ProductPresentation.objects.select_for_update().get(pk=presentation.pk)
     duplicates = blocking_duplicates(cleaned, exclude_pk=locked.pk)
     if duplicates and not acknowledge_duplicates:
@@ -231,6 +248,14 @@ def import_rows(*, actor, rows, source_name, source_url, reason, session_auth_ha
     require_staff(actor, VIEW, ADD)
     recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
     reason = _valid_reason(reason)
+    # Lock every identity of the batch up front, in sorted order, before the
+    # first check, so two overlapping batches cannot deadlock on each other
+    # and no peer create/edit can land a duplicate mid-batch. The per-row
+    # loop (and its skip reporting order) is unchanged; create_presentation
+    # re-takes the same keys in this transaction, which is a no-op.
+    rows = list(rows)
+    with write_conflict_boundary(ManualEntryError):
+        lock_irc(*(locked_irc(row) if isinstance(row, dict) else '' for row in rows))
     created, skipped = [], []
     for index, row in enumerate(rows, 1):
         data = {field: '' for field in PRESENTATION_EDITABLE_FIELDS}

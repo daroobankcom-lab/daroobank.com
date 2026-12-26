@@ -15,6 +15,7 @@ from daroobank.write_conflict_boundary import write_conflict_boundary
 
 from .models import PRESENTATION_SEARCH_FIELDS, ProductPresentation
 from .normalization import normalize_search
+from .write_locks import lock_irc
 
 MAX_PK = 9_223_372_036_854_775_807
 MAX_TOKEN_LENGTH = 512
@@ -144,6 +145,15 @@ def apply_projection(*, presentation_id, token, synthetic_confirmed=False):
     # DB_ALIAS is deliberately the default database, matching the boundary's
     # transaction. Translate only selected PostgreSQL conflicts after rollback.
     with write_conflict_boundary(ProjectionRepairError):
+        # The projection this repair writes is a lookup identity: serialize
+        # with every other writer of the same identity, key before row lock
+        # (one global order). The bounded pre-read transfers only the raw
+        # ``irc`` column; the signed state digest below still rejects the
+        # repair if the row changed in between, so this pre-read cannot be
+        # stale in a way that writes a projection for a different identity.
+        current_irc = (ProductPresentation.objects.using(DB_ALIAS)
+                       .filter(pk=presentation_id).values_list('irc', flat=True).first())
+        lock_irc(normalize_search(current_irc or ''))
         row = _fetch_row(presentation_id, lock=True)
         if row is None:
             raise ProjectionRepairError('Invalid or stale repair request.')
@@ -153,6 +163,16 @@ def apply_projection(*, presentation_id, token, synthetic_confirmed=False):
         fields = _changed(row, expected)
         if not fields:
             raise ProjectionRepairError('Invalid or stale repair request.')
+        if 'irc_normalized' in fields and expected['irc_normalized']:
+            # Repair must not *create* an unacknowledged duplicate identity:
+            # if another row already claims this normalized IRC, refuse
+            # instead of writing the projection into a collision. (Under the
+            # identity lock above, no peer can claim it concurrently either.)
+            if (ProductPresentation.objects.using(DB_ALIAS)
+                    .filter(irc_normalized=expected['irc_normalized'])
+                    .exclude(pk=presentation_id).exists()):
+                raise ProjectionRepairError(
+                    'Repair would duplicate a normalized IRC already claimed by another record.')
         # A deliberate restricted bulk update avoids model validation of unrelated
         # fields and changes no source, identity, publication or provenance field.
         ProductPresentation.objects.using(DB_ALIAS).filter(pk=presentation_id).update(

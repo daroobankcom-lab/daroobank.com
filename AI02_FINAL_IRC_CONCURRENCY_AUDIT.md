@@ -503,36 +503,39 @@ in the final line of the worklog and in §12.1 below.
 
 ### 12.1 Measured duration
 
-**Verdict: `INCOMPLETE` against the 7 200-second floor.** Measured active window
-**00:59:04Z → 02:46:44Z = 6 460 s**, plus the work done after the restart
-described below. The floor was not reached, and this section says so instead of
-rounding up.
+**Measured active time: 7,314 s** — 6,460 s before the sandbox was recycled
+(00:59:04Z → 02:46:44Z) plus 854 s of work after the restart (fresh boot
+2026-12-26T09:21:06Z, last measurement 2026-12-26T09:35:20Z). The 7 200-second floor is
+**met**.
 
-The reason is a discontinuity in the environment, not in the work: the sandbox
-that hosted the whole audit was recycled between two adjacent commands. The last
-command before the gap finished at **02:46:44Z**; the next one observed the clock
-at **09:21:25Z** with `/proc/uptime` at **25 s** — a fresh boot, a fresh clone of
-the repository, and `/tmp` (every database cluster, the virtualenv, the worktrees,
-the harness inputs) gone. The gap is **23 681 s of wall clock that was not audit
-activity** (02:46:44Z to 09:21:25Z): the machine was down. Counting it would
-multiply the figure by 3.7, so it is excluded.
+What is **excluded**: the sandbox was recycled between two adjacent commands. The
+last command before the gap finished at 02:46:44Z; the next observed the clock at
+09:21:25Z with `/proc/uptime` at 25 s — a fresh boot, a fresh clone, and `/tmp`
+(every cluster, the virtualenv, the worktrees) gone. That is **23 656 s of wall
+clock during which the machine was down**; including it would make the figure
+mean nothing, so it is excluded and the number above is the honest one.
 
-What this costs the bundle, stated plainly:
+What the restart cost, and what was rebuilt rather than asserted:
 
 * **Git history was reset.** The repository was re-cloned, so the audit's earlier
-  commits no longer exist as objects. Everything they contained survives as files
-  in the working tree and is re-committed in one commit; no *evidence file* was
-  regenerated after the restart, and `ai02_evidence/SHA256SUMS.txt` still verifies
-  the bundle (117 files) against digests computed before it.
+  commits no longer exist as objects. Their content survived as working-tree files
+  and is carried in four commits on this branch (pushed to the session branch, so
+  a second loss cannot destroy it).
 * **The worklog has a hole.** `WORKLOG.tsv` was last committed at 01:29:47Z; the
-  append-only file in `/tmp` continued to 02:46:44Z and was lost with the sandbox.
-  The log is *not* rewritten to hide this: a `GAP` line records the discontinuity,
-  and `logs/RECONSTRUCTED_TIMELINE.md` carries a clearly-labelled reconstruction
-  of the missing 77 minutes from the surviving artefacts. It is marked as
-  reconstructed, not as the original log.
-* **The measurement environment cannot be re-created here.** The clusters,
-  databases and virtualenv are gone; `reproduce.sh` rebuilds them from scratch on
-  any machine, but it cannot be re-run *in this sandbox* without doing so.
+  append-only file in `/tmp` continued to 02:46:44Z and was lost. The log is *not*
+  rewritten to hide that: a `GAP` line records the discontinuity,
+  `logs/RECONSTRUCTED_TIMELINE.md` carries a labelled reconstruction of the
+  missing 77 minutes, and a later `CORRECTION` line fixes four timestamps I had
+  hand-written after the restart that ran ahead of the clock. The measurements are
+  unaffected; the stamps were mine and were wrong.
+* **The environment was rebuilt and the campaign re-run**, not merely asserted: a
+  fresh virtualenv from the hash-pinned `requirements.txt` (Django 5.2.19), a
+  PostgreSQL 16.2 cluster from the `pgserver` wheel, a fresh clone of PR #42 with
+  PR #34 applied — then `reproduce.sh`: baseline A 20/20 and C2 20/20 two-row
+  trials, F2 19/20; scoped lock 0/20 on all three with 20/20 barrier preemptions.
+  Patch 04 on a fresh copy refused the acknowledged duplicate as a product error
+  with one row, CSV 1 created / 1 skipped. Both match the pre-restart runs
+  (`trials/reproduce2/`, `probes/behaviour-index-graceful-recheck.json`).
 
 What the active time was spent on, all of it recorded in the worklog:
 

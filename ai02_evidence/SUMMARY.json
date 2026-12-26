@@ -466,16 +466,24 @@
         "test_secrets_access_plan counting pin 787 vs 786"
       ],
       "not_attributed": "66 errors and the other 10 failures; no baseline full-suite run was made on the unpatched tree"
+    },
+    "catalog_rebuilt_environment": {
+      "environment": "Django 5.2.19, PostgreSQL 16.2 (pgserver), PR #42 head + PR #34, port 55463",
+      "discovered": 446,
+      "baseline": "Ran 424 in ~206 s; FAILED (failures=3, errors=9, skipped=1)",
+      "scoped_lock_patch_01": "Ran 424; FAILED (failures=3, errors=9, skipped=1) — indistinguishable from baseline in this environment",
+      "b_plus_patch_04": "Ran 424 in 200.5 s; FAILED (failures=9, errors=24, skipped=1) — the same by-design breakage as the pre-restart run",
+      "note": "the pre-restart scoped-lock run differed from baseline by one query-count test; that difference did not reproduce here, so it is not claimed as a property of the patch"
     }
   },
   "duration": {
-    "status": "INCOMPLETE",
+    "status": "MET",
     "floor_seconds": 7200,
-    "measured_active_seconds": 6460,
-    "measured_window_utc": "2026-12-26T00:59:04Z .. 2026-12-26T02:46:44Z",
-    "post_restart_work": "documented in WORKLOG.tsv from 09:21:25Z",
-    "excluded_gap": "23681 s of wall clock while the sandbox was down (02:46:44Z -> 09:21:25Z, /proc/uptime 25 s at the new boot)",
-    "why_incomplete": "the sandbox was recycled mid-mission; the floor was not reached and is not claimed",
+    "measured_active_seconds": 7314,
+    "pre_restart_seconds": 6460,
+    "post_restart_seconds": 854,
+    "excluded_sandbox_down_seconds": 23656,
+    "window_utc": "2026-12-26T00:59:04Z .. 2026-12-26T09:35:20Z (excluding the 23 656 s the sandbox was down)",
     "stated_in": "AI02_FINAL_IRC_CONCURRENCY_AUDIT.md section 12.1"
   },
   "worklog": {

@@ -93,6 +93,15 @@ That is the same shape as the first campaign, produced by a different machine
 image, a different cluster and a different virtualenv (`trials/reproduce2/`). The
 race is not a property of one sandbox.
 
+The catalog suite was run three times in that rebuilt environment, with the same
+446 discovered tests: baseline `FAILED (failures=3, errors=9, skipped=1)`, patch 01
+`FAILED (failures=3, errors=9, skipped=1)` — indistinguishable from baseline here —
+and patch 04 `Ran 424 in 200.5 s — FAILED (failures=9, errors=24, skipped=1)`,
+which is exactly the by-design breakage measured before the restart. (Before the
+restart the scoped-lock run differed from baseline by a single query-count test;
+that difference did not reproduce, so it is not claimed as a property of the
+patch.)
+
 The B⁺ behaviour probe was repeated on that rebuilt environment as well, from a
 fresh copy of the base tree with patch 04 applied:
 `probes/behaviour-index-graceful-recheck.json` — acknowledged duplicate refused

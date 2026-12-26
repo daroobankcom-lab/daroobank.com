@@ -645,3 +645,15 @@ Every `Stop-WithMessage` either names the action (`Run "docker compose config --
 program, then try again`, `add -SkipBuild`, `Put the old .env back`, `Run Start-DarooBank.ps1`) or points
 at the message above it. Nine refusals, no dead ends — checked by reading, not by running.
 
+### 11.5 What the three script harnesses together cover
+
+| Harness | Where it runs | Size |
+|---|---|---|
+| `Test-Scripts.ps1` | `windows-scripts` job, Windows PowerShell 5.1, Docker replaced by a recording function | **43 assertions** |
+| `Test-RealStack.ps1` | same job, real `docker.exe`, Linux engine in WSL 2, Microsoft Edge | **15 assertions** |
+| `check_stack.sh` | `local-review` job, PowerShell 7 on Linux, real containers | **15 named steps** |
+
+The two steps this mission's patch edits are steps 11 and 12 of `check_stack.sh` — "going back to the
+normal database clears the demo flag" and "the seed command still refuses a database without the demo
+name" — and both passed in every green run listed in §5.
+

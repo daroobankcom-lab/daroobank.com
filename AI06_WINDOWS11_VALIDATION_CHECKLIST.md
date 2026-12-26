@@ -11,7 +11,7 @@ patches (`ai06-patches/ai06-script-fixes.diff`). Record which one you tested.
 **Time:** about 25 minutes on a machine that already has Docker Desktop and a first build cached, 40–60
 minutes for a cold first build.
 
-Fill in the result table at the end and send it back with the six artefacts named in §1.
+Fill in the result table at the end and send it back with the six artefacts named in §10.
 
 ---
 
@@ -24,7 +24,7 @@ Fill in the result table at the end and send it back with the six artefacts name
 
 This procedure creates **one** Docker volume and two containers. It never runs
 `docker compose down -v`, `docker volume prune`, `docker system prune`, or Docker Desktop's
-"Clean / Purge data". Cleanup in §8 touches only this project.
+"Clean / Purge data". Cleanup in §9 touches only this project.
 
 ---
 
@@ -122,7 +122,7 @@ Open <http://127.0.0.1:8000> and confirm, writing down what you see:
 2. Search `ساختگی` → 36 fabricated products over two pages (`/search/?q=ساختگی`).
 3. One product page: code `DEMO-0001`, source link `https://demo.example/…` (a reserved address that
    never resolves).
-4. </prices/>: exactly one row, `۱۱۱٬۰۰۰ ریال`, labelled `مبلغ ساختگی، تأییدنشده`, plus the note that
+4. `/prices/`: exactly one row, `۱۱۱٬۰۰۰ ریال`, labelled `مبلغ ساختگی، تأییدنشده`, plus the note that
    the row is not stored in the database.
 5. `/staff/login/` shows the staff sign-in page (debug build only) and carries the banner too.
 6. A wrong address (`/no-such-page/`) shows Django's own debug 404 — expected in this build, and the

@@ -60,7 +60,7 @@ and `createdb` clients the `pgserver` wheel bundles. They are pinned by
   target is refused rather than replaced. The runbook states the rule as *"never restore into the
   running database"*.
 * **No live-database recovery shape is written down anywhere.** The guide's script contains no
-  `--clean`, no `--if-exists`, no `--create`, no `dropdb` and no `DROP DATABASE`, and of the 284
+  `--clean`, no `--if-exists`, no `--create`, no `dropdb` and no `DROP DATABASE`, and of the 285
   markdown documents in `docs/` the only two that name any of them are this plan and
   [its decision record](ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md).
 * **The dump is taken with `--no-owner --no-acl`.** On the current 38-table schema, the header counts `TOC Entries: 351`
@@ -71,7 +71,7 @@ and `createdb` clients the `pgserver` wheel bundles. They are pinned by
   constraints match the 64 foreign keys `manage.py inspect_postgresql_schema` counts.
 * **A dump is a credential store.** Four of those 38 `TABLE DATA` entries are `auth_user`,
   `auth_user_groups`, `auth_user_user_permissions` and `django_session`, so one archive (136,001 bytes in the 2026-11-26 replay)
-  holds every password hash and every live session row. The guide's protections are `umask 077`, an
+  holds every password hash and every live session row. The guide's own dump now leaves the session rows out. Its protections are `umask 077`, an
   absolute-path requirement and `set -C`, which refuses to overwrite an existing archive; the drill's
   measured file mode is `0600` inside a `0700` directory.
 
@@ -132,21 +132,21 @@ against it.
   outside the virtual environment: the only one is the `pgserver` wheel's bundled 16.2 binary at
   `.venv/lib/python3.11/site-packages/pgserver/pginstall/bin/pg_dump`, which matches the synthetic
   server's 16.2. CI does not install a client either — it writes two wrapper scripts that run
-  `docker run --rm --network host … postgres:16 … pg_dump`, and that tag is one of the four mutable
+  `docker run --rm --network host … postgres:16 … pg_dump`, and that tag is one of the five mutable
   base-image references [ADR 0226](ARCHITECTURE_DECISIONS/0226-ci-artifact-gate.md) measured, so the
   client version a drill uses can change without a commit. `postgres:16` is referenced three times —
   the workflow's service image, the client shim and compose — and `python:3.11-slim` once, which is
-  the four mutable references ADR 0226 counted.
+  the four mutable references ADR 0226 counted, plus `Dockerfile.production`.
 * **The drills do not run by default.** Four suites are gated on opt-in environment switches —
   `DAROOBANK_RESTORE_TESTS` (5 tests), `DAROOBANK_ENCRYPTED_RESTORE_TESTS` (2),
   `DAROOBANK_BROWSER_TESTS` (1) and `DAROOBANK_SEARCH_BENCHMARK` (1) — which is 9 of the 10 skips an
   ordinary run reports; the tenth is the replay test in this plan's own suite, gated on the same
   switch as the drill and on a `pg_dump` being on `PATH`. Put the bundled clients on `PATH` and set the two restore switches, and all 16 of
-  those tests pass locally in 23.8 s against the synthetic server and leave no database behind.
-* **Nothing records a dump or a restore.** `LOGGING` is `{}`, no application module imports
-  `logging` — the only importer in the tree is `daroobank/test_secret_rotation_plan.py`, which
-  measures the absence of handlers — no
-  model among the 29 is named like a backup, dump, archive, restore or recovery record, `pg_restore`
+  those tests pass locally in 23.8 s against the synthetic server and leave no database behind. The CI restore-drill step also names the replay class, so CI runs it.
+* **Nothing records a dump or a restore.** `LOGGING` is `{}` in debug, and outside it
+  `daroobank/log_format.py` only formats failures; no application module emits a log line — no
+  model among the 29 is named like a backup, dump, archive, restore or recovery record,
+  `pg_restore`
   printed 0 bytes, and the runbook's instruction is that a human *"Record the outcome without
   sensitive details"*. [ADR 0221](ARCHITECTURE_DECISIONS/0221-no-read-audit.md) measured the same
   absence for reads.
@@ -192,7 +192,7 @@ Everything below is contingent on the decisions it names, and none of them is an
 6. **What is recorded about a dump and a restore?** The application records nothing, the restore
    prints nothing, and no artifact survives except the archive itself.
 7. **How are dumps retained, moved off-host and protected?** One file, mode `0600`, in a directory of
-   mode `0700`, holding every password hash and session row, with `set -C` as the only overwrite
+   mode `0700`, holding every password hash (the guide now leaves session rows out), with `set -C` as the only overwrite
    protection and no checksum, no retention and no off-host step.
 8. **What makes a restore complete rather than consistent?** The drill verifies a fixture written by
    the same process that dumped it, so an archive that is missing every later fact passes all four
@@ -225,7 +225,7 @@ Prices are counted from the pins and files above, not prototyped.
    among 347 selected entries, so name who re-grants access to the restored database and
    how that is checked; the runbook already asks for *"authorized objects together, permissions"* and nothing tests either.
 4. **Treat the archive as a credential store.** It holds `auth_user` and `django_session` table data —
-   every password hash and every live session row — in one file whose only measured protections are
+   every password hash and every live session row unless the dump excludes them, as the guide's does — in one file whose only measured protections are
    mode `0600`, a `0700` directory and `set -C`.
 5. **Decide the target shape before the incident.** A new database is the only documented and drilled
    shape; restoring over a populated one fails on the first existing relation, and the flag pair that

@@ -118,7 +118,7 @@ cascade was run, and a count of pins is a lower bound on the work.
    database cannot state.
 7. **Where the record of a command invocation lives.** A command is not a request: no session, no
    request correlation, and — per [READ_AUDIT_PLAN.md](READ_AUDIT_PLAN.md) — no read audit and no
-   process log, because `LOGGING` is `{}`. Attributing a command therefore means writing a row or
+   process log, because no command logs who ran it. Attributing a command therefore means writing a row or
    shipping a log outside the application, and the second is the same undecided question that plan
    records.
 

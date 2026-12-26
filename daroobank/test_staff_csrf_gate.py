@@ -9,8 +9,8 @@ Recorded expectations:
 
 * a token-less POST is rejected identically on every route for every account
   shape, including anonymous ones, and even on routes that would answer 405;
-* the rejection body depends only on whether the client holds a CSRF cookie, never
-  on the account's permissions or on the route;
+* outside debug the rejection is one fixed page, whether or not the client holds a
+  CSRF cookie, and never depends on the account's permissions or on the route;
 * a cross-origin POST carrying a valid token, and a mangled, foreign or empty
   token, are rejected with the same response;
 * with a valid same-session token the answer becomes route-specific and matches
@@ -154,11 +154,10 @@ class StaffCsrfGateTests(TestCase):
         self.assertEqual(header_map['x-robots-tag'], 'noindex, nofollow')
         self.assertNotIn(b'MARKER', body)
 
-    def test_the_rejection_depends_on_the_cookie_not_on_the_account_or_the_route(self):
+    def test_the_rejection_never_depends_on_the_account_the_route_or_the_cookie(self):
         # A client that holds a CSRF cookie but sends no token gets one answer on
-        # all 43 routes, and that answer is the same for an account with every
-        # permission and for one with none, so the body reveals the client's own
-        # cookie state and nothing about authorization.
+        # all staff routes, and that answer is the same for an account with every
+        # permission, for one with none and for a client without the cookie.
         bodies = {}
         for account in (self.outsider, self.bare, self.viewer, self.full):
             client = self.client_for(account, with_cookie=True)
@@ -173,9 +172,14 @@ class StaffCsrfGateTests(TestCase):
         with_cookie = bodies[self.full.username]
         self.assertEqual(without[0], 403)
         self.assertEqual(with_cookie[0], 403)
-        self.assertNotEqual(without[1], with_cookie[1],
-                            'Expected the cookie-less and cookie-holding rejections to differ, so the '
-                            'assertions above are about the cookie rather than about nothing.')
+        self.assertEqual(without[1], with_cookie[1],
+                         'The rejection reveals whether the client holds a CSRF cookie.')
+        # Django's debug page does differ, which shows that the two requests above
+        # really fail for different reasons and only the answer is the same.
+        with override_settings(DEBUG=True):
+            holder = self.client_for(self.full, with_cookie=True)
+            debug = [client.post(reverse('staff_workspace'), {}).content for client in (cookieless, holder)]
+        self.assertNotEqual(debug[0], debug[1])
 
     def test_cross_origin_mangled_foreign_and_empty_tokens_are_rejected_identically(self):
         client = self.client_for(self.full, with_cookie=True)

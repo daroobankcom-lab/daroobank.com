@@ -1,0 +1,15 @@
+/* Loaded only for a demo database. */
+.demo-banner {
+  padding: 10px 20px;
+  background: #7a1f1f;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.9;
+  text-align: center;
+}
+.demo-banner [lang="en"] {
+  display: inline-block;
+}
+.demo-price-sample {
+  border: 2px dashed #7a1f1f;
+}

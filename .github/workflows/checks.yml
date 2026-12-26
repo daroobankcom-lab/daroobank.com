@@ -43,7 +43,7 @@ jobs:
         run: python -m pip install --require-hashes -r requirements.txt
       - name: Reject an incorrect artifact hash
         run: |
-          printf 'Django==5.2.19 --hash=sha256:%064d\n' 0 > "$RUNNER_TEMP/bad-hash.txt"
+          printf 'Django==5.2.20 --hash=sha256:%064d\n' 0 > "$RUNNER_TEMP/bad-hash.txt"
           if python -m pip download --no-cache-dir --no-deps --require-hashes -r "$RUNNER_TEMP/bad-hash.txt" -d "$RUNNER_TEMP/bad-hash-download" > "$RUNNER_TEMP/bad-hash.log" 2>&1; then
             echo '::error::An incorrect artifact hash was accepted.'
             exit 1
@@ -89,7 +89,7 @@ jobs:
           DAROOBANK_RESTORE_TESTS: '1'
         run: |
           set +e
-          python manage.py test daroobank.test_synthetic_restore --settings=daroobank.restore_test_settings -v 1 --noinput > "$RUNNER_TEMP/synthetic-restore-test.log" 2>&1
+          python manage.py test daroobank.test_synthetic_restore daroobank.test_backup_recovery_plan.StaleArchiveReplayTests --settings=daroobank.restore_test_settings -v 1 --noinput > "$RUNNER_TEMP/synthetic-restore-test.log" 2>&1
           result=$?
           set -e
           cat "$RUNNER_TEMP/synthetic-restore-test.log"
@@ -120,7 +120,7 @@ jobs:
         run: |
           python -m venv "$RUNNER_TEMP/dependency-audit"
           "$RUNNER_TEMP/dependency-audit/bin/python" -m pip install 'pip-audit==2.10.1'
-          "$RUNNER_TEMP/dependency-audit/bin/pip-audit" --strict --vulnerability-service pypi --progress-spinner off -r requirements.txt
+          "$RUNNER_TEMP/dependency-audit/bin/pip-audit" --strict --vulnerability-service pypi --progress-spinner off -r requirements.txt -r requirements-production.txt -r requirements-build.txt
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
@@ -134,6 +134,35 @@ jobs:
         env:
           DAROOBANK_BROWSER_TESTS: '1'
         run: python manage.py test daroobank.test_browser --settings=daroobank.browser_test_settings -v 1 --noinput
+  local-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: tests/browser/package-lock.json
+      - name: Install browser test dependencies
+        run: npm ci --prefix tests/browser --ignore-scripts
+      - name: Run the owner's scripts on the real local stack
+        run: bash scripts/windows/check_stack.sh
+  windows-scripts:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the owner's scripts in Windows PowerShell with a stand-in for Docker
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\Test-Scripts.ps1
+      - name: Run the documented commands on Windows against real Linux containers
+        shell: cmd
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\Test-RealStack.ps1
   compose:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -191,13 +220,16 @@ jobs:
           docker compose exec -T web python manage.py shell -c "from django.db import connection; assert connection.vendor == 'postgresql'"
           docker compose exec -T web python -c "from pathlib import Path; missing = ['.git', '.env', '.env.local', '.cache/context-probe/sentinel', 'backups/context-probe/sentinel', 'node_modules/context-probe/sentinel', 'tests/browser/node_modules/context-probe/sentinel', 'tests/browser/.env.local', 'context-probe.dump', 'tests/browser/context-probe.backup', '.cache/context-probe/.env.example', 'backups/context-probe/.env.example', 'node_modules/context-probe/.env.example', 'tests/browser/node_modules/context-probe/.env.example']; found = [p for p in missing if Path(p).exists()]; assert not found, f'excluded paths copied into image: {found}'; assert Path('.env.example').is_file() and Path('tests/browser/.env.example').is_file(), 'example templates missing'"
           docker compose exec -T db psql -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE TABLE ci_volume_probe (value integer NOT NULL); INSERT INTO ci_volume_probe VALUES (42);"
-      - name: Audit Python packages installed in development image
+      - name: Build and probe the production image
+        run: sh deploy/check_image.sh
+      - name: Audit Python packages installed in both images
         run: |
           docker compose exec -T web python -m pip list --format=freeze > "$RUNNER_TEMP/image-packages.txt"
+          docker run --rm daroobank-production-check python -m pip list --format=freeze > "$RUNNER_TEMP/production-packages.txt"
           python -m venv "$RUNNER_TEMP/image-audit"
           "$RUNNER_TEMP/image-audit/bin/python" -m pip install 'pip-audit==2.10.1'
           set +e
-          "$RUNNER_TEMP/image-audit/bin/pip-audit" --strict --vulnerability-service pypi --progress-spinner off --no-deps --disable-pip --format=json -r "$RUNNER_TEMP/image-packages.txt" > "$RUNNER_TEMP/image-audit.json"
+          "$RUNNER_TEMP/image-audit/bin/pip-audit" --strict --vulnerability-service pypi --progress-spinner off --no-deps --disable-pip --format=json -r "$RUNNER_TEMP/image-packages.txt" -r "$RUNNER_TEMP/production-packages.txt" > "$RUNNER_TEMP/image-audit.json"
           audit_status=$?
           set -e
           if [ "$audit_status" -ne 0 ]; then
@@ -206,6 +238,8 @@ jobs:
             fi
             exit "$audit_status"
           fi
+      - name: Scan the production image's system packages
+        run: sh deploy/scan_image.sh
       - name: Check volume survives normal shutdown
         run: |
           docker compose down

@@ -319,11 +319,15 @@ class IdentityTests(TestCase):
         self.client.force_login(self.regular)
         self.assertEqual(self.client.get(path, {'before': '1'}).status_code, 403)
         self.client.force_login(self.viewer)
+        bodies = set()
         for value in ['-1', '0', '1.0', '١', '9'*20, str(9223372036854775808), 'secret']:
             response = self.client.get(path, {'before': value})
             self.assertEqual(response.status_code, 400)
             self.assertIn('no-store', response['Cache-Control'])
-            self.assertNotContains(response, value, status_code=400)
+            bodies.add(response.content)
+        # One body for every value: the page cannot be repeating any of them.
+        self.assertEqual(len(bodies), 1)
+        self.assertNotIn(b'secret', bodies.pop())
         response = self.client.get(path, {'before': '1'})
         self.assertContains(response, 'بازبینی قدیمی‌تری در این بخش یافت نشد')
         self.assertNotContains(response, 'بازبینی‌ای ثبت نشده است')

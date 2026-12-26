@@ -23,7 +23,7 @@ What is measured here, and what the plan says because of it:
   empty dict while `"Session data corrupted"` goes to a logger that has no handlers, because
   `LOGGING` is `{}` and no project module imports `logging`;
 * nothing rotates it. `SECRET_KEY_FALLBACKS` is `[]` and no project module names it, no
-  key-management package is in the hash-pinned lock, the 12 management commands include no rotate or
+  key-management package is in the hash-pinned lock, the 13 management commands include no rotate or
   rekey command, and the readiness report's only secret check says in its own message that "its
   entropy and secrecy are not measured here";
 * one rotation, performed on synthetic data, turns a staff route that answered 200 into a 302 to the
@@ -144,15 +144,15 @@ SHAPE_FRAGMENTS = ['50 <= len(value) <= 512', 'len(set(value)) < 5',
                    'this cannot determine randomness or secrecy']
 # A shape-valid secret with no entropy at all: the shape check accepts it and says so.
 DICTIONARY_PHRASE = 'the-quick-brown-fox-jumps-over-the-lazy-dog-in-tehran'
-PROJECT_MODULE_COUNT = 130
-TEST_MODULE_COUNT = 250
-COMMAND_COUNT = 12
+PROJECT_MODULE_COUNT = 136
+TEST_MODULE_COUNT = 253
+COMMAND_COUNT = 13
 READINESS_CHECKS = ['debug_disabled', 'staff_portal_disabled', 'secret_key_shape',
                     'allowed_hosts_explicit', 'cookies_secure', 'session_flags',
                     'ssl_redirect_enabled', 'migrations_applied', 'migration_history_consistent',
                     'database_reachable']
-LOCK_FACTS = {'names': 7, 'hashes': 78, 'template variables': 12, 'compose variables': 12}
-DIRECT_REQUIREMENTS = ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
+LOCK_FACTS = {'names': 7, 'hashes': 78, 'template variables': 13, 'compose variables': 13}
+DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
 KEY_MANAGEMENT_WORDS = ('argon2', 'cryptography', 'kms', 'vault', 'keyring', 'boto', 'secretmanager')
 # The measured cascade: what one rotation did to one live synthetic staff session.
@@ -405,8 +405,8 @@ class MeasuredKeySurfaceTests(SimpleTestCase):
             self.assertEqual([record.getMessage() for record in caught.records],
                              ['Session data corrupted'])
         self.assertEqual(settings.LOGGING, {}, 'the application grew a logging configuration')
-        self.assertEqual(modules_matching(r'^\s*import logging\b', project_modules()), [],
-                         'a project module started importing logging, which the plan says none does')
+        self.assertEqual(modules_matching(r'^\s*import logging\b', project_modules()),
+                         ['daroobank/log_format.py'], 'only the event formatter may import logging, and it emits nothing')
         self.assertEqual(logging.getLogger('django.security.SuspiciousSession').handlers, [],
                          'the suspicious-session logger gained a handler')
 

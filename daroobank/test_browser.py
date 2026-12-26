@@ -25,6 +25,7 @@ from clinical.publications import publish_draft
 from clinical.services import create_draft, draft_data, review_draft
 from ingestion.models import ImportReceipt
 from ingestion.receipts import stage_price_with_receipt
+from pricing.approvals import approve, create_draft as create_price_draft, publish, submit_for_review
 from pricing.importer import stage_csv
 from pricing.models import PriceCandidate, PriceCandidateReview
 from pricing.test_workflow import csv_bytes
@@ -222,6 +223,22 @@ class SyntheticBrowserTests(StaticLiveServerTestCase):
         PriceCandidate.objects.filter(pk=bad_price.pk).update(
             source_fields={**bad_price_row, 'manufacturer': 'browser-price-hidden-canary'},
             original_amount='browser-amount-hidden-canary')
+        # A second package carries the public price, so the matching fixtures above stay as they are.
+        ProductPresentation.objects.create(name_fa='فرآورده قیمت‌دار ساختگی', manufacturer='سازنده فرضی با نامی بلند برای آزمون شکستن سطر',
+            strength='1 mg', dosage_form='قرص', package_description='10 عدد', irc='0000777', source_name='منبع ساختگی',
+            source_url='https://example.org/priced', verified_at=timezone.now(), published=True)
+        public_price_row = {**price_row, 'source_record_id': 'browser-public-price', 'irc': '0000777', 'amount': '1234567',
+                            'manufacturer': 'سازنده فرضی با نامی بلند برای آزمون شکستن سطر', 'source_published_date': '2026-01-01'}
+        stage_price_with_receipt(io.BytesIO(csv_bytes([public_price_row])), 'منبع ساختگی مرورگر',
+            'https://example.org/browser-public-price', actor=price_stager, rights_attested=True)
+        price_author = user('browser-price-author')
+        price_author.user_permissions.add(*Permission.objects.filter(content_type__app_label='pricing',
+                                         codename__in=['view_pricecandidate', 'review_pricecandidate']))
+        public_price = create_price_draft(
+            candidate=PriceCandidate.objects.get(source_record_id='browser-public-price'), author=price_author)
+        submit_for_review(public_price, actor=price_author)
+        approve(public_price, reviewer=reviewer)
+        publish(public_price, actor=reviewer)
         # The subprocess receives only what it needs; database credentials are not propagated.
         env = {key: os.environ[key] for key in ('PATH', 'HOME', 'LANG', 'TMPDIR') if key in os.environ}
         env.update(BROWSER_BASE_URL=self.live_server_url, BROWSER_AUTHOR='browser-author', BROWSER_REVIEWER='browser-reviewer',
@@ -249,8 +266,8 @@ class SyntheticBrowserTests(StaticLiveServerTestCase):
         self.assertEqual(IdentityPackageReview.objects.count(), 2)
         self.assertEqual(ClinicalDraftReview.objects.count(), 3)
         self.assertEqual(SourceClaimReview.objects.count(), 2)
-        self.assertEqual(PriceCandidate.objects.count(), 4)
-        self.assertEqual(ImportReceipt.objects.count(), 2)
+        self.assertEqual(PriceCandidate.objects.count(), 5)
+        self.assertEqual(ImportReceipt.objects.count(), 3)
         self.assertEqual(browser_receipt.items.count(), 2)
         self.assertIn('browser checks passed', result.stdout)
         print(result.stdout.strip())

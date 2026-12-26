@@ -16,6 +16,7 @@ from clinical.models import (ClinicalDraft, ClinicalDraftReview, ClinicalPeriodi
                              ClinicalReferenceAssertion)
 from clinical.publications import publish_draft, withdraw_publication
 from clinical.services import create_draft, review_draft
+from pricing.models import PriceCandidate, PriceObservation, PriceObservationDecision
 
 
 class PublicReadRoleTests(TransactionTestCase):
@@ -86,12 +87,13 @@ class PublicReadRoleTests(TransactionTestCase):
         public_tables = [
             connection.ops.quote_name(model._meta.db_table)
             for model in (ProductPresentation, ClinicalPublication,
-                          ClinicalPublicationWithdrawal, ClinicalPeriodicReview)
+                          ClinicalPublicationWithdrawal, ClinicalPeriodicReview, PriceObservation)
         ]
         private_tables = [
             connection.ops.quote_name(t)
             for t in ('auth_user', ClinicalDraft._meta.db_table,
-                      ClinicalDraftReview._meta.db_table, ClinicalReferenceAssertion._meta.db_table)
+                      ClinicalDraftReview._meta.db_table, ClinicalReferenceAssertion._meta.db_table,
+                      PriceCandidate._meta.db_table, PriceObservationDecision._meta.db_table)
         ]
         database = connection.ops.quote_name(connection.settings_dict['NAME'])
         with transaction.atomic():
@@ -121,6 +123,7 @@ class PublicReadRoleTests(TransactionTestCase):
                 (reverse('search'), {'q': 'موضوع بالینی نقش خواندنی'}, 'توضیح بالینی نقش خواندنی'),
                 (reverse('presentation_detail', args=[product.pk]), {}, 'محصول ساختگی دسترسی'),
                 (reverse('clinical_monograph_detail', args=[publication.pk]), {}, 'توضیح بالینی نقش خواندنی'),
+                (reverse('prices'), {}, 'هنوز قیمتی برای نمایش نداریم'),
             ):
                 page = client.get(url, query)
                 self.assertContains(page, text, status_code=200)
@@ -138,6 +141,9 @@ class PublicReadRoleTests(TransactionTestCase):
                 (f'SELECT count(*) FROM {private_tables[0]}', []),
                 (f'SELECT count(*) FROM {private_tables[1]}', []),
                 (f'SELECT count(*) FROM {private_tables[2]}', []),
+                (f'SELECT count(*) FROM {private_tables[4]}', []),
+                (f'SELECT count(*) FROM {private_tables[5]}', []),
+                (f'DELETE FROM {public_tables[4]}', []),
                 (f'SELECT count(*) FROM {private_tables[3]}', []),
                 ('CREATE TABLE synthetic_public_role_probe (id integer)', []),
                 ('CREATE TEMP TABLE synthetic_public_role_temp_probe (id integer)', []),

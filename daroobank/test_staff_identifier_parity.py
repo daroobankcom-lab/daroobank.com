@@ -23,6 +23,7 @@ from django.contrib.auth.models import Permission
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from .error_views import page_not_found
 from .test_staff_authorization_matrix import ALL_PERMISSIONS, ROUTES, VIEW_PERMISSIONS, satisfies
 from .test_staff_authorization_objects import COUNTED_MODELS, OBJECT_ROUTES, build_object_rows
 from .test_staff_denial_parity import VOLATILE_HEADERS, comparable
@@ -167,7 +168,7 @@ class StaffIdentifierParityTests(TestCase):
                 self.assertEqual(len(flat), 1, 'Rejected identifiers are answered differently from each other.')
                 status, body, headers = next(iter(flat))
                 self.assertEqual(status, 404)
-                self.assertEqual(body.count(b'Not Found'), 2)
+                self.assertEqual(body, page_not_found(None).content)
                 self.assertNotIn(b'MARKER', body)
                 header_map = dict(headers)
                 self.assertIn('no-store', header_map['cache-control'])

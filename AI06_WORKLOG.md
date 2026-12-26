@@ -33,4 +33,4 @@ says how long that stretch really was.
 | 21 | 02:48:32Z | 6691 | 1090 | full suite again at the tip `632a6e7`: `Ran 2175 tests in 1079.317 s` → `FAILED (failures=21, skipped=10)`, the same 21 counts the pin enumeration named, so the number is stable and not an artefact of one run |
 | 22 | 02:53:04Z | 6963 | 272 | run 51886201426 at the final tip `ed734b0`: `local-review` success, `compose` success, then `windows-scripts` success — both steps, the fourth independent confirmation of the 5.1 harness with the new cases |
 | 23 | 02:58:23Z | 7282 | 319 | that run's `django` job failed, as measured locally and expected: the 21 counts |
-| 24 | 03:00:42Z | 7421 | 139 | window closed: 7,282 s of the window are covered by rows 1-23, and the closing row is written 7,7421 s after the start |
+| 24 | 03:00:42Z | 7421 | 139 | window closed: 7,282 s of the window are covered by rows 1-23, and the closing row is written 7,421 s after the start |

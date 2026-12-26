@@ -10,7 +10,8 @@
 
 ## 1. What was actually changed
 
-Five commits on the review branch. The first is a pure merge of PR #36 so that everything after it is a reviewable delta on top of the code under review.
+Five code commits on the review branch, then documentation-only delivery commits. The first is a pure
+merge of PR #36, so everything after it is a reviewable delta on top of the code under review.
 
 | # | Commit | Subject | Files |
 |---|---|---|---|
@@ -192,8 +193,14 @@ Verbatim annotation of run 51874232750:
 
 > Real stack on Windows passed, from a path with a space and Persian letters. First start 65 s. Windows PowerShell 5.1.26100.34029, docker.exe 29.7.2, Linux engine 29.1.3, Compose 2.40.3.
 
+Run 51876377559 is now `completed/success` as a whole: only the one job was re-run, and nothing was
+re-run to hide a failure in the patch.
+
 This is the validation the mission asked for: **both follow-ups ran on a real Windows runner under
-Windows PowerShell 5.1**, in two independent runs, including the full real-container leg.
+Windows PowerShell 5.1**, in three runs, including the full real-container leg. The 79-test
+local-review/pin group was also re-run independently in a second worktree created from `7ccb0d7` with
+the three patches applied, to be sure the numbers in §5 are about the patch and not about this
+checkout.
 
 ### 4.1 The one failure in run 51876377559, and why it is the runner
 
@@ -228,6 +235,7 @@ Everything below ran in this sandbox against the candidate tree, on the SHAs nam
 | Restore drill (local `pg_dump`/`pg_restore` 16.2) | `DAROOBANK_RESTORE_TESTS=1 … daroobank.restore_test_settings` | **6 tests, OK** |
 | Encrypted restore probe | `DAROOBANK_ENCRYPTED_RESTORE_TESTS=1 …` | **11 tests, OK** |
 | Chromium (isolated) | `DAROOBANK_BROWSER_TESTS=1 … daroobank.browser_test_settings` | **OK, 149.905 s** — `browser checks passed (Chromium 153.0.8010.0, widths 320/390/768/1440)` |
+| Local review + command documentation, at the delivery tip | `manage.py test daroobank.test_local_review daroobank.test_command_documentation` | **18 tests, OK** — the four changed files pass their own repository tests with the documents committed |
 | Repository audit (scripts, Compose, env, settings, templates, CI) | 53 assertions | **53/53 pass** |
 | Patch-specific static checks (16 assertions: function shape, guard order, ASCII, assertion presence, guide wording, stack-check wording) | own script | **16/16 pass** |
 
@@ -310,7 +318,9 @@ No Windows 11 host with Docker Desktop was reachable. The Windows CI runs are **
 build 26100** with `dockerd` inside an Ubuntu WSL 2 distribution — they prove the scripts, not the
 platform. The owner procedure that closes this is
 [`AI06_WINDOWS11_VALIDATION_CHECKLIST.md`](AI06_WINDOWS11_VALIDATION_CHECKLIST.md), updated for the new
-behaviour (§9.4 there verifies that a stale demo flag is cleared rather than aborting).
+behaviour — §8 there is the database switch, and it distinguishes what the patched scripts do (exit 0,
+flag cleared) from what the unpatched ones do (exit 1, seed refused), so the owner's run also says
+whether the patch is in the tree they tested.
 
 ## 9. Handoff to AI-00
 
@@ -335,7 +345,7 @@ Three questions, three answers, deliberately not merged into one adjective:
 
 | Question | Answer | Basis |
 |---|---|---|
-| **Is the local review build ready?** | **YES on the candidate `3048090`, with the final `c72e637` additions validated on the 5.1 leg.** All four CI jobs green at `3048090`; local suite, restore, encrypted restore, Chromium, pins and audits pass on the same tree; demo isolation re-proven. | §4, §5, §6 |
+| **Is the local review build ready?** | **YES.** All four CI jobs are green at `3048090`, and `c72e637` — the final script commit, which only adds assertions — is green as well (the WSL 2 leg on attempt 2). Local suite, restore, encrypted restore, Chromium, pins and audits pass on the same tree; demo isolation re-proven. | §4, §5, §6 |
 | **Is Windows 11 + Docker Desktop verified?** | **NO — `NOT TESTED`.** Windows Server 2025 is not a substitute, and this report does not pretend otherwise. | §8 |
 | **Is the production image ready?** | **NO.** 2 Critical and 64 High findings; 23 un-fixable High/Critical; base image tagged, not pinned by digest. Nothing about a working local demo changes that. | §7 |
 

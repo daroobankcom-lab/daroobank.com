@@ -628,7 +628,7 @@ byte-for-byte.
 | probe JSON | `ai02_universal_evidence/probes/` |
 | suite logs | `ai02_universal_evidence/suites/` |
 | worklog (append-only) | `ai02_universal_evidence/logs/WORKLOG.tsv` |
-| manifest (40 files, `sha256sum -c` verified) | `ai02_universal_evidence/SHA256SUMS.txt` |
+| manifest (55 files, `sha256sum -c` verified) | `ai02_universal_evidence/SHA256SUMS.txt` |
 | one-command reproduction on a clean machine | `ai02_universal_evidence/reproduce.sh` |
 | closeout | `AI02_UNIVERSAL_CLOSEOUT.md` |
 | evidence register (claim → file → verdict, incl. six corrections) | `AI02_EVIDENCE_REGISTER.md` |

@@ -75,7 +75,7 @@ module all happened inside those 160 seconds of sandbox uptime, because the tool
 themselves are fast and the uptime clock, not the work, is what it measures.
 
 What is **not** claimed: that this mission met its duration floor. What is claimed: every
-deliverable listed in §1 exists, is verified (`SHA256SUMS.txt`, 52 files), and is pushed;
+deliverable listed in §1 exists, is verified (`SHA256SUMS.txt`, 55 files), and is pushed;
 and the two claims that the first sandbox could not support were either withdrawn (the
 8.1 ms latency figure) or measured (the held-lock latency, the second environment's
 replication of the regression module).

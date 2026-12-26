@@ -36,7 +36,7 @@ the documents**; they are listed first, because that is the useful part.
 | D applies to a database that already holds a duplicate, rolls back and re-forwards | worklog entries + the `reproduce.sh` block, which reproduced it with 2 rows / 1 acknowledgement | **the second reproduction's console output was not saved**; only the worklog line records it. The first run's figures (3 holders, 2 unacknowledged, 1 acknowledged, rollback to 0 tables / 0 triggers / 3 rows kept) are in the worklog too and equally without a saved console |
 | B⁺ cannot be applied over a duplicate | worklog line quoting `Key (irc_normalized)=(dup-1) is duplicated` | no saved console either — the same gap as above |
 | the patch applies to Candidate B and to PR #35 and reproduces the tested tree | `patches/05_irc_acknowledgement_registry.patch` (sha256 `c4f08460…`), `migrations/` | re-checked at the end of the mission: `git apply --check` clean on an export of `0d5be25` and on `11149f7`; `diff -r` against the tested tree empty |
-| the manifest verifies | `SHA256SUMS.txt` | `sha256sum -c` clean over every file in the bundle |
+| the manifest verifies | `SHA256SUMS.txt` | `sha256sum -c` clean over all 55 files in the bundle |
 
 ## 3. Gaps this register does not close
 

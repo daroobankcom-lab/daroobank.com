@@ -120,8 +120,8 @@ Open <http://127.0.0.1:8000> and confirm, writing down what you see:
 1. **Red banner** at the top of every page: Persian sentence first, then
    `Demo: every record here is fabricated.`
 2. Search `ساختگی` → 36 fabricated products over two pages (`/search/?q=ساختگی`).
-3. One product page: code `DEMO-0001`, source link `https://demo.example/…` (a reserved address that
-   never resolves).
+3. One product page: IRC `DEMO-0001`, source link `https://demo.example/fabricated` (a reserved address
+   that never resolves) and the Persian source name `منبع ساختگی (دادهٔ نمایشی)`.
 4. `/prices/`: exactly one row, `۱۱۱٬۰۰۰ ریال`, labelled `مبلغ ساختگی، تأییدنشده`, plus the note that
    the row is not stored in the database.
 5. `/staff/login/` shows the staff sign-in page (debug build only) and carries the banner too.

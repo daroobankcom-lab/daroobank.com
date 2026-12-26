@@ -390,6 +390,21 @@
         "trials_with_one_row": 60,
         "trials_with_barrier_preemption": 0
       }
+    },
+    "reproduce2_rebuilt_environment": {
+      "when_utc": "2026-12-26T09:22:46Z..09:23:34Z",
+      "environment": "fresh venv from requirements.txt (Django 5.2.19), pgserver PostgreSQL 16.2, fresh clone of PR #42 head with PR #34 applied",
+      "baseline": {
+        "A": "20/20 two-row trials",
+        "C2": "20/20 two-row trials",
+        "F2": "19/20 two-row trials"
+      },
+      "scoped_lock": {
+        "A": "0/20 two-row, 20/20 barrier preemptions",
+        "C2": "0/20 two-row, 40/40 committed",
+        "F2": "0/20 two-row, 20 blocked"
+      },
+      "evidence": "trials/reproduce2/"
     }
   },
   "remedies": {

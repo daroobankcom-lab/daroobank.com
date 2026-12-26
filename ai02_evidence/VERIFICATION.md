@@ -31,6 +31,8 @@ Every headline sentence in `AI02_FINAL_IRC_CONCURRENCY_AUDIT.md` and
 | Blank IRCs stay legal under every remedy | `probes/quality-*.json` blank-IRC block: 3/3 concurrent blank rows commit on base, lock and index trees | same |
 | Option B can be made behaviourally clean with a savepoint mapping | `trials/index-graceful/`: A/B/F2 20/20 refusals as `DuplicateAcknowledgementRequired`, zero `IntegrityError`; `probes/behaviour-index-graceful.json`: acknowledged duplicate refused with `ManualEntryError`, batch survives | apply `patches/04` and rerun the harness |
 | Proposal 04 does not rescue the fixtures | catalog suite on that tree: `Ran 424 … failures=9, errors=24`, identical to plain B | `manage.py test catalog` |
+| B⁺ behaviour reproduces on a rebuilt machine | `probes/behaviour-index-graceful-recheck.json`, field-for-field identical to the pre-restart recording | apply patch 04 to a fresh base copy and run `harness/index_behaviour_probe.py` |
+| The campaign reproduces on a rebuilt machine | `trials/reproduce2/`: baseline A 20/20, C2 20/20, F2 19/20 two-row trials; scoped lock 0/20 with 20/20 A preemptions | re-run `reproduce.sh` with `BASE_TREE`, `PYBIN`, `PGBIN`, `PATCH` set |
 | Full suite on the scoped-lock tree | `Ran 2175 tests in 1146.317s; FAILED (failures=12, errors=66, skipped=10)`; two failures are source-shape pins the patch moves | re-run `manage.py test` on `/tmp/ai02x/rem-lock`; the 66 errors are **unattributed** — no baseline full-suite run exists |
 | A waiter on a held identity key waits for the holder, unbounded | `probes/lock-timeout.json`: 3.02 s wait for a 3 s hold; `lock_timeout=500ms` fails in 0.51 s with an unmapped `OperationalError` | `python harness/lock_timeout_probe.py` on the scoped-lock tree |
 | All four proposals apply to PR #35's tree | `git apply --check` on `11149f7` for 01, 02, 03, 04 | run the four checks |
@@ -50,9 +52,11 @@ Every headline sentence in `AI02_FINAL_IRC_CONCURRENCY_AUDIT.md` and
 
 * **Every measurement in this bundle was made before 02:46:44Z on 2026-12-26.**
   After that the sandbox was recycled (the next `/proc/uptime` was 25 s) and
-  `/tmp` was lost. No evidence file was regenerated after the restart; the
-  digests in `SHA256SUMS.txt` are the pre-restart ones and still verify (117
-  files). What you can re-run is `reproduce.sh`, on a machine you build yourself.
+  `/tmp` was lost. **The one thing added afterwards is `trials/reproduce2/`**: the
+  environment was rebuilt from scratch (new virtualenv from `requirements.txt`,
+  new cluster, fresh clone) and `reproduce.sh` was run again, reproducing the
+  campaign. Nothing measured before the restart was regenerated or edited; every
+  pre-restart file still matches its pre-restart digest in `SHA256SUMS.txt`.
 * **The repository history was reset by the re-clone.** The audit's intermediate
   commits no longer exist as objects; their content is present as files. Do not
   treat a commit hash quoted in an older copy of these notes as resolvable here.

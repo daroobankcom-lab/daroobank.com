@@ -1,0 +1,51 @@
+{
+  "meta": {
+    "label": "reproduce-lock",
+    "cases": "A,C2,F2",
+    "trials": 20,
+    "django": "5.2.19",
+    "server_version_num": 160002,
+    "track_commit_timestamp": "on",
+    "barrier_timeout": 2.0,
+    "database": "reproduce_lock",
+    "started_utc": "2026-12-26T09:22:52Z",
+    "finished_utc": "2026-12-26T09:23:34Z"
+  },
+  "case_timing": {
+    "A": 40.67,
+    "C2": 0.62,
+    "F2": 0.72
+  },
+  "summary": {
+    "A": {
+      "trials": 20,
+      "sessions": 40,
+      "committed_sessions": 20,
+      "blocked_sessions": 20,
+      "error_sessions": 0,
+      "trials_with_two_rows": 0,
+      "trials_with_one_row": 20,
+      "trials_with_barrier_preemption": 20
+    },
+    "C2": {
+      "trials": 20,
+      "sessions": 40,
+      "committed_sessions": 40,
+      "blocked_sessions": 0,
+      "error_sessions": 0,
+      "trials_with_two_rows": 0,
+      "trials_with_one_row": 20,
+      "trials_with_barrier_preemption": 0
+    },
+    "F2": {
+      "trials": 20,
+      "sessions": 40,
+      "committed_sessions": 20,
+      "blocked_sessions": 20,
+      "error_sessions": 0,
+      "trials_with_two_rows": 0,
+      "trials_with_one_row": 20,
+      "trials_with_barrier_preemption": 0
+    }
+  }
+}

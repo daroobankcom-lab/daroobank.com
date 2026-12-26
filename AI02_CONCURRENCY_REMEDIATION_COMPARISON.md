@@ -75,6 +75,34 @@ in the CSV path aborts the whole batch (the import is one transaction).
 
 ---
 
+### The whole campaign was repeated in a rebuilt environment
+
+After the sandbox hosting this audit was recycled (audit §12.1), the reproduction
+was run again from scratch — a new virtualenv from the repository's own hash-pinned
+`requirements.txt` (Django 5.2.19), a PostgreSQL 16.2 cluster created by the
+`pgserver` wheel, a fresh clone of PR #42 with PR #34 applied, and
+`reproduce.sh` itself:
+
+| case | baseline, 20 trials | scoped lock, 20 trials |
+| --- | --- | --- |
+| A | **20/20 two rows**, 40/40 committed | **0/20 two rows**, 20/20 barrier preemptions |
+| C2 | **20/20 two rows**, 40/40 committed | **0/20 two rows**, 40/40 committed, one row each |
+| F2 | **19/20 two rows** (one session blocked) | **0/20 two rows**, 20 blocked / 20 committed |
+
+That is the same shape as the first campaign, produced by a different machine
+image, a different cluster and a different virtualenv (`trials/reproduce2/`). The
+race is not a property of one sandbox.
+
+The B⁺ behaviour probe was repeated on that rebuilt environment as well, from a
+fresh copy of the base tree with patch 04 applied:
+`probes/behaviour-index-graceful-recheck.json` — acknowledged duplicate refused
+as a `ManualEntryError`, one row, CSV batch 1 created / 1 skipped, batch survives.
+It matches the pre-restart recording field for field. One field needs reading with
+care: the probe reports `constraint_present: false` in *both* runs, because it
+looks the object up in `pg_constraint`, where a bare `CREATE UNIQUE INDEX` never
+appears; `pg_indexes` shows the index on `(irc_normalized) WHERE irc_normalized
+<> ''`. The refusal does not depend on that field.
+
 ## 3. Documented behaviour — what each option changes
 
 | | 0 | A | C | B | B⁺ |

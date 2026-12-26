@@ -57,6 +57,7 @@ index, `race_f`/`race_g` migration cost, `race_h` 1 M-row migration cost,
 | `patches/` | the three proposals plus `SHA256SUMS.txt` |
 | `VERIFICATION.md` | claim → evidence → how to re-check, one row per headline claim |
 | `logs/WORKLOG.tsv` | append-only UTC / Unix / `/proc/uptime` worklog — contemporaneous to 01:29:47Z (committed state) and to 02:46:44Z in the sandbox; carries a `GAP` line for the sandbox restart and continues after it |
+| `trials/reproduce2/` | the same campaign re-run on a rebuilt environment after the sandbox restart (`reproduce.sh`, Django 5.2.19, PostgreSQL 16.2) |
 | `logs/RECONSTRUCTED_TIMELINE.md` | the interval lost with the sandbox, rebuilt from surviving artefacts and labelled as reconstructed — **not** the original log |
 | `logs/log.sh` | the logger that produced it |
 

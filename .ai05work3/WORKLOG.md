@@ -24,3 +24,16 @@ Timer: epoch 1798278669, monotonic_ns 15074113174 (see timer-start.txt).
   1x backup_operating test_no_migration_was_added), 0 pricing.*. Manifest classes cover all.
 - B-extended + C-extended FULL suites launched in background (logs treeBext-full.log,
   treeCext-full.log); results appended when complete.
+- B-extended FULL [executed]: 2,253 tests, 52 failures/10 skipped, 0 pricing.* (treeBext-full.log).
+- C-extended FULL [executed]: 2,298 tests, 120 failures (105 unique)/10 skipped, 0 pricing.* (treeCext-full.log).
+- B-base FULL fresh [executed]: 2,253 tests, 77 failures/10 skipped; failing set identical
+  to prior preserved log (72 unique) — 76-vs-77 discrepancy resolved (77 unmodified, 75 candidate).
+- A-candidate FULL run2 [executed]: 2,219 OK/10 skipped exit 0 (treeA-cand-full2.log). A x2 green.
+- PR#39 head re-verified 1ec73b9...; main ba774e87... Nothing pushed to either.
+- Deliverables committed to arena/9833dbe6-daroobank-com (45a8d8a + final report commit).
+utc=2026-12-26T11:51:26.156148+00:00
+epoch=1798285886
+monotonic_ns=7232070682296
+elapsed_s=7216
+start_epoch=1798278669
+start_monotonic_ns=15074113174

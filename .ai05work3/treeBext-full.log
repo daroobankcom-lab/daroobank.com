@@ -1,2 +1,493 @@
 Creating test database for alias 'default'...
-.....................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................F............F....F..........................................................................................................................................
+.....................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................F............F....F........................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................s..............................F...................................................F.F......F.FF..FF..F..F.F...F.......FF....................F...FF..F.................................FF.....F.........F..............F.FFFF....................F................F..F........................s......s.................................F....................................FF........................F.........FF....FF..................................F...............................................................................................F..F...F.....................F.F.......................F.F..F.........................................................................................................................................................Session data corrupted
+Session data corrupted
+Session data corrupted
+..Session data corrupted
+Session data corrupted
+..........F..............F................................................................................................................sssssss..........................................................................................................................................................
+======================================================================
+FAIL: test_the_static_counts_are_the_measured_ones (daroobank.test_network_tls_plan.MeasuredTreeTests.test_the_static_counts_are_the_measured_ones)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_network_tls_plan.py", line 301, in test_the_static_counts_are_the_measured_ones
+    self.assertEqual(len(templates), 71, 'the template count moved')
+AssertionError: 73 != 71 : the template count moved
+
+======================================================================
+FAIL: test_the_resolver_holds_no_third_surface (daroobank.test_no_django_admin.NoDjangoAdminTests.test_the_resolver_holds_no_third_surface)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_no_django_admin.py", line 133, in test_the_resolver_holds_no_third_surface
+    self.assertEqual(len(staff), 55)
+AssertionError: 58 != 55
+
+======================================================================
+FAIL: test_a_staff_read_sweep_creates_no_row_anywhere (daroobank.test_no_read_audit.ReadSweepTests.test_a_staff_read_sweep_creates_no_row_anywhere)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_no_read_audit.py", line 226, in test_a_staff_read_sweep_creates_no_row_anywhere
+    self.assertEqual(len(paths), 55, 'the staff read surface changed size')
+AssertionError: 58 != 55 : the staff read surface changed size
+
+======================================================================
+FAIL: test_record_is_listed_in_index_in_number_order (clinical.test_publications.ClinicalDocumentationTests.test_record_is_listed_in_index_in_number_order)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/clinical/test_publications.py", line 678, in test_record_is_listed_in_index_in_number_order
+    self.assertEqual(numbers[-1], 244)
+AssertionError: 245 != 244
+
+======================================================================
+FAIL: test_live_http_api_contract_denials_csrf_methods_headers_and_grants (daroobank.test_api_permissions_plan.LiveApiAndPermissionsMeasurementTests.test_live_http_api_contract_denials_csrf_methods_headers_and_grants)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_api_permissions_plan.py", line 651, in test_live_http_api_contract_denials_csrf_methods_headers_and_grants
+    self.assertEqual(len(r_4301_true.content), 29149)
+AssertionError: 29781 != 29149
+
+======================================================================
+FAIL: test_no_api_token_role_sod_or_audit_control_exists_while_the_plan_says_so (daroobank.test_api_permissions_plan.NothingImplementedTests.test_no_api_token_role_sod_or_audit_control_exists_while_the_plan_says_so)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_api_permissions_plan.py", line 550, in test_no_api_token_role_sod_or_audit_control_exists_while_the_plan_says_so
+    self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 21)
+AssertionError: 22 != 21
+
+======================================================================
+FAIL: test_denial_parity_csrf_method_sweep_and_header_inventory_shapes (daroobank.test_api_permissions_plan.UrlSurfaceAndPermissionBoundaryTests.test_denial_parity_csrf_method_sweep_and_header_inventory_shapes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_api_permissions_plan.py", line 431, in test_denial_parity_csrf_method_sweep_and_header_inventory_shapes
+    self.assertEqual(len(OBJECT_ROUTES), 30)
+AssertionError: 32 != 30
+
+======================================================================
+FAIL: test_recheck_sites_logging_and_management_command_gates (daroobank.test_api_permissions_plan.UrlSurfaceAndPermissionBoundaryTests.test_recheck_sites_logging_and_management_command_gates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_api_permissions_plan.py", line 514, in test_recheck_sites_logging_and_management_command_gates
+    self.assertEqual(len(recheck_sites), 24)
+AssertionError: 29 != 24
+
+======================================================================
+FAIL: test_resolver_and_decorator_vs_service_enforcement_inventory (daroobank.test_api_permissions_plan.UrlSurfaceAndPermissionBoundaryTests.test_resolver_and_decorator_vs_service_enforcement_inventory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_api_permissions_plan.py", line 324, in test_resolver_and_decorator_vs_service_enforcement_inventory
+    self.assertEqual(len(entries), 70)
+AssertionError: 73 != 70
+
+======================================================================
+FAIL: test_the_cross_package_import_edges_are_pinned (daroobank.test_architecture_hosting_plan.BoundaryTests.test_the_cross_package_import_edges_are_pinned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_architecture_hosting_plan.py", line 895, in test_the_cross_package_import_edges_are_pinned
+    self.assertEqual(len(crossing), CROSSING_MODULES,
+AssertionError: 53 != 52 : the number of modules that cross a package line moved
+
+======================================================================
+FAIL: test_the_module_population_is_the_owner_pin (daroobank.test_architecture_hosting_plan.BoundaryTests.test_the_module_population_is_the_owner_pin)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_architecture_hosting_plan.py", line 870, in test_the_module_population_is_the_owner_pin
+    self.assertEqual(len(found), PROJECT_MODULE_COUNT,
+AssertionError: 129 != 127 : the boundary population is not the population the monitoring suite pins
+
+======================================================================
+FAIL: test_exactly_one_record_has_no_line_level_status_field (daroobank.test_architecture_hosting_plan.DecisionRecordTests.test_exactly_one_record_has_no_line_level_status_field)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_architecture_hosting_plan.py", line 718, in test_exactly_one_record_has_no_line_level_status_field
+    self.assertEqual(len(found) - len(without), 241,
+AssertionError: 242 != 241 : the number of records with a line-level status moved
+
+======================================================================
+FAIL: test_the_record_total_is_the_owner_pin (daroobank.test_architecture_hosting_plan.DecisionRecordTests.test_the_record_total_is_the_owner_pin)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_architecture_hosting_plan.py", line 699, in test_the_record_total_is_the_owner_pin
+    self.assertEqual(len(found) - RECORDS_ADDED_SINCE_THE_PLAN, 239,
+AssertionError: 240 != 239 : the plan quotes the 239 records measured before 0240 and 0241
+
+======================================================================
+FAIL: test_the_status_vocabulary_is_development (daroobank.test_architecture_hosting_plan.DecisionRecordTests.test_the_status_vocabulary_is_development)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_architecture_hosting_plan.py", line 779, in test_the_status_vocabulary_is_development
+    self.assertEqual(len([line for line in lines if 'development' in line.lower()]),
+AssertionError: 201 != 200 : the number of status lines saying development moved
+
+======================================================================
+FAIL: test_the_five_empty_nodes_are_still_empty (daroobank.test_architecture_hosting_plan.DiagramTests.test_the_five_empty_nodes_are_still_empty)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_architecture_hosting_plan.py", line 809, in test_the_five_empty_nodes_are_still_empty
+    self.assertEqual(len(code), CODE_AND_CONFIG_FILES,
+AssertionError: 256 != 251 : the code and configuration population moved
+
+======================================================================
+FAIL: test_no_code_or_configuration_file_names_a_cloud_provider (daroobank.test_architecture_hosting_plan.OwnershipTests.test_no_code_or_configuration_file_names_a_cloud_provider)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_architecture_hosting_plan.py", line 1223, in test_no_code_or_configuration_file_names_a_cloud_provider
+    self.assertEqual(len(found), NON_DOCUMENT_TEXT_FILES,
+AssertionError: 512 != 503 : the non-document population moved
+
+======================================================================
+FAIL: test_the_documents_that_say_there_is_no_owner_are_pinned (daroobank.test_architecture_hosting_plan.OwnershipTests.test_the_documents_that_say_there_is_no_owner_are_pinned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_architecture_hosting_plan.py", line 1230, in test_the_documents_that_say_there_is_no_owner_are_pinned
+    self.assertEqual(len(found), DOCUMENT_POPULATION,
+AssertionError: 278 != 277 : the document population behind the ownership counts moved
+
+======================================================================
+FAIL: test_the_record_is_the_next_free_number_and_is_indexed (daroobank.test_architecture_hosting_plan.RecordTests.test_the_record_is_the_next_free_number_and_is_indexed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_architecture_hosting_plan.py", line 607, in test_the_record_is_the_next_free_number_and_is_indexed
+    self.assertEqual([name for name in records if name > ADR.name],
+AssertionError: Lists differ: ['024[131 chars]0244-ci-supply-chain-plan.md', '0245-price-update-pipeline.md'] != ['024[131 chars]0244-ci-supply-chain-plan.md']
+
+First list contains 1 additional elements.
+First extra element 4:
+'0245-price-update-pipeline.md'
+
+  ['0241-backup-operating-service-plan.md',
+   '0242-price-observation-publication.md',
+   '0243-clinical-editorial-publication-lifecycle.md',
+-  '0244-ci-supply-chain-plan.md',
+?                                ^
+
++  '0244-ci-supply-chain-plan.md']
+?                                ^
+
+-  '0245-price-update-pipeline.md'] : a record appeared after this one that this suite does not name, so a number was skipped or reused
+
+======================================================================
+FAIL: test_the_document_totals_move_by_exactly_this_delivery (daroobank.test_architecture_hosting_plan.RelationTests.test_the_document_totals_move_by_exactly_this_delivery)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_architecture_hosting_plan.py", line 1304, in test_the_document_totals_move_by_exactly_this_delivery
+    self.assertEqual(SUITE_LINE_COUNT, 32 + len(DOCS_ADDED_SINCE_MEASUREMENT),
+AssertionError: 35 != 34 : the number of records naming a suite moved and its owner pin was not updated
+
+======================================================================
+FAIL: test_the_neighbour_pins_this_delivery_moves_are_updated (daroobank.test_architecture_hosting_plan.RelationTests.test_the_neighbour_pins_this_delivery_moves_are_updated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_architecture_hosting_plan.py", line 1322, in test_the_neighbour_pins_this_delivery_moves_are_updated
+    self.assertEqual(len(tracked_files()), tree_files + 3,
+AssertionError: 800 != 790 : tracked files stopped matching the connection suite TREE_FILE_COUNT + 3
+
+======================================================================
+FAIL: test_the_route_counts_are_the_owner_pins (daroobank.test_architecture_hosting_plan.RouteCensusTests.test_the_route_counts_are_the_owner_pins)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_architecture_hosting_plan.py", line 1157, in test_the_route_counts_are_the_owner_pins
+    self.assertEqual(len(found), ROUTE_COUNT, 'the route count moved')
+AssertionError: 73 != 70 : the route count moved
+
+======================================================================
+FAIL: test_the_guide_sends_the_header_to_devnull (daroobank.test_backup_operating_service_plan.ArchiveHeaderTests.test_the_guide_sends_the_header_to_devnull)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_backup_operating_service_plan.py", line 964, in test_the_guide_sends_the_header_to_devnull
+    self.assertEqual(len(text.splitlines()), GUIDE_LINES, 'the guide changed length')
+AssertionError: 497 != 493 : the guide changed length
+
+======================================================================
+FAIL: test_the_envelope_key_is_made_and_destroyed_by_the_test (daroobank.test_backup_operating_service_plan.CustodyTests.test_the_envelope_key_is_made_and_destroyed_by_the_test)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_backup_operating_service_plan.py", line 1254, in test_the_envelope_key_is_made_and_destroyed_by_the_test
+    self.assertEqual(len(documents()), DOCUMENT_POPULATION)
+AssertionError: 272 != 271
+
+======================================================================
+FAIL: test_the_edited_documents_were_not_rewrapped (daroobank.test_backup_operating_service_plan.GateRowTests.test_the_edited_documents_were_not_rewrapped) (document='DEVELOPMENT_GUIDE.md')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_backup_operating_service_plan.py", line 1424, in test_the_edited_documents_were_not_rewrapped
+    self.assertEqual(len(read(path).splitlines()), lines,
+AssertionError: 497 != 493 : DEVELOPMENT_GUIDE.md changed length, so an edit was not one line
+
+======================================================================
+FAIL: test_the_record_census_is_what_the_plan_says (daroobank.test_backup_operating_service_plan.GovernanceTests.test_the_record_census_is_what_the_plan_says)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_backup_operating_service_plan.py", line 1269, in test_the_record_census_is_what_the_plan_says
+    self.assertEqual(len(found), RECORD_COUNT, 'the record census moved')
+AssertionError: 243 != 242 : the record census moved
+
+======================================================================
+FAIL: test_the_named_role_exists_only_in_a_document (daroobank.test_backup_operating_service_plan.OwnershipTests.test_the_named_role_exists_only_in_a_document)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_backup_operating_service_plan.py", line 1107, in test_the_named_role_exists_only_in_a_document
+    self.assertEqual(len([path for path in tracked_files() if not path.endswith('.md')]),
+AssertionError: 514 != 505 : the non-document total moved
+
+======================================================================
+FAIL: test_the_document_and_record_totals_are_recounted (daroobank.test_backup_operating_service_plan.PinRecountTests.test_the_document_and_record_totals_are_recounted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_backup_operating_service_plan.py", line 1449, in test_the_document_and_record_totals_are_recounted
+    self.assertEqual(DOCUMENT_COUNT, DOCUMENT_TOTAL,
+AssertionError: 286 != 285 : the document-link total moved and its owner pin was not updated
+
+======================================================================
+FAIL: test_the_neighbouring_populations_exclude_the_documents_this_delivery_writes (daroobank.test_backup_operating_service_plan.PinRecountTests.test_the_neighbouring_populations_exclude_the_documents_this_delivery_writes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_backup_operating_service_plan.py", line 1557, in test_the_neighbouring_populations_exclude_the_documents_this_delivery_writes
+    self.assertEqual(CONNECTION_CORPUS_COUNT, markdown - 11 - 8,
+AssertionError: 265 != 266 : the connection corpus is not docs/ minus the documents it excludes
+
+======================================================================
+FAIL: test_the_neighbouring_tree_pins_are_recounted (daroobank.test_backup_operating_service_plan.PinRecountTests.test_the_neighbouring_tree_pins_are_recounted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_backup_operating_service_plan.py", line 1497, in test_the_neighbouring_tree_pins_are_recounted
+    self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
+AssertionError: 251 != 247 : the hosting suite's code population relation broke
+
+======================================================================
+FAIL: test_the_secrets_cadence_pin_survives_every_edit_this_delivery_makes (daroobank.test_backup_operating_service_plan.PinRecountTests.test_the_secrets_cadence_pin_survives_every_edit_this_delivery_makes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_backup_operating_service_plan.py", line 1524, in test_the_secrets_cadence_pin_survives_every_edit_this_delivery_makes
+    self.assertEqual(hits, list(SECRETS_CADENCE_ACCESS_LINES),
+AssertionError: Lists differ: ['doc[125 chars]5', 'docs/DATA_SOURCES.md:20', 'docs/DEVELOPMENT_GUIDE.md:336'] != ['doc[125 chars]5', 'docs/DATA_SOURCES.md:20', 'docs/DEVELOPMENT_GUIDE.md:332']
+
+First differing element 4:
+'docs/DEVELOPMENT_GUIDE.md:336'
+'docs/DEVELOPMENT_GUIDE.md:332'
+
+  ['docs/API_PERMISSIONS_PLAN.md:13',
+   'docs/ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md:22',
+   'docs/CRAWLER_ARCHITECTURE.md:15',
+   'docs/DATA_SOURCES.md:20',
+-  'docs/DEVELOPMENT_GUIDE.md:336']
+?                               ^
+
++  'docs/DEVELOPMENT_GUIDE.md:332']
+?                               ^
+ : a document line pairing a word for how often with a word for who may act appeared or moved, which is a pin in daroobank/test_secrets_access_plan.py
+
+======================================================================
+FAIL: test_the_record_number_is_the_first_free_one (daroobank.test_backup_operating_service_plan.RecordTests.test_the_record_number_is_the_first_free_one)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_backup_operating_service_plan.py", line 725, in test_the_record_number_is_the_first_free_one
+    self.assertEqual(len(numbers), RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT),
+AssertionError: 245 != 244 : the record count moved
+
+======================================================================
+FAIL: test_the_code_populations_do_not_move_when_a_test_module_is_added (daroobank.test_backup_operating_service_plan.TreePopulationTests.test_the_code_populations_do_not_move_when_a_test_module_is_added)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_backup_operating_service_plan.py", line 761, in test_the_code_populations_do_not_move_when_a_test_module_is_added
+    self.assertEqual(len(non_test_code_files()), NON_TEST_CODE_FILES,
+AssertionError: 212 != 208 : the non-test code population moved
+
+======================================================================
+FAIL: test_the_tracked_population_is_what_the_plan_says (daroobank.test_backup_operating_service_plan.TreePopulationTests.test_the_tracked_population_is_what_the_plan_says)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_backup_operating_service_plan.py", line 741, in test_the_tracked_population_is_what_the_plan_says
+    self.assertEqual(len(found), TRACKED_FILES, 'the tracked population moved')
+AssertionError: 800 != 790 : the tracked population moved
+
+======================================================================
+FAIL: test_the_pin_constants_are_read_from_their_owners (daroobank.test_ci_supply_chain_plan.PinReadingTests.test_the_pin_constants_are_read_from_their_owners)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_ci_supply_chain_plan.py", line 506, in test_the_pin_constants_are_read_from_their_owners
+    self.assertEqual(len(connection.tree_files()), connection.TREE_FILE_COUNT)
+AssertionError: 797 != 787
+
+======================================================================
+FAIL: test_nothing_this_plan_prices_exists (daroobank.test_data_governance_plan.DataGovernancePlanTests.test_nothing_this_plan_prices_exists)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_data_governance_plan.py", line 1179, in test_nothing_this_plan_prices_exists
+    self.assertEqual(len(routes()), ROUTE_COUNT)
+AssertionError: 73 != 70
+
+======================================================================
+FAIL: test_only_documented_routes_publish_or_withdraw (daroobank.test_data_governance_plan.DataGovernancePlanTests.test_only_documented_routes_publish_or_withdraw)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_data_governance_plan.py", line 500, in test_only_documented_routes_publish_or_withdraw
+    self.assertEqual([site for site, _ in writers], ['catalog/manual_forms.py:39',
+AssertionError: Lists differ: ['cat[65 chars]es.py:67', 'pricing/approvals.py:289', 'pricing/models.py:164'] != ['cat[65 chars]es.py:67', 'pricing/approvals.py:188', 'pricing/models.py:146']
+
+First differing element 3:
+'pricing/approvals.py:289'
+'pricing/approvals.py:188'
+
+  ['catalog/manual_forms.py:39',
+   'catalog/models.py:44',
+   'catalog/services.py:67',
+-  'pricing/approvals.py:289',
+?                        ^ ^
+
++  'pricing/approvals.py:188',
+?                        ^ ^
+
+-  'pricing/models.py:164']
+?                       -
+
++  'pricing/models.py:146']
+?                      +
+ : project code began writing the publication state: [('catalog/manual_forms.py:39', "verified_at = forms.DateTimeField(label=LABELS['verified_at'], required=False,"), ('catalog/models.py:44', 'verified_at = models.DateTimeField(null=True, blank=True)'), ('catalog/services.py:67', "published=True, verified_at__isnull=False, source_url__startswith='https://',"), ('pricing/approvals.py:289', 'locked.verified_at = timezone.now()'), ('pricing/models.py:164', 'verified_at = models.DateTimeField(null=True, blank=True)')]
+
+======================================================================
+FAIL: test_the_six_workflow_steps_are_counted_against_the_routes (daroobank.test_data_governance_plan.DataGovernancePlanTests.test_the_six_workflow_steps_are_counted_against_the_routes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_data_governance_plan.py", line 467, in test_the_six_workflow_steps_are_counted_against_the_routes
+    self.assertEqual(len(routes()), ROUTE_COUNT, 'the route count moved; its owner is '
+AssertionError: 73 != 70 : the route count moved; its owner is test_monitoring_response_plan.py
+
+======================================================================
+FAIL: test_the_document_corpus_counts_are_the_measured_ones (daroobank.test_database_connection_plan.MeasuredNumberTests.test_the_document_corpus_counts_are_the_measured_ones)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_database_connection_plan.py", line 502, in test_the_document_corpus_counts_are_the_measured_ones
+    self.assertEqual(len(found), CORPUS_COUNT,
+AssertionError: 266 != 265 : the corpus the plan counts over moved; recount it from the tree
+
+======================================================================
+FAIL: test_the_neighbour_documents_and_the_evidence_row_link_the_plan (daroobank.test_database_connection_plan.MeasuredNumberTests.test_the_neighbour_documents_and_the_evidence_row_link_the_plan) (phrase='30 migrations')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_database_connection_plan.py", line 710, in test_the_neighbour_documents_and_the_evidence_row_link_the_plan
+    self.assertIn(phrase, measured + open_cell,
+AssertionError: '30 migrations' not found in ' Migrations and PostgreSQL-backed synthetic tests exist, and the rollback direction is now measured: on throwaway PostgreSQL databases the suite migrates, rolls back and reapplies 21 project migrations across six apps, requires each app to be one linear chain, requires every data operation to declare an explicit reverse and names the three whose reverse is a no-op, derives the cascade of a single-app rollback from the migration graph (rolling catalog back unapplies exactly 14 migrations, its own ten plus pricing\'s three and ingestion\'s one, and leaves no foreign key without its target), and requires the column, index and constraint inventory after a full rollback and reapply to be identical to the first migration — 40 tables, 376 columns, 147 indexes, 188 constraints, 67 foreign keys and 36 applied rows on a freshly migrated database, checked against the same model-derived expectations CI applies to the development database. `makemigrations --check --dry-run` also runs inside the suite, mirroring the CI step (ADR 0216). The same drill now runs on a **populated** throwaway database — 38 synthetic rows across all 31 project tables plus one staff account that wrote them — where rolling catalog back destroys 27 of 38 rows and a lock-blocked catalog rollback leaves 34 of 36 applied and 36 of 38 rows; in the 2026-11-28 ADR 0225 run on the then 31-row/24-table fixture, rolling catalog back destroyed 23 of those 31 rows and orphans an import receipt whose item table is gone, rolling all six apps back destroys every project row while `auth_user` keeps the account that wrote them, reapplying returns an identical inventory and zero rows, a copy taken beforehand restores rows only in foreign-key order and only after `setval` advances the identity sequences the copy reused, and a rollback attempted while a second session holds one product row `FOR UPDATE` fails on `lock_timeout` after its first migration already committed — leaving 31 of 32 migrations applied, 29 of 31 rows and a half-undone schema that migrating forward repairs without restoring a row (ADR 0225). Both directions also carried a clock and a WAL counter in the 2026-11-28 ADR 0233 33-table synthetic runs, at three volumes and under a write load, on throwaway databases: `migrate` applies 32 migrations in 0.927 s and 1,172,320 bytes, `migrate catalog zero` unapplies its 11-migration cascade in 0.711 s, all six apps leave nine tables in 0.378 s, reapplying returns an identical 279-column inventory in 0.724 s with zero rows, and a rollback of 50,000 rows costs 0.096 s and 6,680 bytes against the 29,621,944 bytes inserting them cost — so a duration cannot gate a rollback. A rewriting `ALTER TABLE` over 500,000 rows takes 3.631 s and 178,759,168 bytes and, under a writer committing about 195 times a second, waits 2.726 s and stalls exactly one insert for 2.703 s, while a metadata-only `ADD COLUMN` takes 0.001 s and blocks nobody; one session that is only reading cancels either at a 2 s `lock_timeout` after 2.001 s and cancels `migrate catalog zero` after 2.551 s into the same half-undone state, which `check`, `makemigrations --check --dry-run` and `showmigrations` report as clean while `migrate --check` exits 1 and readiness names one unapplied migration — the signal an unmigrated database gives. `migrate contenttypes zero` is the widest command in the tree (a cascade of 31 migrations today — 17 project migrations, `auth` and `contenttypes`, leaving six tables before `django_session` is removed; 26 migrations and 24 project migrations leaving five tables and six rows in the 2026-11-28 ADR 0233 run, and `migrate auth zero` is 28 migrations today); `migrate sessions zero` is one migration and costs `django_session`; the validated `catalog 0008` constraint scans 200,000 rows in 0.100 s and 2,464 bytes and refuses one violating row after 0.052 s without being recorded; no migration connection carries a timeout (`db_options` is `{\'connect_timeout\': 5}`) and no migration module is non-atomic, so none can build an index concurrently; and a copy at that volume is 1,186,535 bytes in 0.154 s and restores in 0.327 s with its sequences intact, needing no `setval` ([the database migration plan](DATABASE_MIGRATION_PLAN.md), [ADR 0233](ARCHITECTURE_DECISIONS/0233-database-migration-plan.md)). The connection path is measured as well, on the same synthetic server and throwaway databases and roles: at the default `POSTGRES_CONN_MAX_AGE=0`, twenty `/health/ready/` requests driven through the WSGI application opened twenty connections and spent 2.42 ms of a 4.10 ms request on them, and at `60` they opened one, while `select 1` on an already-open connection costs 0.11 ms; `db_options` is still `{\'connect_timeout\': 5}` and that is the only bound on the connection path — it ended a handshake against a listener that accepted and never answered after 5,001.98 ms, and with the setting at 0 the kernel ended the same wait after 130,001.02 ms, while `keepalives`, `tcp_user_timeout`, `target_session_attrs` and `application_name` are absent altogether. No statement, lock wait or idle transaction is bounded by the server: `pg_sleep(2)` ran to completion in 2,003 ms, a waiter on a row another session held `FOR UPDATE` was still waiting at 3.003 s and was freed only by an administrator\'s `pg_cancel_backend` at 3,007 ms, and a transaction idle after one statement still held 4 granted locks at 6.009 s — against 501 ms and 301 ms when one of the 7 `SET LOCAL` statements in 4 non-test modules bounded the same waits. The ceiling is `max_connections` 100 with 3 slots reserved for superusers, so a `LOGIN NOSUPERUSER` role reached 97 and was refused in 1.92 ms while the superuser role this application uses reached 100 and then refused an operator too in 1.01 ms, and 97 idle backends reported 1,003,684 kB of resident set against 107,105 kB of proportional set, about 1,104 kB each, with no pooler, proxy or resource limit anywhere in the tree. One superuser role owns all 40 tables (33 in the 2026-11-28 measurement) and from it a session read a stored `SCRAM-SHA-256` hash out of `pg_authid`, dropped a table, created a database and installed an extension; a throwaway least-privilege role read and wrote the same tables and could not migrate without `CREATE` on the schema, create an index, `TRUNCATE`, create the test database the runner needs, or read another role\'s query text, and its `VACUUM` and `GRANT` exited 0 with a warning while changing nothing. Deleting 25,000 of 50,000 rows left the table at 9,312 kB, `VACUUM (ANALYZE)` left 9,320 kB in 25 ms and only `VACUUM FULL` returned space, to 4,664 kB in 48 ms, with autovacuum running after 65 s against a threshold of 10,050 dead tuples; all 67 foreign keys already have an index or a covering prefix (50 in the 2026-11-28 measurement), and on a synthetic 50,000-row child one parent\'s children cost 2.666 ms as a `Seq Scan` against 0.068 ms as a `Bitmap Heap Scan` behind a 480 kB index built in 17–18 ms, with one cascading delete at 3.51 ms against 0.77 ms. The same 1,000 single-row updates wrote 176,896 bytes of WAL in one transaction and 94,520 bytes with a transaction each, four passes of them read 296,928 → 200,328 → 182,776 bytes with the first after a checkpoint at 247,672 bytes and 19 full-page images, 8 checkpoints were timed against 14 requested, and dropping the probe database left `pg_wal` at 67,113,020 bytes. The standby is still not here — `pg_is_in_recovery()` false, no wal sender, no replication slot, `archive_mode` off, `archive_command` `(disabled)` — but `pg_basebackup -Ft -z` of the whole cluster exited 0 in 1,214 ms and wrote 8,058,024 bytes in three files, which with no archive recovers to the instant it was taken and to no point after it ([the database connection plan](DATABASE_CONNECTION_PLAN.md), [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md)). The approved price observation slice is implemented and measured on this tree: `pricing.PriceObservation` with its append-only `pricing.PriceObservationDecision` turns one staged candidate into an approved, published observation of its evidence-identified package — five separate timestamps (source effective, nullable when the source does not state it, source publication, collection, verification, publication), the original decimal amount and declared currency kept separate from the canonical exact integer Rial amount, an author who can never be their own reviewer, rejection that returns the row to draft, append-only submit/approve/reject/publish decisions, and a previous amount and percentage change computed only against a prior comparable approved observation for the same package, category, unit and currency with a strictly earlier effective date — all three columns NULL together when no predecessor exists, rendered as «مشاهده قبلی قابل مقایسه وجود ندارد» and never as zero. The anomaly threshold is the disabled-by-default `PRICE_ANOMALY_THRESHOLD` setting, so no number is invented before a baseline exists; `templates/prices.html` lists approved-and-published observations with their five timestamps; the pricing migration applies, reverses and reapplies; and because nothing in this repository records that a read happened, a published price leaves no access trace ([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)).  **Open:** the gate this row carried — *"a staging upgrade and rollback **plan** — environment, order, backup and restore step, owner and authorization for a destructive operation"*, whose own list of gaps was *"it measured no duration, no WAL volume and no long-running `ALTER TABLE` under load"*, *"No backup, restore tool, recovery objective or copy of the tables a cascade will drop exists; a failed rollback has to be repaired by hand"* and *"Rollback of Django\'s own apps, other shapes of concurrency (an open writing transaction, `CREATE INDEX CONCURRENTLY`, a running command, a standby) and tested recovery from a real staging schema are unmeasured"* — is now measured and priced, and stays open. [DATABASE_MIGRATION_PLAN.md](DATABASE_MIGRATION_PLAN.md) carries eight numbered decisions and seven priced options ([ADR 0233](ARCHITECTURE_DECISIONS/0233-database-migration-plan.md)) and names no owner, no environment, no order and no authorization, because a proposal is not a staging environment and nothing is implemented: this tree defines no staging environment, no migration connection carries a `lock_timeout`, no copy is taken before a destructive migration, no command distinguishes a half-undone schema from an unmigrated one, and a failed rollback still has to be repaired by hand. Every duration, WAL volume, lock mode and concurrency shape the gate listed as unmeasured is measured once, on synthetic throwaway databases at 31, 50,031 and 500,000 rows, and one run on one machine is not a budget: no representative volume, connection pool, vacuum or checkpoint pressure and no real workload was measured. Two of the named shapes stay unmeasured — a running management command was not held open against a migration, and a standby cannot be measured here because this environment has no replica (`pg_is_in_recovery()` is false and both replication views are empty) — and tested recovery from a real staging schema is impossible in a tree that has no staging schema. The connection and capacity half of this row is measured and priced but not decided: [DATABASE_CONNECTION_PLAN.md](DATABASE_CONNECTION_PLAN.md) carries eight numbered decisions and eight priced options ([ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md)) and names no owner, no provider, no connection lifetime, no pool size, no timeout value and no privilege model, because a proposal is not a capacity plan and nothing is implemented: no pooler exists in this tree, no server-side timeout is set, the application still connects as the cluster\'s one superuser role, `db_options` is still `{\'connect_timeout\': 5}` and `POSTGRES_CONN_MAX_AGE` still defaults to `0`. Every number is one run on one machine over a Unix socket with no TCP, no TLS, one process, one worker and no concurrency, so none of it is a budget or a capacity; the standby and the archive this row names as unmeasurable here are still unmeasurable here, and their custody, cadence and recovery objective remain the open questions of [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md).' : the migration measurements in this row were disturbed
+
+======================================================================
+FAIL: test_the_timeout_inventory_is_the_measured_one (daroobank.test_database_connection_plan.MeasuredNumberTests.test_the_timeout_inventory_is_the_measured_one)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_database_connection_plan.py", line 533, in test_the_timeout_inventory_is_the_measured_one
+    self.assertEqual(len(modules), PROJECT_MODULE_COUNT,
+AssertionError: 129 != 127 : the project module set the plan counts over moved
+
+======================================================================
+FAIL: test_the_tree_still_contains_no_pooler (daroobank.test_database_connection_plan.MeasuredNumberTests.test_the_tree_still_contains_no_pooler)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_database_connection_plan.py", line 517, in test_the_tree_still_contains_no_pooler
+    self.assertEqual(len(found), TREE_FILE_COUNT,
+AssertionError: 797 != 787 : the tree the plan counts over moved; recount it from the tree
+
+======================================================================
+FAIL: test_pending_migrations_fail_the_report (daroobank.test_deployment_readiness.DeploymentReadinessTests.test_pending_migrations_fail_the_report)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_deployment_readiness.py", line 140, in test_pending_migrations_fail_the_report
+    self.assertIn('36 migrations are not applied', detail)
+AssertionError: '36 migrations are not applied' not found in '37 migrations are not applied: auth.0001_initial, auth.0002_alter_permission_name_max_length, auth.0003_alter_user_email_max_length, auth.0004_alter_user_username_opts, auth.0005_alter_user_last_login_null'
+
+======================================================================
+FAIL: test_no_project_module_imports_logging_or_calls_an_emitter (daroobank.test_monitoring_response_plan.AbsenceOfLoggingTests.test_no_project_module_imports_logging_or_calls_an_emitter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_monitoring_response_plan.py", line 786, in test_no_project_module_imports_logging_or_calls_an_emitter
+    self.assertEqual(len(modules), PROJECT_MODULE_COUNT,
+AssertionError: 129 != 127 : the non-test module count the plan quotes moved
+
+======================================================================
+FAIL: test_the_route_inventory_the_sweeps_walk (daroobank.test_monitoring_response_plan.AbsenceOfLoggingTests.test_the_route_inventory_the_sweeps_walk)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_monitoring_response_plan.py", line 826, in test_the_route_inventory_the_sweeps_walk
+    self.assertEqual(len(targets), ROUTE_COUNT, 'the route count the plan quotes moved')
+AssertionError: 73 != 70 : the route count the plan quotes moved
+
+======================================================================
+FAIL: test_the_absence_is_counted_over_documents_that_report_it (daroobank.test_monitoring_response_plan.DeploymentSurfaceTests.test_the_absence_is_counted_over_documents_that_report_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_monitoring_response_plan.py", line 967, in test_the_absence_is_counted_over_documents_that_report_it
+    self.assertEqual(len(texts), CORPUS_COUNT,
+AssertionError: 269 != 268 : the document corpus the plan counts over moved
+
+======================================================================
+FAIL: test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures (daroobank.test_monitoring_response_plan.RequestFootprintTests.test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_monitoring_response_plan.py", line 1157, in test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures
+    self.assertEqual(len(targets), ROUTE_COUNT, 'the sweep no longer walks every route')
+AssertionError: 73 != 70 : the sweep no longer walks every route
+
+======================================================================
+FAIL: test_the_record_states_the_pin_deltas_it_causes (daroobank.test_monitoring_response_plan.SharedPinTests.test_the_record_states_the_pin_deltas_it_causes)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_monitoring_response_plan.py", line 1036, in test_the_record_states_the_pin_deltas_it_causes
+    self.assertEqual(pin(read(CONNECTION_SUITE), 'CORPUS_COUNT'),
+AssertionError: 265 != 266 : the connection corpus is not docs/ minus its edits and added records
+
+======================================================================
+FAIL: test_a_blocked_rollback_leaves_the_database_half_undone (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_a_blocked_rollback_leaves_the_database_half_undone)
+One locked row stops the plan, and whatever it already undid stays undone.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_populated_rollback_drill.py", line 411, in test_a_blocked_rollback_leaves_the_database_half_undone
+    self.assertEqual(len(plan), 14, 'the cascade ADR 0216 measured changed length')
+AssertionError: 15 != 14 : the cascade ADR 0216 measured changed length
+
+======================================================================
+FAIL: test_migrating_forward_repairs_the_schema_and_not_the_rows (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_migrating_forward_repairs_the_schema_and_not_the_rows)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_populated_rollback_drill.py", line 493, in test_migrating_forward_repairs_the_schema_and_not_the_rows
+    self.assertEqual(len(applied(alias)), 36)
+AssertionError: 37 != 36
+
+======================================================================
+FAIL: test_rolling_one_app_back_destroys_rows_and_orphans_a_receipt (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_rolling_one_app_back_destroys_rows_and_orphans_a_receipt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_populated_rollback_drill.py", line 293, in test_rolling_one_app_back_destroys_rows_and_orphans_a_receipt
+    self.assertEqual(len(applied(alias)), 36)
+AssertionError: 37 != 36
+
+======================================================================
+FAIL: test_the_authorization_review_does_not_cover_secrets_or_repository_access (daroobank.test_secrets_access_plan.AccessReviewTests.test_the_authorization_review_does_not_cover_secrets_or_repository_access)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_secrets_access_plan.py", line 1021, in test_the_authorization_review_does_not_cover_secrets_or_repository_access
+    self.assertEqual(len(text.splitlines()), AUTHORIZATION_REVIEW_LINES)
+AssertionError: 227 != 224
+
+======================================================================
+FAIL: test_the_counts_the_pins_state_are_the_counts_the_tree_has (daroobank.test_secrets_access_plan.NeighbourTests.test_the_counts_the_pins_state_are_the_counts_the_tree_has)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-b/daroobank/test_secrets_access_plan.py", line 1147, in test_the_counts_the_pins_state_are_the_counts_the_tree_has
+    self.assertEqual(counts, pins,
+AssertionError: Tuples differ: (286, 245, 1517, 797, 257) != (286, 245, 1517, 787, 257)
+
+First differing element 3:
+797
+787
+
+- (286, 245, 1517, 797, 257)
+?                   ^
+
++ (286, 245, 1517, 787, 257)
+?                   ^
+ : a counting pin this delivery moves is not the count of the thing it counts
+
+----------------------------------------------------------------------
+Ran 2253 tests in 1187.565s
+
+FAILED (failures=52, skipped=10)
+Destroying test database for alias 'default'...
+Found 2253 test(s).
+System check identified no issues (0 silenced).
+exit=1

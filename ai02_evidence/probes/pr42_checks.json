@@ -1,0 +1,13 @@
+{
+  "coverage": {
+    "exact_irc_pk": 1716,
+    "candidates_returned": 1,
+    "exact_irc_present": true,
+    "kinds": [
+      "irc"
+    ],
+    "blocking": 1,
+    "bound": 50
+  },
+  "identity_packages": null
+}

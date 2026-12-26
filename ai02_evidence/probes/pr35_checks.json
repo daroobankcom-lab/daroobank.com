@@ -1,0 +1,19 @@
+{
+  "coverage": {
+    "exact_irc_pk": 357,
+    "candidates_returned": 0,
+    "exact_irc_present": false,
+    "kinds": [],
+    "blocking": 0,
+    "bound": 50
+  },
+  "identity_packages": {
+    "package_pks": [
+      9,
+      10
+    ],
+    "normalized_value": "pkg-irc-1",
+    "rows_with_target": 6,
+    "unique_index_on_packages": "IntegrityError: could not create unique index \"probe_pkg_irc_unique\"\nDETAIL:  Key (irc_normalized)=(pkg-irc-1) is duplicated."
+  }
+}

@@ -1,0 +1,143 @@
+diff --git a/catalog/write_locks.py b/catalog/write_locks.py
+new file mode 100644
+index 0000000..8c38bfa
+--- /dev/null
++++ b/catalog/write_locks.py
+@@ -0,0 +1,43 @@
++"""AI-02 proposal: serialize writers that target the same lookup identity.
++
++Every manual/import/repair path takes a transaction-level advisory lock keyed
++on the normalized IRC *before* its duplicate pre-check, so the pre-check and
++the INSERT/UPDATE form one serialized unit per identity. Writers targeting
++different identities never block each other, and the lock is released by the
++database when the transaction ends (commit, rollback or session loss).
++
++Lock ordering, which is what keeps this deadlock-free:
++
++* the IRC key is always taken before any row lock on ``catalog_productpresentation``;
++* multi-value callers (a CSV batch, or a repair that both reads and writes a
++  projection) lock their keys in sorted order.
++
++``hashtext`` maps a key onto 32 bits, so two unrelated identities can share a
++lock: that only adds serialization, never a missed check, because the
++duplicate pre-check still runs under the lock.
++"""
++from django.db import DEFAULT_DB_ALIAS, connections
++
++IRC_LOCK_SCOPE = 'daroobank.irc_normalized:'
++
++
++def _lock(cursor, key):
++    cursor.execute('SELECT pg_advisory_xact_lock(hashtext(%s))', [key])
++
++
++def lock_irc(*values, using=DEFAULT_DB_ALIAS):
++    """Lock the given normalized IRC values for the rest of the transaction."""
++    keys = sorted({IRC_LOCK_SCOPE + value for value in values if value})
++    if not keys:
++        return 0
++    with connections[using].cursor() as cursor:
++        for key in keys:
++            _lock(cursor, key)
++    return len(keys)
++
++
++def locked_irc(values):
++    """Normalized IRC of prospective field values, for lock call sites."""
++    value = values.get('irc', '')
++    from .normalization import normalize_search
++    return normalize_search(value if isinstance(value, str) else '')
+diff --git a/catalog/manual_entry.py b/catalog/manual_entry.py
+index 2690676..ef45774 100644
+--- a/catalog/manual_entry.py
++++ b/catalog/manual_entry.py
+@@ -17,6 +17,7 @@ from daroobank.actor_recheck import recheck_actor
+ from daroobank.validation import valid_private_source_url
+ 
+ from .duplicates import blocking_duplicates, find_duplicates
++from .write_locks import locked_irc, lock_irc
+ from .intake import require_staff
+ from .models import PRESENTATION_EDITABLE_FIELDS, PresentationRevision, PresentationSynonym, ProductPresentation
+ from .normalization import normalize_search
+@@ -159,6 +160,8 @@ def create_presentation(*, actor, data, synonyms=(), reason, acknowledge_duplica
+     cleaned = validate_entry_data(data)
+     synonyms = validate_synonyms(synonyms)
+     reason = _valid_reason(reason)
++    # Serialize the duplicate pre-check and the INSERT for this identity.
++    lock_irc(locked_irc(cleaned))
+     duplicates = blocking_duplicates(cleaned)
+     if duplicates and not acknowledge_duplicates:
+         raise DuplicateAcknowledgementRequired(duplicates)
+@@ -185,6 +188,8 @@ def update_presentation(*, actor, presentation, data, synonyms=None, reason, ack
+     cleaned = validate_entry_data(data)
+     synonyms = validate_synonyms(synonyms)
+     reason = _valid_reason(reason)
++    # IRC key first, then the row lock: one global order for every writer.
++    lock_irc(locked_irc(cleaned))
+     locked = ProductPresentation.objects.select_for_update().get(pk=presentation.pk)
+     duplicates = blocking_duplicates(cleaned, exclude_pk=locked.pk)
+     if duplicates and not acknowledge_duplicates:
+@@ -227,6 +232,7 @@ def import_rows(*, actor, rows, source_name, source_url, reason, session_auth_ha
+     recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
+     reason = _valid_reason(reason)
+     created, skipped = [], []
++    prepared = []
+     for index, row in enumerate(rows, 1):
+         data = {field: '' for field in PRESENTATION_EDITABLE_FIELDS}
+         data.update({field: row[field] for field in
+@@ -238,6 +244,11 @@ def import_rows(*, actor, rows, source_name, source_url, reason, session_auth_ha
+         except ManualEntryError as exc:
+             skipped.append({'row': index, 'reason': str(exc)})
+             continue
++        prepared.append((index, cleaned))
++    # Take every identity lock of the batch in sorted order before the first
++    # check, so two overlapping batches can never deadlock on each other.
++    lock_irc(*(locked_irc(cleaned) for _, cleaned in prepared))
++    for index, cleaned in prepared:
+         duplicates = blocking_duplicates(cleaned)
+         if duplicates:
+             skipped.append({'row': index, 'reason': 'duplicate',
+diff --git a/catalog/projection_repair.py b/catalog/projection_repair.py
+index 5c85491..653e825 100644
+--- a/catalog/projection_repair.py
++++ b/catalog/projection_repair.py
+@@ -15,6 +15,7 @@ from daroobank.write_conflict_boundary import write_conflict_boundary
+ 
+ from .models import PRESENTATION_SEARCH_FIELDS, ProductPresentation
+ from .normalization import normalize_search
++from .write_locks import lock_irc
+ 
+ MAX_PK = 9_223_372_036_854_775_807
+ MAX_TOKEN_LENGTH = 512
+@@ -144,6 +145,14 @@ def apply_projection(*, presentation_id, token, synthetic_confirmed=False):
+     # DB_ALIAS is deliberately the default database, matching the boundary's
+     # transaction. Translate only selected PostgreSQL conflicts after rollback.
+     with write_conflict_boundary(ProjectionRepairError):
++        # The projection this repair writes is a lookup identity: serialize with
++        # every other writer of the same identity, and take that key before the
++        # row lock (one global order). A concurrent change to the raw IRC makes
++        # the signed state digest below fail, so this pre-read cannot be stale
++        # in a way that writes a projection for a different identity.
++        current = (ProductPresentation.objects.using(DB_ALIAS).filter(pk=presentation_id)
++                   .values_list('irc', flat=True).first())
++        lock_irc(normalize_search(current or ''))
+         row = _fetch_row(presentation_id, lock=True)
+         if row is None:
+             raise ProjectionRepairError('Invalid or stale repair request.')
+diff --git a/catalog/test_projection_repair_bounded_fetch.py b/catalog/test_projection_repair_bounded_fetch.py
+index 6b46ebe..f7a8634 100644
+--- a/catalog/test_projection_repair_bounded_fetch.py
++++ b/catalog/test_projection_repair_bounded_fetch.py
+@@ -31,6 +31,12 @@ class ProjectionRepairBoundedFetchTests(TestCase):
+     def assert_bounded_select(self, queries):
+         selects = [q['sql'].split(' FROM ', 1)[0].lower() for q in queries
+                    if q['sql'].lstrip().upper().startswith('SELECT') and 'catalog_productpresentation' in q['sql']]
++        # AI-02 scoped-lock proposal: apply_projection takes the lookup-identity
++        # advisory lock before the row lock, which needs one bounded pre-read of
++        # the raw IRC column only. It never transfers search_text.
++        identity_preloads = [select for select in selects if select.strip().endswith('"irc"')]
++        selects = [select for select in selects if select not in identity_preloads]
++        self.assertLessEqual(len(identity_preloads), 1)
+         self.assertEqual(len(selects), 1)
+         self.assertIn('substring(', selects[0])
+         self.assertNotRegex(selects[0], r'(?:^select |, )"catalog_productpresentation"\."search_text"(?:,|$)')

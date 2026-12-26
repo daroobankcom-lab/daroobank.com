@@ -1,0 +1,95 @@
+{
+  "meta": {
+    "label": "base",
+    "cases": "A,B,C,C2,F,F2,G",
+    "trials": 60,
+    "django": "5.2.20",
+    "server_version_num": 160002,
+    "track_commit_timestamp": "on",
+    "barrier_timeout": 60.0,
+    "database": "race_b",
+    "started_utc": "2026-12-26T01:45:58Z",
+    "finished_utc": "2026-12-26T01:46:10Z"
+  },
+  "case_timing": {
+    "A": 1.56,
+    "B": 1.56,
+    "C": 1.76,
+    "C2": 1.73,
+    "F": 2.02,
+    "F2": 2.04,
+    "G": 1.59
+  },
+  "summary": {
+    "A": {
+      "trials": 60,
+      "sessions": 120,
+      "committed_sessions": 120,
+      "blocked_sessions": 0,
+      "error_sessions": 0,
+      "trials_with_two_rows": 60,
+      "trials_with_one_row": 0,
+      "trials_with_barrier_preemption": 0
+    },
+    "B": {
+      "trials": 60,
+      "sessions": 120,
+      "committed_sessions": 119,
+      "blocked_sessions": 1,
+      "error_sessions": 0,
+      "trials_with_two_rows": 59,
+      "trials_with_one_row": 1,
+      "trials_with_barrier_preemption": 0
+    },
+    "C": {
+      "trials": 60,
+      "sessions": 120,
+      "committed_sessions": 120,
+      "blocked_sessions": 0,
+      "error_sessions": 0,
+      "trials_with_two_rows": 60,
+      "trials_with_one_row": 0,
+      "trials_with_barrier_preemption": 0
+    },
+    "C2": {
+      "trials": 60,
+      "sessions": 120,
+      "committed_sessions": 120,
+      "blocked_sessions": 0,
+      "error_sessions": 0,
+      "trials_with_two_rows": 60,
+      "trials_with_one_row": 0,
+      "trials_with_barrier_preemption": 0
+    },
+    "F": {
+      "trials": 60,
+      "sessions": 120,
+      "committed_sessions": 120,
+      "blocked_sessions": 0,
+      "error_sessions": 0,
+      "trials_with_two_rows": 60,
+      "trials_with_one_row": 0,
+      "trials_with_barrier_preemption": 0
+    },
+    "F2": {
+      "trials": 60,
+      "sessions": 120,
+      "committed_sessions": 118,
+      "blocked_sessions": 2,
+      "error_sessions": 0,
+      "trials_with_two_rows": 58,
+      "trials_with_one_row": 2,
+      "trials_with_barrier_preemption": 0
+    },
+    "G": {
+      "trials": 60,
+      "sessions": 60,
+      "committed_sessions": 60,
+      "blocked_sessions": 0,
+      "error_sessions": 0,
+      "trials_with_two_rows": 0,
+      "trials_with_one_row": 0,
+      "trials_with_barrier_preemption": 0
+    }
+  }
+}

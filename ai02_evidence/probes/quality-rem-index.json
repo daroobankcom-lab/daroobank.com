@@ -1,0 +1,34 @@
+{
+  "inspector": {
+    "acknowledged_duplicate_created": "ValidationError: {'__all__': ['Constraint “catalog_presentation_irc_normalize",
+    "inspection": {
+      "anchor_id": 1015,
+      "status": "available",
+      "limit": 50,
+      "scanned": 0,
+      "consistent": 0,
+      "inconsistent": 0,
+      "rows": [],
+      "next_cursor": null
+    }
+  },
+  "blank_irc": {
+    "trials": 3,
+    "both_committed": 3,
+    "duplicates": 3,
+    "sessions": [
+      [
+        "committed",
+        "committed"
+      ],
+      [
+        "committed",
+        "committed"
+      ],
+      [
+        "committed",
+        "committed"
+      ]
+    ]
+  }
+}

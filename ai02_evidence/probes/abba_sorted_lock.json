@@ -1,0 +1,53 @@
+{
+  "trials": 5,
+  "deadlocks": 0,
+  "committed": 10,
+  "errors": [],
+  "rows_each_trial": [
+    {
+      "trial": 1,
+      "rows": 2,
+      "seconds": 0.088,
+      "sessions": [
+        "committed",
+        "committed"
+      ]
+    },
+    {
+      "trial": 2,
+      "rows": 2,
+      "seconds": 0.028,
+      "sessions": [
+        "committed",
+        "committed"
+      ]
+    },
+    {
+      "trial": 3,
+      "rows": 2,
+      "seconds": 0.028,
+      "sessions": [
+        "committed",
+        "committed"
+      ]
+    },
+    {
+      "trial": 4,
+      "rows": 2,
+      "seconds": 0.029,
+      "sessions": [
+        "committed",
+        "committed"
+      ]
+    },
+    {
+      "trial": 5,
+      "rows": 2,
+      "seconds": 0.028,
+      "sessions": [
+        "committed",
+        "committed"
+      ]
+    }
+  ]
+}

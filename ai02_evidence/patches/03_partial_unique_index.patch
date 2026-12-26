@@ -1,0 +1,62 @@
+diff --git a/catalog/models.py b/catalog/models.py
+index 971492e..4449470 100644
+--- a/catalog/models.py
++++ b/catalog/models.py
+@@ -55,6 +55,11 @@ class ProductPresentation(models.Model):
+                 condition=models.Q(package_quantity__isnull=True) | models.Q(package_quantity__gt=0),
+                 name='catalog_package_quantity_positive',
+             ),
++            models.UniqueConstraint(
++                fields=['irc_normalized'],
++                condition=~models.Q(irc_normalized=''),
++                name='catalog_presentation_irc_normalized_unique',
++            ),
+         ]
+ 
+     def _search_projection(self, values):
+diff --git a/catalog/migrations/0011_presentation_irc_normalized_unique.py b/catalog/migrations/0011_presentation_irc_normalized_unique.py
+new file mode 100644
+index 0000000..0bdda79
+--- /dev/null
++++ b/catalog/migrations/0011_presentation_irc_normalized_unique.py
+@@ -0,0 +1,40 @@
++# AI-02 proposal (option B): unique normalized IRC per presentation row.
++#
++# This migration refuses to run against data that already holds duplicates: it
++# reports the offending groups and aborts, so a deployment cannot half-apply it
++# on unreviewed data. Empty IRCs stay legal (a manual row may have no IRC yet).
++#
++# Numbering note: PR #35 adds ``catalog.0010_identitypackage_irc_normalized``.
++# This migration must be renumbered/rebased onto that leaf before both land.
++from django.db import migrations, models
++from django.db.models import Q
++
++
++def refuse_duplicates(apps, schema_editor):
++    Presentation = apps.get_model('catalog', 'ProductPresentation')
++    rows = (Presentation.objects.using(schema_editor.connection.alias)
++            .exclude(irc_normalized='')
++            .values('irc_normalized')
++            .annotate(total=models.Count('id'))
++            .filter(total__gt=1)
++            .order_by('irc_normalized'))
++    groups = [(row['irc_normalized'], row['total']) for row in rows]
++    if groups:
++        raise RuntimeError(
++            'Refusing to add a unique index: %d duplicate normalized IRC group(s): %r. '
++            'Audit and de-duplicate owner data first.' % (len(groups), groups))
++
++
++class Migration(migrations.Migration):
++
++    dependencies = [('catalog', '0009_manual_entry')]
++
++    operations = [
++        migrations.RunPython(refuse_duplicates, migrations.RunPython.noop),
++        migrations.AddConstraint(
++            model_name='productpresentation',
++            constraint=models.UniqueConstraint(
++                fields=['irc_normalized'], condition=~Q(irc_normalized=''),
++                name='catalog_presentation_irc_normalized_unique'),
++        ),
++    ]

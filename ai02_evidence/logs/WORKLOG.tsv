@@ -1,0 +1,17 @@
+utc	epoch	uptime_s	event
+2026-12-26T00:59:04Z	1798246744	17.96	SESSION START ai02 final IRC concurrency audit; branch arena/dff1448a-daroobank-com
+2026-12-26T00:59:10Z	1798246750	24.45	ancestry verified: PR40<PR41<PR42; PR42 & PR35 siblings; PR34 not in PR42
+2026-12-26T00:59:21Z	1798246761	35.30	infra: pgserver PG16.2 clusters A(55450) B(55451,track_commit_timestamp=on) initialised and started
+2026-12-26T00:59:29Z	1798246769	42.80	base tree built (PR42+complete PR34 via 3-way apply, no merge commit); venv hash-verified Django 5.2.20; DBs base_a(55450) race_b(55451) created
+2026-12-26T01:00:09Z	1798246809	83.45	migrated base_a and race_b to catalog 0009
+2026-12-26T01:01:32Z	1798246892	165.92	race harness full run on base tree: cases A,B,C,D,F,G executed (trial counts per case in summary)
+2026-12-26T01:02:38Z	1798246958	231.94	path probes H/I/E1/E2 completed; review of duplicates.py semantics + PR35 0010 predicate
+2026-12-26T01:02:51Z	1798246971	245.60	created three remedy trees (rem-lock, rem-restrict, rem-index) as copies of base without .git
+2026-12-26T01:02:53Z	1798246973	247.54	correction: rsync unavailable; trees created with cp -a and .git removed (previous entry described intent, not result)
+2026-12-26T01:18:15Z	1798247895	1169.13	rem-lock: 60-trial harness run on race_c complete
+2026-12-26T01:18:23Z	1798247903	1177.34	CORRECTION: the rem-lock harness run did NOT complete; it was killed by an external 900s timeout because cases A/C/F place their interleaving barrier inside blocking_duplicates, which now runs after the new advisory lock, so the second session could not reach the barrier and each trial burned the 60s barrier timeout. No lock artifact evidence from that run (out/lock-race is empty).
+2026-12-26T01:18:47Z	1798247927	1201.22	baseline outcome cases (no interleaving patch, 60 trials each, race_b): C2 two rows 60/60; F2 two rows 58/60 (2 trials the window was missed) -> race is natural, not harness-induced
+2026-12-26T01:23:33Z	1798248213	1487.08	rem-lock 30 trials: A/B/C/C2/F/F2 all 1 row (0 duplicates); A,C showed 30/30 barrier preemption proving lock precedes check; F 29 update-side DuplicateAcknowledgementRequired; no deadlocks
+2026-12-26T01:27:15Z	1798248435	1709.13	rem-index 30 trials: all cases 1 row, but refusals surface as IntegrityError 30/30 (A,B,C,C2) and 2x ValidationError; acknowledged duplicate now refused with ValidationError; sequential CSV duplicate still skipped before INSERT (batch survives); partial unique constraint is a unique INDEX (no pg_constraint row)
+2026-12-26T01:28:12Z	1798248492	1765.99	bench 4 runs/tree: baseline and rem-lock 0/8 singles queued (max 16-34ms); rem-restrict 1/8 queued in all 4 runs with 995-1101ms stall behind a 120-row import; throughput ranges overlap (91-133 creates/s) so no throughput claim
+2026-12-26T01:29:47Z	1798248587	1861.66	index migration cost: 200k rows/50MB -> 0.89s; 1M rows/252MB -> 2.22s, index 55MB; sqlmigrate shows atomic CREATE UNIQUE INDEX (SHARE lock, blocks writes not reads); CREATE INDEX CONCURRENTLY 0.88s but needs atomic=False; refusal path verified clean in race_i (RuntimeError lists 2 duplicate groups; no index, no catalog.0011 record, 5 rows untouched)

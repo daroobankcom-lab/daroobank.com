@@ -1,0 +1,29 @@
+{
+  "meta": {
+    "label": "base-D",
+    "cases": "D",
+    "trials": 1,
+    "django": "5.2.20",
+    "server_version_num": 160002,
+    "track_commit_timestamp": "on",
+    "barrier_timeout": 60.0,
+    "database": "race_b",
+    "started_utc": "2026-12-26T02:10:00Z",
+    "finished_utc": "2026-12-26T02:10:00Z"
+  },
+  "case_timing": {
+    "D": 0.05
+  },
+  "summary": {
+    "D": {
+      "trials": 1,
+      "sessions": 1,
+      "committed_sessions": 1,
+      "blocked_sessions": 1,
+      "error_sessions": 0,
+      "trials_with_two_rows": 0,
+      "trials_with_one_row": 1,
+      "trials_with_barrier_preemption": 0
+    }
+  }
+}

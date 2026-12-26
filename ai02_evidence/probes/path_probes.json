@@ -1,0 +1,115 @@
+{
+  "H_projection_repair": {
+    "first_pk": 624,
+    "second_pk": 625,
+    "preview_status": "needs_repair",
+    "preview_fields": [
+      "search_text",
+      "irc_normalized"
+    ],
+    "applied": {
+      "id": 625,
+      "status": "repaired",
+      "fields": [
+        "search_text",
+        "irc_normalized"
+      ]
+    },
+    "error": null,
+    "rows_sharing_normalized_before": 1,
+    "rows_sharing_normalized_after": 2,
+    "rows_after": [
+      {
+        "id": 624,
+        "irc": "RACE-IRC-1",
+        "irc_normalized": "race-irc-1",
+        "xmin": "2885",
+        "commit_ts": "01:01:56.592565"
+      },
+      {
+        "id": 625,
+        "irc": "RACE-IRC-1",
+        "irc_normalized": "race-irc-1",
+        "xmin": "2888",
+        "commit_ts": "01:01:56.611912"
+      }
+    ]
+  },
+  "I_update_vs_update": {
+    "sessions": [
+      {
+        "isolation": 2,
+        "committed": true
+      },
+      {
+        "isolation": 2,
+        "committed": true
+      }
+    ],
+    "rows_sharing_normalized": 2,
+    "rows": [
+      {
+        "id": 626,
+        "irc": "RACE-IRC-1",
+        "irc_normalized": "race-irc-1",
+        "xmin": "2894",
+        "commit_ts": "01:01:56.676380"
+      },
+      {
+        "id": 627,
+        "irc": "RACE-IRC-1",
+        "irc_normalized": "race-irc-1",
+        "xmin": "2896",
+        "commit_ts": "01:01:56.676477"
+      }
+    ]
+  },
+  "E1_confirm_lock_same_session": {
+    "same_session_key": true,
+    "keys": [
+      "session-alpha",
+      "session-alpha"
+    ],
+    "sessions": [
+      {
+        "lock_acquired": true,
+        "created": 1,
+        "skipped": 0,
+        "committed": true,
+        "seconds": 8.018
+      },
+      {
+        "lock_acquired": true,
+        "created": 0,
+        "skipped": 1,
+        "committed": true,
+        "seconds": 8.022
+      }
+    ],
+    "rows": 1
+  },
+  "E2_confirm_lock_cross_session": {
+    "same_session_key": false,
+    "keys": [
+      "session-alpha",
+      "session-beta"
+    ],
+    "sessions": [
+      {
+        "lock_acquired": true,
+        "created": 1,
+        "skipped": 0,
+        "committed": true,
+        "seconds": 0.023
+      },
+      {
+        "lock_acquired": true,
+        "created": 1,
+        "skipped": 0,
+        "committed": true,
+        "seconds": 0.022
+      }
+    ],
+    "rows": 2
+  }
+}

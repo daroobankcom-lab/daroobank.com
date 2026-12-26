@@ -1,0 +1,20 @@
+{
+  "bulk_create": {
+    "kind": "bulk",
+    "sessions": [
+      "committed",
+      "committed"
+    ],
+    "rows_with_target": 2,
+    "duplicate_created": true
+  },
+  "raw_sql": {
+    "kind": "raw",
+    "sessions": [
+      "committed",
+      "committed"
+    ],
+    "rows_with_target": 2,
+    "duplicate_created": true
+  }
+}

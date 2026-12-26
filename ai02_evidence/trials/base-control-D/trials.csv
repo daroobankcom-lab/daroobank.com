@@ -1,0 +1,2 @@
+case,trial,session,backend_pid,xid,snapshot,isolation,locks,committed,blocked,error,result,wal_lsn,rows_after,rows_for_irc,barrier_preempted
+D,1,0,-,-,-,read committed,[],True,second-call-blocked,,"{""first_pk"": 2706}",,1,1,

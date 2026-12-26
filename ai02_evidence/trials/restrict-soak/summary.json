@@ -1,0 +1,51 @@
+{
+  "meta": {
+    "label": "restrict-soak",
+    "cases": "A,C2,F2",
+    "trials": 60,
+    "django": "5.2.20",
+    "server_version_num": 160002,
+    "track_commit_timestamp": "on",
+    "barrier_timeout": 2.0,
+    "database": "race_d",
+    "started_utc": "2026-12-26T02:07:33Z",
+    "finished_utc": "2026-12-26T02:09:39Z"
+  },
+  "case_timing": {
+    "A": 121.81,
+    "C2": 1.75,
+    "F2": 2.11
+  },
+  "summary": {
+    "A": {
+      "trials": 60,
+      "sessions": 120,
+      "committed_sessions": 60,
+      "blocked_sessions": 60,
+      "error_sessions": 0,
+      "trials_with_two_rows": 0,
+      "trials_with_one_row": 60,
+      "trials_with_barrier_preemption": 60
+    },
+    "C2": {
+      "trials": 60,
+      "sessions": 120,
+      "committed_sessions": 120,
+      "blocked_sessions": 0,
+      "error_sessions": 0,
+      "trials_with_two_rows": 0,
+      "trials_with_one_row": 60,
+      "trials_with_barrier_preemption": 0
+    },
+    "F2": {
+      "trials": 60,
+      "sessions": 120,
+      "committed_sessions": 60,
+      "blocked_sessions": 60,
+      "error_sessions": 0,
+      "trials_with_two_rows": 0,
+      "trials_with_one_row": 60,
+      "trials_with_barrier_preemption": 0
+    }
+  }
+}

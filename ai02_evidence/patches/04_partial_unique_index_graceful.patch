@@ -1,0 +1,189 @@
+diff --git a/catalog/models.py b/catalog/models.py
+index 971492e..4449470 100644
+--- a/catalog/models.py
++++ b/catalog/models.py
+@@ -55,6 +55,11 @@ class ProductPresentation(models.Model):
+                 condition=models.Q(package_quantity__isnull=True) | models.Q(package_quantity__gt=0),
+                 name='catalog_package_quantity_positive',
+             ),
++            models.UniqueConstraint(
++                fields=['irc_normalized'],
++                condition=~models.Q(irc_normalized=''),
++                name='catalog_presentation_irc_normalized_unique',
++            ),
+         ]
+ 
+     def _search_projection(self, values):
+diff --git a/catalog/migrations/0011_presentation_irc_normalized_unique.py b/catalog/migrations/0011_presentation_irc_normalized_unique.py
+new file mode 100644
+index 0000000..0bdda79
+--- /dev/null
++++ b/catalog/migrations/0011_presentation_irc_normalized_unique.py
+@@ -0,0 +1,40 @@
++# AI-02 proposal (option B): unique normalized IRC per presentation row.
++#
++# This migration refuses to run against data that already holds duplicates: it
++# reports the offending groups and aborts, so a deployment cannot half-apply it
++# on unreviewed data. Empty IRCs stay legal (a manual row may have no IRC yet).
++#
++# Numbering note: PR #35 adds ``catalog.0010_identitypackage_irc_normalized``.
++# This migration must be renumbered/rebased onto that leaf before both land.
++from django.db import migrations, models
++from django.db.models import Q
++
++
++def refuse_duplicates(apps, schema_editor):
++    Presentation = apps.get_model('catalog', 'ProductPresentation')
++    rows = (Presentation.objects.using(schema_editor.connection.alias)
++            .exclude(irc_normalized='')
++            .values('irc_normalized')
++            .annotate(total=models.Count('id'))
++            .filter(total__gt=1)
++            .order_by('irc_normalized'))
++    groups = [(row['irc_normalized'], row['total']) for row in rows]
++    if groups:
++        raise RuntimeError(
++            'Refusing to add a unique index: %d duplicate normalized IRC group(s): %r. '
++            'Audit and de-duplicate owner data first.' % (len(groups), groups))
++
++
++class Migration(migrations.Migration):
++
++    dependencies = [('catalog', '0009_manual_entry')]
++
++    operations = [
++        migrations.RunPython(refuse_duplicates, migrations.RunPython.noop),
++        migrations.AddConstraint(
++            model_name='productpresentation',
++            constraint=models.UniqueConstraint(
++                fields=['irc_normalized'], condition=~Q(irc_normalized=''),
++                name='catalog_presentation_irc_normalized_unique'),
++        ),
++    ]
+diff --git a/catalog/manual_entry.py b/catalog/manual_entry.py
+index 2690676..71e9ef9 100644
+--- a/catalog/manual_entry.py
++++ b/catalog/manual_entry.py
+@@ -11,7 +11,7 @@ import unicodedata
+ from decimal import Decimal, InvalidOperation
+ 
+ from django.core.exceptions import ValidationError
+-from django.db import transaction
++from django.db import IntegrityError, transaction
+ 
+ from daroobank.actor_recheck import recheck_actor
+ from daroobank.validation import valid_private_source_url
+@@ -45,6 +45,32 @@ class DuplicateAcknowledgementRequired(ManualEntryError):
+         self.duplicates = duplicates
+ 
+ 
++IRC_UNIQUE_CONSTRAINT = 'catalog_presentation_irc_normalized_unique'
++
++
++def _is_irc_unique_violation(exc):
++    """True when the database refused a write because one IRC is already taken.
++
++    Both surfaces are checked: `full_clean()` reports the constraint as a
++    `ValidationError`, and a concurrent commit between validation and INSERT
++    reports it as an `IntegrityError` naming the index.
++    """
++    return IRC_UNIQUE_CONSTRAINT in str(exc)
++
++
++def _irc_taken(exc, *, cleaned, acknowledge_duplicates, exclude_pk=None):
++    """Translate a unique-index refusal into this module's own vocabulary."""
++    if not _is_irc_unique_violation(exc):
++        raise exc
++    if acknowledge_duplicates:
++        raise ManualEntryError(
++            'شناسهٔ یکسان برای این رکورد مجاز نیست؛ پروندهٔ موجود را ویرایش کنید.') from exc
++    duplicates = blocking_duplicates(cleaned, exclude_pk=exclude_pk)
++    if duplicates:
++        raise DuplicateAcknowledgementRequired(duplicates) from exc
++    raise ManualEntryError('شناسهٔ یکسان برای این رکورد مجاز نیست.') from exc
++
++
+ def _valid_text(field, value):
+     if (not isinstance(value, str) or value != value.strip() or len(value) > LIMITS[field]
+             or any(unicodedata.category(c) in ('Cc', 'Cs') for c in value)
+@@ -163,7 +189,15 @@ def create_presentation(*, actor, data, synonyms=(), reason, acknowledge_duplica
+     if duplicates and not acknowledge_duplicates:
+         raise DuplicateAcknowledgementRequired(duplicates)
+     presentation = ProductPresentation(**cleaned)
+-    _save_presentation(presentation)
++    try:
++        # Savepoint: a refusal by the unique index must not poison the outer
++        # transaction, because the evidence query below runs in it.
++        with transaction.atomic():
++            _save_presentation(presentation)
++    except (IntegrityError, ValidationError) as exc:
++        # A concurrent commit between the pre-check and this INSERT can be
++        # refused by the unique index instead of by the pre-check.
++        _irc_taken(exc, cleaned=cleaned, acknowledge_duplicates=acknowledge_duplicates)
+     _replace_synonyms(presentation, synonyms)
+     if synonyms:
+         _save_presentation(presentation, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
+@@ -204,10 +238,20 @@ def update_presentation(*, actor, presentation, data, synonyms=None, reason, ack
+         changes['duplicates_acknowledged'] = {'old': None, 'new': [item['presentation'].pk for item in duplicates]}
+     if not changes:
+         raise ManualEntryError('هیچ تغییری برای ثبت وجود ندارد.')
+-    _save_presentation(locked)
++    try:
++        with transaction.atomic():
++            _save_presentation(locked)
++    except (IntegrityError, ValidationError) as exc:
++        _irc_taken(exc, cleaned=cleaned, acknowledge_duplicates=acknowledge_duplicates,
++                   exclude_pk=locked.pk)
+     if synonyms is not None and old_synonyms != synonyms:
+         _replace_synonyms(locked, synonyms)
+-        _save_presentation(locked, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
++        try:
++            with transaction.atomic():
++                _save_presentation(locked, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
++        except (IntegrityError, ValidationError) as exc:
++            _irc_taken(exc, cleaned=cleaned, acknowledge_duplicates=acknowledge_duplicates,
++                       exclude_pk=locked.pk)
+     _record(actor, locked, PresentationRevision.UPDATE, changes, reason)
+     return locked
+ 
+@@ -244,8 +288,11 @@ def import_rows(*, actor, rows, source_name, source_url, reason, session_auth_ha
+                             'duplicate_of': duplicates[0]['presentation'].pk, 'kind': duplicates[0]['kind']})
+             continue
+         try:
+-            presentation = create_presentation(actor=actor, data=cleaned, reason=reason,
+-                                               session_auth_hash=session_auth_hash)
++            # Per-row savepoint: the unique index can refuse this row after the
++            # pre-check, and that must not abort the rest of the batch.
++            with transaction.atomic():
++                presentation = create_presentation(actor=actor, data=cleaned, reason=reason,
++                                                   session_auth_hash=session_auth_hash)
+         except DuplicateAcknowledgementRequired as exc:
+             # An exact duplicate committed between this row's pre-check and its
+             # write; report it like any other duplicate instead of failing the
+diff --git a/catalog/projection_repair.py b/catalog/projection_repair.py
+index 5c85491..dcbe0b5 100644
+--- a/catalog/projection_repair.py
++++ b/catalog/projection_repair.py
+@@ -7,7 +7,7 @@ from datetime import datetime
+ 
+ from django.conf import settings
+ from django.core import signing
+-from django.db import connections
++from django.db import IntegrityError, connections
+ from django.db.models.functions import Substr
+ from django.utils.crypto import constant_time_compare, salted_hmac
+ 
+@@ -155,6 +155,11 @@ def apply_projection(*, presentation_id, token, synthetic_confirmed=False):
+             raise ProjectionRepairError('Invalid or stale repair request.')
+         # A deliberate restricted bulk update avoids model validation of unrelated
+         # fields and changes no source, identity, publication or provenance field.
+-        ProductPresentation.objects.using(DB_ALIAS).filter(pk=presentation_id).update(
+-            **{field: expected[field] for field in fields})
++        try:
++            ProductPresentation.objects.using(DB_ALIAS).filter(pk=presentation_id).update(
++                **{field: expected[field] for field in fields})
++        except IntegrityError as exc:
++            # The unique index refused the projection this repair would write:
++            # the row's identity is already claimed by another presentation.
++            raise ProjectionRepairError('Invalid or stale repair request.') from exc
+     return {'id': presentation_id, 'status': 'repaired', 'fields': fields}

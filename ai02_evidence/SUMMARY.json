@@ -1,0 +1,456 @@
+{
+  "mission": "AI-02 independent audit of duplicate normalized IRC concurrency (PR #40/#41/#42)",
+  "decision_owner": "repository owner (AI-00); this audit takes no policy decision",
+  "baseline": {
+    "tree": "PR42 d66efef + complete PR34 patch (git apply -3, no merge commit)",
+    "django": "5.2.20",
+    "postgres": "16.2",
+    "track_commit_timestamp": "on"
+  },
+  "verdict": {
+    "race_reproduced": true,
+    "paths_that_reproduce": [
+      "manual create (A,B)",
+      "manual edit vs create (F,F2)",
+      "CSV import confirm (C,C2)",
+      "projection repair (H)",
+      "update vs update (I)",
+      "model-level save (J)"
+    ],
+    "controls_clean": [
+      "sequential create (D)",
+      "distinct IRCs (G)",
+      "blank IRCs"
+    ],
+    "documented_refusal_is_bypassable_by_timing": true,
+    "existing_lock_scope": "staff session key (daroobank.manual_csv_import:<session_key>)",
+    "existing_lock_serializes_two_staff_sessions": false
+  },
+  "campaigns": {
+    "base-race": {
+      "A": {
+        "trials": 60,
+        "sessions": 120,
+        "committed_sessions": 120,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 60,
+        "trials_with_one_row": 0,
+        "trials_with_barrier_preemption": 0
+      },
+      "B": {
+        "trials": 60,
+        "sessions": 120,
+        "committed_sessions": 119,
+        "blocked_sessions": 1,
+        "error_sessions": 0,
+        "trials_with_two_rows": 59,
+        "trials_with_one_row": 1,
+        "trials_with_barrier_preemption": 0
+      },
+      "C": {
+        "trials": 60,
+        "sessions": 120,
+        "committed_sessions": 120,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 60,
+        "trials_with_one_row": 0,
+        "trials_with_barrier_preemption": 0
+      },
+      "C2": {
+        "trials": 60,
+        "sessions": 120,
+        "committed_sessions": 120,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 60,
+        "trials_with_one_row": 0,
+        "trials_with_barrier_preemption": 0
+      },
+      "F": {
+        "trials": 60,
+        "sessions": 120,
+        "committed_sessions": 120,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 60,
+        "trials_with_one_row": 0,
+        "trials_with_barrier_preemption": 0
+      },
+      "F2": {
+        "trials": 60,
+        "sessions": 120,
+        "committed_sessions": 118,
+        "blocked_sessions": 2,
+        "error_sessions": 0,
+        "trials_with_two_rows": 58,
+        "trials_with_one_row": 2,
+        "trials_with_barrier_preemption": 0
+      },
+      "G": {
+        "trials": 60,
+        "sessions": 60,
+        "committed_sessions": 60,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 0,
+        "trials_with_barrier_preemption": 0
+      }
+    },
+    "base-outcome": {
+      "C2": {
+        "trials": 60,
+        "sessions": 120,
+        "committed_sessions": 120,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 60,
+        "trials_with_one_row": 0,
+        "trials_with_barrier_preemption": 0
+      },
+      "F2": {
+        "trials": 60,
+        "sessions": 120,
+        "committed_sessions": 118,
+        "blocked_sessions": 2,
+        "error_sessions": 0,
+        "trials_with_two_rows": 58,
+        "trials_with_one_row": 2,
+        "trials_with_barrier_preemption": 0
+      }
+    },
+    "lock-race": {
+      "A": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 30,
+        "blocked_sessions": 30,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 30
+      },
+      "B": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 30,
+        "blocked_sessions": 30,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 0
+      },
+      "C": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 60,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 30
+      },
+      "C2": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 60,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 0
+      },
+      "F": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 30,
+        "blocked_sessions": 1,
+        "error_sessions": 29,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 30
+      },
+      "F2": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 30,
+        "blocked_sessions": 30,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 0
+      },
+      "G": {
+        "trials": 30,
+        "sessions": 30,
+        "committed_sessions": 30,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 0,
+        "trials_with_barrier_preemption": 0
+      }
+    },
+    "restrict-race": {
+      "A": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 30,
+        "blocked_sessions": 30,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 30
+      },
+      "B": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 30,
+        "blocked_sessions": 30,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 0
+      },
+      "C": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 60,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 30
+      },
+      "C2": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 60,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 0
+      },
+      "F2": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 30,
+        "blocked_sessions": 30,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 0
+      },
+      "G": {
+        "trials": 30,
+        "sessions": 30,
+        "committed_sessions": 30,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 0,
+        "trials_with_barrier_preemption": 0
+      }
+    },
+    "index-race": {
+      "A": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 30,
+        "blocked_sessions": 0,
+        "error_sessions": 30,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 0
+      },
+      "B": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 30,
+        "blocked_sessions": 0,
+        "error_sessions": 30,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 0
+      },
+      "C": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 30,
+        "blocked_sessions": 0,
+        "error_sessions": 30,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 0
+      },
+      "C2": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 30,
+        "blocked_sessions": 0,
+        "error_sessions": 30,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 0
+      },
+      "F2": {
+        "trials": 30,
+        "sessions": 60,
+        "committed_sessions": 30,
+        "blocked_sessions": 2,
+        "error_sessions": 28,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 30,
+        "trials_with_barrier_preemption": 0
+      },
+      "G": {
+        "trials": 30,
+        "sessions": 30,
+        "committed_sessions": 30,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 0,
+        "trials_with_barrier_preemption": 0
+      }
+    },
+    "pr35-lock-race": {
+      "A": {
+        "trials": 10,
+        "sessions": 20,
+        "committed_sessions": 10,
+        "blocked_sessions": 10,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 10,
+        "trials_with_barrier_preemption": 10
+      },
+      "B": {
+        "trials": 10,
+        "sessions": 20,
+        "committed_sessions": 10,
+        "blocked_sessions": 10,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 10,
+        "trials_with_barrier_preemption": 0
+      },
+      "C2": {
+        "trials": 10,
+        "sessions": 20,
+        "committed_sessions": 20,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 10,
+        "trials_with_barrier_preemption": 0
+      },
+      "F2": {
+        "trials": 10,
+        "sessions": 20,
+        "committed_sessions": 10,
+        "blocked_sessions": 10,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 10,
+        "trials_with_barrier_preemption": 0
+      }
+    },
+    "lock-soak": {
+      "A": {
+        "trials": 60,
+        "sessions": 120,
+        "committed_sessions": 60,
+        "blocked_sessions": 60,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 60,
+        "trials_with_barrier_preemption": 60
+      },
+      "B": {
+        "trials": 60,
+        "sessions": 120,
+        "committed_sessions": 60,
+        "blocked_sessions": 60,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 60,
+        "trials_with_barrier_preemption": 0
+      },
+      "C2": {
+        "trials": 60,
+        "sessions": 120,
+        "committed_sessions": 120,
+        "blocked_sessions": 0,
+        "error_sessions": 0,
+        "trials_with_two_rows": 0,
+        "trials_with_one_row": 60,
+        "trials_with_barrier_preemption": 0
+      }
+    }
+  },
+  "remedies": {
+    "A_scoped_advisory_lock": {
+      "patch": "patches/01_scoped_irc_advisory_lock.patch",
+      "prevents_race": true,
+      "needs_migration": false,
+      "changes_documented_behaviour": false,
+      "test_suite": "identical failure set to baseline (12 pre-existing)",
+      "bulk_and_model_writes_bypass_this_remedy": true
+    },
+    "B_partial_unique_index": {
+      "patch": "patches/03_partial_unique_index.patch",
+      "prevents_race": true,
+      "needs_migration": true,
+      "migration_after_pr35_0010": true,
+      "changes_documented_behaviour": true,
+      "refusal_surface": "IntegrityError / ValidationError",
+      "test_suite": "33 failures, 22 tests unloadable",
+      "bulk_and_model_writes_bypass_this_remedy": false,
+      "superseded_by": "B_plus_partial_unique_index_graceful when the owner picks option B"
+    },
+    "C_single_writer": {
+      "patch": "patches/02_single_writer_restriction.patch",
+      "prevents_race": true,
+      "needs_migration": false,
+      "changes_documented_behaviour": false,
+      "cost": "unrelated writer queued ~1s behind a 120-row import (4/4 runs)",
+      "test_suite": "identical failure set to baseline",
+      "bulk_and_model_writes_bypass_this_remedy": true
+    },
+    "B_plus_partial_unique_index_graceful": {
+      "patch": "patches/04_partial_unique_index_graceful.patch",
+      "prevents_race": true,
+      "bulk_and_model_writes_bypass_this_remedy": false,
+      "needs_migration": true,
+      "migration_after_pr35_0010": true,
+      "changes_documented_behaviour": true,
+      "error_surface": "product-level: DuplicateAcknowledgementRequired (unacknowledged) or ManualEntryError (acknowledged)",
+      "measured": "A/B/F2 20/20 refusals as DuplicateAcknowledgementRequired, zero IntegrityError; C2 row skipped, batch survives",
+      "test_suite": "Ran 424, failures=9, errors=24 — measured identical to plain B"
+    }
+  },
+  "open_items_for_owner": [
+    "choose A, B, C or documented status quo (§4 of the comparison)",
+    "run the census query on real owner data before any unique index",
+    "the 12 environmental catalog test failures must be investigated on the review machine before Stage-A is called green",
+    "PR #35 weakens exact-IRC duplicate evidence (bounded OR query) and removes the synonym length guard",
+    "identity packages have the same projection with no protection and cannot take a unique index"
+  ],
+  "generated_utc": "2026-12-26T02:06:54Z",
+  "test_suites": {
+    "full_suite_scoped_lock": {
+      "tree": "rem-lock",
+      "command": "manage.py test --noinput",
+      "result": "Ran 2175 tests in 1146.317s; FAILED (failures=12, errors=66, skipped=10)",
+      "attributed": [
+        "test_secret_rotation_plan line pin catalog/projection_repair.py:63 -> :64",
+        "test_secrets_access_plan counting pin 787 vs 786"
+      ],
+      "not_attributed": "66 errors and the other 10 failures; no baseline full-suite run was made on the unpatched tree"
+    }
+  }
+}

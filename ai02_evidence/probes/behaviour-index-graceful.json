@@ -1,0 +1,16 @@
+{
+  "acknowledged_duplicate": {
+    "result": "refused",
+    "error": "ManualEntryError: شناسهٔ یکسان برای این رکورد مجاز نیست؛ پروندهٔ موجود را ویرایش کنید."
+  },
+  "rows_after_acknowledged": 1,
+  "csv_batch_with_duplicate": {
+    "result": "returned",
+    "created": 1,
+    "skipped": 1
+  },
+  "rows_before_batch": 1,
+  "rows_after_batch": 2,
+  "batch_survived": true,
+  "constraint_present": false
+}

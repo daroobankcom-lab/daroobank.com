@@ -1,0 +1,62 @@
+"""AI-02: cross-check every headline number in the two reports against the
+artefacts it claims to come from. Run it after any change to ai02_evidence/."""
+import json, csv, pathlib, re, sys
+root = pathlib.Path('/home/user/daroobank.com')
+ev = root / 'ai02_evidence'
+def summ(p): return json.load(open(ev / 'trials' / p / 'summary.json'))['summary']
+fails = []
+def check(label, cond):
+    print(('OK   ' if cond else 'FAIL ') + label)
+    if not cond: fails.append(label)
+
+base = summ('base-race'); lock = summ('lock-race'); idx = summ('index-race'); res = summ('restrict-race')
+check('baseline A=60 trials with 60 two-row trials', base['A']['trials'] == 60 and base['A']['trials_with_two_rows'] == 60)
+check('baseline B=59 two-row trials', base['B']['trials_with_two_rows'] == 59)
+check('baseline C=60, C2=60 two-row', base['C']['trials_with_two_rows'] == 60 and base['C2']['trials_with_two_rows'] == 60)
+check('baseline F=60 two-row', base['F']['trials_with_two_rows'] == 60)
+check('baseline F2=58 two-row', base['F2']['trials_with_two_rows'] == 58)
+check('baseline G=0 two-row', base['G']['trials_with_two_rows'] == 0)
+check('lock: no case has a two-row trial', all(v['trials_with_two_rows'] == 0 for v in lock.values()))
+check('lock: A preempted in all 30 trials', lock['A']['trials_with_barrier_preemption'] == 30)
+check('restrict: no two-row trial', all(v['trials_with_two_rows'] == 0 for v in res.values()))
+check('index: no two-row trial', all(v['trials_with_two_rows'] == 0 for v in idx.values()))
+check('index: refusals are error sessions in A/B/C/C2', all(idx[c]['error_sessions'] == 30 for c in ('A','B','C','C2')))
+soak = json.load(open('/home/user/daroobank.com/ai02_evidence/trials/lock-soak/summary.json'))['summary']
+check('soak: A/B/C2 60 trials each, zero two-row', all(soak[c]['trials'] == 60 and soak[c]['trials_with_two_rows'] == 0 for c in ('A','B','C2')))
+# every trials.csv row that records a preemption must also record one row
+rows = list(csv.DictReader(open(ev / 'trials' / 'lock-race' / 'trials.csv')))
+check('lock csv: preempted rows all have rows_for_irc=1', all(r['rows_for_irc'] == '1' for r in rows if r['barrier_preempted'] == '1'))
+probes = json.load(open(ev / 'probes' / 'path_probes.json'))
+check('probe H created a duplicate (2 rows after repair)', probes['H_projection_repair']['rows_sharing_normalized_after'] == 2 and probes['H_projection_repair']['rows_sharing_normalized_before'] == 1)
+check('probe I created a duplicate', probes['I_update_vs_update']['rows_sharing_normalized'] == 2)
+check('probe E1 same key -> 1 row', probes['E1_confirm_lock_same_session']['rows'] == 1)
+check('probe E2 different keys -> 2 rows', probes['E2_confirm_lock_cross_session']['rows'] == 2)
+pr35 = json.load(open(ev / 'probes' / 'pr35_checks.json')); pr42 = json.load(open(ev / 'probes' / 'pr42_checks.json'))
+check('PR42 detects exact IRC duplicate under 50-name pressure', pr42['coverage']['blocking'] == 1)
+check('PR35 misses it', pr35['coverage']['blocking'] == 0 and pr35['coverage']['exact_irc_present'] is False)
+check('package unique index impossible', 'duplicated' in pr35['identity_packages']['unique_index_on_packages'])
+abba_s = json.load(open(ev / 'probes' / 'abba_sorted_lock.json')); abba_n = json.load(open(ev / 'probes' / 'abba_naive_lock.json'))
+check('ABBA sorted: 0 deadlocks, 10 committed', abba_s['deadlocks'] == 0 and abba_s['committed'] == 10)
+check('ABBA naive: 5 deadlocks', abba_n['deadlocks'] == 5)
+bulk = json.load(open(ev / 'probes' / 'bulk-rem-lock.json')); bulk_i = json.load(open(ev / 'probes' / 'bulk-rem-index.json'))
+check('bulk bypasses scoped lock', bulk['bulk_create']['duplicate_created'] and bulk['raw_sql']['duplicate_created'])
+check('index stops bulk and raw', not bulk_i['bulk_create']['duplicate_created'] and not bulk_i['raw_sql']['duplicate_created'])
+model_lock = json.load(open(ev / 'probes' / 'model-rem-lock.json'))
+model_idx = json.load(open(ev / 'probes' / 'model-rem-index.json'))
+check('model-level save duplicates under scoped lock', model_lock['duplicates'] == model_lock['trials'])
+check('model-level save writes no revision row', all(t['revision_rows'] == 0 for t in model_lock['per_trial']))
+check('index refuses the model-level duplicate', model_idx['duplicates'] == 0)
+qual = json.load(open(ev / 'probes' / 'quality-base.json'))
+check('quality_irc reports a duplicate pair as consistent', qual['inspector']['inspection']['inconsistent'] == 0 and qual['inspector']['inspection']['consistent'] == 1)
+check('blank IRCs stay legal on base', qual['blank_irc']['both_committed'] == qual['blank_irc']['trials'])
+qual_idx = json.load(open(ev / 'probes' / 'quality-rem-index.json'))
+check('blank IRCs stay legal under the index', qual_idx['blank_irc']['both_committed'] == qual_idx['blank_irc']['trials'])
+check('index refuses the acknowledged duplicate', 'ValidationError' in str(qual_idx['inspector']['acknowledged_duplicate_created']))
+base_rows = list(csv.DictReader(open(ev / 'trials' / 'base-race' / 'trials.csv')))
+two_row_sessions = [r for r in base_rows if r['rows_for_irc'] == '2']
+check('baseline two-row sessions are read committed', {r['isolation'] for r in base_rows} == {'read committed'})
+check('baseline two-row sessions hold no advisory lock', all('advisory' not in (r['locks'] or '') for r in base_rows))
+check('baseline two-row sessions have distinct xids', len({(r['case'], r['trial'], r['xid']) for r in two_row_sessions}) == len(two_row_sessions))
+print()
+print(f'{len(fails)} failed checks' if fails else 'all consistency checks passed')
+sys.exit(1 if fails else 0)

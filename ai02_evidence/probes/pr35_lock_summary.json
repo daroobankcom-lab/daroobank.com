@@ -1,0 +1,62 @@
+{
+  "meta": {
+    "label": "pr35-lock",
+    "cases": "A,B,C2,F2",
+    "trials": 10,
+    "django": "5.2.20",
+    "server_version_num": 160002,
+    "track_commit_timestamp": "on",
+    "barrier_timeout": 3.0,
+    "database": "race_j",
+    "started_utc": "2026-12-26T01:47:05Z",
+    "finished_utc": "2026-12-26T01:47:36Z"
+  },
+  "case_timing": {
+    "A": 30.3,
+    "B": 0.23,
+    "C2": 0.26,
+    "F2": 0.37
+  },
+  "summary": {
+    "A": {
+      "trials": 10,
+      "sessions": 20,
+      "committed_sessions": 10,
+      "blocked_sessions": 10,
+      "error_sessions": 0,
+      "trials_with_two_rows": 0,
+      "trials_with_one_row": 10,
+      "trials_with_barrier_preemption": 10
+    },
+    "B": {
+      "trials": 10,
+      "sessions": 20,
+      "committed_sessions": 10,
+      "blocked_sessions": 10,
+      "error_sessions": 0,
+      "trials_with_two_rows": 0,
+      "trials_with_one_row": 10,
+      "trials_with_barrier_preemption": 0
+    },
+    "C2": {
+      "trials": 10,
+      "sessions": 20,
+      "committed_sessions": 20,
+      "blocked_sessions": 0,
+      "error_sessions": 0,
+      "trials_with_two_rows": 0,
+      "trials_with_one_row": 10,
+      "trials_with_barrier_preemption": 0
+    },
+    "F2": {
+      "trials": 10,
+      "sessions": 20,
+      "committed_sessions": 10,
+      "blocked_sessions": 10,
+      "error_sessions": 0,
+      "trials_with_two_rows": 0,
+      "trials_with_one_row": 10,
+      "trials_with_barrier_preemption": 0
+    }
+  }
+}

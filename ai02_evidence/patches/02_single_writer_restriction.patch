@@ -1,0 +1,97 @@
+diff --git a/catalog/write_locks.py b/catalog/write_locks.py
+new file mode 100644
+index 0000000..5743b1e
+--- /dev/null
++++ b/catalog/write_locks.py
+@@ -0,0 +1,21 @@
++"""AI-02 proposal: one writer at a time for presentation rows.
++
++This is the "explicit single-writer restriction" option expressed in code: every
++manual, CSV-import and projection-repair write takes the same transaction-level
++advisory lock, so presentation writes are serialized end to end. It needs no
++schema change, no data remediation and changes no permission or publication
++rule, but it also serializes writes to unrelated identities.
++"""
++from django.conf import settings
++from django.db import DEFAULT_DB_ALIAS, connections
++
++SINGLE_WRITER_KEY = 'daroobank.presentation:single-writer'
++
++
++def single_writer(using=DEFAULT_DB_ALIAS):
++    """Take the one presentation write lock for the rest of the transaction."""
++    if not getattr(settings, 'PRESENTATION_SINGLE_WRITER_LOCK', True):
++        return False
++    with connections[using].cursor() as cursor:
++        cursor.execute('SELECT pg_advisory_xact_lock(hashtext(%s))', [SINGLE_WRITER_KEY])
++    return True
+diff --git a/catalog/manual_entry.py b/catalog/manual_entry.py
+index 2690676..891b37b 100644
+--- a/catalog/manual_entry.py
++++ b/catalog/manual_entry.py
+@@ -17,6 +17,7 @@ from daroobank.actor_recheck import recheck_actor
+ from daroobank.validation import valid_private_source_url
+ 
+ from .duplicates import blocking_duplicates, find_duplicates
++from .write_locks import single_writer
+ from .intake import require_staff
+ from .models import PRESENTATION_EDITABLE_FIELDS, PresentationRevision, PresentationSynonym, ProductPresentation
+ from .normalization import normalize_search
+@@ -159,6 +160,8 @@ def create_presentation(*, actor, data, synonyms=(), reason, acknowledge_duplica
+     cleaned = validate_entry_data(data)
+     synonyms = validate_synonyms(synonyms)
+     reason = _valid_reason(reason)
++    # One writer at a time: covers the pre-check and the INSERT.
++    single_writer()
+     duplicates = blocking_duplicates(cleaned)
+     if duplicates and not acknowledge_duplicates:
+         raise DuplicateAcknowledgementRequired(duplicates)
+@@ -185,6 +188,8 @@ def update_presentation(*, actor, presentation, data, synonyms=None, reason, ack
+     cleaned = validate_entry_data(data)
+     synonyms = validate_synonyms(synonyms)
+     reason = _valid_reason(reason)
++    # One writer at a time, taken before the row lock.
++    single_writer()
+     locked = ProductPresentation.objects.select_for_update().get(pk=presentation.pk)
+     duplicates = blocking_duplicates(cleaned, exclude_pk=locked.pk)
+     if duplicates and not acknowledge_duplicates:
+@@ -227,6 +232,7 @@ def import_rows(*, actor, rows, source_name, source_url, reason, session_auth_ha
+     recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
+     reason = _valid_reason(reason)
+     created, skipped = [], []
++    prepared = []
+     for index, row in enumerate(rows, 1):
+         data = {field: '' for field in PRESENTATION_EDITABLE_FIELDS}
+         data.update({field: row[field] for field in
+@@ -238,6 +244,10 @@ def import_rows(*, actor, rows, source_name, source_url, reason, session_auth_ha
+         except ManualEntryError as exc:
+             skipped.append({'row': index, 'reason': str(exc)})
+             continue
++        prepared.append((index, cleaned))
++    # One writer at a time for the whole batch.
++    single_writer()
++    for index, cleaned in prepared:
+         duplicates = blocking_duplicates(cleaned)
+         if duplicates:
+             skipped.append({'row': index, 'reason': 'duplicate',
+diff --git a/catalog/projection_repair.py b/catalog/projection_repair.py
+index 5c85491..0b8cc4b 100644
+--- a/catalog/projection_repair.py
++++ b/catalog/projection_repair.py
+@@ -15,6 +15,7 @@ from daroobank.write_conflict_boundary import write_conflict_boundary
+ 
+ from .models import PRESENTATION_SEARCH_FIELDS, ProductPresentation
+ from .normalization import normalize_search
++from .write_locks import single_writer
+ 
+ MAX_PK = 9_223_372_036_854_775_807
+ MAX_TOKEN_LENGTH = 512
+@@ -144,6 +145,8 @@ def apply_projection(*, presentation_id, token, synthetic_confirmed=False):
+     # DB_ALIAS is deliberately the default database, matching the boundary's
+     # transaction. Translate only selected PostgreSQL conflicts after rollback.
+     with write_conflict_boundary(ProjectionRepairError):
++        # One writer at a time, taken before the row lock.
++        single_writer()
+         row = _fetch_row(presentation_id, lock=True)
+         if row is None:
+             raise ProjectionRepairError('Invalid or stale repair request.')

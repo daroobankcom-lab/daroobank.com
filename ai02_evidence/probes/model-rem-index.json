@@ -1,0 +1,46 @@
+{
+  "trials": 5,
+  "duplicates": 0,
+  "per_trial": [
+    {
+      "rows_with_target": 1,
+      "sessions": [
+        "committed",
+        "IntegrityError: duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique"
+      ],
+      "revision_rows": 0
+    },
+    {
+      "rows_with_target": 1,
+      "sessions": [
+        "IntegrityError: duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique",
+        "committed"
+      ],
+      "revision_rows": 0
+    },
+    {
+      "rows_with_target": 1,
+      "sessions": [
+        "IntegrityError: duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique",
+        "committed"
+      ],
+      "revision_rows": 0
+    },
+    {
+      "rows_with_target": 1,
+      "sessions": [
+        "IntegrityError: duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique",
+        "committed"
+      ],
+      "revision_rows": 0
+    },
+    {
+      "rows_with_target": 1,
+      "sessions": [
+        "committed",
+        "IntegrityError: duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique"
+      ],
+      "revision_rows": 0
+    }
+  ]
+}

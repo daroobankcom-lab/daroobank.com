@@ -1,0 +1,20 @@
+{
+  "seconds": 4.02,
+  "stats": {
+    "repair_skipped": 5,
+    "edit_skipped": 5,
+    "create_ok": 2,
+    "repair_consistent": 307,
+    "import_error:ValidationError": 1,
+    "edit_ok": 34,
+    "create_error:ValidationError": 114,
+    "edit_error:IntegrityError": 1,
+    "import_ok": 172,
+    "import_created_1": 1,
+    "edit_error:ValidationError": 60,
+    "import_created_0": 171
+  },
+  "duplicate_groups": 0,
+  "rows_total": 3,
+  "deadlocks": 0
+}

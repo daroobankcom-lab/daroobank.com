@@ -1,0 +1,59 @@
+{
+  "trials": 5,
+  "deadlocks": 5,
+  "committed": 5,
+  "errors": [
+    "OperationalError: deadlock detected\nDETAIL:  Process 11889 waits for ExclusiveLock on advisory lock [24780,4",
+    "OperationalError: deadlock detected\nDETAIL:  Process 11894 waits for ExclusiveLock on advisory lock [24780,4",
+    "OperationalError: deadlock detected\nDETAIL:  Process 11899 waits for ExclusiveLock on advisory lock [24780,4",
+    "OperationalError: deadlock detected\nDETAIL:  Process 11903 waits for ExclusiveLock on advisory lock [24780,4",
+    "OperationalError: deadlock detected\nDETAIL:  Process 11906 waits for ExclusiveLock on advisory lock [24780,4"
+  ],
+  "rows_each_trial": [
+    {
+      "trial": 1,
+      "rows": 2,
+      "seconds": 1.086,
+      "sessions": [
+        "OperationalError: deadlock detected\nDETAIL:  Process 11889 waits for ExclusiveLock on advisory lock [24780,4",
+        "committed"
+      ]
+    },
+    {
+      "trial": 2,
+      "rows": 2,
+      "seconds": 1.035,
+      "sessions": [
+        "OperationalError: deadlock detected\nDETAIL:  Process 11894 waits for ExclusiveLock on advisory lock [24780,4",
+        "committed"
+      ]
+    },
+    {
+      "trial": 3,
+      "rows": 2,
+      "seconds": 1.035,
+      "sessions": [
+        "committed",
+        "OperationalError: deadlock detected\nDETAIL:  Process 11899 waits for ExclusiveLock on advisory lock [24780,4"
+      ]
+    },
+    {
+      "trial": 4,
+      "rows": 2,
+      "seconds": 1.035,
+      "sessions": [
+        "committed",
+        "OperationalError: deadlock detected\nDETAIL:  Process 11903 waits for ExclusiveLock on advisory lock [24780,4"
+      ]
+    },
+    {
+      "trial": 5,
+      "rows": 2,
+      "seconds": 1.036,
+      "sessions": [
+        "OperationalError: deadlock detected\nDETAIL:  Process 11906 waits for ExclusiveLock on advisory lock [24780,4",
+        "committed"
+      ]
+    }
+  ]
+}

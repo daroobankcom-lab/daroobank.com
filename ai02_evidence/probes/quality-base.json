@@ -1,0 +1,39 @@
+{
+  "inspector": {
+    "acknowledged_duplicate_created": true,
+    "inspection": {
+      "anchor_id": 2570,
+      "status": "available",
+      "limit": 50,
+      "scanned": 1,
+      "consistent": 1,
+      "inconsistent": 0,
+      "rows": [
+        {
+          "id": 2571,
+          "status": "consistent"
+        }
+      ],
+      "next_cursor": null
+    }
+  },
+  "blank_irc": {
+    "trials": 3,
+    "both_committed": 3,
+    "duplicates": 3,
+    "sessions": [
+      [
+        "committed",
+        "committed"
+      ],
+      [
+        "committed",
+        "committed"
+      ],
+      [
+        "committed",
+        "committed"
+      ]
+    ]
+  }
+}

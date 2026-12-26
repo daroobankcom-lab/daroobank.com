@@ -1,0 +1,13 @@
+{
+  "hold_seconds": 3.0,
+  "no_lock_timeout": {
+    "waiter": "committed",
+    "waited_s": 3.02,
+    "holder_held_s": 3.0
+  },
+  "lock_timeout_500ms": {
+    "waiter": "OperationalError: canceling statement due to lock timeout",
+    "waited_s": 0.51,
+    "holder_held_s": 3.0
+  }
+}

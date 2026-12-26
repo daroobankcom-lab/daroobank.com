@@ -1,0 +1,46 @@
+{
+  "trials": 5,
+  "duplicates": 5,
+  "per_trial": [
+    {
+      "rows_with_target": 2,
+      "sessions": [
+        "committed",
+        "committed"
+      ],
+      "revision_rows": 0
+    },
+    {
+      "rows_with_target": 2,
+      "sessions": [
+        "committed",
+        "committed"
+      ],
+      "revision_rows": 0
+    },
+    {
+      "rows_with_target": 2,
+      "sessions": [
+        "committed",
+        "committed"
+      ],
+      "revision_rows": 0
+    },
+    {
+      "rows_with_target": 2,
+      "sessions": [
+        "committed",
+        "committed"
+      ],
+      "revision_rows": 0
+    },
+    {
+      "rows_with_target": 2,
+      "sessions": [
+        "committed",
+        "committed"
+      ],
+      "revision_rows": 0
+    }
+  ]
+}

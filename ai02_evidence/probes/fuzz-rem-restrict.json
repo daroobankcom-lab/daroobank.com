@@ -1,0 +1,16 @@
+{
+  "seconds": 4.02,
+  "stats": {
+    "repair_skipped": 3,
+    "edit_skipped": 3,
+    "create_ok": 107,
+    "repair_consistent": 358,
+    "import_ok": 113,
+    "import_created_1": 2,
+    "edit_ok": 104,
+    "import_created_0": 111
+  },
+  "duplicate_groups": 3,
+  "rows_total": 109,
+  "deadlocks": 0
+}

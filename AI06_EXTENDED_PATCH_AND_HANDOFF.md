@@ -302,6 +302,7 @@ the EXIT trap already names the step; when the seed refuses, the step continues.
 | Encrypted restore drill | `DAROOBANK_ENCRYPTED_RESTORE_TESTS=1 …`, module `test_synthetic_encrypted_restore` | **Ran 2 tests in 5.416 s — OK** |
 | Restore guard and rollback drill | `test_synthetic_restore_guard` (9 tests) and `test_populated_rollback_drill` (7) | part of the 2175-test run, not opt-in gated |
 | Chromium, isolated suite | `DAROOBANK_BROWSER_TESTS=1 … daroobank.browser_test_settings` | **Ran 1 test in 154.466 s — OK**, packed Chromium at 320/390/768/1440 |
+| Chromium, twice more for repeatability | the same command, back to back | **OK in 150.624 s**, **OK in 147.169 s** — three runs, three passes, no flake |
 | Chromium, the local review build itself | `node tests/browser/local_review.cjs` against a real `runserver` on 127.0.0.1:8000 | **`Local review checks passed.`** |
 
 A note on numbers: an earlier AI-06 report quoted "6 restore tests" and "11 encrypted restore tests".

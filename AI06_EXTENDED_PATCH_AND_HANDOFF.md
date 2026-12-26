@@ -296,6 +296,27 @@ error, no request to any host other than the local one, no sideways scrolling at
 search opening the right product, and the unverified price sample. It passed without Docker, which means
 the demo build is not merely "the container happened to work".
 
+### 4.9b The demo content the guide promises, checked in the database
+
+The guide and the owner checklist describe what a demo build shows. Each claim was read back from a
+freshly seeded demo database (36 products, no price rows):
+
+| Claim | Measured |
+|---|---|
+| 36 fabricated products | `products: 36`, all `published` |
+| product codes `DEMO-0001…` | they are the **IRC** field, `DEMO-0001` … `DEMO-0036` |
+| every product's source is `demo.example` | one distinct value: `https://demo.example/fabricated` |
+| the source is labelled in Persian | one distinct value: `منبع ساختگی (دادهٔ نمایشی)` |
+| the Persian search finds them | 36 of 36 names contain `ساختگی` |
+| the sample price is not stored | `PriceObservation` rows: **0** |
+
+The last row is the important one: the price page's `۱۱۱٬۰۰۰ ریال` sample is computed for the page and
+never written, which is what the guide says and what the browser smoke asserts
+(`.demo-price-sample` visible, no approved-looking observation).
+
+This check also corrected one line of the owner checklist: it said "code `DEMO-0001`", and the field is
+the IRC. The checklist is updated on the branch; nothing in the patch changed.
+
 ### 4.10 Dependencies, audited here
 
 The environment has no registry for images but it does have PyPI, so the *Python* dependencies could be
@@ -455,6 +476,19 @@ sh deploy/check_image.sh       # no secret in config or history, refuses DEBUG=1
 
 Not done here: no registry access, no Docker. **The production image stays not production-ready**, on
 the strength of the last scan (215 findings, 2 Critical, 23 unfixable High/Critical) and of the tag above.
+
+### 8.5b The proxy: a tested example, no real host
+
+`deploy/nginx.conf` and `deploy/check_proxy.sh` exist and CI runs them, and reading them shows what the
+plan's item 3 already has: TLS 1.2/1.3, a separate loopback-only default server that answers unknown
+hosts, static files served from the same image with `nosniff` and a five-minute cache, `/static/../etc/…`
+refused and directory listing refused, plain HTTP redirected to HTTPS, every forwarded header
+**overwritten** rather than passed through (`Host`, `X-Forwarded-Proto https`, an empty
+`X-Forwarded-For`), a 64 KB body limit, 5 requests a second per address with a burst of 20, and an access
+log that records the event but not the address, path or search term.
+
+What is missing is not the configuration but the host, the certificate, and the owner's decision — and
+that is exactly how `docs/PRODUCTION_DEPLOYMENT_PLAN.md` phrases it. Nothing in this mission changes it.
 
 ### 8.6 What the production plan itself still requires — and where today's evidence lands
 

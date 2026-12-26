@@ -27,3 +27,5 @@ says how long that stretch really was.
 | 15 | 02:14:11Z | 4630 | 18 | delivery tip `505f215` pushed; CI run 51882478179 started |
 | 16 | 02:20:30Z | 5009 | 379 | independent check in a second worktree (`7ccb0d7` + the three patches): the four local-review/pin modules give exactly `Found 79 test(s) … OK`; at the delivery tip `test_local_review` + `test_command_documentation` = 18 tests OK; 53/53 audit |
 | 17 | 02:28:13Z | 5472 | 463 | run 51882478179: `local-review` success, `windows-scripts` success (both steps, so the 5.1 harness with the new cases passes on the delivery tree too), `compose` success, `django` **failure** — the 17 population pins of §5.1, exactly the ones the local run named |
+| 18 | 02:29:29Z | 5548 | 76 | complete pin enumeration at `b524a87`: all 23 pin/documentation modules, `Ran 465 tests in 47.126s`, 21 failures, every one a count; `test_local_review`, `test_document_links`, `test_command_documentation` pass |
+| 19 | 02:33:00Z | 5759 | 211 | rewrote §5.1 around the measured numbers and the drift they have (the pins count words, so prose moves them); pushed for the last CI run |

@@ -250,41 +250,52 @@ Demo isolation, deliberately re-run on this tree with fresh databases: 36 produc
 exit 1 and 0 products; an occupied demo database → exit 1, 0 products; flag off → exit 1; debug off
 → `ImproperlyConfigured` (settings) and `CommandError` (command), both exit 1.
 
-### 5.1 What the delivery commit itself moves — and why the pins are the only failures
+### 5.1 What the delivery commits move — and why every failure is a count, never a script
 
 The candidate tree (`c72e637`) is artifact-free, so its CI run says something about the patch. The
-delivery commits (`a45bd55`, `8517e19`, and the worklog commit after them) then add the documents, the
-four patch files, the two restored reports and the three screenshots — 12 tracked files, 824 instead of
-812. On that tree the full suite gives
+delivery commits then add the documents, the four patch files, the two restored reports and the three
+screenshots: **12 tracked files, 824 instead of 812.** On that tree the full suite gives
 
 ```
 Ran 2175 tests in 1084.765s
 FAILED (failures=17, skipped=10)
 ```
 
-and all 17 failures are the repository's own population pins reporting exactly that delta, in their own
+and the complete enumeration over all 23 pin and documentation modules at the final tip `b524a87` gives
+
+```
+Ran 465 tests in 47.126s
+FAILED (failures=21, skipped=1)
+```
+
+Every one of those failures is the repository's own counter reporting the added documents, in its own
 words:
 
-| Assertion text | Why |
-|---|---|
-| `824 != 812 : the tracked population moved` | 12 files added here |
-| `824 != 812 : tracked files stopped matching the connection suite TREE_FILE_COUNT + 3` | the same, through a second pin |
-| `292 != 287 : the tracked markdown total is not the owner pin` (two different pins) | 5 markdown files: 3 new, 2 restored |
-| `282 != 277`, `276 != 271 : the document population behind the ownership counts moved` | the same 5 |
-| `821 != 809 : the tree the plan counts over moved` (two pins) | 812 + 12 − 3 screenshots |
-| `532 != 525 : the non-document total moved` | 4 patch files + 3 screenshots |
-| `527 != 523 : the non-document population moved` | 4 patch files |
-| `274 != 270 : the code and configuration population moved` | 4 patch files |
-| `93 != 89` backup term, `84 != 81` retention word, `51 != 47` owner word | the new and restored documents use those words |
-| `25 != 24 : the number of documents naming a provider, region or residency question moved` | one new document asks the residency question |
-| `(8, 9) != (6, 7)` | a paired count around the diagram's empty nodes |
+| Class of pin | Example assertion | Cause |
+|---|---|---|
+| tracked population | `824 != 812 : the tracked population moved` | the 12 added files |
+| document population | `292 != 287 : the tracked markdown total is not the owner pin` | 5 markdown files: 3 new, 2 restored |
+| plan populations | `821 != 809 : the tree the plan counts over moved`, `527 != 523`, `532 != 525 : the non-document …` | the same 12, minus the screenshots, plus the 4 patch files |
+| word counts across documents | `93 != 89` backup term, `84 != 81` retention word, `51 != 47` owner word, three paired labels, `25 != 24 : … provider, region or residency question` | the new prose uses those words |
+| miscounted neighbours | `(8, 9) != (6, 7)`; `test_the_neighbouring_populations_exclude_the_documents_this_delivery_writes` | the diagram pair and the "this delivery writes" exclusion lists |
+| price and pin readers | `test_nothing_this_plan_prices_exists`, `test_the_pin_constants_are_read_from_their_owners`, `test_the_envelope_key_is_made_and_destroyed_by_the_test`, `test_the_tree_still_contains_no_pooler` | all read the same constants |
 
-None of them is a regression in the scripts: **the same suite is green at `c72e637`** — 2175 tests in the
-`django` job of run 51876377559, and locally at `3048090` — and the 79 tests covering the local review and
-the pins related to the four changed files are green at the tip. The failures are the price of committing
-documentation into a repository that pins its own size. If AI-00 prefers a green tree to a committed
-report, `git revert` of the delivery commits removes the delta and the report lives in PR #36's
-description instead. That is a policy choice, not a defect, and it is flagged here rather than decided.
+**These numbers are measurements, not invariants.** The pins count words in every document, so each
+prose edit to these reports moves a few of them by one or two — which is why the list is stated with the
+SHA it was measured on (`b524a87`) and why the procedure, not the number, is the deliverable: run the 23
+pin modules and you get the honest list for whatever tree you are on. Nothing in the class touches the
+four changed files, and that is the claim that matters.
+
+The evidence that it is not a regression in the scripts: **the same suite is green at `c72e637`** — 2175
+tests in the `django` job of run 51876377559, and locally at `3048090` — and at the delivery tip
+`test_local_review`, `test_document_links`, `test_command_documentation` and `test_environment_documentation`
+all pass, so the four changed files satisfy their own repository tests with the documents committed. On
+CI, the delivery run 51882478179 shows the same split: `local-review`, `windows-scripts` (both steps) and
+`compose` green, `django` red.
+
+If AI-00 prefers a green tree to a committed report, `git revert` of the delivery commits removes the
+delta and the report lives in PR #36's description instead. That is a policy choice, not a defect, and
+it is flagged here rather than decided.
 
 ## 6. The two follow-ups, and their status
 

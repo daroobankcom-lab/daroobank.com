@@ -45,3 +45,23 @@ Every headline sentence in `AI02_FINAL_IRC_CONCURRENCY_AUDIT.md` and
 * That a chosen remedy is deployed, reviewed, or approved. The owner decides;
   no patch here is applied anywhere.
 * Any clinical, pricing or publication conclusion.
+
+## Provenance and continuity — read this before trusting the bundle
+
+* **Every measurement in this bundle was made before 02:46:44Z on 2026-12-26.**
+  After that the sandbox was recycled (the next `/proc/uptime` was 25 s) and
+  `/tmp` was lost. No evidence file was regenerated after the restart; the
+  digests in `SHA256SUMS.txt` are the pre-restart ones and still verify (117
+  files). What you can re-run is `reproduce.sh`, on a machine you build yourself.
+* **The repository history was reset by the re-clone.** The audit's intermediate
+  commits no longer exist as objects; their content is present as files. Do not
+  treat a commit hash quoted in an older copy of these notes as resolvable here.
+* **The worklog is contemporaneous up to 01:29:47Z** (that is the version that was
+  committed). Entries between 01:29:47Z and 02:46:44Z were written in the sandbox
+  that was discarded and are gone. They are **not** reproduced from memory into
+  the log itself; instead `logs/RECONSTRUCTED_TIMELINE.md` documents that interval
+  and says, row by row, which surviving artefact proves each step. The gap itself
+  is recorded as a `GAP` line in `WORKLOG.tsv`.
+* **Duration:** the audit is reported as `INCOMPLETE` against the 7 200-second
+  floor with a measured window of 6 460 s (audit §12.1). The 23 681 s during which
+  the machine was down are excluded, not counted.

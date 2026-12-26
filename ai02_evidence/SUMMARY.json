@@ -452,5 +452,21 @@
       ],
       "not_attributed": "66 errors and the other 10 failures; no baseline full-suite run was made on the unpatched tree"
     }
+  },
+  "duration": {
+    "status": "INCOMPLETE",
+    "floor_seconds": 7200,
+    "measured_active_seconds": 6460,
+    "measured_window_utc": "2026-12-26T00:59:04Z .. 2026-12-26T02:46:44Z",
+    "post_restart_work": "documented in WORKLOG.tsv from 09:21:25Z",
+    "excluded_gap": "23681 s of wall clock while the sandbox was down (02:46:44Z -> 09:21:25Z, /proc/uptime 25 s at the new boot)",
+    "why_incomplete": "the sandbox was recycled mid-mission; the floor was not reached and is not claimed",
+    "stated_in": "AI02_FINAL_IRC_CONCURRENCY_AUDIT.md section 12.1"
+  },
+  "worklog": {
+    "path": "logs/WORKLOG.tsv",
+    "contemporaneous_until": "2026-12-26T01:29:47Z (last committed state) and until 02:46:44Z in the sandbox that was discarded",
+    "gap": "01:29:47Z .. 09:21:25Z",
+    "reconstruction": "logs/RECONSTRUCTED_TIMELINE.md - labelled as reconstructed, not as the original log"
   }
 }

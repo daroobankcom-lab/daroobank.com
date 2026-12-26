@@ -146,6 +146,22 @@ Practical consequence for the owner: **do not write scratch files into the repos
 suite.** `node_modules`, `__pycache__`, `staticfiles` and `backups` are ignored by the counter; anything
 else is not.
 
+### 4.1b A third full suite, on a cluster that did not exist 40 minutes earlier
+
+The run in §4.9d–§4.9f ended like this, on the candidate tree, against the cluster built with `initdb`
+at 10:48Z and nothing else:
+
+```
+Ran 2175 tests in 1187.979s
+
+OK (skipped=10)
+```
+
+So the 2,175 tests pass on the cluster they were developed against **and** on one created from scratch,
+which rules out any dependence on the state the first cluster had accumulated. Three full runs on the
+candidate tree: `1205.472 s` (three self-inflicted failure-pin failures, fixed by moving helper scripts
+out of the tree), `1192.459 s` (green), `1187.979 s` (green, new cluster).
+
 ### 4.2 The repository's count pins, on the candidate tree
 
 The candidate tree keeps every count pin happy **without touching a pin or copying a report artifact**:
@@ -495,11 +511,21 @@ started the runs in parallel on the same pool of Windows runners. One of them we
 
 The red job died **52 seconds** into `Test-RealStack.ps1` (the step that boots real Linux containers in
 WSL 2); the same step in the other two runs took about four minutes and passed. The four files under
-review are byte-identical in all three commits (§9), so the difference cannot be the patch. Two
-WSL 2 Docker engines started on the same runner inside one another's window is the obvious candidate,
-and the honest conclusion is: **the step is not known to be red, but it is not green on this commit
-either** — the job must be re-run with the queue empty. That re-run is queued at the end of this
-mission and its outcome is recorded in the note that follows.
+review are byte-identical in all three commits (§9), so the difference cannot be the patch. Two WSL 2 Docker engines started on the same runner inside one another's window is the obvious candidate.
+
+The queue then drained and four more runs finished, all with the same four files:
+
+| Run | Commit | windows-scripts | duration |
+|---|---|---|---|
+| `51935942675` | `0dfa9d4` | success | 4 min 14 s |
+| `51936932472` | `d2abc0f` | success | 4 min 31 s |
+| `51937383291` | `74aa880` | success | 4 min 19 s |
+| `51937389026` | `241d2a1` | success | 4 min 44 s |
+
+**Seven runs of this job on this branch: six green, one red, and the red one is the 52-second outlier.**
+The patch is therefore not the cause — but the red run is not hidden either: its log could not be
+downloaded (the log endpoint answered `EOF`), so the name of the failing assertion is unknown and stays
+unknown.
 
 ## 6. What still cannot be tested here
 

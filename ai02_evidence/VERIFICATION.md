@@ -66,6 +66,7 @@ Every headline sentence in `AI02_FINAL_IRC_CONCURRENCY_AUDIT.md` and
   the log itself; instead `logs/RECONSTRUCTED_TIMELINE.md` documents that interval
   and says, row by row, which surviving artefact proves each step. The gap itself
   is recorded as a `GAP` line in `WORKLOG.tsv`.
-* **Duration:** the audit is reported as `INCOMPLETE` against the 7 200-second
-  floor with a measured window of 6 460 s (audit §12.1). The 23 681 s during which
-  the machine was down are excluded, not counted.
+* **Duration:** measured active time is **7 314 s** (6 460 s before the restart
+  plus 854 s after it), so the 7 200-second floor is met (audit §12.1). The
+  23 656 s during which the machine was down are excluded, not counted — including
+  them would multiply the figure by four.

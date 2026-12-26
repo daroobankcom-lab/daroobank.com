@@ -226,6 +226,79 @@ class ManualEntryTests(TestCase):
         self.assertEqual(ProductPresentation.objects.count(), 1)
         self.assertEqual(PresentationRevision.objects.count(), 1)
 
+    def test_create_rejects_overlong_normalized_irc_without_writing(self):
+        # A raw IRC within 80 chars can still normalize past the 80-char
+        # lookup column (NFKC ligature expansion: 27 x U+FB03 -> 81 chars).
+        # The model rejects that derived value; at this boundary it must
+        # surface as ManualEntryError, never a bare ValidationError/500,
+        # and nothing may be written.
+        with self.assertRaises(ManualEntryError):
+            create_presentation(actor=self.owner, data={**DATA, 'irc': 'ﬃ' * 27}, reason=REASON)
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+        self.assertEqual(PresentationRevision.objects.count(), 0)
+
+    def test_update_rejects_overlong_normalized_irc_without_writing(self):
+        item = create_presentation(actor=self.owner, data=DATA, reason=REASON)
+        with self.assertRaises(ManualEntryError):
+            update_presentation(actor=self.owner, presentation=item,
+                                data={**DATA, 'irc': 'ﬃ' * 27, 'name_fa': 'نباید ثبت شود'},
+                                reason=REASON)
+        item.refresh_from_db()
+        self.assertEqual((item.irc, item.name_fa), (DATA['irc'], DATA['name_fa']))
+        self.assertEqual(PresentationRevision.objects.filter(presentation=item).count(), 1)
+
+    def test_csv_import_skips_overlong_normalized_irc_row(self):
+        rows = [
+            {'source_record_id': '1', 'name_fa': 'ردیف با کد بلند', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '10 mg', 'dosage_form': 'کپسول', 'package_description': 'بسته ۱۰ عددی', 'irc': 'ﬃ' * 27},
+            {'source_record_id': '2', 'name_fa': 'داروی معتبر', 'name_en': '', 'manufacturer': 'سازنده فرضی',
+             'strength': '20 mg', 'dosage_form': 'قرص', 'package_description': 'بسته ۲۰ عددی', 'irc': ''},
+        ]
+        result = import_rows(actor=self.owner, rows=rows, source_name='فایل مدیر',
+                             source_url='https://example.org/manual', reason='ورود کمکی')
+        self.assertEqual(len(result['created']), 1)
+        self.assertEqual(len(result['skipped']), 1)
+        self.assertEqual(result['skipped'][0]['row'], 1)
+        self.assertEqual(ProductPresentation.objects.count(), 1)
+        self.assertEqual(PresentationRevision.objects.count(), 1)
+
+    def test_create_rejects_synonym_whose_normalization_exceeds_its_column(self):
+        # Same expansion class on the synonym projection: the raw term fits
+        # 200 chars, its normalized copy (bulk-created, bypassing model
+        # full_clean) does not. Reject at validation; write nothing.
+        with self.assertRaises(ManualEntryError):
+            create_presentation(actor=self.owner, data=DATA, synonyms=['ﬃ' * 100], reason=REASON)
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+        self.assertEqual(PresentationRevision.objects.count(), 0)
+
+    def test_update_rejects_overlong_normalized_synonym_without_writing(self):
+        item = create_presentation(actor=self.owner, data=DATA, synonyms=['پاراستامول'], reason=REASON)
+        with self.assertRaises(ManualEntryError):
+            update_presentation(actor=self.owner, presentation=item,
+                                data={**DATA, 'strength': '250 mg'}, synonyms=['ﬃ' * 100], reason=REASON)
+        item.refresh_from_db()
+        self.assertEqual(item.strength, DATA['strength'])
+        self.assertEqual(list(item.synonyms.values_list('term', flat=True)), ['پاراستامول'])
+        self.assertEqual(PresentationRevision.objects.filter(presentation=item).count(), 1)
+
+    def test_exact_irc_duplicate_is_found_beyond_the_name_candidate_bound(self):
+        # 55 earlier records merely contain the target name in their search
+        # text. The exact-IRC record behind them must still be reported:
+        # name-substring candidates must not crowd the primary identifier
+        # out of the bounded candidate scan.
+        for index in range(55):
+            ProductPresentation.objects.create(
+                name_fa=f'استامینوفن ترکیبی {index}', manufacturer=f'سازنده {index}',
+                strength='10 mg', dosage_form='قرص', package_description='بسته ۱۰ عددی',
+                irc=f'OTHER-{index}', source_name='منبع ساختگی',
+                source_url='https://example.org/manual')
+        exact = ProductPresentation.objects.create(
+            name_fa='استامینوفن', manufacturer='سازنده دقیق', strength='500 mg',
+            dosage_form='قرص', package_description='بلیستر ۲۰ عددی', irc='EXACT-IRC-1',
+            source_name='منبع ساختگی', source_url='https://example.org/manual')
+        found = find_duplicates({**DATA, 'irc': 'EXACT-IRC-1'})
+        self.assertIn(exact.pk, [entry['presentation'].pk for entry in found if entry['kind'] == 'irc'])
+
 
 class ConcurrentManualWriteTests(TransactionTestCase):
     def test_concurrent_updates_serialize_and_keep_the_full_history(self):
@@ -396,6 +469,20 @@ class ManualViewTests(TestCase):
         response = self.client.post(reverse('staff_catalog_manual_create'), payload)
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.context['form'].errors)
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+        self.assertEqual(PresentationRevision.objects.count(), 0)
+
+    def test_overlong_normalized_irc_post_is_a_controlled_form_error(self):
+        # The raw IRC passes the form's 80-char check but its normalized
+        # form does not fit the lookup column: the create view must answer
+        # with a controlled Persian form error (HTTP 200), never a 500,
+        # and must not write any record or revision.
+        self.client.force_login(self.owner)
+        payload = {key: ('' if value is None else str(value)) for key, value in DATA.items()}
+        payload.update({'reason': REASON, 'synonyms': '', 'package_quantity': '20', 'irc': 'ﬃ' * 27})
+        response = self.client.post(reverse('staff_catalog_manual_create'), payload)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'کد IRC پس از نرمال‌سازی بیش از ۸۰ نویسه می‌شود', status_code=200)
         self.assertEqual(ProductPresentation.objects.count(), 0)
         self.assertEqual(PresentationRevision.objects.count(), 0)
 

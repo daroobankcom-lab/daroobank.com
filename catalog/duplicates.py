@@ -4,8 +4,6 @@ Detection is advisory evidence for the owner: an exact IRC or exact package
 identity match is reported, never silently merged or overwritten. A human
 decides whether to proceed, and that decision is recorded in edit history.
 """
-from django.db.models import Q
-
 from .models import ProductPresentation
 from .normalization import normalize_search
 
@@ -32,15 +30,22 @@ def find_duplicates(values, *, exclude_pk=None):
     name = _normalized(values, 'name_fa')
     if not irc and not name:
         return []
-    query = Q()
-    if irc:
-        query |= Q(irc_normalized=irc)
-    if name:
-        query |= Q(search_text__contains=name)
-    candidates = ProductPresentation.objects.defer('search_text').order_by('pk')
+    base = ProductPresentation.objects.defer('search_text').order_by('pk')
     if exclude_pk is not None:
-        candidates = candidates.exclude(pk=exclude_pk)
-    candidates = list(candidates.filter(query)[:MAX_DUPLICATE_CANDIDATES])
+        base = base.exclude(pk=exclude_pk)
+    # Exact IRC matches are the primary identifier, so they take candidate
+    # slots first; name-substring candidates fill only the remaining bound.
+    # One combined pk-ordered scan could let 50 earlier records that merely
+    # contain the name crowd an exact-IRC record out of the bound entirely.
+    found = []
+    if irc:
+        found = list(base.filter(irc_normalized=irc)[:MAX_DUPLICATE_CANDIDATES])
+    if name and len(found) < MAX_DUPLICATE_CANDIDATES:
+        remaining = MAX_DUPLICATE_CANDIDATES - len(found)
+        name_base = base.exclude(pk__in=[candidate.pk for candidate in found]) if found else base
+        found = sorted(found + list(name_base.filter(search_text__contains=name)[:remaining]),
+                       key=lambda candidate: candidate.pk)
+    candidates = found
     manufacturer = _normalized(values, 'manufacturer')
     results = []
     for candidate in candidates:

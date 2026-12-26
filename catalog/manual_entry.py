@@ -98,6 +98,10 @@ def validate_synonyms(synonyms):
         if not term or len(term) > 200 or any(unicodedata.category(c) in ('Cc', 'Cs') for c in term):
             raise ManualEntryError('مترادف معتبر نیست.')
         key = normalize_search(term)
+        if len(key) > 200:
+            # Normalized length, not raw length, is what the
+            # term_normalized column must hold (NFKC expansion).
+            raise ManualEntryError('مترادف معتبر نیست.')
         if key and key not in seen:
             seen.add(key)
             cleaned.append(term)

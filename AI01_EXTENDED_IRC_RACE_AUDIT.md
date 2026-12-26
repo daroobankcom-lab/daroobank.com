@@ -44,7 +44,7 @@ decision is taken or implied by this document.**
    identities — normalized IRC and the sellable-package tuple — plus a
    `projection_repair` duplicate-claim guard) was built on Candidate B with **no
    schema or policy change**: harness 0 two-row trials on A/B/C/C2/F/F2 ×31,
-   natural soak B×60 0/60, blank-IRC quantification 0/31 (base 26–29/31),
+   natural soak B×60 0/60 and deterministic A×200 0/200, blank-IRC quantification 0/31 (base 26–29/31),
    repair-vs-create ×31 0 two-row (base 29/31), ABBA batches 0 deadlocks/10,
    4-way import storm 0 bad/10, 180 s mixed fuzz 0 unexpected errors in
    16,721 ops, catalog suite **468 OK**. Acknowledged duplicates still work and
@@ -258,14 +258,14 @@ trees and locks it with regression tests instead of changing lookup code.
 |---|---|---|
 | Full suite (synthetic settings) | Candidate B `6819580` | Ran **2193**, **FAILED (failures=13, skipped=10)**, 0 errors. All 13 are document-count pins moved by the prior report file committed at `6819580` (+1 tracked file, +1 markdown, +5 retention lines, +1 owner-word document). **No code failures.** (The prior mission's 2193-OK run was on `0d5be25`, before that report file was added.) |
 | Full suite | Candidate `5f7adf1` (v1) | Ran **2203**, FAILED (failures=31, skipped=10), 0 errors |
-| Full suite | Candidate `fed290f` (v3, final) | *(filled on completion)* |
+| Full suite | Candidate `fed290f` (v3, final) | Ran **2208**, **FAILED (failures=27, skipped=10)**, 0 errors = base 13 pins + 14 recount pins (diff-verified test-by-test; the 4 entropy failures from v1 are fixed) |
 | `catalog` suite | Candidate v1 | 463 OK (skipped=1) |
 | `catalog` suite | Candidate **v3 (final)** | **468 OK (skipped=1)**, exit 0 — incl. 15 new tests in `catalog/test_irc_concurrency.py` |
 | `catalog` suite | B+ scratch on B tree | 431 run, failures=6, errors=15 (by-design fixture collisions incl. the ack test erroring) |
 | Focused manual/import/identity/repair sets | Candidate | green (68 + 48 tests across the sets; one bounded-fetch helper relaxed to allow ≤1 bounded `irc`-only preload — it still asserts no `search_text` transfer) |
 | New concurrency tests ×3 consecutive runs | Candidate | 15/15 OK each run (flake check) |
 | Race harness ×31 (A,B,C,C2,D,F,F2,G) | Base B / Candidate v1 / Candidate v2 | §4 (v2 re-run after tuple-lock extension: still 0 two-row everywhere) |
-| Natural soak B×60 and A/B×100; ABBA ×10; import storm ×10; fuzz 4 s + 180 s + 300 s tuple-churn; quantify ×31 probes; tuple-race/audit-mechanism probes | Candidate (+ base contrasts) | §4–§5 |
+| Natural soak B×60, A/B×100, deterministic A×200; ABBA ×10; import storm ×10; fuzz 4 s + 180 s + 300 s tuple-churn; quantify ×31 probes; tuple-race/audit-mechanism probes | Candidate (+ base contrasts) | §4–§5 |
 | Findings repro | PR#35 / B / Candidate v1+v2 | §8 |
 | Migrations | Candidate | fresh migrate OK; `makemigrations --check` exit 0; rollback/re-forward 0010↔0009 OK; `inspect_postgresql_schema` 0 mismatches (40 tables, 376 cols) |
 | `pip-audit --strict`; `tools.verify_runtime_lock` | Candidate v2 | both exit 0 |
@@ -281,8 +281,14 @@ secrets-plan entropy corpus (fixed in `fed290f`; EntropyTests re-verified green,
 non-test module, test_irc_concurrency.py a new test module) plus the one pinned
 line reference shifted by the new import in `projection_repair.py`
 (`:63` → `:64`). No catalog/application-code test failed on the candidate in any
-run. *(v3 full-suite diff filled on completion; expected: 13 base + 14 recount
-pins = 27 failures, 0 errors.)*
+run. **Final v3 diff (verified):** 27 failures = the identical 13 base pins (same test
+names, same deltas — none disappeared, none changed) + 14 recount pins, and zero
+new failures vs v1 other than those fixed by `fed290f`. The 14 recount failures are
+all population/line pins: module population 128≠127, non-document population
+505≠503, test-module count 254≠253, code population 252≠251 and 209≠208, timeout
+inventory 128≠127, document/module pin suites (×2), and the single line reference
+`catalog/projection_repair.py:63`→`:64` shifted by the added import. All other
+2,181 tests passed.
 
 ## 11. Reproduction & artifacts
 

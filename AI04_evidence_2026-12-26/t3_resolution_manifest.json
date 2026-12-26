@@ -1,0 +1,1244 @@
+[
+ {
+  "path": "clinical/test_publications.py",
+  "index": 0,
+  "kind": "textual",
+  "rule": "ours"
+ },
+ {
+  "path": "daroobank/test_actor_attribution_inventory.py",
+  "index": 0,
+  "kind": "textual",
+  "rule": "textual union: both sides added inventory members"
+ },
+ {
+  "path": "daroobank/test_actor_attribution_inventory.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 4,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 5,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 6,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 7,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 8,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 9,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 10,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 11,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 12,
+  "kind": "textual",
+  "rule": "numeric-semantic PROVISIONAL: PR38 side with 30 (union 19+5+6); locked list = PR38 (7); recount required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 13,
+  "kind": "textual",
+  "rule": "textual: PR38 side PROVISIONAL (phrase/count must match merged docs or measured tree); recount required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 14,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 15,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 16,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 17,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_api_permissions_plan.py",
+  "index": 18,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_architecture_hosting_plan.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_architecture_hosting_plan.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_architecture_hosting_plan.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_architecture_hosting_plan.py",
+  "index": 3,
+  "kind": "textual",
+  "rule": "numeric-semantic PROVISIONAL: union of additions (integration +12, PR38 +32); recount required"
+ },
+ {
+  "path": "daroobank/test_architecture_hosting_plan.py",
+  "index": 4,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_authorization_review_drift.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_authorization_review_drift.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_backup_operating_service_plan.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_backup_operating_service_plan.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_backup_operating_service_plan.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_backup_operating_service_plan.py",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_backup_operating_service_plan.py",
+  "index": 4,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_backup_operating_service_plan.py",
+  "index": 5,
+  "kind": "textual",
+  "rule": "numeric-semantic PROVISIONAL: keep both constants (PR38 62, integration note 2); recount required"
+ },
+ {
+  "path": "daroobank/test_backup_operating_service_plan.py",
+  "index": 6,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_backup_operating_service_plan.py",
+  "index": 7,
+  "kind": "textual",
+  "rule": "textual union: both comments kept"
+ },
+ {
+  "path": "daroobank/test_backup_operating_service_plan.py",
+  "index": 8,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_backup_recovery_plan.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_backup_recovery_plan.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_backup_recovery_plan.py",
+  "index": 2,
+  "kind": "textual",
+  "rule": "textual: PR38 side PROVISIONAL (phrase/count must match merged docs or measured tree); recount required"
+ },
+ {
+  "path": "daroobank/test_backup_recovery_plan.py",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_backup_recovery_plan.py",
+  "index": 4,
+  "kind": "textual",
+  "rule": "textual union; count 48 PROVISIONAL (40 + 8 sources models); recount required"
+ },
+ {
+  "path": "daroobank/test_backup_recovery_plan.py",
+  "index": 5,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_backup_recovery_plan.py",
+  "index": 6,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_backup_recovery_plan.py",
+  "index": 7,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_ci_supply_chain_plan.py",
+  "index": 0,
+  "kind": "textual",
+  "rule": "ours"
+ },
+ {
+  "path": "daroobank/test_ci_supply_chain_plan.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_data_governance_plan.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_data_governance_plan.py",
+  "index": 1,
+  "kind": "textual",
+  "rule": "textual: PR38 side PROVISIONAL (phrase/count must match merged docs or measured tree); recount required"
+ },
+ {
+  "path": "daroobank/test_data_governance_plan.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_data_governance_plan.py",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_data_governance_plan.py",
+  "index": 4,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_data_governance_plan.py",
+  "index": 5,
+  "kind": "textual",
+  "rule": "textual union: both sides added names"
+ },
+ {
+  "path": "daroobank/test_data_governance_plan.py",
+  "index": 6,
+  "kind": "textual",
+  "rule": "textual: PR38 side PROVISIONAL (phrase/count must match merged docs or measured tree); recount required"
+ },
+ {
+  "path": "daroobank/test_data_governance_plan.py",
+  "index": 7,
+  "kind": "textual",
+  "rule": "textual union: both sides added deletion paths"
+ },
+ {
+  "path": "daroobank/test_data_governance_plan.py",
+  "index": 8,
+  "kind": "textual",
+  "rule": "textual union of census comments"
+ },
+ {
+  "path": "daroobank/test_data_governance_plan.py",
+  "index": 9,
+  "kind": "textual",
+  "rule": "numeric-semantic PROVISIONAL: sum of both sides additions; recount required"
+ },
+ {
+  "path": "daroobank/test_database_connection_plan.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_connection_plan.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_connection_plan.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_connection_plan.py",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_connection_plan.py",
+  "index": 4,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_connection_plan.py",
+  "index": 5,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 4,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 5,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 6,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 7,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 8,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 9,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 10,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 11,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 12,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 13,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_database_migration_plan.py",
+  "index": 14,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_deployment_readiness.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_document_links.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_mfa_implementation_plan.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_mfa_implementation_plan.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_mfa_implementation_plan.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_mfa_implementation_plan.py",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_mfa_implementation_plan.py",
+  "index": 4,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_mfa_implementation_plan.py",
+  "index": 5,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_mfa_implementation_plan.py",
+  "index": 6,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_mfa_implementation_plan.py",
+  "index": 7,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_mfa_implementation_plan.py",
+  "index": 8,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_migration_reversibility.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_migration_reversibility.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_migration_reversibility.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_monitoring_response_plan.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_monitoring_response_plan.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_monitoring_response_plan.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_monitoring_response_plan.py",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_monitoring_response_plan.py",
+  "index": 4,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_monitoring_response_plan.py",
+  "index": 5,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_monitoring_response_plan.py",
+  "index": 6,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_network_tls_plan.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_network_tls_plan.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_network_tls_plan.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_network_tls_plan.py",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_no_django_admin.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_no_django_admin.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_no_read_audit.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_no_read_audit.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_no_read_audit.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_populated_rollback_drill.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_populated_rollback_drill.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_populated_rollback_drill.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_populated_rollback_drill.py",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_populated_rollback_drill.py",
+  "index": 4,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_read_audit_plan.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_read_audit_plan.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_read_audit_plan.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_secret_rotation_plan.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_secrets_access_plan.py",
+  "index": 0,
+  "kind": "textual",
+  "rule": "ours"
+ },
+ {
+  "path": "daroobank/test_staff_authorization_matrix.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_authorization_matrix.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_authorization_matrix.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_authorization_objects.py",
+  "index": 0,
+  "kind": "textual",
+  "rule": "textual union of imports"
+ },
+ {
+  "path": "daroobank/test_staff_authorization_objects.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_csrf_gate.py",
+  "index": 0,
+  "kind": "textual",
+  "rule": "ours"
+ },
+ {
+  "path": "daroobank/test_staff_csrf_gate.py",
+  "index": 1,
+  "kind": "textual",
+  "rule": "textual: PR38 side PROVISIONAL (phrase/count must match merged docs or measured tree); recount required"
+ },
+ {
+  "path": "daroobank/test_staff_csrf_gate.py",
+  "index": 2,
+  "kind": "textual",
+  "rule": "textual union of route sets"
+ },
+ {
+  "path": "daroobank/test_staff_csrf_gate.py",
+  "index": 3,
+  "kind": "textual",
+  "rule": "textual union of route sets"
+ },
+ {
+  "path": "daroobank/test_staff_csrf_gate.py",
+  "index": 4,
+  "kind": "textual",
+  "rule": "textual: PR38 side PROVISIONAL (phrase/count must match merged docs or measured tree); recount required"
+ },
+ {
+  "path": "daroobank/test_staff_csrf_gate.py",
+  "index": 5,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_csrf_gate.py",
+  "index": 6,
+  "kind": "textual",
+  "rule": "textual union of route set; counts PROVISIONAL (PR38 11/12); recount required"
+ },
+ {
+  "path": "daroobank/test_staff_csrf_gate.py",
+  "index": 7,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_csrf_gate.py",
+  "index": 8,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_csrf_gate.py",
+  "index": 9,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_denial_parity.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_grant_paths.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_header_inventory.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_identifier_parity.py",
+  "index": 0,
+  "kind": "textual",
+  "rule": "textual union of identifier route sets"
+ },
+ {
+  "path": "daroobank/test_staff_identifier_parity.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_identifier_parity.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_identifier_parity.py",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_method_sweep.py",
+  "index": 0,
+  "kind": "textual",
+  "rule": "textual: PR38 side PROVISIONAL (phrase/count must match merged docs or measured tree); recount required"
+ },
+ {
+  "path": "daroobank/test_staff_method_sweep.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_method_sweep.py",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_session_guard.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_session_guard.py",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_session_lifecycle.py",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "daroobank/test_staff_write_route_inventory.py",
+  "index": 0,
+  "kind": "textual",
+  "rule": "textual union: both entries kept"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 0,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 2,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 4,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 5,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 6,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 7,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 8,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 9,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 10,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 11,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 12,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 13,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 14,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 15,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 16,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 17,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 18,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 19,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 20,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 21,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 22,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 23,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/API_PERMISSIONS_PLAN.md",
+  "index": 24,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/AUTHORIZATION_REVIEW.md",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/AUTHORIZATION_REVIEW.md",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/AUTHORIZATION_REVIEW.md",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/AUTHORIZATION_REVIEW.md",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/AUTHORIZATION_REVIEW.md",
+  "index": 4,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/AUTHORIZATION_REVIEW.md",
+  "index": 5,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/BACKUP_OPERATING_SERVICE_PLAN.md",
+  "index": 0,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/BACKUP_OPERATING_SERVICE_PLAN.md",
+  "index": 1,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/BACKUP_OPERATING_SERVICE_PLAN.md",
+  "index": 2,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/BACKUP_OPERATING_SERVICE_PLAN.md",
+  "index": 3,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/BACKUP_OPERATING_SERVICE_PLAN.md",
+  "index": 4,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/BACKUP_OPERATING_SERVICE_PLAN.md",
+  "index": 5,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/BACKUP_RECOVERY_PLAN.md",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/BACKUP_RECOVERY_PLAN.md",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/BACKUP_RECOVERY_PLAN.md",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/CHANGELOG.md",
+  "index": 0,
+  "kind": "textual",
+  "rule": "textual union: both entries kept"
+ },
+ {
+  "path": "docs/DATABASE_CONNECTION_PLAN.md",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/DATABASE_CONNECTION_PLAN.md",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/DATABASE_CONNECTION_PLAN.md",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/DATABASE_CONNECTION_PLAN.md",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/DATABASE_MIGRATION_PLAN.md",
+  "index": 0,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/DATABASE_MIGRATION_PLAN.md",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/DATABASE_MIGRATION_PLAN.md",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/DATABASE_MIGRATION_PLAN.md",
+  "index": 3,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/DATABASE_MIGRATION_PLAN.md",
+  "index": 4,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/DATABASE_SCHEMA.md",
+  "index": 0,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/DATA_GOVERNANCE_PLAN.md",
+  "index": 0,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/DATA_GOVERNANCE_PLAN.md",
+  "index": 1,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/DATA_GOVERNANCE_PLAN.md",
+  "index": 2,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/DATA_GOVERNANCE_PLAN.md",
+  "index": 3,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/MFA_IMPLEMENTATION_PLAN.md",
+  "index": 0,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/MFA_IMPLEMENTATION_PLAN.md",
+  "index": 1,
+  "kind": "numeric",
+  "rule": "numeric PROVISIONAL: PR38 value; recount against merged tree required"
+ },
+ {
+  "path": "docs/PHASE1_RELEASE_EVIDENCE.md",
+  "index": 0,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ },
+ {
+  "path": "docs/READ_AUDIT_PLAN.md",
+  "index": 0,
+  "kind": "textual",
+  "rule": "docs PROVISIONAL: PR38 side; integration prose/counts NOT merged (deferred)"
+ }
+]

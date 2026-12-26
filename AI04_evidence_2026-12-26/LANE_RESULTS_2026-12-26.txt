@@ -1,0 +1,13 @@
+AI-04 extended lane results (grep of each full-suite log; no full logs committed)
+full_review_9a998b5_unpatched.log: Ran 2246 tests in 2183.585s FAILED (failures=111, skipped=10) EXIT=1 
+full_review_9a998b5_v3.log: Ran 2266 tests in 1395.444s FAILED (failures=111, skipped=10) EXIT=1 
+full_t1_pr38_patched.log: 
+full_t1_pr38_unpatched.log: Ran 2212 tests in 1769.156s OK (skipped=10) EXIT=0 
+full_t1p_pr38_v3.log: Ran 2232 tests in 2056.172s OK (skipped=10) EXIT=0 
+full_t2_integ_preview.log: Ran 2164 tests in 1628.776s OK (skipped=10) EXIT=0 
+full_t3_merged_patched.log: 
+full_t3_merged_patched_v3.log: Ran 2266 tests in 2191.131s FAILED (failures=88, skipped=10) EXIT=1 
+full_t4_pr38_v3_ai06.log: Ran 2232 tests in 1404.019s FAILED (failures=28, skipped=10) EXIT=1 
+focused_focused_t1_red.log: Ran 31 tests in 2.100s FAILED (failures=92, errors=3) EXIT=1 
+focused_focused_t1p_v3.log: Ran 31 tests in 1.940s OK EXIT=0 
+focused_t4_v3_ai06.log: Ran 31 tests in 4.241s OK EXIT=0 

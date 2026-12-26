@@ -1,0 +1,4 @@
+Operations to perform:
+  Apply all migrations: auth, catalog, clinical, contenttypes, ingestion, pricing, sessions, sources, staff_security
+Running migrations:
+  Applying sources.0002_source_intelligence... OK

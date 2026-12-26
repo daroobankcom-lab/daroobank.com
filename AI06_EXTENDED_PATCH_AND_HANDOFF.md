@@ -181,6 +181,23 @@ The patch adds no file, deletes none and renames none, so all three are unchange
 This is the reconciliation the mission asks for: the pins are green *because the tree is what the pins
 expect*, not because anything was edited to match.
 
+The same modules on **this** branch, which carries the documents, fail **21 times**, always on a count:
+
+```
+Ran 433 tests in 48.486s
+FAILED (failures=21, skipped=1)
+294 != 287   the tracked markdown total
+284 != 277   the document population behind the ownership counts
+278 != 271
+274 != 270   the code and configuration population
+179 != 177   the retention line count
+ 26 !=  24   documents naming a provider, region or residency question
+```
+
+Measured at the branch tip `481e3ec` (826 tracked files, 294 documents). It is the reason the patch is
+transferred and the branch is not: the documents a review branch carries are counted by the pins of the
+tree they are not part of.
+
 ### 4.3 The demo guards the PowerShell path depends on — 13 checks, all passing
 
 `demo_matrix.sh` drives the same commands with the same variables that `Start-DarooBank.ps1` uses, on a
@@ -662,7 +679,7 @@ the review branch itself — it carries the reports and therefore the count delt
 | Question | Answer |
 |---|---|
 | Is the patch a faithful, minimal transfer of the AI-06 candidate? | **Yes** — one file, four paths, sha256 recorded, `git apply --check` clean, byte-identical result, tree equal to the CI-validated `c72e637`. |
-| Is the local review build ready? | **Yes on the candidate tree**: four CI jobs green on that exact tree, the Django suite, pins, restore, encrypted restore and Chromium green locally, the demo guards re-proven. |
+| Is the local review build ready? | **Yes on the candidate tree**: four CI jobs green on that exact tree (`51876377559`), the Django suite green three times (the third on a cluster built from `initdb` during this mission), pins, restore, encrypted restore, Chromium twice and the demo guards re-proven. On this branch the same suite fails only the 21 count pins the documents move — §4.2. |
 | Is Windows 11 + Docker Desktop verified? | **No — NOT TESTED.** |
 | Is the production image ready? | **No.** Not rebuilt, not re-scanned, base image not pinned by digest. |
 

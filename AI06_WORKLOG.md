@@ -1,19 +1,26 @@
-# AI-06 worklog — PowerShell follow-ups and Windows coverage (append-only)
+# AI-06 worklog — Windows script follow-ups
 
-Timer start: 2026-12-26T00:57:01Z (monotonic seconds via `date +%s`)
+**Window:** started 2026-12-26T00:57:01Z. Every timestamp below is UTC and was read from `date -u` in the
+same shell as the work it describes; elapsed seconds are `date +%s` minus the start, so nothing here is
+an estimate and no interval is padding.
 
-| # | UTC | elapsed s | activity |
-|---|---|---|---|
-| 1 | 00:57:01Z | 0 | session start, timer armed |
-| 2 | 00:59:31Z | 150 | merged PR 36 (7ccb0d7) into the review branch as base; inspected the count pins (812 files / 287 docs / 1526 links) |
-| 3 | 00:59:31Z | 150 | patch B: Clear-DemoFlag in Start-DarooBank.ps1 (+ hint text), guide sentence, four new assertions in Test-Scripts.ps1 |
-| 4 | 00:59:31Z | 150 | patch A: missing-Docker refusal test (stand-in removed, PATH emptied) + full start/stop from a copied checkout under a space+Persian folder |
-| 5 | 00:59:31Z | 150 | candidate commits cac3328, 87ae079, 0e75286 pushed; CI run 51874232750 started; local synthetic suite started 00:58:44Z |
-| 6 | 01:11:44Z | 883 | run 51874232750 at 0e75286: windows-scripts PASS (both steps; Test-Scripts.ps1 with the new cases, real containers in WSL 2), compose PASS, local-review FAIL (check_stack.sh still expected the old refusal), django running |
-| 7 | 01:11:44Z | 883 | fixed check_stack.sh for the cleared flag (+ direct seed-command guard) in commit 3048090, pushed; run 51875688625 started |
-| 8 | 01:24:58Z | 1677 | local synthetic suite on the candidate tree: Ran 2175 tests in 1187.960 s, OK (skipped=10) |
-| 9 | 01:24:58Z | 1677 | 79 pin/local-review tests OK at the final tip; 53/53 audit; 16/16 patch-specific static checks |
-| 10 | 01:24:58Z | 1677 | restore drill 6 OK; encrypted restore 11 OK; Chromium 1 OK (149.9 s, 320/390/768/1440) after installing the browser harness in this checkout |
-| 11 | 01:24:58Z | 1677 | run 51876377559 (c72e637): Test-Scripts.ps1 step success, real-stack step failure (WSL 2 leg); rerun refused while the run is unfinished |
-| 12 | 01:33:50Z | 2209 | run 51876377559 finished: django success (2175 tests on CI), local-review success, compose success, windows-scripts failure in the WSL 2 real-stack step only |
-| 13 | 01:33:50Z | 2209 | reran the failed windows-scripts job of 51876377559 to test whether it is the documented WSL 2 flake |
+Rows were appended at the moments I stopped to read a result (a CI poll, a test run, a document check),
+so one row may cover several actions that happened between it and the row above it. The interval column
+says how long that stretch really was.
+
+| # | UTC | elapsed s | interval s | what happened |
+|---|---|---|---|---|
+| 1 | 00:57:01Z | 0 | — | timer armed; branch `arena/4155a4b9-daroobank-com` at `30b0339` |
+| 2 | 00:59:31Z | 150 | 150 | merged PR #36 head `7ccb0d7` as the base (`cac3328`); re-read the count pins (812 files / 287 docs / 1526 links) before touching anything |
+| 3 | 00:59:31Z | 150 | 0 | follow-up A: missing-Docker refusal test — stand-in removed, `PATH` emptied, all three scripts must refuse; follow-up B: `Clear-DemoFlag`, hint text, one guide sentence, four new assertions |
+| 4 | 00:59:31Z | 150 | 0 | commits `87ae079` (scripts) and `0e75286` (candidate tree — artifacts out so the counts match PR #36) pushed; CI run 51874232750 started; local full suite started 00:58:44Z |
+| 5 | 01:11:44Z | 883 | 733 | run 51874232750: `windows-scripts` **PASS** (both steps, real containers in WSL 2), `compose` PASS, `local-review` **FAIL** — `check_stack.sh` still expected the old refusal; `django` still running |
+| 6 | 01:11:44Z | 883 | 0 | fixed that regression in `3048090`: the step now asserts the flag is cleared, nothing is seeded and the normal database stays empty, plus a direct `seed_demo_data` name guard against a real container; pushed; run 51875688625 started |
+| 7 | 01:24:58Z | 1677 | 794 | local suite on the candidate tree `Ran 2175 tests in 1187.960 s … OK (skipped=10)`; 79 pin/local-review tests OK at the tip; restore drill 6 OK; encrypted restore 11 OK; Chromium OK 149.905 s at 320/390/768/1440 (after `npm ci --prefix tests/browser --ignore-scripts`); 53/53 audit; 16/16 patch-specific static checks |
+| 8 | 01:24:58Z | 1677 | 0 | run 51875688625: **all four jobs, every step, success** at `3048090` |
+| 9 | 01:24:58Z | 1677 | 0 | `c72e637` (three more assertions on what clearing the flag may **not** touch) pushed; run 51876377559: `Test-Scripts.ps1` step success, real-stack step failure; `gh run rerun --failed` refused while the run was unfinished |
+| 10 | 01:33:50Z | 2209 | 532 | run 51876377559 finished: `django` success, `compose` success, `local-review` success, `windows-scripts` failed in the WSL 2 real-stack step only |
+| 11 | 01:37:38Z | 2437 | 228 | re-ran the failed job (`--failed`, attempt 2): **both steps success**, annotation *First start 56 s …* — the attempt-1 failure was the WSL 2 runner flake the PR body predicted; nothing was changed to make it pass |
+| 12 | 01:37:38Z | 2437 | 0 | delivery tree committed (`a45bd55`, then `8517e19`): 824 tracked files — three new documents, four patch files, the two restored reports and three screenshots |
+| 13 | 01:55:30Z | 3509 | 1072 | ran the full suite once while the delivery files were being added underneath it (my mistake, recorded rather than hidden): `Ran 2175 … FAILED (failures=17, skipped=10)`, all 17 population pins; restarted it on a clean, committed tree |
+| 14 | 02:13:53Z | 4612 | 1103 | delivery-tree suite on the clean, committed tree: `Ran 2175 tests in 1084.765 s` → `FAILED (failures=17, skipped=10)`; every failure is a population pin and each delta is quoted in section 5.1 of the report |

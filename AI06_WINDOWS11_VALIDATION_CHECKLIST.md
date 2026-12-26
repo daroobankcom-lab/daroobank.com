@@ -141,7 +141,8 @@ Get-NetIPAddress -AddressFamily IPv4 |
   Where-Object { $_.IPAddress -notlike '127.*' -and $_.IPAddress -notlike '169.254.*' } |
   ForEach-Object {
     $ip = $_.IPAddress
-    $r = try { (Invoke-WebRequest "http://${ip}:8000/" -TimeoutSec 3 -UseBasicParsing).StatusCode } catch { 'refused' }
+    try { $r = (Invoke-WebRequest "http://${ip}:8000/" -TimeoutSec 3 -UseBasicParsing).StatusCode }
+    catch { $r = 'refused' }
     "$ip -> $r"
   }
 ```
@@ -180,7 +181,7 @@ browser.
 ```powershell
 # change only the database line, and leave the demo flag behind on purpose
 (Get-Content .env -Raw).Replace('POSTGRES_DB=daroobank_demo', 'POSTGRES_DB=daroobank_dev') |
-  Set-Content .env -NoNewline
+  Set-Content .env -NoNewline -Encoding ASCII   # .env is ASCII; keep it that way, and without a BOM
 Select-String -Path .env -Pattern '^POSTGRES_DB=|^DAROOBANK_DEMO_DATA='
 powershell -ExecutionPolicy Bypass -File .\scripts\windows\Start-DarooBank.ps1 -SkipBuild ; "switch back exit=$LASTEXITCODE"
 Select-String -Path .env -Pattern '^POSTGRES_DB=|^DAROOBANK_DEMO_DATA='
@@ -209,8 +210,14 @@ Leaving the volume is the safe default: it costs disk, not data. **Only** if the
 genuinely disposable and you are inside this project folder, the deliberate act is:
 
 ```powershell
-docker compose down --volumes     # deletes exactly <project>_postgres_data, nothing else
+docker compose down --volumes     # deletes exactly daroobankcom_postgres_data, nothing else
 ```
+
+The name comes from `COMPOSE_PROJECT_NAME=daroobankcom`, which `Start-DarooBank.ps1` writes into `.env`.
+The repository's own harnesses (`Test-RealStack.ps1`, `check_stack.sh`) also end with `down -v`, but only
+in a throwaway checkout: `Test-RealStack.ps1` throws unless `CI=true`, and `check_stack.sh` refuses to
+run at all if a `.env` already exists. Neither can touch this machine's volume, and neither is part of
+this procedure.
 
 Never `docker volume prune`, `docker system prune`, `docker image prune -a`, or Docker Desktop's
 "Clean / Purge data" — they reach other projects' volumes and images.

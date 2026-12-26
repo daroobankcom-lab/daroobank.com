@@ -242,6 +242,42 @@ Demo isolation, deliberately re-run on this tree with fresh databases: 36 produc
 exit 1 and 0 products; an occupied demo database → exit 1, 0 products; flag off → exit 1; debug off
 → `ImproperlyConfigured` (settings) and `CommandError` (command), both exit 1.
 
+### 5.1 What the delivery commit itself moves — and why the pins are the only failures
+
+The candidate tree (`c72e637`) is artifact-free, so its CI run says something about the patch. The
+delivery commits (`a45bd55`, `8517e19`, and the worklog commit after them) then add the documents, the
+four patch files, the two restored reports and the three screenshots — 12 tracked files, 824 instead of
+812. On that tree the full suite gives
+
+```
+Ran 2175 tests in 1084.765s
+FAILED (failures=17, skipped=10)
+```
+
+and all 17 failures are the repository's own population pins reporting exactly that delta, in their own
+words:
+
+| Assertion text | Why |
+|---|---|
+| `824 != 812 : the tracked population moved` | 12 files added here |
+| `824 != 812 : tracked files stopped matching the connection suite TREE_FILE_COUNT + 3` | the same, through a second pin |
+| `292 != 287 : the tracked markdown total is not the owner pin` (two different pins) | 5 markdown files: 3 new, 2 restored |
+| `282 != 277`, `276 != 271 : the document population behind the ownership counts moved` | the same 5 |
+| `821 != 809 : the tree the plan counts over moved` (two pins) | 812 + 12 − 3 screenshots |
+| `532 != 525 : the non-document total moved` | 4 patch files + 3 screenshots |
+| `527 != 523 : the non-document population moved` | 4 patch files |
+| `274 != 270 : the code and configuration population moved` | 4 patch files |
+| `93 != 89` backup term, `84 != 81` retention word, `51 != 47` owner word | the new and restored documents use those words |
+| `25 != 24 : the number of documents naming a provider, region or residency question moved` | one new document asks the residency question |
+| `(8, 9) != (6, 7)` | a paired count around the diagram's empty nodes |
+
+None of them is a regression in the scripts: **the same suite is green at `c72e637`** — 2175 tests in the
+`django` job of run 51876377559, and locally at `3048090` — and the 79 tests covering the local review and
+the pins related to the four changed files are green at the tip. The failures are the price of committing
+documentation into a repository that pins its own size. If AI-00 prefers a green tree to a committed
+report, `git revert` of the delivery commits removes the delta and the report lives in PR #36's
+description instead. That is a policy choice, not a defect, and it is flagged here rather than decided.
+
 ## 6. The two follow-ups, and their status
 
 | Follow-up | Status | Evidence |

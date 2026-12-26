@@ -18,7 +18,7 @@ from daroobank.validation import valid_private_source_url
 from daroobank.write_conflict_boundary import write_conflict_boundary
 
 from .duplicates import blocking_duplicates, find_duplicates
-from .write_locks import lock_irc, locked_irc
+from .write_locks import lock_keys, service_lock_keys
 from .intake import require_staff
 from .models import PRESENTATION_EDITABLE_FIELDS, PresentationRevision, PresentationSynonym, ProductPresentation
 from .normalization import normalize_search
@@ -133,16 +133,21 @@ def _save_presentation(presentation, **kwargs):
         raise
 
 
-def _lock_identity(cleaned):
+def _lock_identity(cleaned, current=None):
     """Serialize this identity's pre-check + write against peer writers.
 
-    Taken before any row lock (one global lock order). A lock timeout or
-    deadlock on acquisition surfaces as ManualEntryError, not a bare
+    Locks the IRC key (unless blank) and the sellable-package tuple key — the
+    two blocking-duplicate identities — plus, for updates, the row's current
+    keys. Taken before any row lock (one global lock order). A lock timeout
+    or deadlock on acquisition surfaces as ManualEntryError, not a bare
     OperationalError/500. Acknowledged duplicates are unaffected: they
     re-check under the lock after the holder commits, then record and write.
     """
+    keys = service_lock_keys(cleaned)
+    if current is not None:
+        keys += service_lock_keys(current)
     with write_conflict_boundary(ManualEntryError):
-        lock_irc(locked_irc(cleaned))
+        lock_keys(*keys)
 
 
 def _display(value):
@@ -205,8 +210,12 @@ def update_presentation(*, actor, presentation, data, synonyms=None, reason, ack
     cleaned = validate_entry_data(data)
     synonyms = validate_synonyms(synonyms)
     reason = _valid_reason(reason)
-    # Identity key before the row lock: one global lock order for every writer.
-    _lock_identity(cleaned)
+    # Identity keys (old and new) before the row lock: one global lock order
+    # for every writer. The bounded pre-read transfers only identity columns.
+    current = (ProductPresentation.objects.values('irc', 'name_fa', 'manufacturer',
+                                                   'strength', 'dosage_form', 'package_description')
+               .filter(pk=presentation.pk).first() or {})
+    _lock_identity(cleaned, current=current)
     locked = ProductPresentation.objects.select_for_update().get(pk=presentation.pk)
     duplicates = blocking_duplicates(cleaned, exclude_pk=locked.pk)
     if duplicates and not acknowledge_duplicates:
@@ -254,8 +263,12 @@ def import_rows(*, actor, rows, source_name, source_url, reason, session_auth_ha
     # loop (and its skip reporting order) is unchanged; create_presentation
     # re-takes the same keys in this transaction, which is a no-op.
     rows = list(rows)
+    batch_keys = []
+    for row in rows:
+        if isinstance(row, dict):
+            batch_keys += service_lock_keys(row)
     with write_conflict_boundary(ManualEntryError):
-        lock_irc(*(locked_irc(row) if isinstance(row, dict) else '' for row in rows))
+        lock_keys(*batch_keys)
     created, skipped = [], []
     for index, row in enumerate(rows, 1):
         data = {field: '' for field in PRESENTATION_EDITABLE_FIELDS}

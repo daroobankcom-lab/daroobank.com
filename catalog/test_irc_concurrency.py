@@ -24,6 +24,7 @@ from .manual_entry import (DuplicateAcknowledgementRequired, ManualEntryError,
                            create_presentation, import_rows, update_presentation, validate_synonyms)
 from .models import PresentationRevision, ProductPresentation
 from .normalization import normalize_search
+from .write_locks import identity_lock_key
 
 DATA = {
     'name_fa': 'استامینوفن', 'name_en': 'Acetaminophen', 'generic_name_fa': 'استامینوفن',
@@ -109,7 +110,9 @@ class DeterministicRaceTests(TransactionTestCase):
                    side_effect=self.raced_check(barrier)):
             outcomes = run_pair(
                 lambda: create_presentation(actor=owner, data={**DATA, 'irc': 'DIFF-IRC-A'}, reason=REASON),
-                lambda: create_presentation(actor=owner, data={**DATA, 'irc': 'DIFF-IRC-B'}, reason=REASON))
+                # Different IRC *and* different sellable tuple: no shared lock
+                # key, so both must pass the barrier check and succeed.
+                lambda: create_presentation(actor=owner, data={**DATA, 'irc': 'DIFF-IRC-B', 'name_fa': 'داروی متفاوت', 'manufacturer': 'سازنده متفاوت'}, reason=REASON))
         self.assertEqual([v[0] for v in outcomes.values()], ['ok', 'ok'])
         self.assertEqual(ProductPresentation.objects.count(), 2)
 
@@ -211,6 +214,119 @@ class DeterministicRaceTests(TransactionTestCase):
         self.assertIsInstance(value, ManualEntryError)
         self.assertNotIsInstance(value, DuplicateAcknowledgementRequired)
         self.assertEqual(ProductPresentation.objects.count(), 0)
+
+    def _raced_blank_pair(self, first_data, second_data):
+        owner = make_user('race-blank-owner', *OWNER_PERMS)
+        barrier = Barrier(2)
+        with patch('catalog.manual_entry.blocking_duplicates',
+                   side_effect=self.raced_check(barrier)):
+            return run_pair(
+                lambda: create_presentation(actor=owner, data=first_data, reason=REASON),
+                lambda: create_presentation(actor=owner, data=second_data, reason=REASON))
+
+    @staticmethod
+    def _outcome_names(outcomes):
+        names = []
+        for kind, value in outcomes.values():
+            names.append('ok' if kind == 'ok' else type(value).__name__)
+        return sorted(names)
+
+    def test_concurrent_blank_irc_identical_creates_serialize_to_one_row(self):
+        # Blank IRCs have no IRC key; the tuple-identity key must serialize.
+        outcomes = self._raced_blank_pair({**DATA, 'irc': ''}, {**DATA, 'irc': ''})
+        self.assertEqual(self._outcome_names(outcomes),
+                         ['DuplicateAcknowledgementRequired', 'ok'])
+        self.assertEqual(ProductPresentation.objects.filter(irc_normalized='').count(), 1)
+
+    def test_concurrent_blank_irc_different_tuple_both_succeed(self):
+        outcomes = self._raced_blank_pair({**DATA, 'irc': '', 'name_fa': 'داروی الف'},
+                                          {**DATA, 'irc': '', 'name_fa': 'داروی ب'})
+        self.assertEqual(self._outcome_names(outcomes), ['ok', 'ok'])
+        self.assertEqual(ProductPresentation.objects.filter(irc_normalized='').count(), 2)
+
+    def test_concurrent_blank_and_nonblank_same_tuple_serialize(self):
+        # Same tuple identity: blank vs nonblank creates must still serialize.
+        outcomes = self._raced_blank_pair({**DATA, 'irc': ''}, {**DATA})
+        self.assertEqual(ProductPresentation.objects.count(), 1)
+        self.assertIn('DuplicateAcknowledgementRequired', self._outcome_names(outcomes))
+
+    def test_blank_create_waits_on_tuple_lock(self):
+        # Holding only the tuple-identity key makes a blank-IRC create time
+        # out as ManualEntryError (lock acquisition precedes the dup check).
+        owner = make_user('race-tuple-owner', *OWNER_PERMS)
+        held, release = Event(), Event()
+
+        def hold_tuple_key():
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute('SELECT pg_advisory_xact_lock(hashtext(%s))',
+                                   [identity_lock_key({**DATA, 'irc': ''})])
+                    held.set()
+                    release.wait(timeout=15)
+            connections.close_all()
+
+        holder = threading.Thread(target=hold_tuple_key)
+        holder.start()
+        try:
+            self.assertTrue(held.wait(timeout=10))
+
+            def waiter():
+                with connection.cursor() as cursor:
+                    cursor.execute("SET lock_timeout = '300ms'")
+                return create_presentation(actor=owner, data={**DATA, 'irc': ''}, reason=REASON)
+
+            outcomes = run_pair(waiter, lambda: None)
+        finally:
+            release.set()
+            holder.join(timeout=15)
+            with connection.cursor() as cursor:
+                cursor.execute("SET lock_timeout = '0ms'")
+        kind, value = outcomes['a']
+        self.assertEqual(kind, 'error')
+        self.assertIsInstance(value, ManualEntryError)
+        self.assertNotIsInstance(value, DuplicateAcknowledgementRequired)
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+
+    def test_update_locks_old_tuple_identity_too(self):
+        # A peer holding the row's *current* tuple key blocks an update that
+        # changes the tuple, even though the new tuple key differs.
+        owner = make_user('race-oldtuple-owner', *OWNER_PERMS)
+        row = create_presentation(actor=owner, data={**DATA, 'irc': ''}, reason=REASON)
+        held, release = Event(), Event()
+
+        def hold_old_key():
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute('SELECT pg_advisory_xact_lock(hashtext(%s))',
+                                   [identity_lock_key({**DATA, 'irc': ''})])
+                    held.set()
+                    release.wait(timeout=15)
+            connections.close_all()
+
+        holder = threading.Thread(target=hold_old_key)
+        holder.start()
+        try:
+            self.assertTrue(held.wait(timeout=10))
+
+            def waiter():
+                with connection.cursor() as cursor:
+                    cursor.execute("SET lock_timeout = '300ms'")
+                return update_presentation(
+                    actor=owner, presentation=row,
+                    data={**DATA, 'irc': '', 'name_fa': 'نام تازه'}, reason=REASON)
+
+            outcomes = run_pair(waiter, lambda: None)
+        finally:
+            release.set()
+            holder.join(timeout=15)
+            with connection.cursor() as cursor:
+                cursor.execute("SET lock_timeout = '0ms'")
+        kind, value = outcomes['a']
+        self.assertEqual(kind, 'error')
+        self.assertIsInstance(value, ManualEntryError)
+        self.assertNotIsInstance(value, DuplicateAcknowledgementRequired)
+        row.refresh_from_db()
+        self.assertEqual(row.name_fa, DATA['name_fa'])
 
 
 class ExactIrcBoundAndSynonymTests(TestCase):

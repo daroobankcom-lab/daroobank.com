@@ -377,6 +377,36 @@ follow-up list (§7): one sentence in `docs/DEPLOYMENT.md` asking for a UTF-8 da
 check at start-up. The cluster was then recreated with `-E UTF8 --locale=C.UTF-8` and the suite re-run;
 the result is in §4.2.
 
+### 4.9f The first fresh-cluster run was wrong, and why it is worth writing down
+
+The first full suite on the new cluster ended `Ran 2175 tests in 1117.486s` /
+`FAILED (failures=6, errors=13, skipped=10)`. None of the nineteen was the patch, and the way they
+failed is instructive:
+
+* thirteen of them are the migration probes, and every one refused with the same sentence —
+  `RuntimeError: Migration probe requires a disposable isolated synthetic database.` The suite must be
+  run with `--settings=daroobank.synthetic_test_settings`; the command used that day did not name it, so
+  plain `daroobank.settings` was in force and `connection.creation` was Django's class rather than the
+  isolated one (`daroobank/test_isolated_database_collision.py` says so in one line:
+  `... is not an instance of <class 'daroobank.isolated_postgresql.creation.DatabaseCreation'>`);
+* one failure was the deploy-check list moving by exactly one entry, `secret_key_shape`, because the
+  shell had exported a valid `DAROOBANK_SECRET_KEY` and the check therefore passed where the test expects
+  it to fail.
+
+Two lessons, both of which apply to anything the owner reads here: the suite has a settings module it
+must be run under, and it reads the environment. Neither is a property of the patch; both are properties
+of an invocation. The corrected run is §4.2's third result.
+
+### 4.13 A checker for this report's own numbers
+
+The report quotes the patch's checksum and size, the candidate tree, 812 files, 287 documents, 43
+assertions, 15 assertions, 15 steps, and the suite's counts. A small script re-derived each of them from
+the artifacts (the patch file, the candidate worktree, `Test-Scripts.ps1`, `Test-RealStack.ps1`,
+`check_stack.sh`, the suite log) and from the branch: **19 of 19 agreed**, including that the four changed
+files are byte-identical in the branch and in the candidate. The checker itself had one bug — a regex
+that missed an assertion written as `try { Assert … } finally { … }` and counted 42 — which is why the
+count is 43 and not 42; the fix was to the checker, not to the harness or the report.
+
 ### 4.10 Dependencies, audited here
 
 The environment has no registry for images but it does have PyPI, so the *Python* dependencies could be

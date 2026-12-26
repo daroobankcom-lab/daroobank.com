@@ -1,0 +1,43 @@
+From c72e637be4169c38bc401a0f71e09391fbe65885 Mon Sep 17 00:00:00 2001
+From: AI-06 <ai06@daroobank.local>
+Date: Sat, 26 Dec 2026 01:17:21 +0000
+Subject: [PATCH 4/4] Pin what clearing the demo flag may and may not touch
+
+One line of .env changes, a second start clears nothing, and a demo database
+keeps its own .env untouched, so the new branch of Start cannot drift into
+rewriting more than the flag.
+
+Co-authored-by: arena-ai-coding-agent[bot] <298482267+arena-ai-coding-agent[bot]@users.noreply.github.com>
+---
+ scripts/windows/Test-Scripts.ps1 | 15 +++++++++++++++
+ 1 file changed, 15 insertions(+)
+
+diff --git a/scripts/windows/Test-Scripts.ps1 b/scripts/windows/Test-Scripts.ps1
+index 9aa7784..1c8002a 100644
+--- a/scripts/windows/Test-Scripts.ps1
++++ b/scripts/windows/Test-Scripts.ps1
+@@ -114,6 +114,21 @@ try {
+     Assert ($output -match 'Turned demo data off') 'the reason is printed'
+     Assert (-not @(Get-Calls | Where-Object { $_ -match 'seed_demo_data' })) 'nothing is seeded into a normal database'
+ 
++    # One line changes, and a second start has nothing left to clear.
++    $cleared = [IO.File]::ReadAllText($envPath)
++    Assert (@($mixed -split "`n" | Where-Object { $_ -and $cleared -notmatch [regex]::Escape($_) }).Count -eq 1) 'exactly one line of .env changed'
++    Clear-Calls
++    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0 -and -not ($output -match 'Turned demo data off')) 'a second start has nothing to clear'
++    Assert ([IO.File]::ReadAllText($envPath) -ceq $cleared) 'the second start leaves .env alone'
++
++    # A demo database keeps its own .env: only a database that is not a demo one loses the flag.
++    $demoAgain = $cleared.Replace('POSTGRES_DB=daroobank_dev', 'POSTGRES_DB=daroobank_demo')
++    [IO.File]::WriteAllText($envPath, $demoAgain, (New-Object Text.UTF8Encoding $false))
++    Clear-Calls
++    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0) 'a demo database with a cleared flag still starts'
++    Assert ([IO.File]::ReadAllText($envPath) -ceq $demoAgain) 'a demo database keeps its .env as it is'
++    [IO.File]::WriteAllText($envPath, $cleared, (New-Object Text.UTF8Encoding $false))
++
+     Assert ((Run 'Status') -eq 0) 'status reports a working site'
+     Clear-Calls
+     Assert ((Run 'Stop') -eq 0 -and -not @(Get-Calls | Where-Object { $_ -match ' down|-v\b|volume' })) 'stop never removes data'
+-- 
+2.39.5
+

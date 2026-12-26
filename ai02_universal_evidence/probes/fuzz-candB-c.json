@@ -1,0 +1,29 @@
+{
+  "tree": "candB-c",
+  "threads": 4,
+  "seconds": 15.0,
+  "elapsed_s": 15.0,
+  "outcomes": {
+    "bulk_create:committed": 1209,
+    "model_save:committed": 1198,
+    "queryset_update:committed": 1174,
+    "raw_sql:committed": 1249,
+    "service_create:committed": 1,
+    "service_create:product_refusal": 1131,
+    "service_update:committed": 1,
+    "service_update:product_refusal": 1153
+  },
+  "deadlocks": 0,
+  "invariant": {
+    "FUZZ-1": {
+      "rows_holding": 1221
+    },
+    "FUZZ-2": {
+      "rows_holding": 1252
+    },
+    "FUZZ-3": {
+      "rows_holding": 1187
+    }
+  },
+  "total_rows": 3660
+}

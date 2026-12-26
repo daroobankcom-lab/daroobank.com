@@ -1,0 +1,33 @@
+{
+  "tree": "candB",
+  "before": {
+    "rows": 2,
+    "rows_with_identity": 1
+  },
+  "preview": {
+    "status": "needs_repair",
+    "fields": [
+      "search_text",
+      "irc_normalized"
+    ],
+    "token_present": true
+  },
+  "repair": {
+    "result": "applied",
+    "detail": {
+      "id": 928,
+      "status": "repaired",
+      "fields": [
+        "search_text",
+        "irc_normalized"
+      ]
+    }
+  },
+  "after": {
+    "rows": 2,
+    "rows_with_identity": 2,
+    "canonical_pk": 927,
+    "legacy_pk": 928
+  },
+  "duplicate_created_by_repair": true
+}

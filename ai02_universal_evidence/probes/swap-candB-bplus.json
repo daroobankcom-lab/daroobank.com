@@ -1,0 +1,12 @@
+{
+  "tree": "candB-bplus",
+  "outcome": {
+    "a_to_b": "DuplicateAcknowledgementRequired: رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً ",
+    "b_to_a": "DuplicateAcknowledgementRequired: رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً "
+  },
+  "final_ircs": {
+    "ردیف الف": "SWAP-A",
+    "ردیف ب": "SWAP-B"
+  },
+  "duplicate_identities": 1
+}

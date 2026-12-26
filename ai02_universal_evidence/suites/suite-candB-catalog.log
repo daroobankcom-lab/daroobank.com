@@ -1,0 +1,116 @@
+Creating test database for alias 'default'...
+...........................................................................................................................................................................................E.............E.................E..........................................................................................................................................................................FF...............................F.EEEEEE.....................s
+======================================================================
+ERROR: test_publication_date_prospective_truth_table (catalog.test_partial_validation.PresentationPartialValidationTests.test_publication_date_prospective_truth_table)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_partial_validation.py", line 40, in test_publication_date_prospective_truth_table
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_unpublished_or_metadata_removed_disappears_immediately (catalog.test_presentation.PresentationDetailTests.test_unpublished_or_metadata_removed_disappears_immediately)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_presentation.py", line 69, in test_unpublished_or_metadata_removed_disappears_immediately
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_stale_after_source_projection_or_publication_change (catalog.test_projection_repair.ProjectionRepairTests.test_stale_after_source_projection_or_publication_change)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_projection_repair.py", line 87, in test_stale_after_source_projection_or_publication_change
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_test_only_ddl_and_invalid_row_roll_back_together (catalog.test_published_date_constraint.ConstraintOmissionRollbackTests.test_test_only_ddl_and_invalid_row_roll_back_together)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_published_date_constraint.py", line 84, in test_test_only_ddl_and_invalid_row_roll_back_together
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_constraint_lock_persists_until_outer_transaction_commits (catalog.test_published_date_migration.PublishedDateMigrationTests.test_constraint_lock_persists_until_outer_transaction_commits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_existing_reader_can_block_constraint_migration (catalog.test_published_date_migration.PublishedDateMigrationTests.test_existing_reader_can_block_constraint_migration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_failure_after_constraint_addition_rolls_back_ddl_and_record (catalog.test_published_date_migration.PublishedDateMigrationTests.test_failure_after_constraint_addition_rolls_back_ddl_and_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_legacy_invalid_row_fails_without_rewriting_data_or_recording_migration (catalog.test_published_date_migration.PublishedDateMigrationTests.test_legacy_invalid_row_fails_without_rewriting_data_or_recording_migration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_valid_legacy_records_survive_unchanged (catalog.test_published_date_migration.PublishedDateMigrationTests.test_valid_legacy_records_survive_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+FAIL: test_invalid_fixture_inserted_before_setup_failure_is_cleaned_for_graph_restore (catalog.test_migration_cleanup_failure.HistoricalMigrationCleanupTests.test_invalid_fixture_inserted_before_setup_failure_is_cleaned_for_graph_restore)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_migration_cleanup_failure.py", line 55, in test_invalid_fixture_inserted_before_setup_failure_is_cleaned_for_graph_restore
+    self.assertIn('synthetic failure after invalid fixture insert', result.errors[0][1])
+AssertionError: 'synthetic failure after invalid fixture insert' not found in 'Traceback (most recent call last):\n  File "/tmp/ai02z/candB/catalog/test_migration_cleanup_failure.py", line 42, in setUp\n    super().setUp()\n  File "/tmp/ai02z/candB/catalog/test_published_date_migration.py", line 23, in setUp\n    raise RuntimeError(\'Migration probe requires a disposable isolated synthetic database.\')\nRuntimeError: Migration probe requires a disposable isolated synthetic database.\n'
+
+======================================================================
+FAIL: test_setup_failure_restores_graph_before_django_flush (catalog.test_migration_cleanup_failure.HistoricalMigrationCleanupTests.test_setup_failure_restores_graph_before_django_flush) (test_class='PublishedDateMigrationTests')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_migration_cleanup_failure.py", line 32, in test_setup_failure_restores_graph_before_django_flush
+    self.check_failed_setup(module, base)
+  File "/tmp/ai02z/candB/catalog/test_migration_cleanup_failure.py", line 89, in check_failed_setup
+    self.assertIn('synthetic failure after migration rollback', result.errors[0][1])
+AssertionError: 'synthetic failure after migration rollback' not found in 'Traceback (most recent call last):\n  File "/tmp/ai02z/candB/catalog/test_published_date_migration.py", line 23, in setUp\n    raise RuntimeError(\'Migration probe requires a disposable isolated synthetic database.\')\nRuntimeError: Migration probe requires a disposable isolated synthetic database.\n'
+
+======================================================================
+FAIL: test_real_cli_consumes_valid_token_once_on_isolated_synthetic_database (catalog.test_projection_repair_stdin.ProjectionRepairStdinCliTests.test_real_cli_consumes_valid_token_once_on_isolated_synthetic_database)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_projection_repair_stdin.py", line 139, in test_real_cli_consumes_valid_token_once_on_isolated_synthetic_database
+    self.assertRegex(config['NAME'], r'^test_daroobank_synthetic_[0-9a-f]{32}$')
+AssertionError: Regex didn't match: '^test_daroobank_synthetic_[0-9a-f]{32}$' not found in 'test_candbctl'
+
+----------------------------------------------------------------------
+Ran 453 tests in 213.505s
+
+FAILED (failures=3, errors=9, skipped=1)
+Destroying test database for alias 'default'...
+Found 453 test(s).
+System check identified no issues (0 silenced).
+EXIT=1

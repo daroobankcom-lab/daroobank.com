@@ -1,0 +1,26 @@
+{
+  "tree": "candB-bplus",
+  "before": {
+    "rows": 2,
+    "rows_with_identity": 1
+  },
+  "preview": {
+    "status": "needs_repair",
+    "fields": [
+      "search_text",
+      "irc_normalized"
+    ],
+    "token_present": true
+  },
+  "repair": {
+    "result": "error",
+    "error": "IntegrityError: duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized"
+  },
+  "after": {
+    "rows": 2,
+    "rows_with_identity": 1,
+    "canonical_pk": 347,
+    "legacy_pk": 348
+  },
+  "duplicate_created_by_repair": false
+}

@@ -1,0 +1,1117 @@
+Creating test database for alias 'default'...
+..EE..E...................................................................................................................................E................................................E.............E.................E................................E..E.E........................EEEEEEEE................................................................................FF...............................F.EEEEEE.....................s
+======================================================================
+ERROR: test_caps_and_no_uniqueness_assumption (catalog.test_comparisons.ProductComparisonTests.test_caps_and_no_uniqueness_assumption)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_comparisons.py", line 129, in test_caps_and_no_uniqueness_assumption
+    self.product(name=f'محصول فرضی {i}')
+  File "/tmp/ai02z/candB-bplus/catalog/test_comparisons.py", line 46, in product
+    return ProductPresentation.objects.create(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+======================================================================
+ERROR: test_corrupted_and_stale_index_records_are_not_displayed (catalog.test_comparisons.ProductComparisonTests.test_corrupted_and_stale_index_records_are_not_displayed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_comparisons.py", line 107, in test_corrupted_and_stale_index_records_are_not_displayed
+    stale = self.product(name='نمایه خراب')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/test_comparisons.py", line 46, in product
+    return ProductPresentation.objects.create(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+======================================================================
+ERROR: test_revision_and_normalized_irc_comparison_is_advisory (catalog.test_comparisons.ProductComparisonTests.test_revision_and_normalized_irc_comparison_is_advisory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_comparisons.py", line 54, in test_revision_and_normalized_irc_comparison_is_advisory
+    self.product(name='داده خصوصی کاتالوگ', published=False)
+  File "/tmp/ai02z/candB-bplus/catalog/test_comparisons.py", line 46, in product
+    return ProductPresentation.objects.create(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+======================================================================
+ERROR: test_duplicate_irc_requires_acknowledgement (catalog.test_manual_entry.ManualEntryTests.test_duplicate_irc_requires_acknowledgement)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(1234567890123) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/manual_entry.py", line 146, in _save_savepointed
+    _save_presentation(presentation, **kwargs)
+  File "/tmp/ai02z/candB-bplus/catalog/manual_entry.py", line 126, in _save_presentation
+    presentation.save(**kwargs)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(1234567890123) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_manual_entry.py", line 72, in test_duplicate_irc_requires_acknowledgement
+    item = create_presentation(actor=self.owner, data={**DATA, 'name_fa': 'نام دیگر'}, reason=REASON,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.11/contextlib.py", line 81, in inner
+    return func(*args, **kwds)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/manual_entry.py", line 190, in create_presentation
+    _save_savepointed(presentation, duplicates=duplicates)
+  File "/tmp/ai02z/candB-bplus/catalog/manual_entry.py", line 150, in _save_savepointed
+    raise DuplicateAcknowledgementRequired(duplicates or []) from exc
+catalog.manual_entry.DuplicateAcknowledgementRequired: رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید.
+
+======================================================================
+ERROR: test_publication_date_prospective_truth_table (catalog.test_partial_validation.PresentationPartialValidationTests.test_publication_date_prospective_truth_table)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_partial_validation.py", line 40, in test_publication_date_prospective_truth_table
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB-bplus/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_unpublished_or_metadata_removed_disappears_immediately (catalog.test_presentation.PresentationDetailTests.test_unpublished_or_metadata_removed_disappears_immediately)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_presentation.py", line 69, in test_unpublished_or_metadata_removed_disappears_immediately
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB-bplus/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_stale_after_source_projection_or_publication_change (catalog.test_projection_repair.ProjectionRepairTests.test_stale_after_source_projection_or_publication_change)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_projection_repair.py", line 87, in test_stale_after_source_projection_or_publication_change
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB-bplus/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: setUpClass (catalog.test_quality.CatalogQualityTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_quality.py", line 25, in setUpTestData
+    cls.draft = ProductPresentation.objects.create(**{**cls.fields, 'name_fa': 'پیش‌نویس محرمانه'}, published=False)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001) already exists.
+
+======================================================================
+ERROR: test_oversized_row_does_not_claim_page_local_duplicate (catalog.test_quality_bounded_projection.QualityBoundedProjectionTests.test_oversized_row_does_not_claim_page_local_duplicate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(123) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_quality_bounded_projection.py", line 44, in test_oversized_row_does_not_claim_page_local_duplicate
+    ProductPresentation.objects.create(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 122, in execute
+    return super().execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(123) already exists.
+
+======================================================================
+ERROR: setUpClass (catalog.test_quality_irc.CatalogIRCInspectionTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_quality_irc.py", line 28, in setUpTestData
+    cls.other = ProductPresentation.objects.create(**{**cls.fields, 'irc': '001'}, published=False)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001) already exists.
+
+======================================================================
+ERROR: test_api_bounds_results_and_filters_unsafe_source_after_bulk_write (catalog.tests.ProductSearchTests.test_api_bounds_results_and_filters_unsafe_source_after_bulk_write)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+======================================================================
+ERROR: test_api_returns_only_published_sourced_data (catalog.tests.ProductSearchTests.test_api_returns_only_published_sourced_data)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+======================================================================
+ERROR: test_digit_and_arabic_letters (catalog.tests.ProductSearchTests.test_digit_and_arabic_letters)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+======================================================================
+ERROR: test_missing_verification_and_non_https_are_rejected (catalog.tests.ProductSearchTests.test_missing_verification_and_non_https_are_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+======================================================================
+ERROR: test_partial_or_bypassed_invalid_data_does_not_display (catalog.tests.ProductSearchTests.test_partial_or_bypassed_invalid_data_does_not_display)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+======================================================================
+ERROR: test_partial_save_updates_normalized_projection (catalog.tests.ProductSearchTests.test_partial_save_updates_normalized_projection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+======================================================================
+ERROR: test_published_only_and_no_query_enumeration (catalog.tests.ProductSearchTests.test_published_only_and_no_query_enumeration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+======================================================================
+ERROR: test_search_escape_and_bound (catalog.tests.ProductSearchTests.test_search_escape_and_bound)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-bplus/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: duplicate key value violates unique constraint "catalog_presentation_irc_normalized_unique"
+DETAIL:  Key (irc_normalized)=(001234) already exists.
+
+======================================================================
+ERROR: test_test_only_ddl_and_invalid_row_roll_back_together (catalog.test_published_date_constraint.ConstraintOmissionRollbackTests.test_test_only_ddl_and_invalid_row_roll_back_together)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_published_date_constraint.py", line 84, in test_test_only_ddl_and_invalid_row_roll_back_together
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB-bplus/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_constraint_lock_persists_until_outer_transaction_commits (catalog.test_published_date_migration.PublishedDateMigrationTests.test_constraint_lock_persists_until_outer_transaction_commits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_existing_reader_can_block_constraint_migration (catalog.test_published_date_migration.PublishedDateMigrationTests.test_existing_reader_can_block_constraint_migration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_failure_after_constraint_addition_rolls_back_ddl_and_record (catalog.test_published_date_migration.PublishedDateMigrationTests.test_failure_after_constraint_addition_rolls_back_ddl_and_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_legacy_invalid_row_fails_without_rewriting_data_or_recording_migration (catalog.test_published_date_migration.PublishedDateMigrationTests.test_legacy_invalid_row_fails_without_rewriting_data_or_recording_migration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_valid_legacy_records_survive_unchanged (catalog.test_published_date_migration.PublishedDateMigrationTests.test_valid_legacy_records_survive_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+FAIL: test_invalid_fixture_inserted_before_setup_failure_is_cleaned_for_graph_restore (catalog.test_migration_cleanup_failure.HistoricalMigrationCleanupTests.test_invalid_fixture_inserted_before_setup_failure_is_cleaned_for_graph_restore)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_migration_cleanup_failure.py", line 55, in test_invalid_fixture_inserted_before_setup_failure_is_cleaned_for_graph_restore
+    self.assertIn('synthetic failure after invalid fixture insert', result.errors[0][1])
+AssertionError: 'synthetic failure after invalid fixture insert' not found in 'Traceback (most recent call last):\n  File "/tmp/ai02z/candB-bplus/catalog/test_migration_cleanup_failure.py", line 42, in setUp\n    super().setUp()\n  File "/tmp/ai02z/candB-bplus/catalog/test_published_date_migration.py", line 23, in setUp\n    raise RuntimeError(\'Migration probe requires a disposable isolated synthetic database.\')\nRuntimeError: Migration probe requires a disposable isolated synthetic database.\n'
+
+======================================================================
+FAIL: test_setup_failure_restores_graph_before_django_flush (catalog.test_migration_cleanup_failure.HistoricalMigrationCleanupTests.test_setup_failure_restores_graph_before_django_flush) (test_class='PublishedDateMigrationTests')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_migration_cleanup_failure.py", line 32, in test_setup_failure_restores_graph_before_django_flush
+    self.check_failed_setup(module, base)
+  File "/tmp/ai02z/candB-bplus/catalog/test_migration_cleanup_failure.py", line 89, in check_failed_setup
+    self.assertIn('synthetic failure after migration rollback', result.errors[0][1])
+AssertionError: 'synthetic failure after migration rollback' not found in 'Traceback (most recent call last):\n  File "/tmp/ai02z/candB-bplus/catalog/test_published_date_migration.py", line 23, in setUp\n    raise RuntimeError(\'Migration probe requires a disposable isolated synthetic database.\')\nRuntimeError: Migration probe requires a disposable isolated synthetic database.\n'
+
+======================================================================
+FAIL: test_real_cli_consumes_valid_token_once_on_isolated_synthetic_database (catalog.test_projection_repair_stdin.ProjectionRepairStdinCliTests.test_real_cli_consumes_valid_token_once_on_isolated_synthetic_database)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-bplus/catalog/test_projection_repair_stdin.py", line 139, in test_real_cli_consumes_valid_token_once_on_isolated_synthetic_database
+    self.assertRegex(config['NAME'], r'^test_daroobank_synthetic_[0-9a-f]{32}$')
+AssertionError: Regex didn't match: '^test_daroobank_synthetic_[0-9a-f]{32}$' not found in 'test_candbbplus'
+
+----------------------------------------------------------------------
+Ran 431 tests in 314.213s
+
+FAILED (failures=3, errors=24, skipped=1)
+Destroying test database for alias 'default'...
+Found 453 test(s).
+System check identified no issues (0 silenced).

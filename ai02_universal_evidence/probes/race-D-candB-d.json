@@ -1,0 +1,2707 @@
+{
+  "tree": "candB-d",
+  "trials": 31,
+  "django": "5.2.20",
+  "create_create": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 0,
+    "outcomes": {
+      "committed": 31,
+      "product_refusal": 31
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.056,
+          "a": 0.059
+        },
+        "rows": 1
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.017,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.02,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.017,
+          "a": 0.024
+        },
+        "rows": 1
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.018,
+          "b": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.017,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.019,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.019,
+          "b": 0.022
+        },
+        "rows": 1
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.019,
+          "b": 0.023
+        },
+        "rows": 1
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.017,
+          "a": 0.022
+        },
+        "rows": 1
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.02,
+          "a": 0.022
+        },
+        "rows": 1
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.022
+        },
+        "rows": 1
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.018,
+          "b": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.017,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.017,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.016,
+          "b": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.015
+        },
+        "rows": 1
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.011,
+          "a": 0.016
+        },
+        "rows": 1
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.015,
+          "a": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.016,
+          "a": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.019,
+          "b": 0.022
+        },
+        "rows": 1
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.019,
+          "a": 0.021
+        },
+        "rows": 1
+      }
+    ]
+  },
+  "create_create_free": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 0,
+    "outcomes": {
+      "committed": 31,
+      "product_refusal": 31
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.023,
+          "a": 0.025
+        },
+        "rows": 1
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.015,
+          "a": 0.026
+        },
+        "rows": 1
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.016,
+          "b": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.015,
+          "b": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.016,
+          "b": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.013,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.022,
+          "b": 0.024
+        },
+        "rows": 1
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.018,
+          "b": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.022
+        },
+        "rows": 1
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.023
+        },
+        "rows": 1
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.019,
+          "b": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.022
+        },
+        "rows": 1
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.016,
+          "b": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.016,
+          "b": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.016,
+          "b": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.021,
+          "a": 0.023
+        },
+        "rows": 1
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.012,
+          "b": 0.016
+        },
+        "rows": 1
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.012,
+          "b": 0.016
+        },
+        "rows": 1
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.012,
+          "b": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.021,
+          "a": 0.024
+        },
+        "rows": 1
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.021,
+          "a": 0.023
+        },
+        "rows": 1
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.011,
+          "a": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.012,
+          "b": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.011,
+          "a": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.012,
+          "b": 0.016
+        },
+        "rows": 1
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.023,
+          "b": 0.025
+        },
+        "rows": 1
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.023,
+          "b": 0.025
+        },
+        "rows": 1
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.027,
+          "b": 0.029
+        },
+        "rows": 1
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.021,
+          "b": 0.026
+        },
+        "rows": 1
+      }
+    ]
+  },
+  "update_update": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 0,
+    "outcomes": {
+      "committed": 31,
+      "product_refusal": 31
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.027,
+          "a": 0.028
+        },
+        "rows": 1
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.016,
+          "a": 0.022
+        },
+        "rows": 1
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.015,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.024,
+          "a": 0.03
+        },
+        "rows": 1
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.012,
+          "b": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.016,
+          "a": 0.023
+        },
+        "rows": 1
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.013,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.018,
+          "b": 0.022
+        },
+        "rows": 1
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.025
+        },
+        "rows": 1
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.021,
+          "b": 0.026
+        },
+        "rows": 1
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.021,
+          "a": 0.022
+        },
+        "rows": 1
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.026,
+          "b": 0.029
+        },
+        "rows": 1
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.025,
+          "b": 0.03
+        },
+        "rows": 1
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.026,
+          "a": 0.03
+        },
+        "rows": 1
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.026,
+          "a": 0.03
+        },
+        "rows": 1
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.024,
+          "a": 0.028
+        },
+        "rows": 1
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.024
+        },
+        "rows": 1
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.024
+        },
+        "rows": 1
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.023,
+          "b": 0.027
+        },
+        "rows": 1
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.023,
+          "a": 0.026
+        },
+        "rows": 1
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.025,
+          "a": 0.028
+        },
+        "rows": 1
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.022,
+          "b": 0.026
+        },
+        "rows": 1
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.021,
+          "a": 0.03
+        },
+        "rows": 1
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.023,
+          "a": 0.025
+        },
+        "rows": 1
+      }
+    ]
+  },
+  "model_model": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 0,
+    "outcomes": {
+      "committed": 31,
+      "IntegrityError:duplicate": 31
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 586; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.008,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "a": 0.008,
+          "b": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 590; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "a": 0.008,
+          "b": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "a": 0.011,
+          "b": 0.013
+        },
+        "rows": 1
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 594; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.008,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 597; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "a": 0.008,
+          "b": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "b": 0.009,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "a": 0.008,
+          "b": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "b": 0.009,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "b": 0.009,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 606; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.009,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 608; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.009,
+          "a": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 610; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.008,
+          "a": 0.013
+        },
+        "rows": 1
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 612; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.008,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 614; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.008,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 616; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.008,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 618; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.007,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 620; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "a": 0.007,
+          "b": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 622; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.007,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "b": 0.009,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "b": 0.009,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "b": 0.009,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 630; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.008,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "b": 0.009,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "b": 0.009,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "b": 0.009,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "b": 0.008,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 640; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "a": 0.007,
+          "b": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "b": 0.009,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "b": 0.009,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 646; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.011,
+          "a": 0.013
+        },
+        "rows": 1
+      }
+    ]
+  },
+  "bulk_bulk": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 0,
+    "outcomes": {
+      "committed": 31,
+      "IntegrityError:duplicate": 31
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 648; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 650; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "b": 0.01,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "b": 0.01,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "a": 0.011,
+          "b": 0.012
+        },
+        "rows": 1
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 658; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.007,
+          "a": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 660; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 662; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 664; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 666; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.007,
+          "a": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 668; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 670; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 672; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 674; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 676; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.012
+        },
+        "rows": 1
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 678; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 680; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.012
+        },
+        "rows": 1
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 682; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 684; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 686; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "a": 0.011,
+          "b": 0.012
+        },
+        "rows": 1
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_ircholder_single_unacknowledged\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) already "
+          }
+        },
+        "latencies": {
+          "a": 0.012,
+          "b": 0.013
+        },
+        "rows": 1
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 692; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.007,
+          "a": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 694; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.005,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 696; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.005,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 698; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 700; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 702; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 704; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.005,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 706; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "IRC identity race-irc-1 is already held by presentation 708; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" : \"race-irc-1\", \"pres"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.01
+        },
+        "rows": 1
+      }
+    ]
+  },
+  "unrelated_latency": {
+    "trials": 10,
+    "median_ms": 7.1,
+    "max_ms": 8.5,
+    "samples_ms": [
+      7.4,
+      6.5,
+      7.2,
+      8.5,
+      6.8,
+      6.6,
+      7.4,
+      6.9,
+      8.0,
+      6.9
+    ]
+  }
+}

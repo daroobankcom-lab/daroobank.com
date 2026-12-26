@@ -1,0 +1,804 @@
+{"scenario": "s_service_create_unacknowledged", "ok": true, "detail": "second create refused with DuplicateAcknowledgementRequired", "counts": {"rows": 1, "holders": 1, "unacknowledged_holders": 1, "evidence": 0, "revisions": 1}}
+{"scenario": "s_service_create_acknowledged", "ok": true, "detail": {"rows": 2, "evidence": [{"token": "ack:863756d523127eb42f082c0bb5a02f1cece35f26", "actor": "ai02admin", "duplicate_of": 198, "irc_normalized": "irc-guard-2"}], "revision_records_acknowledgement": true}, "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 1, "evidence": 1, "revisions": 2}}
+{"scenario": "s_model_save_bypass", "ok": true, "detail": "direct model save refused: IRC identity irc-guard-3 is already held by presentation 200; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" ", "counts": {"rows": 1, "holders": 1, "unacknowledged_holders": 1, "evidence": 0, "revisions": 1}}
+{"scenario": "s_model_save_after_ack", "ok": true, "detail": "model save inside an acknowledgement token is allowed and recorded", "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 1, "evidence": 1, "revisions": 1}}
+{"scenario": "s_model_save_with_token_outside_transaction", "ok": true, "detail": "a transaction-local token has no effect in autocommit, so the write is refused: IRC identity irc-guard-3c is already held by presentation 204; an acknowledgement is required\nDETAIL", "counts": {"rows": 1, "holders": 1, "unacknowledged_holders": 1, "evidence": 0, "revisions": 1}}
+{"scenario": "s_bulk_create_without_projection", "ok": true, "detail": "bulk_create that leaves irc_normalized blank is refused: IRC IRC-GUARD-4 carries no normalized projection\nCONTEXT:  PL/pgSQL function catalog_irc_projection_required()", "counts": {"rows": 0, "holders": 0, "unacknowledged_holders": 0, "evidence": 0, "revisions": 0}}
+{"scenario": "s_bulk_create_bypass", "ok": true, "detail": "bulk_create with a correct projection refused: IRC identity irc-guard-4b is already held by presentation 207; an acknowledgement is required\nDETAIL:  {\"irc_n", "counts": {"rows": 1, "holders": 1, "unacknowledged_holders": 1, "evidence": 0, "revisions": 1}}
+{"scenario": "s_bulk_create_two_duplicates_one_statement", "ok": true, "detail": "two unacknowledged rows in one statement refused atomically: IRC identity irc-guard-5 is already held by presentation 209; an acknowledgement is required\nDETAIL:", "counts": {"rows": 0, "holders": 0, "unacknowledged_holders": 0, "evidence": 0, "revisions": 0}}
+{"scenario": "s_queryset_update_bypass", "ok": true, "detail": "queryset update refused: IRC identity irc-guard-6a is already held by presentation 211; an acknowledgement is required\nDETAIL", "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 2, "evidence": 0, "revisions": 2}}
+{"scenario": "s_raw_sql_bypass", "ok": true, "detail": "raw SQL refused: IRC identity irc-guard-7 is already held by presentation 213; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" ", "counts": {"rows": 1, "holders": 1, "unacknowledged_holders": 1, "evidence": 0, "revisions": 1}}
+{"scenario": "s_raw_sql_with_token", "ok": true, "detail": {"evidence": [{"token": "ack:raw-sql-test", "actor": "ai02admin"}], "note": "a raw writer that sets the setting can acknowledge - recorded, not prevented"}, "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 1, "evidence": 1, "revisions": 1}}
+{"scenario": "s_update_moves_identity", "ok": true, "detail": "holder followed the update: irc-guard-9b", "counts": {"rows": 1, "holders": 1, "unacknowledged_holders": 1, "evidence": 0, "revisions": 2}}
+{"scenario": "s_update_into_existing_refused", "ok": true, "detail": "update into an existing IRC refused with the product error", "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 2, "evidence": 0, "revisions": 2}}
+{"scenario": "s_update_into_existing_acknowledged", "ok": true, "detail": {"rows": 2, "evidence": 1}, "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 1, "evidence": 1, "revisions": 3}}
+{"scenario": "s_blank_irc_duplicates_allowed", "ok": true, "detail": "blank IRC is not an identity: two rows, no holders", "counts": {"rows": 2, "holders": 0, "unacknowledged_holders": 0, "evidence": 0, "revisions": 2}}
+{"scenario": "s_rollback_leaves_no_holder", "ok": true, "detail": "acknowledged duplicate rolled back with its evidence and holder", "counts": {"rows": 1, "holders": 1, "unacknowledged_holders": 1, "evidence": 0, "revisions": 1}}
+{"scenario": "s_revision_failure_rolls_back", "ok": true, "detail": "failed revision creation rolled the row back", "counts": {"rows": 0, "holders": 0, "unacknowledged_holders": 0, "evidence": 0, "revisions": 0}}
+{"scenario": "s_unprojectable_irc_not_refused", "ok": true, "detail": "an IRC that normalizes to blank is still accepted (no false positive)", "counts": {"rows": 1, "holders": 0, "unacknowledged_holders": 0, "evidence": 0, "revisions": 1}}
+{"scenario": "s_partial_save_update_fields", "ok": true, "detail": "save(update_fields=['irc']) into a held identity refused: IRC identity irc-guard-16a is already held by presentation 228; an acknowledgement is requ", "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 2, "evidence": 0, "revisions": 2}}
+{"scenario": "s_evidence_immutable", "ok": true, "detail": "evidence update refused: acknowledgement evidence cannot be modified\nCONTEXT:  PL/pgSQL function catalog_ircacknowl", "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 1, "evidence": 1, "revisions": 2}}
+{"scenario": "s_token_does_not_leak_within_transaction", "ok": true, "detail": "a later write in the same transaction is still refused", "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 1, "evidence": 1, "revisions": 2}}
+{
+  "summary": {
+    "generated_utc": "2026-12-26T09:57:27Z",
+    "scenarios": [
+      {
+        "scenario": "s_service_create_unacknowledged",
+        "ok": true,
+        "detail": "second create refused with DuplicateAcknowledgementRequired",
+        "counts": {
+          "rows": 1,
+          "holders": 1,
+          "unacknowledged_holders": 1,
+          "evidence": 0,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_service_create_acknowledged",
+        "ok": true,
+        "detail": {
+          "rows": 2,
+          "evidence": [
+            {
+              "token": "ack:863756d523127eb42f082c0bb5a02f1cece35f26",
+              "actor": "ai02admin",
+              "duplicate_of": 198,
+              "irc_normalized": "irc-guard-2"
+            }
+          ],
+          "revision_records_acknowledgement": true
+        },
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 1,
+          "evidence": 1,
+          "revisions": 2
+        }
+      },
+      {
+        "scenario": "s_model_save_bypass",
+        "ok": true,
+        "detail": "direct model save refused: IRC identity irc-guard-3 is already held by presentation 200; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" ",
+        "counts": {
+          "rows": 1,
+          "holders": 1,
+          "unacknowledged_holders": 1,
+          "evidence": 0,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_model_save_after_ack",
+        "ok": true,
+        "detail": "model save inside an acknowledgement token is allowed and recorded",
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 1,
+          "evidence": 1,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_model_save_with_token_outside_transaction",
+        "ok": true,
+        "detail": "a transaction-local token has no effect in autocommit, so the write is refused: IRC identity irc-guard-3c is already held by presentation 204; an acknowledgement is required\nDETAIL",
+        "counts": {
+          "rows": 1,
+          "holders": 1,
+          "unacknowledged_holders": 1,
+          "evidence": 0,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_bulk_create_without_projection",
+        "ok": true,
+        "detail": "bulk_create that leaves irc_normalized blank is refused: IRC IRC-GUARD-4 carries no normalized projection\nCONTEXT:  PL/pgSQL function catalog_irc_projection_required()",
+        "counts": {
+          "rows": 0,
+          "holders": 0,
+          "unacknowledged_holders": 0,
+          "evidence": 0,
+          "revisions": 0
+        }
+      },
+      {
+        "scenario": "s_bulk_create_bypass",
+        "ok": true,
+        "detail": "bulk_create with a correct projection refused: IRC identity irc-guard-4b is already held by presentation 207; an acknowledgement is required\nDETAIL:  {\"irc_n",
+        "counts": {
+          "rows": 1,
+          "holders": 1,
+          "unacknowledged_holders": 1,
+          "evidence": 0,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_bulk_create_two_duplicates_one_statement",
+        "ok": true,
+        "detail": "two unacknowledged rows in one statement refused atomically: IRC identity irc-guard-5 is already held by presentation 209; an acknowledgement is required\nDETAIL:",
+        "counts": {
+          "rows": 0,
+          "holders": 0,
+          "unacknowledged_holders": 0,
+          "evidence": 0,
+          "revisions": 0
+        }
+      },
+      {
+        "scenario": "s_queryset_update_bypass",
+        "ok": true,
+        "detail": "queryset update refused: IRC identity irc-guard-6a is already held by presentation 211; an acknowledgement is required\nDETAIL",
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 2,
+          "evidence": 0,
+          "revisions": 2
+        }
+      },
+      {
+        "scenario": "s_raw_sql_bypass",
+        "ok": true,
+        "detail": "raw SQL refused: IRC identity irc-guard-7 is already held by presentation 213; an acknowledgement is required\nDETAIL:  {\"irc_normalized\" ",
+        "counts": {
+          "rows": 1,
+          "holders": 1,
+          "unacknowledged_holders": 1,
+          "evidence": 0,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_raw_sql_with_token",
+        "ok": true,
+        "detail": {
+          "evidence": [
+            {
+              "token": "ack:raw-sql-test",
+              "actor": "ai02admin"
+            }
+          ],
+          "note": "a raw writer that sets the setting can acknowledge - recorded, not prevented"
+        },
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 1,
+          "evidence": 1,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_update_moves_identity",
+        "ok": true,
+        "detail": "holder followed the update: irc-guard-9b",
+        "counts": {
+          "rows": 1,
+          "holders": 1,
+          "unacknowledged_holders": 1,
+          "evidence": 0,
+          "revisions": 2
+        }
+      },
+      {
+        "scenario": "s_update_into_existing_refused",
+        "ok": true,
+        "detail": "update into an existing IRC refused with the product error",
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 2,
+          "evidence": 0,
+          "revisions": 2
+        }
+      },
+      {
+        "scenario": "s_update_into_existing_acknowledged",
+        "ok": true,
+        "detail": {
+          "rows": 2,
+          "evidence": 1
+        },
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 1,
+          "evidence": 1,
+          "revisions": 3
+        }
+      },
+      {
+        "scenario": "s_blank_irc_duplicates_allowed",
+        "ok": true,
+        "detail": "blank IRC is not an identity: two rows, no holders",
+        "counts": {
+          "rows": 2,
+          "holders": 0,
+          "unacknowledged_holders": 0,
+          "evidence": 0,
+          "revisions": 2
+        }
+      },
+      {
+        "scenario": "s_rollback_leaves_no_holder",
+        "ok": true,
+        "detail": "acknowledged duplicate rolled back with its evidence and holder",
+        "counts": {
+          "rows": 1,
+          "holders": 1,
+          "unacknowledged_holders": 1,
+          "evidence": 0,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_revision_failure_rolls_back",
+        "ok": true,
+        "detail": "failed revision creation rolled the row back",
+        "counts": {
+          "rows": 0,
+          "holders": 0,
+          "unacknowledged_holders": 0,
+          "evidence": 0,
+          "revisions": 0
+        }
+      },
+      {
+        "scenario": "s_unprojectable_irc_not_refused",
+        "ok": true,
+        "detail": "an IRC that normalizes to blank is still accepted (no false positive)",
+        "counts": {
+          "rows": 1,
+          "holders": 0,
+          "unacknowledged_holders": 0,
+          "evidence": 0,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_partial_save_update_fields",
+        "ok": true,
+        "detail": "save(update_fields=['irc']) into a held identity refused: IRC identity irc-guard-16a is already held by presentation 228; an acknowledgement is requ",
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 2,
+          "evidence": 0,
+          "revisions": 2
+        }
+      },
+      {
+        "scenario": "s_evidence_immutable",
+        "ok": true,
+        "detail": "evidence update refused: acknowledgement evidence cannot be modified\nCONTEXT:  PL/pgSQL function catalog_ircacknowl",
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 1,
+          "evidence": 1,
+          "revisions": 2
+        }
+      },
+      {
+        "scenario": "s_token_does_not_leak_within_transaction",
+        "ok": true,
+        "detail": "a later write in the same transaction is still refused",
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 1,
+          "evidence": 1,
+          "revisions": 2
+        }
+      }
+    ],
+    "races": {
+      "unacknowledged": [
+        {
+          "trial": 1,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 2,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 3,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 4,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 5,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 6,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 7,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 8,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 9,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 10,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 11,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 12,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 13,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 14,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 15,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 16,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 17,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 18,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 19,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 20,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 21,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 22,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 23,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 24,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 25,
+          "outcome": {
+            "a": "committed",
+            "b": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 26,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 27,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 28,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 29,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 30,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        },
+        {
+          "trial": 31,
+          "outcome": {
+            "b": "committed",
+            "a": "refused"
+          },
+          "rows": 1
+        }
+      ],
+      "acknowledged": [
+        {
+          "trial": 1,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 2,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 3,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 4,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 5,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 6,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 7,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 8,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 9,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 10,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 11,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 12,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 13,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 14,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 15,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 16,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 17,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 18,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 19,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 20,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 21,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 22,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 23,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 24,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 25,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 26,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 27,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 28,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 29,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 30,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        },
+        {
+          "trial": 31,
+          "outcome": {
+            "b": "committed",
+            "a": "committed"
+          },
+          "rows": 2
+        }
+      ]
+    }
+  }
+}

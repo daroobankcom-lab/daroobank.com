@@ -1,0 +1,58 @@
+{
+  "tree": "pr35",
+  "django": "5.2.20",
+  "finding_a_exact_irc_lookup": {
+    "candidates_returned": 0,
+    "kinds": {},
+    "exact_irc_pk_expected": 108,
+    "exact_irc_found": [],
+    "blocking_duplicates": 0,
+    "exact_match_hidden": true
+  },
+  "finding_b_synonym_length": {
+    "ligature_expansion_per_char": 18,
+    "cases": {
+      "raw_200_plain": {
+        "result": "accepted",
+        "normalized_lengths": [
+          200
+        ]
+      },
+      "raw_201_plain": {
+        "result": "refused by validation",
+        "error": "ManualEntryError"
+      },
+      "expansion_12_ligatures": {
+        "result": "database or other error",
+        "error": "DataError: value too long for type character varying(200)"
+      },
+      "expansion_11_ligatures": {
+        "result": "accepted",
+        "normalized_lengths": [
+          200,
+          198
+        ]
+      },
+      "expansion_100_fi_ligatures": {
+        "result": "accepted",
+        "normalized_lengths": [
+          200,
+          198,
+          200
+        ]
+      },
+      "expansion_101_fi_ligatures": {
+        "result": "database or other error",
+        "error": "DataError: value too long for type character varying(200)"
+      },
+      "expansion_200_ligatures": {
+        "result": "database or other error",
+        "error": "DataError: value too long for type character varying(200)"
+      },
+      "model_level_direct_write": {
+        "result": "database or other error",
+        "error": "DataError: value too long for type character varying(200)"
+      }
+    }
+  }
+}

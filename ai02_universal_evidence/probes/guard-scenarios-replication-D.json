@@ -1,0 +1,303 @@
+{"scenario": "s_service_create_unacknowledged", "ok": true, "detail": "second create refused with DuplicateAcknowledgementRequired", "counts": {"rows": 1, "holders": 1, "unacknowledged_holders": 1, "evidence": 0, "revisions": 1}}
+{"scenario": "s_service_create_acknowledged", "ok": true, "detail": {"rows": 2, "evidence": [{"token": "ack:f3565d5dae71216911f66d6b621fce7a1fb19b14", "actor": "ai02admin", "duplicate_of": 13923, "irc_normalized": "irc-guard-2"}], "revision_records_acknowledgement": true}, "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 1, "evidence": 1, "revisions": 2}}
+{"scenario": "s_model_save_bypass", "ok": true, "detail": "direct model save refused: IRC identity irc-guard-3 is already held by presentation 13925; an acknowledgement is required\nDETAIL:  {\"irc_normalized", "counts": {"rows": 1, "holders": 1, "unacknowledged_holders": 1, "evidence": 0, "revisions": 1}}
+{"scenario": "s_model_save_after_ack", "ok": true, "detail": "model save inside an acknowledgement token is allowed and recorded", "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 1, "evidence": 1, "revisions": 1}}
+{"scenario": "s_model_save_with_token_outside_transaction", "ok": true, "detail": "a transaction-local token has no effect in autocommit, so the write is refused: IRC identity irc-guard-3c is already held by presentation 13929; an acknowledgement is required\nDETA", "counts": {"rows": 1, "holders": 1, "unacknowledged_holders": 1, "evidence": 0, "revisions": 1}}
+{"scenario": "s_bulk_create_without_projection", "ok": true, "detail": "bulk_create that leaves irc_normalized blank is refused: IRC IRC-GUARD-4 carries no normalized projection\nCONTEXT:  PL/pgSQL function catalog_irc_projection_required()", "counts": {"rows": 0, "holders": 0, "unacknowledged_holders": 0, "evidence": 0, "revisions": 0}}
+{"scenario": "s_bulk_create_bypass", "ok": true, "detail": "bulk_create with a correct projection refused: IRC identity irc-guard-4b is already held by presentation 13932; an acknowledgement is required\nDETAIL:  {\"irc", "counts": {"rows": 1, "holders": 1, "unacknowledged_holders": 1, "evidence": 0, "revisions": 1}}
+{"scenario": "s_bulk_create_two_duplicates_one_statement", "ok": true, "detail": "two unacknowledged rows in one statement refused atomically: IRC identity irc-guard-5 is already held by presentation 13934; an acknowledgement is required\nDETAI", "counts": {"rows": 0, "holders": 0, "unacknowledged_holders": 0, "evidence": 0, "revisions": 0}}
+{"scenario": "s_queryset_update_bypass", "ok": true, "detail": "queryset update refused: IRC identity irc-guard-6a is already held by presentation 13936; an acknowledgement is required\nDETA", "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 2, "evidence": 0, "revisions": 2}}
+{"scenario": "s_raw_sql_bypass", "ok": true, "detail": "raw SQL refused: IRC identity irc-guard-7 is already held by presentation 13938; an acknowledgement is required\nDETAIL:  {\"irc_normalized", "counts": {"rows": 1, "holders": 1, "unacknowledged_holders": 1, "evidence": 0, "revisions": 1}}
+{"scenario": "s_raw_sql_with_token", "ok": true, "detail": {"evidence": [{"token": "ack:raw-sql-test", "actor": "ai02admin"}], "note": "a raw writer that sets the setting can acknowledge - recorded, not prevented"}, "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 1, "evidence": 1, "revisions": 1}}
+{"scenario": "s_update_moves_identity", "ok": true, "detail": "holder followed the update: irc-guard-9b", "counts": {"rows": 1, "holders": 1, "unacknowledged_holders": 1, "evidence": 0, "revisions": 2}}
+{"scenario": "s_update_into_existing_refused", "ok": true, "detail": "update into an existing IRC refused with the product error", "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 2, "evidence": 0, "revisions": 2}}
+{"scenario": "s_update_into_existing_acknowledged", "ok": true, "detail": {"rows": 2, "evidence": 1}, "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 1, "evidence": 1, "revisions": 3}}
+{"scenario": "s_blank_irc_duplicates_allowed", "ok": true, "detail": "blank IRC is not an identity: two rows, no holders", "counts": {"rows": 2, "holders": 0, "unacknowledged_holders": 0, "evidence": 0, "revisions": 2}}
+{"scenario": "s_rollback_leaves_no_holder", "ok": true, "detail": "acknowledged duplicate rolled back with its evidence and holder", "counts": {"rows": 1, "holders": 1, "unacknowledged_holders": 1, "evidence": 0, "revisions": 1}}
+{"scenario": "s_revision_failure_rolls_back", "ok": true, "detail": "failed revision creation rolled the row back", "counts": {"rows": 0, "holders": 0, "unacknowledged_holders": 0, "evidence": 0, "revisions": 0}}
+{"scenario": "s_unprojectable_irc_not_refused", "ok": true, "detail": "an IRC that normalizes to blank is still accepted (no false positive)", "counts": {"rows": 1, "holders": 0, "unacknowledged_holders": 0, "evidence": 0, "revisions": 1}}
+{"scenario": "s_partial_save_update_fields", "ok": true, "detail": "save(update_fields=['irc']) into a held identity refused: IRC identity irc-guard-16a is already held by presentation 13953; an acknowledgement is re", "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 2, "evidence": 0, "revisions": 2}}
+{"scenario": "s_evidence_immutable", "ok": true, "detail": "evidence update refused: acknowledgement evidence cannot be modified\nCONTEXT:  PL/pgSQL function catalog_ircacknowl", "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 1, "evidence": 1, "revisions": 2}}
+{"scenario": "s_token_does_not_leak_within_transaction", "ok": true, "detail": "a later write in the same transaction is still refused", "counts": {"rows": 2, "holders": 2, "unacknowledged_holders": 1, "evidence": 1, "revisions": 2}}
+{
+  "summary": {
+    "generated_utc": "2026-12-26T11:20:41Z",
+    "scenarios": [
+      {
+        "scenario": "s_service_create_unacknowledged",
+        "ok": true,
+        "detail": "second create refused with DuplicateAcknowledgementRequired",
+        "counts": {
+          "rows": 1,
+          "holders": 1,
+          "unacknowledged_holders": 1,
+          "evidence": 0,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_service_create_acknowledged",
+        "ok": true,
+        "detail": {
+          "rows": 2,
+          "evidence": [
+            {
+              "token": "ack:f3565d5dae71216911f66d6b621fce7a1fb19b14",
+              "actor": "ai02admin",
+              "duplicate_of": 13923,
+              "irc_normalized": "irc-guard-2"
+            }
+          ],
+          "revision_records_acknowledgement": true
+        },
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 1,
+          "evidence": 1,
+          "revisions": 2
+        }
+      },
+      {
+        "scenario": "s_model_save_bypass",
+        "ok": true,
+        "detail": "direct model save refused: IRC identity irc-guard-3 is already held by presentation 13925; an acknowledgement is required\nDETAIL:  {\"irc_normalized",
+        "counts": {
+          "rows": 1,
+          "holders": 1,
+          "unacknowledged_holders": 1,
+          "evidence": 0,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_model_save_after_ack",
+        "ok": true,
+        "detail": "model save inside an acknowledgement token is allowed and recorded",
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 1,
+          "evidence": 1,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_model_save_with_token_outside_transaction",
+        "ok": true,
+        "detail": "a transaction-local token has no effect in autocommit, so the write is refused: IRC identity irc-guard-3c is already held by presentation 13929; an acknowledgement is required\nDETA",
+        "counts": {
+          "rows": 1,
+          "holders": 1,
+          "unacknowledged_holders": 1,
+          "evidence": 0,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_bulk_create_without_projection",
+        "ok": true,
+        "detail": "bulk_create that leaves irc_normalized blank is refused: IRC IRC-GUARD-4 carries no normalized projection\nCONTEXT:  PL/pgSQL function catalog_irc_projection_required()",
+        "counts": {
+          "rows": 0,
+          "holders": 0,
+          "unacknowledged_holders": 0,
+          "evidence": 0,
+          "revisions": 0
+        }
+      },
+      {
+        "scenario": "s_bulk_create_bypass",
+        "ok": true,
+        "detail": "bulk_create with a correct projection refused: IRC identity irc-guard-4b is already held by presentation 13932; an acknowledgement is required\nDETAIL:  {\"irc",
+        "counts": {
+          "rows": 1,
+          "holders": 1,
+          "unacknowledged_holders": 1,
+          "evidence": 0,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_bulk_create_two_duplicates_one_statement",
+        "ok": true,
+        "detail": "two unacknowledged rows in one statement refused atomically: IRC identity irc-guard-5 is already held by presentation 13934; an acknowledgement is required\nDETAI",
+        "counts": {
+          "rows": 0,
+          "holders": 0,
+          "unacknowledged_holders": 0,
+          "evidence": 0,
+          "revisions": 0
+        }
+      },
+      {
+        "scenario": "s_queryset_update_bypass",
+        "ok": true,
+        "detail": "queryset update refused: IRC identity irc-guard-6a is already held by presentation 13936; an acknowledgement is required\nDETA",
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 2,
+          "evidence": 0,
+          "revisions": 2
+        }
+      },
+      {
+        "scenario": "s_raw_sql_bypass",
+        "ok": true,
+        "detail": "raw SQL refused: IRC identity irc-guard-7 is already held by presentation 13938; an acknowledgement is required\nDETAIL:  {\"irc_normalized",
+        "counts": {
+          "rows": 1,
+          "holders": 1,
+          "unacknowledged_holders": 1,
+          "evidence": 0,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_raw_sql_with_token",
+        "ok": true,
+        "detail": {
+          "evidence": [
+            {
+              "token": "ack:raw-sql-test",
+              "actor": "ai02admin"
+            }
+          ],
+          "note": "a raw writer that sets the setting can acknowledge - recorded, not prevented"
+        },
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 1,
+          "evidence": 1,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_update_moves_identity",
+        "ok": true,
+        "detail": "holder followed the update: irc-guard-9b",
+        "counts": {
+          "rows": 1,
+          "holders": 1,
+          "unacknowledged_holders": 1,
+          "evidence": 0,
+          "revisions": 2
+        }
+      },
+      {
+        "scenario": "s_update_into_existing_refused",
+        "ok": true,
+        "detail": "update into an existing IRC refused with the product error",
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 2,
+          "evidence": 0,
+          "revisions": 2
+        }
+      },
+      {
+        "scenario": "s_update_into_existing_acknowledged",
+        "ok": true,
+        "detail": {
+          "rows": 2,
+          "evidence": 1
+        },
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 1,
+          "evidence": 1,
+          "revisions": 3
+        }
+      },
+      {
+        "scenario": "s_blank_irc_duplicates_allowed",
+        "ok": true,
+        "detail": "blank IRC is not an identity: two rows, no holders",
+        "counts": {
+          "rows": 2,
+          "holders": 0,
+          "unacknowledged_holders": 0,
+          "evidence": 0,
+          "revisions": 2
+        }
+      },
+      {
+        "scenario": "s_rollback_leaves_no_holder",
+        "ok": true,
+        "detail": "acknowledged duplicate rolled back with its evidence and holder",
+        "counts": {
+          "rows": 1,
+          "holders": 1,
+          "unacknowledged_holders": 1,
+          "evidence": 0,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_revision_failure_rolls_back",
+        "ok": true,
+        "detail": "failed revision creation rolled the row back",
+        "counts": {
+          "rows": 0,
+          "holders": 0,
+          "unacknowledged_holders": 0,
+          "evidence": 0,
+          "revisions": 0
+        }
+      },
+      {
+        "scenario": "s_unprojectable_irc_not_refused",
+        "ok": true,
+        "detail": "an IRC that normalizes to blank is still accepted (no false positive)",
+        "counts": {
+          "rows": 1,
+          "holders": 0,
+          "unacknowledged_holders": 0,
+          "evidence": 0,
+          "revisions": 1
+        }
+      },
+      {
+        "scenario": "s_partial_save_update_fields",
+        "ok": true,
+        "detail": "save(update_fields=['irc']) into a held identity refused: IRC identity irc-guard-16a is already held by presentation 13953; an acknowledgement is re",
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 2,
+          "evidence": 0,
+          "revisions": 2
+        }
+      },
+      {
+        "scenario": "s_evidence_immutable",
+        "ok": true,
+        "detail": "evidence update refused: acknowledgement evidence cannot be modified\nCONTEXT:  PL/pgSQL function catalog_ircacknowl",
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 1,
+          "evidence": 1,
+          "revisions": 2
+        }
+      },
+      {
+        "scenario": "s_token_does_not_leak_within_transaction",
+        "ok": true,
+        "detail": "a later write in the same transaction is still refused",
+        "counts": {
+          "rows": 2,
+          "holders": 2,
+          "unacknowledged_holders": 1,
+          "evidence": 1,
+          "revisions": 2
+        }
+      }
+    ],
+    "races": {}
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "tree": "candB-d",
+  "outcome": {
+    "b_to_a": "committed",
+    "a_to_b": "committed"
+  },
+  "final_ircs": {
+    "ردیف b_to_a": "SWAP-A",
+    "ردیف a_to_b": "SWAP-B"
+  },
+  "duplicate_identities": 1
+}

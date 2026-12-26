@@ -1,0 +1,46 @@
+test_a_name_only_search_reports_no_irc_kind (catalog.test_irc_offline_regressions.DuplicateLookupBoundTests.test_a_name_only_search_reports_no_irc_kind) ... ok
+test_exact_irc_match_survives_the_name_cap (catalog.test_irc_offline_regressions.DuplicateLookupBoundTests.test_exact_irc_match_survives_the_name_cap) ... FAIL
+test_the_bound_is_still_enforced (catalog.test_irc_offline_regressions.DuplicateLookupBoundTests.test_the_bound_is_still_enforced) ... ok
+test_nfkc_expansion_beyond_the_column_is_refused (catalog.test_irc_offline_regressions.SynonymLengthBoundTests.test_nfkc_expansion_beyond_the_column_is_refused) ... FAIL
+test_the_bound_is_measured_after_normalization (catalog.test_irc_offline_regressions.SynonymLengthBoundTests.test_the_bound_is_measured_after_normalization) ... FAIL
+test_two_hundred_and_one_characters_is_refused (catalog.test_irc_offline_regressions.SynonymLengthBoundTests.test_two_hundred_and_one_characters_is_refused) ... ok
+test_two_hundred_ascii_characters_is_accepted (catalog.test_irc_offline_regressions.SynonymLengthBoundTests.test_two_hundred_ascii_characters_is_accepted) ... ok
+
+======================================================================
+FAIL: test_exact_irc_match_survives_the_name_cap (catalog.test_irc_offline_regressions.DuplicateLookupBoundTests.test_exact_irc_match_survives_the_name_cap)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/r2/pr35/catalog/test_irc_offline_regressions.py", line 140, in test_exact_irc_match_survives_the_name_cap
+    self.assertEqual([item['presentation'].pk for item in irc_hits], [51],
+AssertionError: Lists differ: [] != [51]
+
+Second list contains 1 additional elements.
+First extra element 0:
+51
+
+- []
++ [51] : the exact-IRC record must be reported even though 60 name matches with lower primary keys precede it
+
+======================================================================
+FAIL: test_nfkc_expansion_beyond_the_column_is_refused (catalog.test_irc_offline_regressions.SynonymLengthBoundTests.test_nfkc_expansion_beyond_the_column_is_refused)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/r2/pr35/catalog/test_irc_offline_regressions.py", line 176, in test_nfkc_expansion_beyond_the_column_is_refused
+    with self.assertRaises(ManualEntryError):
+AssertionError: ManualEntryError not raised
+
+======================================================================
+FAIL: test_the_bound_is_measured_after_normalization (catalog.test_irc_offline_regressions.SynonymLengthBoundTests.test_the_bound_is_measured_after_normalization)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/r2/pr35/catalog/test_irc_offline_regressions.py", line 185, in test_the_bound_is_measured_after_normalization
+    with self.assertRaises(ManualEntryError):
+AssertionError: ManualEntryError not raised
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.016s
+
+FAILED (failures=3)
+Found 7 test(s).
+Skipping setup of unused database(s): default.
+System check identified no issues (0 silenced).

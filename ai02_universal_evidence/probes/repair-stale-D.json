@@ -1,0 +1,26 @@
+{
+  "tree": "candB-d",
+  "before": {
+    "rows": 2,
+    "rows_with_identity": 1
+  },
+  "preview": {
+    "status": "needs_repair",
+    "fields": [
+      "search_text",
+      "irc_normalized"
+    ],
+    "token_present": true
+  },
+  "repair": {
+    "result": "error",
+    "error": "IntegrityError: IRC identity repair-irc-1 is already held by presentation 750; an acknowledgement is required\nDETAIL:  {\"irc_normalized\""
+  },
+  "after": {
+    "rows": 2,
+    "rows_with_identity": 1,
+    "canonical_pk": 750,
+    "legacy_pk": 751
+  },
+  "duplicate_created_by_repair": false
+}

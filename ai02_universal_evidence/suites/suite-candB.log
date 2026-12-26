@@ -1,0 +1,254 @@
+Creating test database for alias 'default'...
+...........................................................................................................................................................................................E.............E.................E...........................................................................................................................................................................................................................................................................................................................................................................................EE.................................EE.............................................................................................................................................................................................................................................................................................................................................................................................................................................................................FF...............................F.EEEEEE.....................s...................................................................................................................................................................................................................................................................................FF.........s......s.................................F.....................................................................F.........F...............F..................................................................................F...............F...........................................................................................................................................................................................................................F.........Session data corrupted
+Session data corrupted
+Session data corrupted
+..Session data corrupted
+Session data corrupted
+.........................F.............................................................................................................sssssss..........................................................................................................................................
+======================================================================
+ERROR: test_publication_date_prospective_truth_table (catalog.test_partial_validation.PresentationPartialValidationTests.test_publication_date_prospective_truth_table)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_partial_validation.py", line 40, in test_publication_date_prospective_truth_table
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_unpublished_or_metadata_removed_disappears_immediately (catalog.test_presentation.PresentationDetailTests.test_unpublished_or_metadata_removed_disappears_immediately)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_presentation.py", line 69, in test_unpublished_or_metadata_removed_disappears_immediately
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_stale_after_source_projection_or_publication_change (catalog.test_projection_repair.ProjectionRepairTests.test_stale_after_source_projection_or_publication_change)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_projection_repair.py", line 87, in test_stale_after_source_projection_or_publication_change
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_test_only_constraint_mutation_rolls_back_at_savepoint (daroobank.test_queue_unknown_status.UnknownQueueStatusTests.test_test_only_constraint_mutation_rolls_back_at_savepoint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/daroobank/test_queue_unknown_status.py", line 70, in test_test_only_constraint_mutation_rolls_back_at_savepoint
+    self.omit_selected_constraints()
+  File "/tmp/ai02z/candB/daroobank/test_queue_unknown_status.py", line 53, in omit_selected_constraints
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_unknown_values_are_not_mislabeled_as_unmatched_pending_or_deferred (daroobank.test_queue_unknown_status.UnknownQueueStatusTests.test_unknown_values_are_not_mislabeled_as_unmatched_pending_or_deferred)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/daroobank/test_queue_unknown_status.py", line 76, in test_unknown_values_are_not_mislabeled_as_unmatched_pending_or_deferred
+    self.omit_selected_constraints()
+  File "/tmp/ai02z/candB/daroobank/test_queue_unknown_status.py", line 53, in omit_selected_constraints
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_selected_constraints_restore_after_savepoint_rollback (daroobank.test_source_clinical_unknown_status.SourceClinicalUnknownStatusTests.test_selected_constraints_restore_after_savepoint_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/daroobank/test_source_clinical_unknown_status.py", line 69, in test_selected_constraints_restore_after_savepoint_rollback
+    self.omit_selected_constraints()
+  File "/tmp/ai02z/candB/daroobank/test_source_clinical_unknown_status.py", line 55, in omit_selected_constraints
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_unknown_review_is_not_labeled_as_pending_in_queues_or_related_claims (daroobank.test_source_clinical_unknown_status.SourceClinicalUnknownStatusTests.test_unknown_review_is_not_labeled_as_pending_in_queues_or_related_claims)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/daroobank/test_source_clinical_unknown_status.py", line 75, in test_unknown_review_is_not_labeled_as_pending_in_queues_or_related_claims
+    self.omit_selected_constraints()
+  File "/tmp/ai02z/candB/daroobank/test_source_clinical_unknown_status.py", line 55, in omit_selected_constraints
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_test_only_ddl_and_invalid_row_roll_back_together (catalog.test_published_date_constraint.ConstraintOmissionRollbackTests.test_test_only_ddl_and_invalid_row_roll_back_together)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_published_date_constraint.py", line 84, in test_test_only_ddl_and_invalid_row_roll_back_together
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_constraint_lock_persists_until_outer_transaction_commits (catalog.test_published_date_migration.PublishedDateMigrationTests.test_constraint_lock_persists_until_outer_transaction_commits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_existing_reader_can_block_constraint_migration (catalog.test_published_date_migration.PublishedDateMigrationTests.test_existing_reader_can_block_constraint_migration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_failure_after_constraint_addition_rolls_back_ddl_and_record (catalog.test_published_date_migration.PublishedDateMigrationTests.test_failure_after_constraint_addition_rolls_back_ddl_and_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_legacy_invalid_row_fails_without_rewriting_data_or_recording_migration (catalog.test_published_date_migration.PublishedDateMigrationTests.test_legacy_invalid_row_fails_without_rewriting_data_or_recording_migration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_valid_legacy_records_survive_unchanged (catalog.test_published_date_migration.PublishedDateMigrationTests.test_valid_legacy_records_survive_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+FAIL: test_invalid_fixture_inserted_before_setup_failure_is_cleaned_for_graph_restore (catalog.test_migration_cleanup_failure.HistoricalMigrationCleanupTests.test_invalid_fixture_inserted_before_setup_failure_is_cleaned_for_graph_restore)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_migration_cleanup_failure.py", line 55, in test_invalid_fixture_inserted_before_setup_failure_is_cleaned_for_graph_restore
+    self.assertIn('synthetic failure after invalid fixture insert', result.errors[0][1])
+AssertionError: 'synthetic failure after invalid fixture insert' not found in 'Traceback (most recent call last):\n  File "/tmp/ai02z/candB/catalog/test_migration_cleanup_failure.py", line 42, in setUp\n    super().setUp()\n  File "/tmp/ai02z/candB/catalog/test_published_date_migration.py", line 23, in setUp\n    raise RuntimeError(\'Migration probe requires a disposable isolated synthetic database.\')\nRuntimeError: Migration probe requires a disposable isolated synthetic database.\n'
+
+======================================================================
+FAIL: test_setup_failure_restores_graph_before_django_flush (catalog.test_migration_cleanup_failure.HistoricalMigrationCleanupTests.test_setup_failure_restores_graph_before_django_flush) (test_class='PublishedDateMigrationTests')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_migration_cleanup_failure.py", line 32, in test_setup_failure_restores_graph_before_django_flush
+    self.check_failed_setup(module, base)
+  File "/tmp/ai02z/candB/catalog/test_migration_cleanup_failure.py", line 89, in check_failed_setup
+    self.assertIn('synthetic failure after migration rollback', result.errors[0][1])
+AssertionError: 'synthetic failure after migration rollback' not found in 'Traceback (most recent call last):\n  File "/tmp/ai02z/candB/catalog/test_published_date_migration.py", line 23, in setUp\n    raise RuntimeError(\'Migration probe requires a disposable isolated synthetic database.\')\nRuntimeError: Migration probe requires a disposable isolated synthetic database.\n'
+
+======================================================================
+FAIL: test_real_cli_consumes_valid_token_once_on_isolated_synthetic_database (catalog.test_projection_repair_stdin.ProjectionRepairStdinCliTests.test_real_cli_consumes_valid_token_once_on_isolated_synthetic_database)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/catalog/test_projection_repair_stdin.py", line 139, in test_real_cli_consumes_valid_token_once_on_isolated_synthetic_database
+    self.assertRegex(config['NAME'], r'^test_daroobank_synthetic_[0-9a-f]{32}$')
+AssertionError: Regex didn't match: '^test_daroobank_synthetic_[0-9a-f]{32}$' not found in 'test_candb'
+
+======================================================================
+FAIL: test_the_document_and_module_pins_the_plan_moves_are_recounted (daroobank.test_backup_recovery_plan.PinnedInventoryTests.test_the_document_and_module_pins_the_plan_moves_are_recounted) (suite='test_mfa_implementation_plan.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/daroobank/test_backup_recovery_plan.py", line 707, in test_the_document_and_module_pins_the_plan_moves_are_recounted
+    self.assertEqual(constant(read(suite), 'TEST_MODULE_COUNT'),
+AssertionError: 252 != 253 : the test-module count these suites pin is not the tree minus one
+
+======================================================================
+FAIL: test_the_document_and_module_pins_the_plan_moves_are_recounted (daroobank.test_backup_recovery_plan.PinnedInventoryTests.test_the_document_and_module_pins_the_plan_moves_are_recounted) (suite='test_secret_rotation_plan.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/daroobank/test_backup_recovery_plan.py", line 707, in test_the_document_and_module_pins_the_plan_moves_are_recounted
+    self.assertEqual(constant(read(suite), 'TEST_MODULE_COUNT'),
+AssertionError: 252 != 253 : the test-module count these suites pin is not the tree minus one
+
+======================================================================
+FAIL: test_the_pin_constants_are_read_from_their_owners (daroobank.test_ci_supply_chain_plan.PinReadingTests.test_the_pin_constants_are_read_from_their_owners)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/daroobank/test_ci_supply_chain_plan.py", line 505, in test_the_pin_constants_are_read_from_their_owners
+    self.assertEqual(len(test_modules), migration.TEST_MODULE_COUNT)
+AssertionError: 254 != 253
+
+======================================================================
+FAIL: test_the_server_bounds_no_wait_and_configures_nothing (daroobank.test_database_connection_plan.CatalogShapeTests.test_the_server_bounds_no_wait_and_configures_nothing) (setting='deadlock_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/daroobank/test_database_connection_plan.py", line 728, in test_the_server_bounds_no_wait_and_configures_nothing
+    self.assertEqual(one('select current_setting(%s)', (name,)), expected,
+AssertionError: '200ms' != '1s'
+- 200ms
++ 1s
+ : the server started bounding a wait the plan says it does not
+
+======================================================================
+FAIL: test_the_tree_still_contains_no_pooler (daroobank.test_database_connection_plan.MeasuredNumberTests.test_the_tree_still_contains_no_pooler)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/daroobank/test_database_connection_plan.py", line 517, in test_the_tree_still_contains_no_pooler
+    self.assertEqual(len(found), TREE_FILE_COUNT,
+AssertionError: 788 != 787 : the tree the plan counts over moved; recount it from the tree
+
+======================================================================
+FAIL: test_the_pins_that_count_the_tree_moved_with_this_plan (daroobank.test_database_migration_plan.PinnedInventoryTests.test_the_pins_that_count_the_tree_moved_with_this_plan)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/daroobank/test_database_migration_plan.py", line 595, in test_the_pins_that_count_the_tree_moved_with_this_plan
+    self.assertEqual(len([path for path in python_modules() if is_test_module(path)]),
+AssertionError: 254 != 253 : the test module count this suite pins moved
+
+======================================================================
+FAIL: test_teardown_rejects_unrecorded_test_names (daroobank.test_isolated_database_collision.IsolatedDatabaseCollisionTests.test_teardown_rejects_unrecorded_test_names)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/daroobank/test_isolated_database_collision.py", line 91, in test_teardown_rejects_unrecorded_test_names
+    self.assertIsInstance(connection.creation, DatabaseCreation)
+AssertionError: <django.db.backends.postgresql.creation.DatabaseCreation object at 0x7f3327594150> is not an instance of <class 'daroobank.isolated_postgresql.creation.DatabaseCreation'>
+
+======================================================================
+FAIL: test_there_is_one_login_entry_point_rendering_two_credential_fields (daroobank.test_mfa_implementation_plan.MeasuredAuthenticationSurfaceTests.test_there_is_one_login_entry_point_rendering_two_credential_fields)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/daroobank/test_mfa_implementation_plan.py", line 278, in test_there_is_one_login_entry_point_rendering_two_credential_fields
+    self.assertEqual(len(tests), TEST_MODULE_COUNT, 'the test module count the plan quotes moved')
+AssertionError: 253 != 252 : the test module count the plan quotes moved
+
+======================================================================
+FAIL: test_nine_keyed_digests_use_nine_salts_and_none_passes_its_own_secret (daroobank.test_secret_rotation_plan.MeasuredKeySurfaceTests.test_nine_keyed_digests_use_nine_salts_and_none_passes_its_own_secret)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/daroobank/test_secret_rotation_plan.py", line 370, in test_nine_keyed_digests_use_nine_salts_and_none_passes_its_own_secret
+    self.assertEqual(len(other_test_modules()), TEST_MODULE_COUNT,
+AssertionError: 253 != 252 : the test module count the plan quotes moved
+
+======================================================================
+FAIL: test_the_counts_the_pins_state_are_the_counts_the_tree_has (daroobank.test_secrets_access_plan.NeighbourTests.test_the_counts_the_pins_state_are_the_counts_the_tree_has)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB/daroobank/test_secrets_access_plan.py", line 1147, in test_the_counts_the_pins_state_are_the_counts_the_tree_has
+    self.assertEqual(counts, pins,
+AssertionError: Tuples differ: (285, 244, 1510, 788, 254) != (285, 244, 1510, 787, 253)
+
+First differing element 3:
+788
+787
+
+- (285, 244, 1510, 788, 254)
+?                    ^    ^
+
++ (285, 244, 1510, 787, 253)
+?                    ^    ^
+ : a counting pin this delivery moves is not the count of the thing it counts
+
+----------------------------------------------------------------------
+Ran 2193 tests in 1208.648s
+
+FAILED (failures=13, errors=13, skipped=10)
+Destroying test database for alias 'default'...
+Found 2193 test(s).
+System check identified no issues (0 silenced).

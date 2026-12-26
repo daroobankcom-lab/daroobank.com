@@ -1,0 +1,2607 @@
+Creating test database for alias 'default'...
+..EE..E....................................................................................................................................................................................E.............E.................E................................E..E.E........................EEEEEEEE..................................................................................................................................................................................................E.E.............................F....FF........................................................EE.................................EE....................................................................................................................................................................................................................E..E....EE............E....E...E.....E..................................................E................E...............................................................................................................................................FF...............................F.EEEEEE.....................s......................................................................F............FF....................................................................................................................F........................................................................F.........Fs......s.................................F................................FF..F...............................FFF.......FF...FF..F....FFF...................F...............................................................F.........F...FFF.....FFFFF.F....F............................FF.........................FFF.FFF.....................EEF.E...........EE.....E............................................FFFFFF.FF...................................F.............F.........Session data corrupted
+Session data corrupted
+Session data corrupted
+..Session data corrupted
+Session data corrupted
+.........................F.............................................................................................................sssssss...............................................................E..........................................................................
+======================================================================
+ERROR: test_caps_and_no_uniqueness_assumption (catalog.test_comparisons.ProductComparisonTests.test_caps_and_no_uniqueness_assumption)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 2; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 2}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_comparisons.py", line 129, in test_caps_and_no_uniqueness_assumption
+    self.product(name=f'محصول فرضی {i}')
+  File "/tmp/ai02z/candB-d/catalog/test_comparisons.py", line 46, in product
+    return ProductPresentation.objects.create(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 2; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 2}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_corrupted_and_stale_index_records_are_not_displayed (catalog.test_comparisons.ProductComparisonTests.test_corrupted_and_stale_index_records_are_not_displayed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 4; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 4}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_comparisons.py", line 107, in test_corrupted_and_stale_index_records_are_not_displayed
+    stale = self.product(name='نمایه خراب')
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/test_comparisons.py", line 46, in product
+    return ProductPresentation.objects.create(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 4; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 4}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_revision_and_normalized_irc_comparison_is_advisory (catalog.test_comparisons.ProductComparisonTests.test_revision_and_normalized_irc_comparison_is_advisory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 6; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 6}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_comparisons.py", line 54, in test_revision_and_normalized_irc_comparison_is_advisory
+    self.product(name='داده خصوصی کاتالوگ', published=False)
+  File "/tmp/ai02z/candB-d/catalog/test_comparisons.py", line 46, in product
+    return ProductPresentation.objects.create(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 6; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 6}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_publication_date_prospective_truth_table (catalog.test_partial_validation.PresentationPartialValidationTests.test_publication_date_prospective_truth_table)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_partial_validation.py", line 40, in test_publication_date_prospective_truth_table
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB-d/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_unpublished_or_metadata_removed_disappears_immediately (catalog.test_presentation.PresentationDetailTests.test_unpublished_or_metadata_removed_disappears_immediately)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_presentation.py", line 69, in test_unpublished_or_metadata_removed_disappears_immediately
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB-d/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_stale_after_source_projection_or_publication_change (catalog.test_projection_repair.ProjectionRepairTests.test_stale_after_source_projection_or_publication_change)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_projection_repair.py", line 87, in test_stale_after_source_projection_or_publication_change
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB-d/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: setUpClass (catalog.test_quality.CatalogQualityTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001 is already held by presentation 675; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001", "presentation_id" : 675}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_quality.py", line 25, in setUpTestData
+    cls.draft = ProductPresentation.objects.create(**{**cls.fields, 'name_fa': 'پیش‌نویس محرمانه'}, published=False)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001 is already held by presentation 675; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001", "presentation_id" : 675}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_oversized_row_does_not_claim_page_local_duplicate (catalog.test_quality_bounded_projection.QualityBoundedProjectionTests.test_oversized_row_does_not_claim_page_local_duplicate)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 123 is already held by presentation 677; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "123", "presentation_id" : 677}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_quality_bounded_projection.py", line 44, in test_oversized_row_does_not_claim_page_local_duplicate
+    ProductPresentation.objects.create(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 122, in execute
+    return super().execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 123 is already held by presentation 677; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "123", "presentation_id" : 677}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: setUpClass (catalog.test_quality_irc.CatalogIRCInspectionTests)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001 is already held by presentation 679; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001", "presentation_id" : 679}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_quality_irc.py", line 28, in setUpTestData
+    cls.other = ProductPresentation.objects.create(**{**cls.fields, 'irc': '001'}, published=False)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001 is already held by presentation 679; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001", "presentation_id" : 679}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_api_bounds_results_and_filters_unsafe_source_after_bulk_write (catalog.tests.ProductSearchTests.test_api_bounds_results_and_filters_unsafe_source_after_bulk_write)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 833; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 833}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 833; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 833}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_api_returns_only_published_sourced_data (catalog.tests.ProductSearchTests.test_api_returns_only_published_sourced_data)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 835; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 835}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 835; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 835}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_digit_and_arabic_letters (catalog.tests.ProductSearchTests.test_digit_and_arabic_letters)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 837; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 837}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 837; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 837}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_missing_verification_and_non_https_are_rejected (catalog.tests.ProductSearchTests.test_missing_verification_and_non_https_are_rejected)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 839; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 839}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 839; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 839}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_partial_or_bypassed_invalid_data_does_not_display (catalog.tests.ProductSearchTests.test_partial_or_bypassed_invalid_data_does_not_display)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 841; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 841}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 841; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 841}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_partial_save_updates_normalized_projection (catalog.tests.ProductSearchTests.test_partial_save_updates_normalized_projection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 843; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 843}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 843; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 843}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_published_only_and_no_query_enumeration (catalog.tests.ProductSearchTests.test_published_only_and_no_query_enumeration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 845; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 845}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 845; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 845}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_search_escape_and_bound (catalog.tests.ProductSearchTests.test_search_escape_and_bound)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 847; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 847}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/tests.py", line 17, in setUp
+    ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 847; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 847}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_overflow_sentinel_keeps_ambiguous_result_and_is_not_transferred (daroobank.test_matching_projection_fetch.PriceMatchingProjectionTests.test_overflow_sentinel_keeps_ambiguous_result_and_is_not_transferred)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 0000123 is already held by presentation 852; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "0000123", "presentation_id" : 852}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_matching_projection_fetch.py", line 77, in test_overflow_sentinel_keeps_ambiguous_result_and_is_not_transferred
+    ProductPresentation.objects.bulk_create(copies)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 825, in bulk_create
+    returned_columns = self._batched_insert(
+                       ^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1901, in _batched_insert
+    self._insert(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 0000123 is already held by presentation 852; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "0000123", "presentation_id" : 852}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_product_clues_and_sentinel_do_not_transfer_projection (daroobank.test_matching_projection_fetch.ProductComparisonProjectionTests.test_product_clues_and_sentinel_do_not_transfer_projection)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 953; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 953}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_matching_projection_fetch.py", line 95, in test_product_clues_and_sentinel_do_not_transfer_projection
+    products = [self.product(name=f'فرآورده ساختگی {i}') for i in range(11)]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/daroobank/test_matching_projection_fetch.py", line 95, in <listcomp>
+    products = [self.product(name=f'فرآورده ساختگی {i}') for i in range(11)]
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/test_comparisons.py", line 46, in product
+    return ProductPresentation.objects.create(**values)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 953; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 953}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_test_only_constraint_mutation_rolls_back_at_savepoint (daroobank.test_queue_unknown_status.UnknownQueueStatusTests.test_test_only_constraint_mutation_rolls_back_at_savepoint)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_queue_unknown_status.py", line 70, in test_test_only_constraint_mutation_rolls_back_at_savepoint
+    self.omit_selected_constraints()
+  File "/tmp/ai02z/candB-d/daroobank/test_queue_unknown_status.py", line 53, in omit_selected_constraints
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_unknown_values_are_not_mislabeled_as_unmatched_pending_or_deferred (daroobank.test_queue_unknown_status.UnknownQueueStatusTests.test_unknown_values_are_not_mislabeled_as_unmatched_pending_or_deferred)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_queue_unknown_status.py", line 76, in test_unknown_values_are_not_mislabeled_as_unmatched_pending_or_deferred
+    self.omit_selected_constraints()
+  File "/tmp/ai02z/candB-d/daroobank/test_queue_unknown_status.py", line 53, in omit_selected_constraints
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_selected_constraints_restore_after_savepoint_rollback (daroobank.test_source_clinical_unknown_status.SourceClinicalUnknownStatusTests.test_selected_constraints_restore_after_savepoint_rollback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_source_clinical_unknown_status.py", line 69, in test_selected_constraints_restore_after_savepoint_rollback
+    self.omit_selected_constraints()
+  File "/tmp/ai02z/candB-d/daroobank/test_source_clinical_unknown_status.py", line 55, in omit_selected_constraints
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_unknown_review_is_not_labeled_as_pending_in_queues_or_related_claims (daroobank.test_source_clinical_unknown_status.SourceClinicalUnknownStatusTests.test_unknown_review_is_not_labeled_as_pending_in_queues_or_related_claims)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_source_clinical_unknown_status.py", line 75, in test_unknown_review_is_not_labeled_as_pending_in_queues_or_related_claims
+    self.omit_selected_constraints()
+  File "/tmp/ai02z/candB-d/daroobank/test_source_clinical_unknown_status.py", line 55, in omit_selected_constraints
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_match_candidate_limit_is_conservative (pricing.test_comparisons.PriceComparisonTests.test_match_candidate_limit_is_conservative)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 979; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 979}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/pricing/test_comparisons.py", line 269, in test_match_candidate_limit_is_conservative
+    self.product(manufacturer='سازنده متفاوت')
+  File "/tmp/ai02z/candB-d/pricing/test_comparisons.py", line 40, in product
+    return ProductPresentation.objects.create(name_fa='محصول ساختگی', manufacturer=manufacturer, strength='5 mg',
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 979; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 979}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_review_rechecks_overflow_after_form_was_loaded (pricing.test_comparisons.PriceComparisonTests.test_review_rechecks_overflow_after_form_was_loaded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 981; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 981}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/pricing/test_comparisons.py", line 256, in test_review_rechecks_overflow_after_form_was_loaded
+    self.product(manufacturer='سازنده متفاوت')
+  File "/tmp/ai02z/candB-d/pricing/test_comparisons.py", line 40, in product
+    return ProductPresentation.objects.create(name_fa='محصول ساختگی', manufacturer=manufacturer, strength='5 mg',
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 981; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 981}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_invalid_duplicate_cannot_be_ignored_to_claim_unique_match (pricing.test_corrupt_presentation_matching.CorruptPresentationMatchingTests.test_invalid_duplicate_cannot_be_ignored_to_claim_unique_match)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001 is already held by presentation 983; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001", "presentation_id" : 983}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/pricing/test_corrupt_presentation_matching.py", line 60, in test_invalid_duplicate_cannot_be_ignored_to_claim_unique_match
+    duplicate = ProductPresentation.objects.create(**self.product_data)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001 is already held by presentation 983; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001", "presentation_id" : 983}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_invalid_first_match_stays_ambiguous_after_later_valid_match (pricing.test_corrupt_presentation_matching.CorruptPresentationMatchingTests.test_invalid_first_match_stays_ambiguous_after_later_valid_match)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001 is already held by presentation 983; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001", "presentation_id" : 983}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/pricing/test_corrupt_presentation_matching.py", line 69, in test_invalid_first_match_stays_ambiguous_after_later_valid_match
+    ProductPresentation.objects.create(**self.product_data)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001 is already held by presentation 983; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001", "presentation_id" : 983}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_all_statuses_distinct_keys_and_fresh_cache_on_each_call (pricing.test_import_cache.PriceImportCacheTests.test_all_statuses_distinct_keys_and_fresh_cache_on_each_call)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 987; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 987}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/pricing/test_import_cache.py", line 60, in test_all_statuses_distinct_keys_and_fresh_cache_on_each_call
+    ProductPresentation.objects.create(**self.product_data)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 987; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 987}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_oversized_ambiguous_set_is_cached_without_false_unique (pricing.test_import_cache.PriceImportCacheTests.test_oversized_ambiguous_set_is_cached_without_false_unique)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 987; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 987}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/pricing/test_import_cache.py", line 110, in test_oversized_ambiguous_set_is_cached_without_false_unique
+    for _ in range(100): ProductPresentation.objects.create(**self.product_data)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 987; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 987}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_exact_cap_and_over_cap_remain_conservative_even_for_stale_index (pricing.test_import_irc_cache.PriceIRCMatchCacheTests.test_exact_cap_and_over_cap_remain_conservative_even_for_stale_index)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 991; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 991}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/pricing/test_import_irc_cache.py", line 88, in test_exact_cap_and_over_cap_remain_conservative_even_for_stale_index
+    ProductPresentation.objects.create(**{**self.product_data, 'strength': f'{i + 100} mg'})
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 991; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 991}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_static_equivalence_and_one_query_for_distinct_identities_same_irc (pricing.test_import_irc_cache.PriceIRCMatchCacheTests.test_static_equivalence_and_one_query_for_distinct_identities_same_irc)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 991; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 991}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/pricing/test_import_irc_cache.py", line 52, in test_static_equivalence_and_one_query_for_distinct_identities_same_irc
+    ProductPresentation.objects.create(**{**self.product_data, 'strength': '20 mg'})
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 991; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 991}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_missing_rights_and_ambiguous_match_fail_closed (pricing.test_workflow.PriceWorkflowTests.test_missing_rights_and_ambiguous_match_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 0000123 is already held by presentation 999; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "0000123", "presentation_id" : 999}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/pricing/test_workflow.py", line 181, in test_missing_rights_and_ambiguous_match_fail_closed
+    ProductPresentation.objects.create(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 0000123 is already held by presentation 999; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "0000123", "presentation_id" : 999}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_exact_match_requires_all_fields_and_duplicate_matches_are_ambiguous (pricing.tests.PriceImportTests.test_exact_match_requires_all_fields_and_duplicate_matches_are_ambiguous)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 1009; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1009}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/pricing/tests.py", line 137, in test_exact_match_requires_all_fields_and_duplicate_matches_are_ambiguous
+    ProductPresentation.objects.create(**self.product_data)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 1009; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1009}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_test_only_ddl_and_invalid_row_roll_back_together (catalog.test_published_date_constraint.ConstraintOmissionRollbackTests.test_test_only_ddl_and_invalid_row_roll_back_together)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_published_date_constraint.py", line 84, in test_test_only_ddl_and_invalid_row_roll_back_together
+    omit_publication_date_constraint_for_test()
+  File "/tmp/ai02z/candB-d/catalog/test_constraint_helpers.py", line 13, in omit_publication_date_constraint_for_test
+    raise RuntimeError('Constraint mutation requires a transactional isolated synthetic test database.')
+RuntimeError: Constraint mutation requires a transactional isolated synthetic test database.
+
+======================================================================
+ERROR: test_constraint_lock_persists_until_outer_transaction_commits (catalog.test_published_date_migration.PublishedDateMigrationTests.test_constraint_lock_persists_until_outer_transaction_commits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_existing_reader_can_block_constraint_migration (catalog.test_published_date_migration.PublishedDateMigrationTests.test_existing_reader_can_block_constraint_migration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_failure_after_constraint_addition_rolls_back_ddl_and_record (catalog.test_published_date_migration.PublishedDateMigrationTests.test_failure_after_constraint_addition_rolls_back_ddl_and_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_legacy_invalid_row_fails_without_rewriting_data_or_recording_migration (catalog.test_published_date_migration.PublishedDateMigrationTests.test_legacy_invalid_row_fails_without_rewriting_data_or_recording_migration)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_valid_legacy_records_survive_unchanged (catalog.test_published_date_migration.PublishedDateMigrationTests.test_valid_legacy_records_survive_unchanged)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_published_date_migration.py", line 23, in setUp
+    raise RuntimeError('Migration probe requires a disposable isolated synthetic database.')
+RuntimeError: Migration probe requires a disposable isolated synthetic database.
+
+======================================================================
+ERROR: test_canonical_always_accepting_named_check_constraints_are_flagged (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_canonical_always_accepting_named_check_constraints_are_flagged) (expression='1 = 1')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 406, in test_canonical_always_accepting_named_check_constraints_are_flagged
+    call_command('inspect_postgresql_schema', stdout=output)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/core/management/__init__.py", line 194, in call_command
+    return command.execute(*args, **defaults)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/core/management/base.py", line 464, in execute
+    output = self.handle(*args, **options)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/management/commands/inspect_postgresql_schema.py", line 28, in handle
+    raise CommandError('Selected PostgreSQL catalog issues require investigation.')
+django.core.management.base.CommandError: Selected PostgreSQL catalog issues require investigation.
+
+======================================================================
+ERROR: test_canonical_reject_all_named_check_is_flagged (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_canonical_reject_all_named_check_is_flagged) (expression='NOT true')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 441, in test_canonical_reject_all_named_check_is_flagged
+    call_command('inspect_postgresql_schema', stdout=output)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/core/management/__init__.py", line 194, in call_command
+    return command.execute(*args, **defaults)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/core/management/base.py", line 464, in execute
+    output = self.handle(*args, **options)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/management/commands/inspect_postgresql_schema.py", line 28, in handle
+    raise CommandError('Selected PostgreSQL catalog issues require investigation.')
+django.core.management.base.CommandError: Selected PostgreSQL catalog issues require investigation.
+
+======================================================================
+ERROR: test_clean_migrated_database_and_read_only_report (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_clean_migrated_database_and_read_only_report)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 22, in test_clean_migrated_database_and_read_only_report
+    call_command('inspect_postgresql_schema', stdout=output)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/core/management/__init__.py", line 194, in call_command
+    return command.execute(*args, **defaults)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/core/management/base.py", line 464, in execute
+    output = self.handle(*args, **options)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/management/commands/inspect_postgresql_schema.py", line 28, in handle
+    raise CommandError('Selected PostgreSQL catalog issues require investigation.')
+django.core.management.base.CommandError: Selected PostgreSQL catalog issues require investigation.
+
+======================================================================
+ERROR: test_legacy_owned_serial_with_default_is_accepted (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_legacy_owned_serial_with_default_is_accepted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 594, in test_legacy_owned_serial_with_default_is_accepted
+    call_command('inspect_postgresql_schema', stdout=output)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/core/management/__init__.py", line 194, in call_command
+    return command.execute(*args, **defaults)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/core/management/base.py", line 464, in execute
+    output = self.handle(*args, **options)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/management/commands/inspect_postgresql_schema.py", line 28, in handle
+    raise CommandError('Selected PostgreSQL catalog issues require investigation.')
+django.core.management.base.CommandError: Selected PostgreSQL catalog issues require investigation.
+
+======================================================================
+ERROR: test_legacy_serial_with_quoted_sequence_name_is_accepted (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_legacy_serial_with_quoted_sequence_name_is_accepted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 610, in test_legacy_serial_with_quoted_sequence_name_is_accepted
+    call_command('inspect_postgresql_schema', stdout=output)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/core/management/__init__.py", line 194, in call_command
+    return command.execute(*args, **defaults)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/core/management/base.py", line 464, in execute
+    output = self.handle(*args, **options)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/management/commands/inspect_postgresql_schema.py", line 28, in handle
+    raise CommandError('Selected PostgreSQL catalog issues require investigation.')
+django.core.management.base.CommandError: Selected PostgreSQL catalog issues require investigation.
+
+======================================================================
+ERROR: test_migration_recorder_primary_key_type_is_skipped (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_migration_recorder_primary_key_type_is_skipped)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 705, in test_migration_recorder_primary_key_type_is_skipped
+    call_command('inspect_postgresql_schema', stdout=output)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/core/management/__init__.py", line 194, in call_command
+    return command.execute(*args, **defaults)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/core/management/base.py", line 464, in execute
+    output = self.handle(*args, **options)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/management/commands/inspect_postgresql_schema.py", line 28, in handle
+    raise CommandError('Selected PostgreSQL catalog issues require investigation.')
+django.core.management.base.CommandError: Selected PostgreSQL catalog issues require investigation.
+
+======================================================================
+ERROR: test_new_duplicate_can_commit_after_locked_query_before_review_commits (pricing.test_concurrency.PriceConcurrencyTests.test_new_duplicate_can_commit_after_locked_query_before_review_commits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 123456 is already held by presentation 1059; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "123456", "presentation_id" : 1059}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/pricing/test_concurrency.py", line 108, in test_new_duplicate_can_commit_after_locked_query_before_review_commits
+    ProductPresentation.objects.create(**self.product_data)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/candB-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/ai02z/venv520/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 123456 is already held by presentation 1059; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "123456", "presentation_id" : 1059}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+FAIL: test_no_admin_table_exists (daroobank.test_no_django_admin.NoDjangoAdminTests.test_no_admin_table_exists)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_no_django_admin.py", line 89, in test_no_admin_table_exists
+    self.assertEqual(total, 40, 'the table inventory ADR 0216 / 0242 / 0243 pins changed')
+AssertionError: 42 != 40 : the table inventory ADR 0216 / 0242 / 0243 pins changed
+
+======================================================================
+FAIL: test_no_project_model_is_named_like_an_access_record (daroobank.test_no_read_audit.ReadAuditSchemaTests.test_no_project_model_is_named_like_an_access_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_no_read_audit.py", line 178, in test_no_project_model_is_named_like_an_access_record
+    self.assertEqual(len(project_models()), 31)
+AssertionError: 33 != 31
+
+======================================================================
+FAIL: test_no_table_can_hold_an_access_record (daroobank.test_no_read_audit.ReadAuditSchemaTests.test_no_table_can_hold_an_access_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_no_read_audit.py", line 185, in test_no_table_can_hold_an_access_record
+    self.assertEqual(tuple(sorted(names)), SCHEMA_TABLES,
+AssertionError: Tuples differ: ('aut[402 chars]alog_ircacknowledgement', 'catalog_ircholder',[748 chars]dow') != ('aut[402 chars]alog_presentationrevision', 'catalog_presentat[697 chars]dow')
+
+First differing element 15:
+'catalog_ircacknowledgement'
+'catalog_presentationrevision'
+
+First tuple contains 2 additional elements.
+First extra element 40:
+'staff_security_publicreadwindow'
+
+Diff is 1332 characters long. Set self.maxDiff to None to see it. : a table appeared or disappeared; the schema inventory ADRs 0216 and 0218 pin changed
+
+======================================================================
+FAIL: test_invalid_fixture_inserted_before_setup_failure_is_cleaned_for_graph_restore (catalog.test_migration_cleanup_failure.HistoricalMigrationCleanupTests.test_invalid_fixture_inserted_before_setup_failure_is_cleaned_for_graph_restore)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_migration_cleanup_failure.py", line 55, in test_invalid_fixture_inserted_before_setup_failure_is_cleaned_for_graph_restore
+    self.assertIn('synthetic failure after invalid fixture insert', result.errors[0][1])
+AssertionError: 'synthetic failure after invalid fixture insert' not found in 'Traceback (most recent call last):\n  File "/tmp/ai02z/candB-d/catalog/test_migration_cleanup_failure.py", line 42, in setUp\n    super().setUp()\n  File "/tmp/ai02z/candB-d/catalog/test_published_date_migration.py", line 23, in setUp\n    raise RuntimeError(\'Migration probe requires a disposable isolated synthetic database.\')\nRuntimeError: Migration probe requires a disposable isolated synthetic database.\n'
+
+======================================================================
+FAIL: test_setup_failure_restores_graph_before_django_flush (catalog.test_migration_cleanup_failure.HistoricalMigrationCleanupTests.test_setup_failure_restores_graph_before_django_flush) (test_class='PublishedDateMigrationTests')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_migration_cleanup_failure.py", line 32, in test_setup_failure_restores_graph_before_django_flush
+    self.check_failed_setup(module, base)
+  File "/tmp/ai02z/candB-d/catalog/test_migration_cleanup_failure.py", line 89, in check_failed_setup
+    self.assertIn('synthetic failure after migration rollback', result.errors[0][1])
+AssertionError: 'synthetic failure after migration rollback' not found in 'Traceback (most recent call last):\n  File "/tmp/ai02z/candB-d/catalog/test_published_date_migration.py", line 23, in setUp\n    raise RuntimeError(\'Migration probe requires a disposable isolated synthetic database.\')\nRuntimeError: Migration probe requires a disposable isolated synthetic database.\n'
+
+======================================================================
+FAIL: test_real_cli_consumes_valid_token_once_on_isolated_synthetic_database (catalog.test_projection_repair_stdin.ProjectionRepairStdinCliTests.test_real_cli_consumes_valid_token_once_on_isolated_synthetic_database)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/catalog/test_projection_repair_stdin.py", line 139, in test_real_cli_consumes_valid_token_once_on_isolated_synthetic_database
+    self.assertRegex(config['NAME'], r'^test_daroobank_synthetic_[0-9a-f]{32}$')
+AssertionError: Regex didn't match: '^test_daroobank_synthetic_[0-9a-f]{32}$' not found in 'test_candbdctl'
+
+======================================================================
+FAIL: test_the_actor_inventory_is_pinned (daroobank.test_actor_attribution_inventory.ActorInventoryTests.test_the_actor_inventory_is_pinned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_actor_attribution_inventory.py", line 163, in test_the_actor_inventory_is_pinned
+    self.assertEqual(len(models_by_label), 31, 'the project model count changed')
+AssertionError: 33 != 31 : the project model count changed
+
+======================================================================
+FAIL: test_live_sod_lineage_recheck_races_dormant_sessions_and_cli_boundary (daroobank.test_api_permissions_plan.LiveApiAndPermissionsMeasurementTests.test_live_sod_lineage_recheck_races_dormant_sessions_and_cli_boundary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_api_permissions_plan.py", line 773, in test_live_sod_lineage_recheck_races_dormant_sessions_and_cli_boundary
+    self.assertEqual(permission_rows, 80)
+AssertionError: 88 != 80
+
+======================================================================
+FAIL: test_no_api_token_role_sod_or_audit_control_exists_while_the_plan_says_so (daroobank.test_api_permissions_plan.NothingImplementedTests.test_no_api_token_role_sod_or_audit_control_exists_while_the_plan_says_so)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_api_permissions_plan.py", line 547, in test_no_api_token_role_sod_or_audit_control_exists_while_the_plan_says_so
+    self.assertEqual(len(models), 31)
+AssertionError: 33 != 31
+
+======================================================================
+FAIL: test_no_migration_was_added (daroobank.test_backup_operating_service_plan.NothingImplementedTests.test_no_migration_was_added)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_backup_operating_service_plan.py", line 1615, in test_no_migration_was_added
+    self.assertEqual(len(migrations), owner_constant(BACKUP_SUITE, 'MIGRATION_MODULES'),
+AssertionError: 22 != 21 : a migration was added
+
+======================================================================
+FAIL: test_the_attribution_and_rollback_pins_a_backup_record_would_move (daroobank.test_backup_recovery_plan.PinnedInventoryTests.test_the_attribution_and_rollback_pins_a_backup_record_would_move)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_backup_recovery_plan.py", line 689, in test_the_attribution_and_rollback_pins_a_backup_record_would_move
+    self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), MIGRATION_MODULES)
+AssertionError: 22 != 21
+
+======================================================================
+FAIL: test_nothing_records_a_dump_or_a_restore (daroobank.test_backup_recovery_plan.RecordedAbsenceTests.test_nothing_records_a_dump_or_a_restore)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_backup_recovery_plan.py", line 637, in test_nothing_records_a_dump_or_a_restore
+    self.assertEqual(len(models), PROJECT_MODEL_COUNT, 'the project model count moved')
+AssertionError: 33 != 31 : the project model count moved
+
+======================================================================
+FAIL: test_the_pin_constants_are_read_from_their_owners (daroobank.test_ci_supply_chain_plan.PinReadingTests.test_the_pin_constants_are_read_from_their_owners)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_ci_supply_chain_plan.py", line 506, in test_the_pin_constants_are_read_from_their_owners
+    self.assertEqual(len(connection.tree_files()), connection.TREE_FILE_COUNT)
+AssertionError: 789 != 787
+
+======================================================================
+FAIL: test_every_foreign_key_is_protect_and_deferrable (daroobank.test_data_governance_plan.DataGovernancePlanTests.test_every_foreign_key_is_protect_and_deferrable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_data_governance_plan.py", line 818, in test_every_foreign_key_is_protect_and_deferrable
+    self.assertEqual(occurrences[kind], 0, 'a model began using on_delete=%s' % kind)
+AssertionError: 2 != 0 : a model began using on_delete=CASCADE
+
+======================================================================
+FAIL: test_fourteen_models_refuse_an_edit_and_a_delete (daroobank.test_data_governance_plan.DataGovernancePlanTests.test_fourteen_models_refuse_an_edit_and_a_delete)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_data_governance_plan.py", line 729, in test_fourteen_models_refuse_an_edit_and_a_delete
+    self.assertEqual(len(found), GUARD_MESSAGES,
+AssertionError: 40 != 38 : the immutability guard messages changed: 40
+
+======================================================================
+FAIL: test_nothing_this_plan_prices_exists (daroobank.test_data_governance_plan.DataGovernancePlanTests.test_nothing_this_plan_prices_exists)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_data_governance_plan.py", line 1172, in test_nothing_this_plan_prices_exists
+    self.assertEqual(len(models), PROJECT_MODEL_COUNT,
+AssertionError: 33 != 31 : the project model count moved; its owner is test_backup_recovery_plan.py
+
+======================================================================
+FAIL: test_the_role_is_a_superuser_and_the_cluster_has_no_replica (daroobank.test_database_connection_plan.CatalogShapeTests.test_the_role_is_a_superuser_and_the_cluster_has_no_replica)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_database_connection_plan.py", line 780, in test_the_role_is_a_superuser_and_the_cluster_has_no_replica
+    self.assertEqual(one("select count(*) from pg_constraint where contype = 'f'"), FOREIGN_KEYS,
+AssertionError: 69 != 67 : the foreign-key count the plan prices moved
+
+======================================================================
+FAIL: test_the_server_bounds_no_wait_and_configures_nothing (daroobank.test_database_connection_plan.CatalogShapeTests.test_the_server_bounds_no_wait_and_configures_nothing) (setting='deadlock_timeout')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_database_connection_plan.py", line 728, in test_the_server_bounds_no_wait_and_configures_nothing
+    self.assertEqual(one('select current_setting(%s)', (name,)), expected,
+AssertionError: '200ms' != '1s'
+- 200ms
++ 1s
+ : the server started bounding a wait the plan says it does not
+
+======================================================================
+FAIL: test_no_new_command_model_or_dependency_exists (daroobank.test_database_connection_plan.MeasuredNumberTests.test_no_new_command_model_or_dependency_exists)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_database_connection_plan.py", line 591, in test_no_new_command_model_or_dependency_exists
+    self.assertEqual(len(models), pin(read(BACKUP_SUITE), 'PROJECT_MODEL_COUNT'),
+AssertionError: 33 != 31 : a model appeared, which no connection option may do silently
+
+======================================================================
+FAIL: test_the_timeout_inventory_is_the_measured_one (daroobank.test_database_connection_plan.MeasuredNumberTests.test_the_timeout_inventory_is_the_measured_one)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_database_connection_plan.py", line 533, in test_the_timeout_inventory_is_the_measured_one
+    self.assertEqual(len(modules), PROJECT_MODULE_COUNT,
+AssertionError: 128 != 127 : the project module set the plan counts over moved
+
+======================================================================
+FAIL: test_the_tree_still_contains_no_pooler (daroobank.test_database_connection_plan.MeasuredNumberTests.test_the_tree_still_contains_no_pooler)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_database_connection_plan.py", line 517, in test_the_tree_still_contains_no_pooler
+    self.assertEqual(len(found), TREE_FILE_COUNT,
+AssertionError: 789 != 787 : the tree the plan counts over moved; recount it from the tree
+
+======================================================================
+FAIL: test_a_django_app_rollback_is_not_confined_to_django (daroobank.test_database_migration_plan.DerivedCascadeTests.test_a_django_app_rollback_is_not_confined_to_django)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_database_migration_plan.py", line 701, in test_a_django_app_rollback_is_not_confined_to_django
+    self.assertEqual(per_app, dict(CATALOG_CASCADE),
+AssertionError: {'pricing': 3, 'ingestion': 1, 'catalog': 11} != {'catalog': 10, 'pricing': 3, 'ingestion': 1}
+- {'catalog': 11, 'ingestion': 1, 'pricing': 3}
+?              ^
+
++ {'catalog': 10, 'ingestion': 1, 'pricing': 3}
+?              ^
+ : the single-app cascade the plan and the reversibility suite pin moved
+
+======================================================================
+FAIL: test_the_validated_constraint_migration_refuses_one_row_without_being_recorded (daroobank.test_database_migration_plan.DerivedCascadeTests.test_the_validated_constraint_migration_refuses_one_row_without_being_recorded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_database_migration_plan.py", line 767, in test_the_validated_constraint_migration_refuses_one_row_without_being_recorded
+    self.assertEqual(len(applied(alias)), 35)
+AssertionError: 36 != 35
+
+======================================================================
+FAIL: test_a_blocked_rollback_is_invisible_to_three_commands_and_visible_to_two (daroobank.test_database_migration_plan.HalfUndoneDetectionTests.test_a_blocked_rollback_is_invisible_to_three_commands_and_visible_to_two)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_database_migration_plan.py", line 783, in test_a_blocked_rollback_is_invisible_to_three_commands_and_visible_to_two
+    self.assertEqual(rows_before, sum(POPULATED.values()))
+AssertionError: 40 != 38
+
+======================================================================
+FAIL: test_the_three_data_operations_reverse_to_noops (daroobank.test_database_migration_plan.MigrationInventoryTests.test_the_three_data_operations_reverse_to_noops)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_database_migration_plan.py", line 490, in test_the_three_data_operations_reverse_to_noops
+    self.assertIn('migrations.RunPython.noop', text,
+AssertionError: 'migrations.RunPython.noop' not found in '"""IRC identity registry: acknowledgement-preserving universal duplicate guard.\n\nThree objects, one invariant:\n\n* ``catalog_ircholder`` — one row per presentation that claims an IRC identity,\n  with a partial unique index on ``irc_normalized`` where ``ack_token IS NULL``.\n  At most **one** presentation may hold an IRC without an acknowledgement token;\n  any number of acknowledged duplicates may sit beside it.\n* ``catalog_ircacknowledgement`` — append-only evidence written by the same\n  trigger, in the same transaction, whenever a duplicate is admitted.\n* a trigger on ``catalog_productpresentation`` that maintains both, for inserts\n  and for updates of ``irc_normalized``, whatever the writer is (ORM, bulk,\n  raw SQL, management command).\n\nThe invariant is enforced by a real unique index, so it holds under concurrency\nwithout any application lock: two sessions racing to insert the same IRC both\nwrite a row into the holder table, and PostgreSQL makes one of them fail.\n"""\nfrom django.db import migrations, models\nimport django.db.models.deletion\n\nGUARD_FUNCTION = """\nCREATE OR REPLACE FUNCTION catalog_ircholder_sync() RETURNS trigger\nLANGUAGE plpgsql AS $$\nDECLARE\n    v_token text;\n    v_other bigint;\nBEGIN\n    IF TG_OP = \'UPDATE\' THEN\n        IF NEW.irc_normalized IS NOT DISTINCT FROM OLD.irc_normalized THEN\n            RETURN NEW;\n        END IF;\n        DELETE FROM catalog_ircholder WHERE presentation_id = NEW.id;\n    END IF;\n    IF NEW.irc_normalized IS NULL OR NEW.irc_normalized = \'\' THEN\n        -- A blank IRC is not an identity: the product treats it as "unknown".\n        RETURN NEW;\n    END IF;\n    v_token := NULLIF(current_setting(\'daroobank.irc_ack\', true), \'\');\n    SELECT h.presentation_id INTO v_other\n      FROM catalog_ircholder h\n     WHERE h.irc_normalized = NEW.irc_normalized\n       AND h.presentation_id <> NEW.id\n     ORDER BY h.presentation_id\n     LIMIT 1;\n    IF v_other IS NOT NULL AND v_token IS NULL THEN\n        RAISE EXCEPTION \'IRC identity % is already held by presentation %; an acknowledgement is required\',\n            NEW.irc_normalized, v_other\n            USING ERRCODE = \'23505\',\n                  CONSTRAINT = \'catalog_ircholder_single_unacknowledged\',\n                  DETAIL = json_build_object(\'irc_normalized\', NEW.irc_normalized,\n                                             \'presentation_id\', v_other)::text;\n    END IF;\n    INSERT INTO catalog_ircholder (irc_normalized, presentation_id, ack_token, created_at)\n    VALUES (NEW.irc_normalized, NEW.id, CASE WHEN v_other IS NOT NULL THEN v_token END, now());\n    IF v_other IS NOT NULL THEN\n        INSERT INTO catalog_ircacknowledgement\n            (presentation_id, irc_normalized, token, actor, txid, duplicate_of, recorded_at)\n        VALUES (NEW.id, NEW.irc_normalized, v_token, session_user,\n                pg_current_xact_id()::text, v_other, now());\n    END IF;\n    RETURN NEW;\nEND $$;\n\nCREATE TRIGGER catalog_ircholder_sync_insert\n    AFTER INSERT ON catalog_productpresentation\n    FOR EACH ROW EXECUTE FUNCTION catalog_ircholder_sync();\n\nCREATE TRIGGER catalog_ircholder_sync_update\n    AFTER UPDATE OF irc_normalized ON catalog_productpresentation\n    FOR EACH ROW EXECUTE FUNCTION catalog_ircholder_sync();\n\nCREATE OR REPLACE FUNCTION catalog_irc_projection_required() RETURNS trigger\nLANGUAGE plpgsql AS $$\nBEGIN\n    -- A raw IRC that contains a letter or a digit must have a normalized\n    -- projection: normalization never deletes those, so an empty projection\n    -- means the writer bypassed the model\'s save() and would make the record\n    -- invisible to duplicate detection and to search.\n    IF NEW.irc ~ \'[[:alpha:][:digit:]]\' AND coalesce(NEW.irc_normalized, \'\') = \'\' THEN\n        RAISE EXCEPTION \'IRC % carries no normalized projection\', NEW.irc\n            USING ERRCODE = \'23514\',\n                  CONSTRAINT = \'catalog_irc_projection_required\';\n    END IF;\n    RETURN NEW;\nEND $$;\n\nCREATE TRIGGER catalog_irc_projection_required_insert\n    BEFORE INSERT ON catalog_productpresentation\n    FOR EACH ROW EXECUTE FUNCTION catalog_irc_projection_required();\n\nCREATE TRIGGER catalog_irc_projection_required_update\n    BEFORE UPDATE OF irc, irc_normalized ON catalog_productpresentation\n    FOR EACH ROW EXECUTE FUNCTION catalog_irc_projection_required();\n\nCREATE OR REPLACE FUNCTION catalog_ircacknowledgement_no_update() RETURNS trigger\nLANGUAGE plpgsql AS $$\nBEGIN\n    RAISE EXCEPTION \'acknowledgement evidence cannot be modified\';\nEND $$;\n\nCREATE TRIGGER catalog_ircacknowledgement_immutable\n    BEFORE UPDATE ON catalog_ircacknowledgement\n    FOR EACH ROW EXECUTE FUNCTION catalog_ircacknowledgement_no_update();\n"""\n\nGUARD_REVERSE = """\nDROP TRIGGER IF EXISTS catalog_irc_projection_required_update ON catalog_productpresentation;\nDROP TRIGGER IF EXISTS catalog_irc_projection_required_insert ON catalog_productpresentation;\nDROP FUNCTION IF EXISTS catalog_irc_projection_required();\nDROP TRIGGER IF EXISTS catalog_ircacknowledgement_immutable ON catalog_ircacknowledgement;\nDROP TRIGGER IF EXISTS catalog_ircholder_sync_update ON catalog_productpresentation;\nDROP TRIGGER IF EXISTS catalog_ircholder_sync_insert ON catalog_productpresentation;\nDROP FUNCTION IF EXISTS catalog_ircacknowledgement_no_update();\nDROP FUNCTION IF EXISTS catalog_ircholder_sync();\n"""\n\nBACKFILL = """\nINSERT INTO catalog_ircholder (irc_normalized, presentation_id, ack_token, created_at)\nSELECT irc_normalized, id,\n       CASE WHEN rn = 1 THEN NULL ELSE \'migration:pre-existing-duplicate\' END,\n       now()\n  FROM (SELECT irc_normalized, id,\n               row_number() OVER (PARTITION BY irc_normalized ORDER BY id) AS rn\n          FROM catalog_productpresentation\n         WHERE irc_normalized <> \'\') ranked;\n\nINSERT INTO catalog_ircacknowledgement\n    (presentation_id, irc_normalized, token, actor, txid, duplicate_of, recorded_at)\nSELECT id, irc_normalized, \'migration:pre-existing-duplicate\', \'migration\', \'\', NULL, now()\n  FROM (SELECT irc_normalized, id,\n               row_number() OVER (PARTITION BY irc_normalized ORDER BY id) AS rn\n          FROM catalog_productpresentation\n         WHERE irc_normalized <> \'\') ranked\n WHERE rn > 1;\n"""\n\n\nclass Migration(migrations.Migration):\n\n    dependencies = [\n        (\'catalog\', \'0010_identitypackage_irc_normalized\'),\n    ]\n\n    operations = [\n        migrations.CreateModel(\n            name=\'IrcAcknowledgement\',\n            fields=[\n                (\'id\', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name=\'ID\')),\n                (\'irc_normalized\', models.CharField(max_length=80)),\n                (\'token\', models.CharField(max_length=200)),\n                (\'actor\', models.CharField(max_length=100)),\n                (\'txid\', models.CharField(max_length=32)),\n                (\'duplicate_of\', models.BigIntegerField(blank=True, null=True)),\n                (\'recorded_at\', models.DateTimeField(auto_now_add=True)),\n                (\'presentation\', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name=\'irc_acknowledgements\', to=\'catalog.productpresentation\')),\n            ],\n            options={\n                \'db_table\': \'catalog_ircacknowledgement\',\n                \'ordering\': [\'-pk\'],\n            },\n        ),\n        migrations.CreateModel(\n            name=\'IrcHolder\',\n            fields=[\n                (\'id\', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name=\'ID\')),\n                (\'irc_normalized\', models.CharField(max_length=80)),\n                (\'ack_token\', models.CharField(blank=True, max_length=200, null=True)),\n                (\'created_at\', models.DateTimeField(auto_now_add=True)),\n                (\'presentation\', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name=\'irc_claim\', to=\'catalog.productpresentation\')),\n            ],\n            options={\n                \'db_table\': \'catalog_ircholder\',\n                \'constraints\': [models.UniqueConstraint(condition=models.Q((\'ack_token__isnull\', True)), fields=(\'irc_normalized\',), name=\'catalog_ircholder_single_unacknowledged\')],\n            },\n        ),\n        migrations.RunSQL(sql=BACKFILL, reverse_sql=migrations.RunSQL.noop),\n        migrations.RunSQL(sql=GUARD_FUNCTION, reverse_sql=GUARD_REVERSE),\n    ]\n' : a data operation lost its explicit no-op reverse
+
+======================================================================
+FAIL: test_the_tree_has_twentyone_atomic_project_migration_modules (daroobank.test_database_migration_plan.MigrationInventoryTests.test_the_tree_has_twentyone_atomic_project_migration_modules)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_database_migration_plan.py", line 468, in test_the_tree_has_twentyone_atomic_project_migration_modules
+    self.assertEqual(counts, dict(MIGRATION_COUNTS),
+AssertionError: {'catalog': 11, 'clinical': 3, 'ingestion': 2, 'pricin[36 chars]': 2} != {'catalog': 10, 'clinical': 3, 'ingestion': 2, 'pricin[36 chars]': 2}
+- {'catalog': 11,
+?              ^
+
++ {'catalog': 10,
+?              ^
+
+   'clinical': 3,
+   'ingestion': 2,
+   'pricing': 3,
+   'sources': 1,
+   'staff_security': 2} : the per-app migration counts the plan quotes moved
+
+======================================================================
+FAIL: test_nothing_this_plan_prices_exists (daroobank.test_database_migration_plan.NothingImplementedTests.test_nothing_this_plan_prices_exists)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_database_migration_plan.py", line 668, in test_nothing_this_plan_prices_exists
+    self.assertEqual(len(migration_modules()['catalog']), MIGRATION_COUNTS['catalog'],
+AssertionError: 11 != 10 : a migration appeared
+
+======================================================================
+FAIL: test_pending_migrations_fail_the_report (daroobank.test_deployment_readiness.DeploymentReadinessTests.test_pending_migrations_fail_the_report)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_deployment_readiness.py", line 140, in test_pending_migrations_fail_the_report
+    self.assertIn('36 migrations are not applied', detail)
+AssertionError: '36 migrations are not applied' not found in '37 migrations are not applied: auth.0001_initial, auth.0002_alter_permission_name_max_length, auth.0003_alter_user_email_max_length, auth.0004_alter_user_username_opts, auth.0005_alter_user_last_login_null'
+
+======================================================================
+FAIL: test_teardown_rejects_unrecorded_test_names (daroobank.test_isolated_database_collision.IsolatedDatabaseCollisionTests.test_teardown_rejects_unrecorded_test_names)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_isolated_database_collision.py", line 91, in test_teardown_rejects_unrecorded_test_names
+    self.assertIsInstance(connection.creation, DatabaseCreation)
+AssertionError: <django.db.backends.postgresql.creation.DatabaseCreation object at 0x7f2d746f5210> is not an instance of <class 'daroobank.isolated_postgresql.creation.DatabaseCreation'>
+
+======================================================================
+FAIL: test_no_cryptographic_primitive_is_available_for_a_secret_at_rest (daroobank.test_mfa_implementation_plan.MeasuredAuthenticationSurfaceTests.test_no_cryptographic_primitive_is_available_for_a_secret_at_rest) (pattern='^\\s*import hashlib\\b')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_mfa_implementation_plan.py", line 418, in test_no_cryptographic_primitive_is_available_for_a_secret_at_rest
+    self.assertEqual(len(modules_matching(pattern, project)), expected,
+AssertionError: 11 != 10 : the keyed-digest surface the plan counts moved
+
+======================================================================
+FAIL: test_the_account_model_is_stock_django_and_nineteen_models_point_at_it (daroobank.test_mfa_implementation_plan.MeasuredAuthenticationSurfaceTests.test_the_account_model_is_stock_django_and_nineteen_models_point_at_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_mfa_implementation_plan.py", line 327, in test_the_account_model_is_stock_django_and_nineteen_models_point_at_it
+    self.assertEqual(len(project_models), 31, 'the project model count the plan quotes moved')
+AssertionError: 33 != 31 : the project model count the plan quotes moved
+
+======================================================================
+FAIL: test_the_schema_and_migration_prices_are_the_measured_ones (daroobank.test_mfa_implementation_plan.MeasuredAuthenticationSurfaceTests.test_the_schema_and_migration_prices_are_the_measured_ones)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_mfa_implementation_plan.py", line 467, in test_the_schema_and_migration_prices_are_the_measured_ones
+    self.assertEqual(counts, MIGRATION_COUNTS, 'the migration inventory changed')
+AssertionError: {'catalog': 11, 'clinical': 3, 'ingestion': 2, 'pricin[36 chars]': 2} != {'catalog': 10, 'clinical': 3, 'ingestion': 2, 'pricin[36 chars]': 2}
+- {'catalog': 11,
+?              ^
+
++ {'catalog': 10,
+?              ^
+
+   'clinical': 3,
+   'ingestion': 2,
+   'pricing': 3,
+   'sources': 1,
+   'staff_security': 2} : the migration inventory changed
+
+======================================================================
+FAIL: test_there_is_one_login_entry_point_rendering_two_credential_fields (daroobank.test_mfa_implementation_plan.MeasuredAuthenticationSurfaceTests.test_there_is_one_login_entry_point_rendering_two_credential_fields)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_mfa_implementation_plan.py", line 276, in test_there_is_one_login_entry_point_rendering_two_credential_fields
+    self.assertEqual(len(project), PROJECT_MODULE_COUNT,
+AssertionError: 135 != 134 : the non-test module count the plan quotes moved
+
+======================================================================
+FAIL: test_a_freshly_migrated_database_matches_the_model_expectations (daroobank.test_migration_reversibility.MigrationReversibilityTests.test_a_freshly_migrated_database_matches_the_model_expectations)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_migration_reversibility.py", line 188, in test_a_freshly_migrated_database_matches_the_model_expectations
+    self.assertEqual(report['status'], 'no_selected_issues',
+AssertionError: 'attention' != 'no_selected_issues'
+- attention
++ no_selected_issues
+ : a fresh database does not match the models: ['expected_auto_fields', 'expected_check_constraints', 'expected_columns', 'expected_field_indexes', 'expected_foreign_keys', 'expected_named_indexes', 'expected_tables', 'expected_unique_keys', 'skipped_auto_m2m_pk_types', 'skipped_migration_pk_types', 'status', 'unsupported_unique_constraints']
+
+======================================================================
+FAIL: test_a_full_rollback_and_reapply_lands_on_the_same_schema (daroobank.test_migration_reversibility.MigrationReversibilityTests.test_a_full_rollback_and_reapply_lands_on_the_same_schema)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_migration_reversibility.py", line 255, in test_a_full_rollback_and_reapply_lands_on_the_same_schema
+    self.assertEqual(inspect(alias)['status'], 'no_selected_issues')
+AssertionError: 'attention' != 'no_selected_issues'
+- attention
++ no_selected_issues
+
+
+======================================================================
+FAIL: test_each_project_app_has_one_linear_migration_chain (daroobank.test_migration_reversibility.MigrationReversibilityTests.test_each_project_app_has_one_linear_migration_chain) (app='catalog')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_migration_reversibility.py", line 150, in test_each_project_app_has_one_linear_migration_chain
+    self.assertEqual(len(names), MIGRATION_COUNTS[app], 'the migration inventory changed')
+AssertionError: 11 != 10 : the migration inventory changed
+
+======================================================================
+FAIL: test_each_project_app_has_one_linear_migration_chain (daroobank.test_migration_reversibility.MigrationReversibilityTests.test_each_project_app_has_one_linear_migration_chain)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_migration_reversibility.py", line 157, in test_each_project_app_has_one_linear_migration_chain
+    self.assertEqual(sum(MIGRATION_COUNTS.values()),
+AssertionError: 21 != 22
+
+======================================================================
+FAIL: test_every_data_operation_declares_an_explicit_reverse (daroobank.test_migration_reversibility.MigrationReversibilityTests.test_every_data_operation_declares_an_explicit_reverse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_migration_reversibility.py", line 180, in test_every_data_operation_declares_an_explicit_reverse
+    self.assertEqual(data_operations, 3, 'a data operation appeared or disappeared')
+AssertionError: 5 != 3 : a data operation appeared or disappeared
+
+======================================================================
+FAIL: test_rolling_back_one_app_cascades_to_exactly_its_dependents (daroobank.test_migration_reversibility.MigrationReversibilityTests.test_rolling_back_one_app_cascades_to_exactly_its_dependents)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_migration_reversibility.py", line 216, in test_rolling_back_one_app_cascades_to_exactly_its_dependents
+    self.assertEqual({app: len([key for key in expected if key[0] == app])
+AssertionError: {'catalog': 11, 'ingestion': 1, 'pricing': 3} != {'catalog': 10, 'pricing': 3, 'ingestion': 1}
+- {'catalog': 11, 'ingestion': 1, 'pricing': 3}
+?              ^
+
++ {'catalog': 10, 'ingestion': 1, 'pricing': 3}
+?              ^
+
+
+======================================================================
+FAIL: test_no_project_module_imports_logging_or_calls_an_emitter (daroobank.test_monitoring_response_plan.AbsenceOfLoggingTests.test_no_project_module_imports_logging_or_calls_an_emitter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_monitoring_response_plan.py", line 786, in test_no_project_module_imports_logging_or_calls_an_emitter
+    self.assertEqual(len(modules), PROJECT_MODULE_COUNT,
+AssertionError: 128 != 127 : the non-test module count the plan quotes moved
+
+======================================================================
+FAIL: test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures (daroobank.test_monitoring_response_plan.RequestFootprintTests.test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures) (sweep='anonymous')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_monitoring_response_plan.py", line 1206, in test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures
+    self.assertEqual(result['tables'], SWEEP_TABLES,
+AssertionError: 42 != 40 : the table count the plan quotes moved
+
+======================================================================
+FAIL: test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures (daroobank.test_monitoring_response_plan.RequestFootprintTests.test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures) (sweep='authenticated')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_monitoring_response_plan.py", line 1206, in test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures
+    self.assertEqual(result['tables'], SWEEP_TABLES,
+AssertionError: 42 != 40 : the table count the plan quotes moved
+
+======================================================================
+FAIL: test_a_blocked_rollback_leaves_the_database_half_undone (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_a_blocked_rollback_leaves_the_database_half_undone)
+One locked row stops the plan, and whatever it already undid stays undone.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_populated_rollback_drill.py", line 411, in test_a_blocked_rollback_leaves_the_database_half_undone
+    self.assertEqual(len(plan), 14, 'the cascade ADR 0216 measured changed length')
+AssertionError: 15 != 14 : the cascade ADR 0216 measured changed length
+
+======================================================================
+FAIL: test_a_full_rollback_destroys_every_project_row_and_keeps_the_account (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_a_full_rollback_destroys_every_project_row_and_keeps_the_account)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_populated_rollback_drill.py", line 323, in test_a_full_rollback_destroys_every_project_row_and_keeps_the_account
+    self.assertEqual(before, sum(POPULATED.values()))
+AssertionError: 40 != 38
+
+======================================================================
+FAIL: test_migrating_forward_repairs_the_schema_and_not_the_rows (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_migrating_forward_repairs_the_schema_and_not_the_rows)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_populated_rollback_drill.py", line 493, in test_migrating_forward_repairs_the_schema_and_not_the_rows
+    self.assertEqual(len(applied(alias)), 36)
+AssertionError: 37 != 36
+
+======================================================================
+FAIL: test_reapplying_returns_the_schema_and_no_rows (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_reapplying_returns_the_schema_and_no_rows)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_populated_rollback_drill.py", line 347, in test_reapplying_returns_the_schema_and_no_rows
+    self.assertEqual(inspect(alias)['status'], 'no_selected_issues')
+AssertionError: 'attention' != 'no_selected_issues'
+- attention
++ no_selected_issues
+
+
+======================================================================
+FAIL: test_rolling_one_app_back_destroys_rows_and_orphans_a_receipt (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_rolling_one_app_back_destroys_rows_and_orphans_a_receipt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_populated_rollback_drill.py", line 293, in test_rolling_one_app_back_destroys_rows_and_orphans_a_receipt
+    self.assertEqual(len(applied(alias)), 36)
+AssertionError: 37 != 36
+
+======================================================================
+FAIL: test_the_drill_populates_every_project_table (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_the_drill_populates_every_project_table)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_populated_rollback_drill.py", line 280, in test_the_drill_populates_every_project_table
+    self.assertEqual(counts, POPULATED, 'the drill fixture no longer fills the schema it measures')
+AssertionError: {'cat[307 chars]alog_ircacknowledgement': 0, 'catalog_ircholde[758 chars]': 1} != {'cat[307 chars]alog_presentationrevision': 1, 'catalog_presen[701 chars]': 1}
+Diff is 1220 characters long. Set self.maxDiff to None to see it. : the drill fixture no longer fills the schema it measures
+
+======================================================================
+FAIL: test_catalog_query_is_one_statement_and_succeeds_in_read_only_transaction (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_catalog_query_is_one_statement_and_succeeds_in_read_only_transaction)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 64, in test_catalog_query_is_one_statement_and_succeeds_in_read_only_transaction
+    self.assertEqual(report['status'], 'no_selected_issues')
+AssertionError: 'attention' != 'no_selected_issues'
+- attention
++ no_selected_issues
+
+
+======================================================================
+FAIL: test_unsupported_model_unique_declarations_require_attention (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_unsupported_model_unique_declarations_require_attention) (name='synthetic_partial_unique')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 200, in test_unsupported_model_unique_declarations_require_attention
+    self.assertEqual(report['unsupported_unique_constraints'], 1)
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_unsupported_model_unique_declarations_require_attention (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_unsupported_model_unique_declarations_require_attention) (name='synthetic_expression_unique')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 200, in test_unsupported_model_unique_declarations_require_attention
+    self.assertEqual(report['unsupported_unique_constraints'], 1)
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_unsupported_model_unique_declarations_require_attention (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_unsupported_model_unique_declarations_require_attention) (name='synthetic_included_unique')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 200, in test_unsupported_model_unique_declarations_require_attention
+    self.assertEqual(report['unsupported_unique_constraints'], 1)
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_unsupported_model_unique_declarations_require_attention (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_unsupported_model_unique_declarations_require_attention) (name='synthetic_opclass_unique')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 200, in test_unsupported_model_unique_declarations_require_attention
+    self.assertEqual(report['unsupported_unique_constraints'], 1)
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_unsupported_model_unique_declarations_require_attention (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_unsupported_model_unique_declarations_require_attention) (name='synthetic_null_unique')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 200, in test_unsupported_model_unique_declarations_require_attention
+    self.assertEqual(report['unsupported_unique_constraints'], 1)
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_unsupported_model_unique_declarations_require_attention (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_unsupported_model_unique_declarations_require_attention) (name='synthetic_deferred_unique')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 200, in test_unsupported_model_unique_declarations_require_attention
+    self.assertEqual(report['unsupported_unique_constraints'], 1)
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_unsupported_unique_is_reported_in_single_read_only_statement (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_unsupported_unique_is_reported_in_single_read_only_statement)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 236, in test_unsupported_unique_is_reported_in_single_read_only_statement
+    self.assertEqual(report['unsupported_unique_constraints'], 1)
+AssertionError: 2 != 1
+
+======================================================================
+FAIL: test_unsupported_unique_subclass_is_counted_without_names (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_unsupported_unique_subclass_is_counted_without_names)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_postgresql_inspection.py", line 218, in test_unsupported_unique_subclass_is_counted_without_names
+    self.assertEqual(report['unsupported_unique_constraints'], 2)
+AssertionError: 3 != 2
+
+======================================================================
+FAIL: test_no_read_audit_exists_while_the_plan_says_so (daroobank.test_read_audit_plan.NothingImplementedTests.test_no_read_audit_exists_while_the_plan_says_so)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_read_audit_plan.py", line 168, in test_no_read_audit_exists_while_the_plan_says_so
+    self.assertEqual(len(project_models), 31, 'the project model count changed')
+AssertionError: 33 != 31 : the project model count changed
+
+======================================================================
+FAIL: test_nine_keyed_digests_use_nine_salts_and_none_passes_its_own_secret (daroobank.test_secret_rotation_plan.MeasuredKeySurfaceTests.test_nine_keyed_digests_use_nine_salts_and_none_passes_its_own_secret)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_secret_rotation_plan.py", line 368, in test_nine_keyed_digests_use_nine_salts_and_none_passes_its_own_secret
+    self.assertEqual(len(project), PROJECT_MODULE_COUNT,
+AssertionError: 135 != 134 : the non-test module count the plan quotes moved
+
+======================================================================
+FAIL: test_the_counts_the_pins_state_are_the_counts_the_tree_has (daroobank.test_secrets_access_plan.NeighbourTests.test_the_counts_the_pins_state_are_the_counts_the_tree_has)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/ai02z/candB-d/daroobank/test_secrets_access_plan.py", line 1147, in test_the_counts_the_pins_state_are_the_counts_the_tree_has
+    self.assertEqual(counts, pins,
+AssertionError: Tuples differ: (285, 244, 1510, 789, 253) != (285, 244, 1510, 787, 253)
+
+First differing element 3:
+789
+787
+
+- (285, 244, 1510, 789, 253)
+?                    ^
+
++ (285, 244, 1510, 787, 253)
+?                    ^
+ : a counting pin this delivery moves is not the count of the thing it counts
+
+----------------------------------------------------------------------
+Ran 2171 tests in 1113.286s
+
+FAILED (failures=60, errors=46, skipped=10)
+Destroying test database for alias 'default'...
+Found 2193 test(s).
+System check identified no issues (0 silenced).
+EXIT=1

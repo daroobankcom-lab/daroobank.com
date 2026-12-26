@@ -1,0 +1,2707 @@
+{
+  "tree": "candB-bplus",
+  "trials": 31,
+  "django": "5.2.20",
+  "create_create": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 0,
+    "outcomes": {
+      "committed": 31,
+      "product_refusal": 31
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.043,
+          "b": 0.045
+        },
+        "rows": 1
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.019,
+          "b": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.019,
+          "b": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.018,
+          "b": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.018,
+          "b": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.02,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.01,
+          "a": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.02,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.019,
+          "b": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.019,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.019,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.016,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.011,
+          "a": 0.014
+        },
+        "rows": 1
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.015,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.017,
+          "a": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.014
+        },
+        "rows": 1
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.015,
+          "b": 0.016
+        },
+        "rows": 1
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.017,
+          "a": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.015
+        },
+        "rows": 1
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.014
+        },
+        "rows": 1
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.014
+        },
+        "rows": 1
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.016,
+          "a": 0.016
+        },
+        "rows": 1
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.015,
+          "a": 0.015
+        },
+        "rows": 1
+      }
+    ]
+  },
+  "create_create_free": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 0,
+    "outcomes": {
+      "committed": 31,
+      "product_refusal": 31
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.015,
+          "b": 0.015
+        },
+        "rows": 1
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.014,
+          "b": 0.014
+        },
+        "rows": 1
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.016,
+          "b": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.018,
+          "b": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.013,
+          "b": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.021,
+          "a": 0.023
+        },
+        "rows": 1
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.014,
+          "b": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.019,
+          "b": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.016,
+          "a": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.042,
+          "a": 0.045
+        },
+        "rows": 1
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.019,
+          "b": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.018,
+          "b": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.021,
+          "b": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.019,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.02,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.018,
+          "b": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.018,
+          "b": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.017,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.019
+        },
+        "rows": 1
+      }
+    ]
+  },
+  "update_update": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 0,
+    "outcomes": {
+      "committed": 31,
+      "product_refusal": 31
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.018,
+          "b": 0.023
+        },
+        "rows": 1
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.019,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.015,
+          "a": 0.022
+        },
+        "rows": 1
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.013,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.017,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.02,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.022
+        },
+        "rows": 1
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.021,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.011,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.018,
+          "b": 0.022
+        },
+        "rows": 1
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.021,
+          "b": 0.023
+        },
+        "rows": 1
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.013,
+          "a": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.025,
+          "b": 0.027
+        },
+        "rows": 1
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.015,
+          "a": 0.016
+        },
+        "rows": 1
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.013,
+          "a": 0.016
+        },
+        "rows": 1
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.023,
+          "a": 0.023
+        },
+        "rows": 1
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.015,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.013,
+          "a": 0.019
+        },
+        "rows": 1
+      }
+    ]
+  },
+  "model_model": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 0,
+    "outcomes": {
+      "committed": 31,
+      "IntegrityError:duplicate": 31
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.007,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "a": 0.008,
+          "b": 0.016
+        },
+        "rows": 1
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.007,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.007,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.008,
+          "a": 0.012
+        },
+        "rows": 1
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.011,
+          "a": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.007,
+          "a": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.007,
+          "a": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "a": 0.009,
+          "b": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.011,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.01,
+          "a": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "a": 0.008,
+          "b": 0.011
+        },
+        "rows": 1
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 1
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "a": 0.008,
+          "b": 0.01
+        },
+        "rows": 1
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 1
+      }
+    ]
+  },
+  "bulk_bulk": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 0,
+    "outcomes": {
+      "committed": 31,
+      "IntegrityError:duplicate": 31
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "a": 0.006,
+          "b": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 1
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.028
+        },
+        "rows": 1
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.005,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.005,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.005,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.005,
+          "a": 0.008
+        },
+        "rows": 1
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 1
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 1
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "a": 0.006,
+          "b": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 1
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 1
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 1
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 1
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 1
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 1
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 1
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 1
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.007
+        },
+        "rows": 1
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "IntegrityError:duplicate",
+            "error": "duplicate key value violates unique constraint \"catalog_presentation_irc_normalized_unique\"\nDETAIL:  Key (irc_normalized)=(race-irc-1) alrea"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.007
+        },
+        "rows": 1
+      }
+    ]
+  },
+  "unrelated_latency": {
+    "trials": 10,
+    "median_ms": 6.1,
+    "max_ms": 7.1,
+    "samples_ms": [
+      7.1,
+      6.1,
+      6.2,
+      6.6,
+      6.0,
+      6.2,
+      6.0,
+      6.0,
+      5.9,
+      5.8
+    ]
+  }
+}

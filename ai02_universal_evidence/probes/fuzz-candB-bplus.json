@@ -1,0 +1,30 @@
+{
+  "tree": "candB-bplus",
+  "threads": 4,
+  "seconds": 15.0,
+  "elapsed_s": 15.0,
+  "outcomes": {
+    "bulk_create:integrity_error": 1174,
+    "model_save:integrity_error": 1148,
+    "queryset_update:committed": 416,
+    "queryset_update:deadlock": 1,
+    "queryset_update:integrity_error": 735,
+    "raw_sql:integrity_error": 1190,
+    "service_create:product_refusal": 1144,
+    "service_update:committed": 374,
+    "service_update:product_refusal": 737
+  },
+  "deadlocks": 1,
+  "invariant": {
+    "FUZZ-1": {
+      "rows_holding": 1
+    },
+    "FUZZ-2": {
+      "rows_holding": 1
+    },
+    "FUZZ-3": {
+      "rows_holding": 1
+    }
+  },
+  "total_rows": 3
+}

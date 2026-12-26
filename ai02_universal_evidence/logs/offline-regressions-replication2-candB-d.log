@@ -1,0 +1,15 @@
+test_a_name_only_search_reports_no_irc_kind (catalog.test_irc_offline_regressions.DuplicateLookupBoundTests.test_a_name_only_search_reports_no_irc_kind) ... ok
+test_exact_irc_match_survives_the_name_cap (catalog.test_irc_offline_regressions.DuplicateLookupBoundTests.test_exact_irc_match_survives_the_name_cap) ... ok
+test_the_bound_is_still_enforced (catalog.test_irc_offline_regressions.DuplicateLookupBoundTests.test_the_bound_is_still_enforced) ... ok
+test_nfkc_expansion_beyond_the_column_is_refused (catalog.test_irc_offline_regressions.SynonymLengthBoundTests.test_nfkc_expansion_beyond_the_column_is_refused) ... ok
+test_the_bound_is_measured_after_normalization (catalog.test_irc_offline_regressions.SynonymLengthBoundTests.test_the_bound_is_measured_after_normalization) ... ok
+test_two_hundred_and_one_characters_is_refused (catalog.test_irc_offline_regressions.SynonymLengthBoundTests.test_two_hundred_and_one_characters_is_refused) ... ok
+test_two_hundred_ascii_characters_is_accepted (catalog.test_irc_offline_regressions.SynonymLengthBoundTests.test_two_hundred_ascii_characters_is_accepted) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 0.013s
+
+OK
+Found 7 test(s).
+Skipping setup of unused database(s): default.
+System check identified no issues (0 silenced).

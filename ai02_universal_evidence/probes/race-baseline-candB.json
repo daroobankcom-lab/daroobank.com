@@ -1,0 +1,2584 @@
+{
+  "tree": "candB",
+  "trials": 31,
+  "django": "5.2.20",
+  "create_create": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 23,
+    "outcomes": {
+      "committed": 54,
+      "product_refusal": 8
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.067,
+          "a": 0.069
+        },
+        "rows": 1
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.016
+        },
+        "rows": 1
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.017,
+          "a": 0.018
+        },
+        "rows": 2
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.019,
+          "b": 0.022
+        },
+        "rows": 2
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.021
+        },
+        "rows": 2
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.021
+        },
+        "rows": 2
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.021
+        },
+        "rows": 2
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.022
+        },
+        "rows": 2
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.02
+        },
+        "rows": 2
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.016,
+          "b": 0.019
+        },
+        "rows": 2
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.019,
+          "b": 0.023
+        },
+        "rows": 2
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.017,
+          "b": 0.021
+        },
+        "rows": 2
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.02,
+          "a": 0.02
+        },
+        "rows": 2
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.021,
+          "a": 0.021
+        },
+        "rows": 2
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.021,
+          "b": 0.023
+        },
+        "rows": 2
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.023,
+          "a": 0.025
+        },
+        "rows": 2
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.02,
+          "a": 0.024
+        },
+        "rows": 2
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.02,
+          "a": 0.021
+        },
+        "rows": 2
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.016,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.015,
+          "a": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.016
+        },
+        "rows": 1
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.018,
+          "b": 0.019
+        },
+        "rows": 2
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.019,
+          "a": 0.022
+        },
+        "rows": 2
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.011,
+          "a": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.022
+        },
+        "rows": 2
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.021,
+          "a": 0.022
+        },
+        "rows": 2
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.021,
+          "a": 0.022
+        },
+        "rows": 2
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.021
+        },
+        "rows": 2
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.016,
+          "b": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.011,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.021
+        },
+        "rows": 2
+      }
+    ]
+  },
+  "create_create_free": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 26,
+    "outcomes": {
+      "committed": 57,
+      "product_refusal": 5
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.017,
+          "a": 0.022
+        },
+        "rows": 2
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.012,
+          "b": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.027,
+          "b": 0.028
+        },
+        "rows": 2
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.021,
+          "a": 0.021
+        },
+        "rows": 2
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.024,
+          "b": 0.024
+        },
+        "rows": 2
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.027,
+          "b": 0.028
+        },
+        "rows": 2
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.026,
+          "a": 0.028
+        },
+        "rows": 2
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.019,
+          "a": 0.021
+        },
+        "rows": 2
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.016,
+          "b": 0.019
+        },
+        "rows": 2
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.012,
+          "b": 0.015
+        },
+        "rows": 1
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.021,
+          "b": 0.021
+        },
+        "rows": 2
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.021,
+          "b": 0.022
+        },
+        "rows": 2
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.024
+        },
+        "rows": 2
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.023,
+          "b": 0.026
+        },
+        "rows": 2
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.022,
+          "b": 0.025
+        },
+        "rows": 2
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.021,
+          "b": 0.03
+        },
+        "rows": 2
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.024,
+          "a": 0.025
+        },
+        "rows": 2
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.024,
+          "b": 0.028
+        },
+        "rows": 2
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.024,
+          "b": 0.025
+        },
+        "rows": 2
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.019,
+          "a": 0.02
+        },
+        "rows": 2
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.019,
+          "b": 0.022
+        },
+        "rows": 2
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.018,
+          "a": 0.023
+        },
+        "rows": 2
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.019,
+          "a": 0.02
+        },
+        "rows": 2
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.021,
+          "b": 0.021
+        },
+        "rows": 2
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.026
+        },
+        "rows": 1
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.02,
+          "a": 0.019
+        },
+        "rows": 2
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.023,
+          "b": 0.026
+        },
+        "rows": 2
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.017,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.022,
+          "b": 0.022
+        },
+        "rows": 2
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "a": 0.015,
+          "b": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.02,
+          "a": 0.029
+        },
+        "rows": 2
+      }
+    ]
+  },
+  "update_update": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 10,
+    "outcomes": {
+      "committed": 41,
+      "product_refusal": 21
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.013,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.02,
+          "a": 0.022
+        },
+        "rows": 2
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.012,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.016,
+          "a": 0.022
+        },
+        "rows": 1
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.02
+        },
+        "rows": 1
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.027,
+          "a": 0.026
+        },
+        "rows": 2
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.025,
+          "a": 0.028
+        },
+        "rows": 2
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.029,
+          "a": 0.029
+        },
+        "rows": 2
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.021,
+          "b": 0.024
+        },
+        "rows": 1
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.013,
+          "a": 0.019
+        },
+        "rows": 1
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.019,
+          "a": 0.022
+        },
+        "rows": 2
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.023,
+          "b": 0.039
+        },
+        "rows": 2
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.014,
+          "a": 0.021
+        },
+        "rows": 1
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.02,
+          "b": 0.023
+        },
+        "rows": 2
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.023,
+          "b": 0.024
+        },
+        "rows": 2
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.015,
+          "a": 0.018
+        },
+        "rows": 1
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.022,
+          "a": 0.025
+        },
+        "rows": 2
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "product_refusal",
+            "error": "رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید."
+          }
+        },
+        "latencies": {
+          "b": 0.016,
+          "a": 0.017
+        },
+        "rows": 1
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.023,
+          "a": 0.025
+        },
+        "rows": 2
+      }
+    ]
+  },
+  "model_model": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 31,
+    "outcomes": {
+      "committed": 62
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.009,
+          "b": 0.012
+        },
+        "rows": 2
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.011,
+          "a": 0.011
+        },
+        "rows": 2
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.007,
+          "a": 0.01
+        },
+        "rows": 2
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.007,
+          "a": 0.011
+        },
+        "rows": 2
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.007,
+          "a": 0.01
+        },
+        "rows": 2
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 2
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 2
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 2
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 2
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 2
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 2
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 2
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 2
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.008,
+          "a": 0.012
+        },
+        "rows": 2
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 2
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 2
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 2
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 2
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 2
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 2
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 2
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.006,
+          "b": 0.009
+        },
+        "rows": 2
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.008,
+          "b": 0.01
+        },
+        "rows": 2
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 2
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 2
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 2
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 2
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 2
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 2
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.009
+        },
+        "rows": 2
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.008
+        },
+        "rows": 2
+      }
+    ]
+  },
+  "bulk_bulk": {
+    "trials": 31,
+    "trials_with_more_rows_than_expected": 31,
+    "outcomes": {
+      "committed": 62
+    },
+    "records": [
+      {
+        "trial": 1,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 2,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 3,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 4,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 5,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 6,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 7,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 8,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 9,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 10,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.005,
+          "a": 0.008
+        },
+        "rows": 2
+      },
+      {
+        "trial": 11,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 12,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 13,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 14,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 15,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 16,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 17,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 18,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 19,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.007
+        },
+        "rows": 2
+      },
+      {
+        "trial": 20,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.006,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 21,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.003,
+          "b": 0.007
+        },
+        "rows": 2
+      },
+      {
+        "trial": 22,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.003,
+          "b": 0.007
+        },
+        "rows": 2
+      },
+      {
+        "trial": 23,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 24,
+        "outcome": {
+          "a": {
+            "result": "committed"
+          },
+          "b": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "a": 0.003,
+          "b": 0.007
+        },
+        "rows": 2
+      },
+      {
+        "trial": 25,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 26,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 27,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.003,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 28,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 29,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 30,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 2
+      },
+      {
+        "trial": 31,
+        "outcome": {
+          "b": {
+            "result": "committed"
+          },
+          "a": {
+            "result": "committed"
+          }
+        },
+        "latencies": {
+          "b": 0.004,
+          "a": 0.006
+        },
+        "rows": 2
+      }
+    ]
+  },
+  "unrelated_latency": {
+    "trials": 10,
+    "median_ms": 6.1,
+    "max_ms": 6.7,
+    "samples_ms": [
+      6.6,
+      5.8,
+      6.0,
+      5.7,
+      5.9,
+      6.1,
+      6.1,
+      6.5,
+      6.7,
+      6.3
+    ]
+  }
+}

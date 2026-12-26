@@ -1,0 +1,62 @@
+{
+  "tree": "candB-d",
+  "django": "5.2.20",
+  "finding_a_exact_irc_lookup": {
+    "candidates_returned": 1,
+    "kinds": {
+      "irc": 1
+    },
+    "exact_irc_pk_expected": 406,
+    "exact_irc_found": [
+      406
+    ],
+    "blocking_duplicates": 1,
+    "exact_match_hidden": false
+  },
+  "finding_b_synonym_length": {
+    "ligature_expansion_per_char": 18,
+    "cases": {
+      "raw_200_plain": {
+        "result": "accepted",
+        "normalized_lengths": [
+          200
+        ]
+      },
+      "raw_201_plain": {
+        "result": "refused by validation",
+        "error": "ManualEntryError"
+      },
+      "expansion_12_ligatures": {
+        "result": "refused by validation",
+        "error": "ManualEntryError"
+      },
+      "expansion_11_ligatures": {
+        "result": "accepted",
+        "normalized_lengths": [
+          200,
+          198
+        ]
+      },
+      "expansion_100_fi_ligatures": {
+        "result": "accepted",
+        "normalized_lengths": [
+          200,
+          198,
+          200
+        ]
+      },
+      "expansion_101_fi_ligatures": {
+        "result": "refused by validation",
+        "error": "ManualEntryError"
+      },
+      "expansion_200_ligatures": {
+        "result": "refused by validation",
+        "error": "ManualEntryError"
+      },
+      "model_level_direct_write": {
+        "result": "database or other error",
+        "error": "ValidationError: ['مترادف پس از نرمال\\u200cسازی بیش از ۲۰۰ نویسه می\\u200cشود.']"
+      }
+    }
+  }
+}

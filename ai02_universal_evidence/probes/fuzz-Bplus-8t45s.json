@@ -1,0 +1,30 @@
+{
+  "tree": "unknown",
+  "threads": 8,
+  "seconds": 45.0,
+  "elapsed_s": 45.0,
+  "outcomes": {
+    "bulk_create:integrity_error": 3276,
+    "model_save:integrity_error": 3220,
+    "queryset_update:committed": 1048,
+    "queryset_update:deadlock": 18,
+    "queryset_update:integrity_error": 2139,
+    "raw_sql:integrity_error": 3213,
+    "service_create:product_refusal": 3073,
+    "service_update:committed": 1123,
+    "service_update:product_refusal": 2192
+  },
+  "deadlocks": 18,
+  "invariant": {
+    "FUZZ-1": {
+      "rows_holding": 1
+    },
+    "FUZZ-2": {
+      "rows_holding": 1
+    },
+    "FUZZ-3": {
+      "rows_holding": 1
+    }
+  },
+  "total_rows": 3
+}

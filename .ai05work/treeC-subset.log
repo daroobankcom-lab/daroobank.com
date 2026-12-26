@@ -1,0 +1,75 @@
+Creating test database for alias 'default'...
+..........................................................................................................................................................................................................F...FForbidden (CSRF cookie not set.): /staff/
+Forbidden (CSRF token missing.): /staff/
+.FFFFFF..........................................................................................................................
+======================================================================
+FAIL: test_a_token_less_post_is_rejected_identically_on_every_route_for_every_shape (daroobank.test_staff_csrf_gate.StaffCsrfGateTests.test_a_token_less_post_is_rejected_identically_on_every_route_for_every_shape)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-int/daroobank/test_staff_csrf_gate.py", line 151, in test_a_token_less_post_is_rejected_identically_on_every_route_for_every_shape
+    self.assertEqual(len(seen[next(iter(seen))]), 5 * 48)
+AssertionError: 290 != 240
+
+======================================================================
+FAIL: test_the_method_classification_matches_the_route_inventory (daroobank.test_staff_csrf_gate.StaffCsrfGateTests.test_the_method_classification_matches_the_route_inventory)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-int/daroobank/test_staff_csrf_gate.py", line 119, in test_the_method_classification_matches_the_route_inventory
+    self.assertEqual(len(names), 48)
+AssertionError: 58 != 48
+
+======================================================================
+FAIL: test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators (daroobank.test_staff_csrf_gate.StaffCsrfGateTests.test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators) (route='staff_price_observation_action')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-int/daroobank/test_staff_csrf_gate.py", line 218, in test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators
+    self.assertEqual(response.status_code, 405)
+AssertionError: 404 != 405
+
+======================================================================
+FAIL: test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators (daroobank.test_staff_csrf_gate.StaffCsrfGateTests.test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators) (route='staff_price_promote')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-int/daroobank/test_staff_csrf_gate.py", line 218, in test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators
+    self.assertEqual(response.status_code, 405)
+AssertionError: 404 != 405
+
+======================================================================
+FAIL: test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators (daroobank.test_staff_csrf_gate.StaffCsrfGateTests.test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators) (route='staff_catalog_manual_create')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-int/daroobank/test_staff_csrf_gate.py", line 218, in test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators
+    self.assertEqual(response.status_code, 405)
+AssertionError: 200 != 405
+
+======================================================================
+FAIL: test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators (daroobank.test_staff_csrf_gate.StaffCsrfGateTests.test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators) (route='staff_catalog_manual_edit')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-int/daroobank/test_staff_csrf_gate.py", line 218, in test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators
+    self.assertEqual(response.status_code, 405)
+AssertionError: 404 != 405
+
+======================================================================
+FAIL: test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators (daroobank.test_staff_csrf_gate.StaffCsrfGateTests.test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators) (route='staff_catalog_manual_import')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-int/daroobank/test_staff_csrf_gate.py", line 218, in test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators
+    self.assertEqual(response.status_code, 405)
+AssertionError: 200 != 405
+
+======================================================================
+FAIL: test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators (daroobank.test_staff_csrf_gate.StaffCsrfGateTests.test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators) (route='staff_catalog_manual_import_cancel')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-int/daroobank/test_staff_csrf_gate.py", line 218, in test_with_a_valid_same_session_token_the_answer_follows_the_view_decorators
+    self.assertEqual(response.status_code, 405)
+AssertionError: 400 != 405
+
+----------------------------------------------------------------------
+Ran 331 tests in 101.448s
+
+FAILED (failures=8)
+Destroying test database for alias 'default'...
+Found 331 test(s).
+System check identified no issues (0 silenced).

@@ -1,0 +1,5 @@
+caefa9aa667a6554b61a5c18781c85750a7a400ac68fac8db135a6a985a5d210  /tmp/patches/1.patch
+c83f51cd4d71d899eff1bc6c640d7eb5ea54e7581a3c371beebe672b10db2a8e  /tmp/patches/2.patch
+4fdbfd8c6606f805f7c4af190bbfedce651f559b7055bb5bcbcd4400d56229ca  /tmp/patches/3.patch
+1462216a03f78800e5df0719efc97df7de95fefbf578c6133aa95e726091782a  /tmp/patches/4.patch
+05e51b21a2d74f31e73e409602739bc4ef4cbd38b28470151e2f41416a5f78ed  /tmp/patches/5.patch

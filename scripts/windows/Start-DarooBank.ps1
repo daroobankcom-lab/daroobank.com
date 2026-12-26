@@ -97,7 +97,18 @@ function Select-DemoDatabase([string]$Text) {
     $Text = Set-EnvValue $Text 'POSTGRES_DB' 'daroobank_demo'
     $Text = Set-EnvValue $Text 'DAROOBANK_DEMO_DATA' '1'
     Save-EnvFile $Text
-    Write-Host "Switched .env to the demo database. To go back, set POSTGRES_DB=$current and DAROOBANK_DEMO_DATA=0 there."
+    Write-Host "Switched .env to the demo database. To go back, set POSTGRES_DB=$current there; the demo flag is cleared for you."
+    return $Text
+}
+
+# A .env that names a normal database must not keep asking for demo data: the seed is refused
+# after the site is already up, which reads like a broken start. Only that one line changes.
+function Clear-DemoFlag([string]$Text) {
+    if ((Get-EnvValue $Text 'POSTGRES_DB') -like '*_demo') { return $Text }
+    if ((Get-EnvValue $Text 'DAROOBANK_DEMO_DATA') -ne '1') { return $Text }
+    $Text = Set-EnvValue $Text 'DAROOBANK_DEMO_DATA' '0'
+    Save-EnvFile $Text
+    Write-Host 'Turned demo data off: this .env names a database that is not a demo one.'
     return $Text
 }
 
@@ -111,7 +122,7 @@ Push-Location $Root
 try {
     Assert-Docker
     $settings = Initialize-EnvFile
-    if ($Demo) { $settings = Select-DemoDatabase $settings }
+    if ($Demo) { $settings = Select-DemoDatabase $settings } else { $settings = Clear-DemoFlag $settings }
 
     & docker compose config --quiet
     if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'The Compose settings are not valid; the message above says why.' }

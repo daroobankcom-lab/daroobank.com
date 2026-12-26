@@ -103,6 +103,17 @@ try {
     $raw = @(Get-Content $global:record)
     Assert ($raw -contains '["compose", "exec", "-T", "db", "sh", "-c", "psql -U $POSTGRES_USER -d postgres -Atc ''SELECT datname FROM pg_database''"]') 'the database query reaches docker as one argument'
     Assert ($raw -contains '["compose", "exec", "-T", "db", "sh", "-c", "createdb -U $POSTGRES_USER daroobank_demo"]') 'the createdb command reaches docker as one argument'
+
+    # Going back to the normal database leaves the flag behind. Nothing may be seeded then, and
+    # the start has to finish, or an owner reads it as a broken start.
+    $mixed = $demoText.Replace('POSTGRES_DB=daroobank_demo', 'POSTGRES_DB=daroobank_dev')
+    [IO.File]::WriteAllText($envPath, $mixed, (New-Object Text.UTF8Encoding $false))
+    Clear-Calls
+    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0) 'a normal database with a stale demo flag still starts'
+    Assert ([IO.File]::ReadAllText($envPath) -match '(?m)^DAROOBANK_DEMO_DATA=0$') 'the stale demo flag is cleared'
+    Assert ($output -match 'Turned demo data off') 'the reason is printed'
+    Assert (-not @(Get-Calls | Where-Object { $_ -match 'seed_demo_data' })) 'nothing is seeded into a normal database'
+
     Assert ((Run 'Status') -eq 0) 'status reports a working site'
     Clear-Calls
     Assert ((Run 'Stop') -eq 0 -and -not @(Get-Calls | Where-Object { $_ -match ' down|-v\b|volume' })) 'stop never removes data'
@@ -111,6 +122,41 @@ try {
     $other = New-Object Net.Sockets.TcpListener ([Net.IPAddress]::Loopback), 8000
     $other.Start()
     try { Assert ((Run 'Start') -eq 1 -and $output -match 'Port 8000') 'a used port is reported' } finally { $other.Stop() }
+
+    # A Windows folder can hold a space and Persian letters. Copy the scripts somewhere like that
+    # and run the documented start there, so the quoting is exercised on Windows too.
+    $elsewhere = Join-Path ([IO.Path]::GetTempPath()) ('Owner ' + [char]0x062F + [char]0x0627 + [char]0x0631 + [char]0x0648 + ' review')
+    $folded = Join-Path $elsewhere 'daroobank.com'
+    New-Item -ItemType Directory -Force $folded | Out-Null
+    Copy-Item (Join-Path $root 'compose.yaml'), (Join-Path $root '.env.example') $folded
+    Copy-Item (Join-Path $root 'scripts') $folded -Recurse
+    try {
+        $foldedEnv = Join-Path $folded '.env'
+        Assert (-not (Test-Path -LiteralPath $foldedEnv)) 'the copied checkout starts without .env'
+        $global:LASTEXITCODE = 0
+        $foldedStart = (& (Join-Path $folded 'scripts\windows\Start-DarooBank.ps1') *>&1 | Out-String)
+        Assert ($LASTEXITCODE -eq 0) 'the start works from a path with a space and Persian letters'
+        Assert ($foldedStart -match 'DarooBank is ready') 'the address is shown for that folder'
+        Assert ((Test-Path -LiteralPath $foldedEnv) -and [IO.File]::ReadAllText($foldedEnv) -match '(?m)^POSTGRES_DB=daroobank_dev$') 'its own .env is created beside it'
+        $global:LASTEXITCODE = 0
+        $foldedStop = (& (Join-Path $folded 'scripts\windows\Stop-DarooBank.ps1') *>&1 | Out-String)
+        Assert ($LASTEXITCODE -eq 0 -and $foldedStop -match 'All data is kept') 'it stops there too'
+    }
+    finally { Remove-Item -LiteralPath $elsewhere -Recurse -Force -ErrorAction SilentlyContinue }
+
+    # The first thing an owner without Docker sees. Take the stand-in away and empty PATH, so the
+    # real refusal runs; this is the last case, because the stand-in is not restored afterwards.
+    Remove-Item -Path Function:\docker -ErrorAction SilentlyContinue
+    $savedPath = $env:PATH
+    try {
+        $env:PATH = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
+        New-Item -ItemType Directory -Force $env:PATH | Out-Null
+        Assert (-not (Get-Command docker -ErrorAction SilentlyContinue)) 'Docker cannot be found any more'
+        Assert ((Run 'Start') -eq 1 -and $output -match 'Docker was not found') 'a missing Docker is refused by start'
+        Assert ((Run 'Status') -eq 1 -and $output -match 'Docker was not found') 'a missing Docker is refused by status'
+        Assert ((Run 'Stop') -eq 1 -and $output -match 'Docker was not found') 'a missing Docker is refused by stop'
+    }
+    finally { $env:PATH = $savedPath }
     Write-Host 'All Windows script checks passed.'
 }
 finally {

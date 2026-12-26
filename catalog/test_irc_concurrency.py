@@ -371,7 +371,7 @@ class ExactIrcBoundAndSynonymTests(TestCase):
                         validate_synonyms([term])
 
 
-@override_settings(DEBUG=True, SECRET_KEY='synthetic-repair-guard-key')
+@override_settings(DEBUG=True)
 class ProjectionRepairDuplicateGuardTests(TestCase):
     def test_repair_refuses_to_create_a_duplicate_identity(self):
         claimed = ProductPresentation.objects.create(

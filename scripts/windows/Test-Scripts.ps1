@@ -114,6 +114,21 @@ try {
     Assert ($output -match 'Turned demo data off') 'the reason is printed'
     Assert (-not @(Get-Calls | Where-Object { $_ -match 'seed_demo_data' })) 'nothing is seeded into a normal database'
 
+    # One line changes, and a second start has nothing left to clear.
+    $cleared = [IO.File]::ReadAllText($envPath)
+    Assert (@($mixed -split "`n" | Where-Object { $_ -and $cleared -notmatch [regex]::Escape($_) }).Count -eq 1) 'exactly one line of .env changed'
+    Clear-Calls
+    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0 -and -not ($output -match 'Turned demo data off')) 'a second start has nothing to clear'
+    Assert ([IO.File]::ReadAllText($envPath) -ceq $cleared) 'the second start leaves .env alone'
+
+    # A demo database keeps its own .env: only a database that is not a demo one loses the flag.
+    $demoAgain = $cleared.Replace('POSTGRES_DB=daroobank_dev', 'POSTGRES_DB=daroobank_demo')
+    [IO.File]::WriteAllText($envPath, $demoAgain, (New-Object Text.UTF8Encoding $false))
+    Clear-Calls
+    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0) 'a demo database with a cleared flag still starts'
+    Assert ([IO.File]::ReadAllText($envPath) -ceq $demoAgain) 'a demo database keeps its .env as it is'
+    [IO.File]::WriteAllText($envPath, $cleared, (New-Object Text.UTF8Encoding $false))
+
     Assert ((Run 'Status') -eq 0) 'status reports a working site'
     Clear-Calls
     Assert ((Run 'Stop') -eq 0 -and -not @(Get-Calls | Where-Object { $_ -match ' down|-v\b|volume' })) 'stop never removes data'

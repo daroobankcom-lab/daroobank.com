@@ -354,6 +354,29 @@ nothing depends on its state, a second cluster was created with `initdb` (Postgr
 So the guards are properties of the code, not of the cluster — which is what the CI job's fresh
 containers already suggested, checked here in a place the CI job does not reach.
 
+### 4.9e A finding the fresh cluster produced: the database must be UTF-8, and nothing says so
+
+The first attempt at §4.9d was made on a cluster created with `initdb` and no encoding flag, which
+produced **`SQL_ASCII`**. The suite then failed almost everywhere, and `--failfast` gave the reason in
+one line:
+
+```
+psycopg.errors.UntranslatableCharacter: unsupported Unicode escape sequence
+DETAIL:  Unicode escape value could not be translated to the server's encoding SQL_ASCII.
+```
+
+Every Persian string — a review reason, a product name — cannot be stored in such a database. Grepping
+`compose.yaml`, `deploy/`, both Dockerfiles, `daroobank/settings.py` and `docs/DEPLOYMENT.md` for
+`encoding`, `utf8`, `lc_`, `locale` returns **nothing**: the project inherits the `postgres:16` image's
+default (`UTF8`, `en_US.utf8`) and never states the requirement. On that default everything works; on a
+database that was created by hand with another encoding, the first Persian write fails with an error that
+mentions nothing an owner would recognise.
+
+That is a documentation gap outside the four files this mission may touch, and it belongs in the
+follow-up list (§7): one sentence in `docs/DEPLOYMENT.md` asking for a UTF-8 database, and optionally a
+check at start-up. The cluster was then recreated with `-E UTF8 --locale=C.UTF-8` and the suite re-run;
+the result is in §4.2.
+
 ### 4.10 Dependencies, audited here
 
 The environment has no registry for images but it does have PyPI, so the *Python* dependencies could be
@@ -429,6 +452,25 @@ same code without the added documents (§5.1 of `AI06_FINAL_WINDOWS_SCRIPT_FIXES
 
 ---
 
+### 5.1 One red step on this branch, and what its timings say
+
+Nine document-only commits were pushed in quick succession while the handoff was written, and GitHub
+started the runs in parallel on the same pool of Windows runners. One of them went red:
+
+| Run | Commit | windows-scripts | started | ended |
+|---|---|---|---|---|
+| `51935662666` | `f08154d` | **success** | 10:37:02Z | 10:41:24Z |
+| `51935909119` | `d88bf13` | **failure** | 10:39:21Z | 10:40:13Z |
+| `51935942675` | `0dfa9d4` | **success** | 10:39:41Z | 10:43:55Z |
+
+The red job died **52 seconds** into `Test-RealStack.ps1` (the step that boots real Linux containers in
+WSL 2); the same step in the other two runs took about four minutes and passed. The four files under
+review are byte-identical in all three commits (§9), so the difference cannot be the patch. Two
+WSL 2 Docker engines started on the same runner inside one another's window is the obvious candidate,
+and the honest conclusion is: **the step is not known to be red, but it is not green on this commit
+either** — the job must be re-run with the queue empty. That re-run is queued at the end of this
+mission and its outcome is recorded in the note that follows.
+
 ## 6. What still cannot be tested here
 
 | Environment | Status | Evidence it is really untested |
@@ -463,6 +505,11 @@ for the owner and AI-00 to decide:
    They fail closed if it ever is not, but scoping them like `refused()` would be more precise.
 5. **Log growth.** Neither Compose service sets a logging driver limit, so the demo's logs are unbounded
    JSON files while the stack runs. Not a defect for a review build; worth one line in the guide.
+6. **The database encoding is undocumented.** §4.9e: on a database created with `SQL_ASCII`, the first
+   Persian write fails with `UntranslatableCharacter`, and nothing in `compose.yaml`, `deploy/`, the
+   Dockerfiles, the settings or `docs/DEPLOYMENT.md` mentions encoding. One sentence in
+   `docs/DEPLOYMENT.md` ("the database must be UTF-8; the `postgres:16` image creates one") and,
+   optionally, a `Database Feature` check at start-up would turn a puzzling error into a sentence.
 
 ---
 
@@ -514,7 +561,7 @@ sh deploy/check_image.sh       # no secret in config or history, refuses DEBUG=1
 Not done here: no registry access, no Docker. **The production image stays not production-ready**, on
 the strength of the last scan (215 findings, 2 Critical, 23 unfixable High/Critical) and of the tag above.
 
-### 8.5b The proxy: a tested example, no real host
+### 8.5 The proxy: a tested example, no real host
 
 `deploy/nginx.conf` and `deploy/check_proxy.sh` exist and CI runs them, and reading them shows what the
 plan's item 3 already has: TLS 1.2/1.3, a separate loopback-only default server that answers unknown
@@ -546,7 +593,7 @@ measured here, without inventing anything:
 None of this is a defect of the patch, and none of it is claimed as done. It is the honest line between
 "the local review build works" and "the product can go live", and the plan already draws it.
 
-### 8.5 For AI-00
+### 8.7 For AI-00
 
 Take the four-file diff on top of `7ccb0d7`. It moves no count: the candidate tree is 812 tracked files
 and 287 documents before and after the patch, and the pin modules are green on it (§4.2). Do not merge

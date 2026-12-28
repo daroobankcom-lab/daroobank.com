@@ -1,0 +1,49 @@
+{
+ "label": "stage-a-d",
+ "tree": "/tmp/sa/stageA-d",
+ "database": "raceprobe",
+ "time": "2026-12-28T21:54:24Z",
+ "latency": {
+  "create_median_ms": 2.981,
+  "create_p95_ms": 3.871,
+  "update_median_ms": 0.929,
+  "update_p95_ms": 1.278,
+  "iterations": 100
+ },
+ "races": [
+  {
+   "created": 1,
+   "duplicate_refused": 15,
+   "other_error": 0,
+   "errors": {},
+   "wall_ms": 115.3,
+   "threads": 16,
+   "claims": 1
+  },
+  {
+   "created": 1,
+   "duplicate_refused": 15,
+   "other_error": 0,
+   "errors": {},
+   "wall_ms": 95.4,
+   "threads": 16,
+   "claims": 1
+  },
+  {
+   "created": 1,
+   "duplicate_refused": 15,
+   "other_error": 0,
+   "errors": {},
+   "wall_ms": 99.6,
+   "threads": 16,
+   "claims": 1
+  }
+ ],
+ "ack_race": {
+  "acknowledged": 16,
+  "refused": 0,
+  "errors": {},
+  "evidence_rows": 16,
+  "threads": 16
+ }
+}

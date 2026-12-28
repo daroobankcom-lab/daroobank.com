@@ -193,6 +193,7 @@ Full treatment in `AI02_STAGEA_ACK_PROTOCOL.md`. The measured statements:
 | `catalog.test_irc_stage_a_guards` (new) | — | **28 tests, OK** |
 | `catalog.test_manual_entry` | (baseline green) | **46 tests, OK** |
 | probes | — | normalizer 0/1 112 063 mismatches, N-1 13/13, N-3 26/26 |
+| `race_and_latency_probe.py` | Stage-A + patch `05`: create 2.29 ms median / 3.52 ms p95, IRC update 0.50 / 0.68 ms, 16-thread race **1 created, 15 refused** ×3 trials | Stage-A-D: create 2.98 / 3.87 ms, IRC update 0.93 / 1.28 ms, race **1 created, 15 refused** ×3, 16 concurrent acknowledgements → 16 evidence rows, 0 refused — `probes/race-latency-*.json` |
 
 `AI02_STAGEA_TEST_MATRIX.md` classifies every failure that appeared while reconciling
 (12 fixture-caused duplicates, 5 damaged-row fixtures, 52 count pins, 14 premise changes):

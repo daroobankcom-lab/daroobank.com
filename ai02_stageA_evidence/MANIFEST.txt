@@ -1,5 +1,5 @@
 AI-02 Stage-A-D evidence manifest
-generated 2026-12-28T21:54:06Z
+generated 2026-12-28T21:54:36Z
 root: ai02_stageA_evidence/
 
 bytes    sha256       path
@@ -7,7 +7,7 @@ bytes    sha256       path
 8209     352723868a6a AI02_STAGEA_AI01_HANDOFF.md
 6299     8c31f2030acf AI02_STAGEA_OWNER_DECISIONS.md
 4957     4606035671e7 AI02_STAGEA_SCHEMA_INSPECTION_POLICY.md
-13298    022756667072 AI02_STAGEA_TECHNICAL_REPORT.md
+13665    61040f748453 AI02_STAGEA_TECHNICAL_REPORT.md
 4832     ab5ce8d028fa AI02_STAGEA_TEST_MATRIX.md
 6072     a75938e01b14 AI02_STAGEA_WRITER_INVENTORY.csv
 4665     f863a9df116f harness/irc_normalize_probe.py
@@ -17,7 +17,7 @@ bytes    sha256       path
 6352     f37a4130cc0b harness/race_and_latency_probe.py
 4967     cda8c2baeb76 harness/restore_drill.sh
 864      49cc541c0a19 harness/run_suite.sh
-5313     4717b1c2a98a logs/WORKLOG.tsv
+5783     ca93d0a74f43 logs/WORKLOG.tsv
 363      96f979c96655 logs/log.sh
 200      d6936a01e25a migrations/backward-0009.log
 216      3b7c61489a84 migrations/backward-0010.log
@@ -38,6 +38,8 @@ bytes    sha256       path
 1947     d4f222265be1 probes/n1-projection.json
 5271     81525f58a4bc probes/n3-synonym-bound.json
 421      abc726a3c877 probes/normalize-equivalence.json
+825      0c13cfdeac1a probes/race-latency-stage-a-d.json
+824      d07a6230fc1d probes/race-latency-stage-a-plus-05.json
 561      2fdb4e50ef44 regressions/patch-series-replay.log
 158      623afe193453 restore/drillencrypted-refusal.txt
 158      623afe193453 restore/drillrestored-refusal.txt
@@ -54,5 +56,5 @@ bytes    sha256       path
 170630   60c45c5ab75e suites/stageA-D-full.log
 2840     2940b14fff98 suites/stageA-E-green.log
 
-files: 50
-total bytes: 1288319
+files: 52
+total bytes: 1290805

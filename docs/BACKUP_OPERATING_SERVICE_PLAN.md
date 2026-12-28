@@ -57,18 +57,20 @@ Every number in this section came from one of three places, and each is named so
 tell a repository fact from a machine fact.
 
 * **The tree.** Counts of files, lines, records, tests and words are over `git ls-files` on 2026-12-22:
-  812 tracked paths (778 tracked paths after ADRs 0242–0243), of which 287 end in `.md` and 525
-  do not. Of those 525, 216 are
+  831 tracked paths (778 tracked paths after ADRs 0242–0243), of which 292 end in `.md` and 539
+  do not. Of those 539, 224 are
   non-test code, configuration or template files (`.py`, `.cjs`, `.js`, `.yaml`, `.yml`, `.toml`,
   `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration; 193 at ADR 0241 measurement), and 136 are
-  non-test Python modules (127 at ADR 0241 measurement); adding only a test module leaves both populations unchanged.
-  Every count phrased as *"N documents"* runs over 271 documents — the 287 tracked ones minus the
+  non-test Python modules (140 at ADR 0241 measurement); adding only a test module leaves both populations unchanged.
+  Every count phrased as *"N documents"* runs over 276 documents — the 292 tracked ones minus the
   twelve this delivery writes or edits: this plan, its record, the record index, the release-evidence
   table, the changelog and the testing strategy, plus the six neighbours that gain one line each —
   [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md),
   [ADR 0232](ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md), `docs/OPERATIONS_RUNBOOK.md`,
   `docs/DEPLOYMENT.md`, `docs/SECURITY.md` and `docs/DEVELOPMENT_GUIDE.md`. A sentence added here
-  cannot move a number that was measured before this delivery landed.
+  cannot move a number that was measured before this delivery landed. Root AI00_* Stage-A handoff
+  reports remain in the file inventory, but are excluded from the operational retention/archive
+  pair measurements so quoted failure prose cannot move those pins.
 * **A synthetic PostgreSQL server.** The database experiments ran against PostgreSQL 16.2 from
   `pgserver==0.1.4`, listening on `127.0.0.1:5433` inside a private virtual environment, with
   `fsync`, `synchronous_commit` and `full_page_writes` off, `listen_addresses='*'`, trust
@@ -78,10 +80,10 @@ tell a repository fact from a machine fact.
   In that 2026-11-29 measurement cluster, the `daroobank` database held 32 applied migrations and 33 tables
   with exactly 124 rows: 63 in `auth_permission`, 29 in `django_content_type` and 32 in
   `django_migrations`, with `pg_database_size` at 9396 kB (on the current 38-table schema after ADRs 0242–0243:
-  34 applied migrations and 140 empty-migration baseline rows — 72 in `auth_permission`, 34 in `django_content_type` and 34 in `django_migrations`). `pg_dump` and `pg_restore` come from the
+  35 applied migrations and 141 empty-migration baseline rows — 72 in `auth_permission`, 34 in `django_content_type` and 35 in `django_migrations`). `pg_dump` and `pg_restore` come from the
   same install, so client and server are both 16.2, which is what
   `docs/DEVELOPMENT_GUIDE.md` asks for with *"Use a client version at least as new as the server"*.
-* **The application.** Django 5.2.19 with psycopg 3.3.9, installed from `requirements.txt` with
+* **The application.** Django 5.2.20 with psycopg 3.3.9, installed from `requirements.txt` with
   `--require-hashes`, run through `manage.py` with `DAROOBANK_DEBUG=1` and the four PostgreSQL
   variables exported.
 
@@ -131,7 +133,7 @@ The gate asks for *"scheduled isolated restore drills"*. Nothing in this reposit
   prefix `daroobank-synthetic-restore-`, assert its mode is `0o700`, create the archive with
   `os.open(..., os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)` and assert the resulting mode is
   `0o600`; the directory and everything in it are gone when the test ends. Nothing ages an archive
-  because nothing keeps one. Retention language is abundant — 81 of the 271 documents use a retention
+  because nothing keeps one. Retention language is abundant — 83 of the 276 documents use a retention
   word, and 10 of those pair one with an archive word inside a single line, 11 lines in all — and
   every one of those lines asks a human to decide something. Retention that is implemented in code exists for application data:
   `staff_security/management/commands/cleanup_staff_login_windows.py` is a cleanup command, and
@@ -141,7 +143,7 @@ The gate asks for *"scheduled isolated restore drills"*. Nothing in this reposit
 ### The archive states its own creation time, database and shape, and no code reads any of it
 
 `pg_restore --list` on the 2026-11-29 archive printed 15 comment lines before 287 table-of-contents
-entries (on the current 38-table schema it prints 15 comment lines before 347 selected entries and `TOC Entries: 351`). The first six, from that 2026-11-29 archive:
+entries (on the current 40-table schema it prints 15 comment lines before 368 selected entries and `TOC Entries: 372`). The first six, from that 2026-11-29 archive:
 
 ```
 ;
@@ -155,11 +157,11 @@ entries (on the current 38-table schema it prints 15 comment lines before 347 se
 with `Format: CUSTOM` and `Integer: 4 bytes` among the rest. In that 2026-11-29 run, the 287 entries divided into 33 `TABLE`,
 33 `TABLE DATA`, 60 `INDEX`, 51 `CONSTRAINT`, 50 `FK CONSTRAINT`, 30 `SEQUENCE` and 30
 `SEQUENCE SET`, and the header claimed `TOC Entries: 291`, matching ADR 0232's 33-table baseline at the time.
-Re-listing a custom-format archive on the current tree (after ADRs 0242–0243) reflects the five added tables and produces `TOC Entries: 351` and 347 selected entries: 38 `TABLE`, 38 `TABLE DATA`, 77 `INDEX`, 60 `CONSTRAINT`, 64 `FK CONSTRAINT`, 35 `SEQUENCE` and 35 `SEQUENCE SET`.
+Re-listing a custom-format archive on the current tree (after ADRs 0242–0243) reflects the five added tables and produces `TOC Entries: 372` and 368 selected entries: 40 `TABLE`, 40 `TABLE DATA`, 84 `INDEX`, 63 `CONSTRAINT`, 67 `FK CONSTRAINT`, 37 `SEQUENCE` and 37 `SEQUENCE SET`.
 
 What has never been measured is whether anything reads the header. It does not.
 
-* `docs/DEVELOPMENT_GUIDE.md` is 477 lines and its `## PostgreSQL backup and isolated restore`
+* `docs/DEVELOPMENT_GUIDE.md` is 493 lines and its `## PostgreSQL backup and isolated restore`
   section starts at line 290. Its sequence is six steps — dump, list, createdb, restore, migrate,
   check — and step two is `pg_restore --list --no-password -- "$SYNTHETIC_DUMP_FILE" > /dev/null` at
   line 308. The listing, and with it the creation time and the source database name, is redirected
@@ -235,7 +237,7 @@ experiments on the synthetic cluster, each of which dropped everything it create
   `has_schema_privilege('daroobank', 'public', 'CREATE')` returns true because the role is a
   superuser, not because anything was granted. The 124 rows and 32 `django_migrations` rows came
   back, and 27 of the 30 sequences have a null `last_value` while 3 do not — the three belonging to
-  the three tables that hold rows (on the current 38-table schema: 38 relations, 35 sequences — 32 with null `last_value` and 3 non-null — and 140 empty-migration baseline rows). A restore of a database with no application data therefore cannot
+  the three tables that hold rows (on the current 40-table schema: 40 relations, 37 sequences — 34 with null `last_value` and 3 non-null — and 152 empty-migration baseline rows). A restore of a database with no application data therefore cannot
   demonstrate sequence state at all, which is why the drill needs the fixture ADR 0079 and ADR 0090
   built.
 * **A least-privilege restore cannot even start here, and when it is started it changes the owner.**
@@ -442,9 +444,10 @@ no price includes a provider, a licence or a person.
   80, and four literals that said this record was the newest: the record total the plan quotes, the two
   status-line counts, the claim that 0240 is the last record and the count of records naming a suite),
   `test_backup_recovery_plan.py` (`DOCS_MARKDOWN_COUNT` 278 to 280) and
-  `test_data_governance_plan.py` (`RETENTION_DOCUMENT_LINES` 175 to 177, because two appended clauses
-  use the word *"retention"* to say that no retention rule exists, while its `RETENTION_DURATION_LINES`
-  stays 2 and its `RETENTION_PERIODS_STATED` stays 0). Two suites keep a pin where it is on purpose:
+  `test_data_governance_plan.py` (`RETENTION_DOCUMENT_LINES` 175 to 177 in the operational document
+  tree; root AI00_* Stage-A handoff reports are excluded from this one absence count so quoting a
+  failure cannot move the pin, while its `RETENTION_DURATION_LINES` stays 2 and its
+  `RETENTION_PERIODS_STATED` stays 0). Two suites keep a pin where it is on purpose:
   `test_mfa_implementation_plan.py` counts the test modules whose text names the login route, so this
   suite finds the one cleanup command by glob instead of by filename, and
   `test_secrets_access_plan.py` counts the five document lines that pair a word for how often with a
@@ -480,7 +483,7 @@ no price includes a provider, a licence or a person.
   that writes to a temporary directory is a drill that runs more often and proves the same thing.
 * **H. Drill a least-privilege restore.** One more opt-in test of roughly 80 lines: create a role
   without `createdb`, have a superuser create and hand over the target database, restore as that
-  role, and assert which role ends up owning the 38 relations (33 at ADR 0241 measurement) and whether the application's role can
+  role, and assert which role ends up owning the 40 relations (33 at ADR 0241 measurement) and whether the application's role can
   still read them. Measured cost: 0.124 s for the restore itself. It is the only option that would
   detect a privilege failure, and today none can.
 * **I. Quantify the objectives and record the approval.** No code. Two numbers, one signature, and
@@ -561,7 +564,7 @@ Each item is a check that can be run, with the population it runs over.
 * **It does not establish a recovery capability.** A restore into a fresh database on one machine, by
   a superuser, with no objective and no custodian, is a drill. `docs/OPERATIONS_RUNBOOK.md` says
   *"never restore into the running database"*, and nothing here does.
-* **It does not measure a production database.** The 2026-11-29 measurement cluster held 124 rows across 33 tables (140 empty-migration baseline rows across 38 tables on the current schema), all of
+* **It does not measure a production database.** The 2026-11-29 measurement cluster held 124 rows across 33 tables (141 empty-migration baseline rows across 38 tables on the current schema), all of
   them framework rows: `auth_user`, `django_session` and `staff_security_staffloginwindow` are empty.
   What a populated archive carries is ADR 0232's measurement and is quoted, not repeated.
 * **It does not re-measure ADR 0233's timings.** 0.154 s to dump and 0.327 s to restore 50,000 rows

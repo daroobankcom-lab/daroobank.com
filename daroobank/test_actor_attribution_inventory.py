@@ -59,6 +59,7 @@ ACTORS = {
     'catalog.IngredientRevision': 'recorded_by',
     'catalog.FormulationRevision': 'recorded_by',
     'catalog.ProductRevision': 'recorded_by',
+    'catalog.PresentationRevision': 'editor',
     'pricing.PriceCandidate': 'staged_by',
     'pricing.PriceCandidateReview': 'reviewer',
     'pricing.PriceObservation': 'author',
@@ -86,6 +87,7 @@ CREATED = {
     'catalog.IngredientRevision': 'created_at',
     'catalog.FormulationRevision': 'created_at',
     'catalog.ProductRevision': 'created_at',
+    'catalog.PresentationRevision': 'created_at',
     'pricing.PriceCandidate': 'collected_at',
     'pricing.PriceCandidateReview': 'created_at',
     'pricing.PriceObservation': 'created_at',
@@ -101,7 +103,8 @@ CREATED = {
     'clinical.ClinicalPeriodicReview': 'reviewed_at',
 }
 UNATTRIBUTED = {
-    'catalog.ProductPresentation': 'the published catalog record; no application code creates one',
+    'catalog.ProductPresentation': 'the published catalog record; manual entry is attributed through PresentationRevision',
+    'catalog.PresentationSynonym': 'a child of ProductPresentation, attributed through its parent',
     'catalog.FormulationComponent': 'a child of FormulationDraft, attributed through its parent',
     'ingestion.ImportReceiptItem': 'a child of ImportReceipt, attributed through its parent',
     'staff_security.StaffLoginWindow': 'a synthetic throttle row keyed by an address digest',
@@ -111,6 +114,7 @@ PARENTS = {'catalog.FormulationComponent': ('formulation', 'catalog.FormulationD
            'ingestion.ImportReceiptItem': ('receipt', 'ingestion.ImportReceipt')}
 PRESENTATION_MODULES = frozenset({'catalog/models.py', 'catalog/services.py', 'catalog/quality.py',
                                   'catalog/quality_irc.py', 'catalog/projection_repair.py',
+                                  'catalog/duplicates.py', 'catalog/manual_entry.py', 'catalog/manual_views.py',
                                   'pricing/models.py', 'pricing/importer.py'})
 
 
@@ -156,7 +160,7 @@ def modules_naming(model_name):
 class ActorInventoryTests(SimpleTestCase):
     def test_the_actor_inventory_is_pinned(self):
         models_by_label = project_models()
-        self.assertEqual(len(models_by_label), 29, 'the project model count changed')
+        self.assertEqual(len(models_by_label), 31, 'the project model count changed')
         attributed = {label for label, model in models_by_label.items() if user_fields(model)}
         self.assertEqual(attributed, set(ACTORS))
         self.assertEqual(set(models_by_label) - attributed, set(UNATTRIBUTED))

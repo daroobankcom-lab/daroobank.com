@@ -306,18 +306,18 @@ DEPLOY_FILES = ['check_image.sh', 'check_proxy.sh', 'gunicorn.conf.py', 'healthc
                 'nginx.conf', 'scan_image.sh']
 CONFIG_TOKENS = ['alert', 'monitor', 'sentry', 'datadog', 'prometheus', 'grafana', 'opentelemetry',
                  'logzio', 'papertrail', 'slack', 'pagerduty']
-ROUTE_COUNT = 63
-STAFF_ROUTE_COUNT = 48
+ROUTE_COUNT = 69
+STAFF_ROUTE_COUNT = 54
 HEALTH_ROUTE_COUNT = 2
 API_ROUTE_COUNT = 5
 PUBLIC_ROUTE_COUNT = 8
-URLS_LINES = 79
+URLS_LINES = 85
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
-PROJECT_MODULE_COUNT = 127
+PROJECT_MODULE_COUNT = 131
 MIDDLEWARE_COUNT = 13
 PROJECT_MIDDLEWARE_COUNT = 8
-PROJECT_MODEL_COUNT = 29
+PROJECT_MODEL_COUNT = 31
 RECORD_LIKE_TOKENS = ['audit', 'access', 'request', 'event', 'metric', 'session', 'record', 'track',
                       'visit']
 COUNTER_MODELS = ['PublicReadWindow', 'StaffLoginWindow']
@@ -362,11 +362,11 @@ WORKFLOW_LINES = 251
 WORKFLOW_CURLS = 2
 DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')
-SWEEP_TABLES = 38
-ANONYMOUS_STATUSES = {200: 10, 302: 46, 404: 6, 405: 1}
-AUTHENTICATED_STATUSES = {200: 29, 404: 25, 405: 9}
+SWEEP_TABLES = 40
+ANONYMOUS_STATUSES = {200: 10, 302: 52, 404: 6, 405: 1}
+AUTHENTICATED_STATUSES = {200: 32, 404: 27, 405: 10}
 ANONYMOUS_RECORDS = 7
-AUTHENTICATED_RECORDS = 34
+AUTHENTICATED_RECORDS = 37
 EMAIL_SHAPED = ['checkout@v7.0.1', 'user@evil.example']
 
 
@@ -1236,7 +1236,7 @@ class RequestFootprintTests(TransactionTestCase):
         failures = authenticated['statuses'].get(404, 0) + authenticated['statuses'].get(405, 0)
         self.assertEqual(len(authenticated['records']), failures,
                          'a record no longer corresponds to a failed request')
-        self.assertEqual(authenticated['statuses'][200], 29,
+        self.assertEqual(authenticated['statuses'][200], 32,
                          'the number of successful authenticated reads moved')
         self.assertLess(ANONYMOUS_RECORDS, AUTHENTICATED_RECORDS,
                         'the plan compares the two sweeps in a way the numbers do not support')

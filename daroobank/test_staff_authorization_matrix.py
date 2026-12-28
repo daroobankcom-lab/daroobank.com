@@ -24,7 +24,8 @@ ALL_PERMISSIONS = (
     ('catalog', 'view_productcandidate'), ('catalog', 'add_productcandidate'),
     ('catalog', 'review_productcandidate'), ('catalog', 'view_identityworkspace'),
     ('catalog', 'add_identityworkspace'), ('catalog', 'review_identityworkspace'),
-    ('catalog', 'view_productpresentation'),
+    ('catalog', 'view_productpresentation'), ('catalog', 'add_productpresentation'),
+    ('catalog', 'change_productpresentation'),
     ('pricing', 'view_pricecandidate'), ('pricing', 'add_pricecandidate'),
     ('pricing', 'review_pricecandidate'),
     ('sources', 'view_sourceclaim'), ('sources', 'add_sourceclaim'), ('sources', 'review_sourceclaim'),
@@ -86,6 +87,12 @@ ROUTES = (
     ('staff_identity_review', {'pk': 1}, 'POST', ('all', IDENTITY, 'catalog.review_identityworkspace')),
     ('staff_catalog_quality', {}, 'GET', ('all', PRESENTATION)),
     ('staff_catalog_quality_irc', {'pk': 1}, 'GET', ('all', PRESENTATION)),
+    ('staff_catalog_manual_list', {}, 'GET', ('all', PRESENTATION)),
+    ('staff_catalog_manual_detail', {'pk': 1}, 'GET', ('all', PRESENTATION)),
+    ('staff_catalog_manual_create', {}, 'GET', ('all', PRESENTATION, 'catalog.add_productpresentation')),
+    ('staff_catalog_manual_edit', {'pk': 1}, 'GET', ('all', PRESENTATION, 'catalog.change_productpresentation')),
+    ('staff_catalog_manual_import', {}, 'GET', ('all', PRESENTATION, 'catalog.add_productpresentation')),
+    ('staff_catalog_manual_import_cancel', {}, 'POST', ('all', PRESENTATION, 'catalog.add_productpresentation')),
     ('staff_import_receipts', {}, 'GET', ('any', PRODUCT, PRICE)),
     ('staff_import_receipt_detail', {'pk': 1}, 'GET', ('any', PRODUCT, PRICE)),
     ('staff_import_manifest_inspection', {'pk': 1}, 'GET', ('any', PRODUCT, PRICE)),
@@ -136,13 +143,13 @@ class StaffAuthorizationMatrixTests(TestCase):
     def test_matrix_shape_is_not_vacuous(self):
         # Exact counts keep the matrix honest: if a requirement is weakened or a
         # route is dropped, one of these numbers moves and must be reviewed.
-        self.assertEqual(len(ROUTES), 46)
+        self.assertEqual(len(ROUTES), 52)
         self.assertEqual(sum(1 for row in ROUTES if satisfies(self.bare, row[3])), 1)
-        self.assertEqual(sum(1 for row in ROUTES if satisfies(self.viewer, row[3])), 27)
+        self.assertEqual(sum(1 for row in ROUTES if satisfies(self.viewer, row[3])), 29)
         self.assertEqual(sum(1 for row in ROUTES if satisfies(self.full, row[3])), len(ROUTES))
         self.assertEqual(sum(1 for row in ROUTES if row[3][0] == 'any'), 4)
-        self.assertEqual(sum(1 for row in ROUTES if row[2] == 'POST'), 8)
-        self.assertEqual(sum(1 for row in ROUTES if row[1]), 28)
+        self.assertEqual(sum(1 for row in ROUTES if row[2] == 'POST'), 9)
+        self.assertEqual(sum(1 for row in ROUTES if row[1]), 30)
 
     def test_anonymous_requests_are_redirected_to_the_staff_login(self):
         login = reverse('staff_login')

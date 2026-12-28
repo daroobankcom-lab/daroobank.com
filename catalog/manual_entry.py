@@ -1,0 +1,274 @@
+"""Owner-operated manual medicine entry (AI-02).
+
+The owner personally creates and edits catalog records here. Nothing in this
+module imports from external sources, creates records automatically, or
+publishes clinical content: new records start unpublished, publication still
+requires an explicit verification timestamp, duplicates require explicit
+acknowledgement, and every write records an immutable revision entry with
+the editor, a reason and a field-level diff.
+"""
+import unicodedata
+from decimal import Decimal, InvalidOperation
+
+from django.core.exceptions import ValidationError
+from django.db import transaction
+
+from daroobank.actor_recheck import recheck_actor
+from daroobank.validation import valid_private_source_url
+
+from .duplicates import blocking_duplicates, find_duplicates
+from .intake import require_staff
+from .models import PRESENTATION_EDITABLE_FIELDS, PresentationRevision, PresentationSynonym, ProductPresentation
+from .normalization import normalize_search
+
+VIEW = 'catalog.view_productpresentation'
+ADD = 'catalog.add_productpresentation'
+CHANGE = 'catalog.change_productpresentation'
+MAX_SYNONYMS = 20
+MAX_REASON = 1000
+LIMITS = {'name_fa': 200, 'name_en': 200, 'generic_name_fa': 200, 'generic_name_en': 200,
+          'brand_name': 200, 'active_ingredients': 1000, 'manufacturer': 200, 'registration_holder': 200,
+          'strength': 100, 'dosage_form': 100, 'route': 100, 'package_description': 200,
+          'package_unit': 50, 'irc': 80, 'source_name': 200}
+REQUIRED = {'name_fa', 'manufacturer', 'strength', 'dosage_form', 'package_description', 'source_name'}
+
+
+class ManualEntryError(ValueError):
+    pass
+
+
+class DuplicateAcknowledgementRequired(ManualEntryError):
+    """Exact duplicates exist; the owner must explicitly acknowledge them."""
+
+    def __init__(self, duplicates):
+        super().__init__('رکورد مشابه دقیق یافت شد؛ برای ادامه، آگاهی از موارد تکراری را صریحاً تأیید کنید.')
+        self.duplicates = duplicates
+
+
+def _valid_text(field, value):
+    if (not isinstance(value, str) or value != value.strip() or len(value) > LIMITS[field]
+            or any(unicodedata.category(c) in ('Cc', 'Cs') for c in value)
+            or (field in REQUIRED and not normalize_search(value))):
+        raise ManualEntryError(f'مقدار فیلد {field} معتبر نیست.')
+    return value
+
+
+def validate_entry_data(data):
+    """Validate a complete editable-field mapping; returns the cleaned mapping."""
+    if not isinstance(data, dict) or set(data) != set(PRESENTATION_EDITABLE_FIELDS):
+        raise ManualEntryError('ساختار داده معتبر نیست.')
+    cleaned = {}
+    for field in PRESENTATION_EDITABLE_FIELDS:
+        value = data[field]
+        if field == 'package_quantity':
+            if value is not None:
+                try:
+                    if not isinstance(value, Decimal) or not value.is_finite() or value <= 0 or value != value.quantize(Decimal('0.0001')):
+                        raise ManualEntryError('مقدار بسته باید مثبت و حداکثر چهار رقم اعشار داشته باشد.')
+                except InvalidOperation as exc:
+                    raise ManualEntryError('مقدار بسته معتبر نیست.') from exc
+            cleaned[field] = value
+        elif field == 'published':
+            if type(value) is not bool:
+                raise ManualEntryError('وضعیت انتشار باید بولی باشد.')
+            cleaned[field] = value
+        elif field == 'verified_at':
+            cleaned[field] = value
+        elif field == 'source_url':
+            if not isinstance(value, str) or not valid_private_source_url(value):
+                raise ManualEntryError('نشانی منبع باید HTTPS معتبر و بدون اطلاعات محرمانه باشد.')
+            cleaned[field] = value
+        else:
+            cleaned[field] = _valid_text(field, value)
+    if cleaned['published'] and cleaned['verified_at'] is None:
+        raise ManualEntryError('انتشار بدون تاریخ راستی‌آزمایی ممکن نیست.')
+    return cleaned
+
+
+def validate_synonyms(synonyms):
+    if synonyms is None:
+        return None
+    if not isinstance(synonyms, (list, tuple)) or len(synonyms) > MAX_SYNONYMS:
+        raise ManualEntryError('فهرست مترادف‌ها معتبر نیست.')
+    cleaned, seen = [], set()
+    for term in synonyms:
+        if not isinstance(term, str):
+            raise ManualEntryError('مترادف معتبر نیست.')
+        term = term.strip()
+        if not term or len(term) > 200 or any(unicodedata.category(c) in ('Cc', 'Cs') for c in term):
+            raise ManualEntryError('مترادف معتبر نیست.')
+        key = normalize_search(term)
+        if len(key) > 200:
+            # Normalized length, not raw length, is what the
+            # term_normalized column must hold (NFKC expansion).
+            raise ManualEntryError('مترادف معتبر نیست.')
+        if key and key not in seen:
+            seen.add(key)
+            cleaned.append(term)
+    return cleaned
+
+
+def _valid_reason(reason):
+    if not isinstance(reason, str) or not reason.strip() or len(reason) > MAX_REASON or reason != reason.strip():
+        raise ManualEntryError('دلیل ویرایش باید بین ۱ تا ۱۰۰۰ نویسه باشد.')
+    return reason
+
+
+def _save_presentation(presentation, **kwargs):
+    """Save, translating the model's overlong-IRC rejection to ManualEntryError.
+
+    The model refuses a presentation whose normalized IRC exceeds its
+    80-character lookup column (ValidationError on the derived field). At
+    this owner-entry boundary that is a field error the editor can act on,
+    like every other ManualEntryError, not an unhandled exception.
+    """
+    try:
+        presentation.save(**kwargs)
+    except ValidationError as exc:
+        if 'irc_normalized' in exc.message_dict:
+            raise ManualEntryError(
+                'کد IRC پس از نرمال‌سازی بیش از ۸۰ نویسه می‌شود؛ کد کوتاه‌تری وارد کنید.') from exc
+        raise
+
+
+def _display(value):
+    return None if value is None else str(value)
+
+
+def _replace_synonyms(presentation, synonyms):
+    presentation.synonyms.all().delete()
+    PresentationSynonym.objects.bulk_create(
+        [PresentationSynonym(presentation=presentation, term=term, term_normalized=normalize_search(term))
+         for term in synonyms])
+    presentation.synonyms_text = ' '.join(synonyms)
+
+
+def _record(editor, presentation, action, changes, reason):
+    PresentationRevision.objects.create(presentation=presentation, editor=editor, action=action,
+                                        changes=changes, reason=reason)
+
+
+@transaction.atomic
+def create_presentation(*, actor, data, synonyms=(), reason, acknowledge_duplicates=False,
+                        session_auth_hash=None):
+    """Create one unpublished-by-default record from owner-entered data."""
+    require_staff(actor, VIEW, ADD)
+    # Re-verify the writer against the database before creating the row; this
+    # is a point-in-time check, not durable revocation. ADR 0198 pattern.
+    recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
+    cleaned = validate_entry_data(data)
+    # Creating an unpublished draft needs add permission; asserting verification
+    # or making it public is an edit-level decision and also requires change.
+    if cleaned['verified_at'] is not None or cleaned['published']:
+        require_staff(actor, VIEW, ADD, CHANGE)
+        recheck_actor(actor, (VIEW, ADD, CHANGE), session_auth_hash=session_auth_hash)
+    synonyms = validate_synonyms(synonyms)
+    reason = _valid_reason(reason)
+    duplicates = blocking_duplicates(cleaned)
+    if duplicates and not acknowledge_duplicates:
+        raise DuplicateAcknowledgementRequired(duplicates)
+    presentation = ProductPresentation(**cleaned)
+    _save_presentation(presentation)
+    _replace_synonyms(presentation, synonyms)
+    if synonyms:
+        _save_presentation(presentation, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
+    changes = {field: {'old': None, 'new': _display(cleaned[field])} for field in PRESENTATION_EDITABLE_FIELDS}
+    if synonyms:
+        changes['synonyms'] = {'old': [], 'new': synonyms}
+    if duplicates:
+        changes['duplicates_acknowledged'] = {'old': None, 'new': [item['presentation'].pk for item in duplicates]}
+    _record(actor, presentation, PresentationRevision.CREATE, changes, reason)
+    return presentation
+
+
+@transaction.atomic
+def update_presentation(*, actor, presentation, data, synonyms=None, reason, acknowledge_duplicates=False,
+                        session_auth_hash=None):
+    """Apply an owner edit, recording only fields that actually changed."""
+    require_staff(actor, VIEW, CHANGE)
+    recheck_actor(actor, (VIEW, CHANGE), session_auth_hash=session_auth_hash)
+    cleaned = validate_entry_data(data)
+    synonyms = validate_synonyms(synonyms)
+    reason = _valid_reason(reason)
+    locked = ProductPresentation.objects.select_for_update().get(pk=presentation.pk)
+    duplicates = blocking_duplicates(cleaned, exclude_pk=locked.pk)
+    if duplicates and not acknowledge_duplicates:
+        raise DuplicateAcknowledgementRequired(duplicates)
+    changes = {}
+    for field in PRESENTATION_EDITABLE_FIELDS:
+        old, new = getattr(locked, field), cleaned[field]
+        if old != new:
+            changes[field] = {'old': _display(old), 'new': _display(new)}
+            setattr(locked, field, new)
+    old_synonyms = None
+    if synonyms is not None:
+        old_synonyms = list(locked.synonyms.values_list('term', flat=True))
+        if old_synonyms != synonyms:
+            changes['synonyms'] = {'old': old_synonyms, 'new': synonyms}
+    if duplicates:
+        changes['duplicates_acknowledged'] = {'old': None, 'new': [item['presentation'].pk for item in duplicates]}
+    if not changes:
+        raise ManualEntryError('هیچ تغییری برای ثبت وجود ندارد.')
+    _save_presentation(locked)
+    if synonyms is not None and old_synonyms != synonyms:
+        _replace_synonyms(locked, synonyms)
+        _save_presentation(locked, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
+    _record(actor, locked, PresentationRevision.UPDATE, changes, reason)
+    return locked
+
+
+# One transaction per import: an unexpected failure mid-batch must not leave a
+# partially written import behind (validation skips are reported, not raised).
+@transaction.atomic
+def import_rows(*, actor, rows, source_name, source_url, reason, session_auth_hash=None):
+    """Create unpublished records from owner-supplied CSV rows (manual aid).
+
+    Rows with an exact IRC/identity duplicate are skipped and reported, never
+    overwritten. Nothing is published and ``verified_at`` stays empty. The whole
+    batch runs in one transaction, so an unexpected failure writes no partial
+    import.
+    """
+    require_staff(actor, VIEW, ADD)
+    recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
+    reason = _valid_reason(reason)
+    created, skipped = [], []
+    for index, row in enumerate(rows, 1):
+        data = {field: '' for field in PRESENTATION_EDITABLE_FIELDS}
+        data.update({field: row[field] for field in
+                     ('name_fa', 'name_en', 'manufacturer', 'strength', 'dosage_form', 'package_description', 'irc')})
+        data.update({'source_name': source_name, 'source_url': source_url, 'verified_at': None,
+                     'published': False, 'package_quantity': None})
+        try:
+            cleaned = validate_entry_data(data)
+        except ManualEntryError as exc:
+            skipped.append({'row': index, 'reason': str(exc)})
+            continue
+        duplicates = blocking_duplicates(cleaned)
+        if duplicates:
+            skipped.append({'row': index, 'reason': 'duplicate',
+                            'duplicate_of': duplicates[0]['presentation'].pk, 'kind': duplicates[0]['kind']})
+            continue
+        try:
+            presentation = create_presentation(actor=actor, data=cleaned, reason=reason,
+                                               session_auth_hash=session_auth_hash)
+        except DuplicateAcknowledgementRequired as exc:
+            # An exact duplicate committed between this row's pre-check and its
+            # write; report it like any other duplicate instead of failing the
+            # whole batch. Nothing of this row was written.
+            first = exc.duplicates[0]
+            skipped.append({'row': index, 'reason': 'duplicate',
+                            'duplicate_of': first['presentation'].pk, 'kind': first['kind']})
+            continue
+        except ManualEntryError as exc:
+            # A row the model rejects at save time (e.g. an IRC whose
+            # normalization exceeds the lookup column) is a reported skip,
+            # like a validation failure, never a batch-killing exception.
+            skipped.append({'row': index, 'reason': str(exc)})
+            continue
+        created.append(presentation.pk)
+    return {'created': created, 'skipped': skipped}
+
+
+__all__ = ['ManualEntryError', 'DuplicateAcknowledgementRequired', 'create_presentation',
+           'update_presentation', 'import_rows', 'find_duplicates', 'require_staff',
+           'validate_entry_data', 'validate_synonyms', 'VIEW', 'ADD', 'CHANGE']

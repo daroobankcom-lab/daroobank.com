@@ -54,6 +54,7 @@ function global:docker {
     if ($line -like 'volume inspect*') { if (-not $global:volume) { $global:LASTEXITCODE = 1 }; return }
     if ($line -like '*ps --status running*') { if ($global:web) { return 'abc' }; return }
     if ($line -like '*pg_encoding_to_char*') { if ($global:encoding) { return $global:encoding }; $global:LASTEXITCODE = 1; return }
+    if ($line -like '*SHOW server_encoding*') { if ($global:encoding) { return $global:encoding }; $global:LASTEXITCODE = 1; return }
     if ($line -like '*pg_database*') { return 'postgres', 'daroobank_dev' }
     if ($line -like 'compose up* db' -and -not $global:dbStarts) { $global:LASTEXITCODE = 1; return }
     if ($line -like 'compose up*web') {
@@ -171,6 +172,15 @@ try {
     Assert (@([regex]::Matches($bomText, '(?m)^POSTGRES_DB=')).Count -eq 1) 'the first name is read, so no duplicate is appended'
     # CRLF: in .NET, $ does not match before a carriage return, so an optional \r is required.
     Assert ($bomText -match '(?m)^POSTGRES_DB=daroobank_demo\r?$') 'the demo name replaced the first line of that .env'
+
+    # A name the volume does not hold is its own message: a renamed POSTGRES_DB, or a volume made
+    # before the name was chosen. The message lists what the volume does hold.
+    $lost = $cleared.Replace('POSTGRES_DB=daroobank_dev', 'POSTGRES_DB=not_in_this_volume')
+    [IO.File]::WriteAllText($envPath, $lost, (New-Object Text.UTF8Encoding $false))
+    Clear-Calls
+    Assert ((Run 'Start') -eq 1 -and $output -match 'does not hold' -and $output -match 'daroobank_dev') 'a database the volume does not hold is refused and the list is shown'
+    Assert ([IO.File]::ReadAllText($envPath) -ceq $lost) 'the unknown name leaves .env alone'
+    [IO.File]::WriteAllText($envPath, $cleared, (New-Object Text.UTF8Encoding $false))
 
     # An existing database with another encoding cannot hold Persian text. The start must say so
     # before anything writes to it, and must not touch the volume.

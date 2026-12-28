@@ -136,31 +136,36 @@ function Assert-DemoNameSupported([string]$Name) {
 
 # Reading the encoding is safe at any time. Refusing here means the owner reads one clear sentence
 # instead of a Persian-page error later, and it happens before anything writes to the database.
-function Assert-DatabaseEncoding {
-    $query = 'psql -U $POSTGRES_USER -d $POSTGRES_DB -Atc ''SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname = current_database()'''
+# The database this .env names may not exist yet: a new volume creates only POSTGRES_DB, and the demo
+# database is created below this check. Absence is therefore reported as itself, and the image's own
+# gate checks the encoding again when the application starts.
+function Assert-DatabaseEncoding([string]$Database, [switch]$WillCreate) {
+    if ($Database -notmatch '^[A-Za-z0-9_]+$') {
+        Stop-WithMessage "POSTGRES_DB is `"$Database`", which DarooBank cannot use as a database name. Letters, digits and underscores only."
+    }
+    $query = 'psql -U $POSTGRES_USER -d postgres -Atc ''SELECT datname FROM pg_database'''
+    $databases = @(Get-DockerOutput compose exec -T db sh -c $query | Where-Object { "$_".Trim() -ne '' })
+    if ($LASTEXITCODE -ne 0) {
+        Stop-WithLogs 'The database answered, but it could not be asked which databases it holds.'
+    }
+    if ($databases -notcontains $Database) {
+        if ($WillCreate) {
+            Write-Host "The database $Database does not exist yet; it is created below."
+            return
+        }
+        Stop-WithMessage ("POSTGRES_DB names `"" + $Database + "`", which this volume does not hold. It holds: " + ($databases -join ', ') + ". The first start of a new volume creates POSTGRES_DB; an existing volume keeps the databases it was created with. Set POSTGRES_DB to one of those names, or start with -Demo for the demo database.")
+    }
+    $query = 'psql -U $POSTGRES_USER -d ' + $Database + ' -Atc ''SHOW server_encoding'''
     $lines = @(Get-DockerOutput compose exec -T db sh -c $query | Where-Object { "$_".Trim() -ne '' })
     if ($LASTEXITCODE -ne 0 -or $lines.Count -eq 0) {
-        Stop-WithLogs 'The database answered, but its text encoding could not be read.'
+        Stop-WithLogs ("The database `"" + $Database + "`" could not be asked for its text encoding; the message above says why.")
     }
     $encoding = "$($lines[$lines.Count - 1])".Trim()
     if ($encoding -eq 'UTF8') {
-        Write-Host 'The database stores text as UTF-8.'
+        Write-Host "The database stores text as UTF-8 ($Database)."
         return
     }
-    Stop-WithLogs ("The database was created with the text encoding " + $encoding + ", and DarooBank needs UTF-8 for Persian text: names and search terms cannot be stored in it. Nothing was deleted. If this database is empty and you do not need it, its volume can be recreated deliberately, which deletes it; docs/LOCAL_REVIEW.md names that one command and the copy-first steps for a database you need.")
-}
-
-# Compose reads a duplicated name as its last line while a person reads the first, so a hand-edited
-# .env can mean two things at once. Rather than pick a side, the names are listed and the start stops.
-function Assert-EnvFileIsUnambiguous([string]$Text) {
-    $names = 'POSTGRES_DB', 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'DAROOBANK_DEMO_DATA', 'DAROOBANK_SECRET_KEY'
-    $repeated = @()
-    foreach ($name in $names) {
-        if ([regex]::Matches($Text, "(?m)^[ \t]*(?:export[ \t]+)?$name=").Count -gt 1) { $repeated += $name }
-    }
-    if ($repeated.Count -gt 0) {
-        Stop-WithMessage ("The .env file sets " + ($repeated -join ', ') + " more than once. Keep one line for each name, then start again.")
-    }
+    Stop-WithLogs ("The database `"" + $Database + "`" was created with the text encoding " + $encoding + ", and DarooBank needs UTF-8 for Persian text: names and search terms cannot be stored in it. Nothing was deleted. If this database is empty and you do not need it, its volume can be recreated deliberately, which deletes it; docs/LOCAL_REVIEW.md names that one command and the copy-first steps for a database you need.")
 }
 
 function Stop-WithLogs([string]$Message) {
@@ -194,7 +199,7 @@ try {
 
     & docker compose up -d --no-build --wait --wait-timeout 180 db
     if ($LASTEXITCODE -ne 0) { Stop-WithLogs 'PostgreSQL did not start. If the message above says that its port is not available, change POSTGRES_PORT in .env.' }
-    Assert-DatabaseEncoding
+    Assert-DatabaseEncoding (Get-EnvValue $settings 'POSTGRES_DB') -WillCreate:$Demo
     if ($Demo) {
         # A volume made earlier holds only the database that was named then.
         # No double quotes here: Windows PowerShell 5.1 drops them from arguments.

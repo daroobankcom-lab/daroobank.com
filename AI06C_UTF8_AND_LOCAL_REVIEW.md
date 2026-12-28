@@ -296,16 +296,19 @@ sets and that nothing here could test.
 ## 9. Known limitations
 
 * **Windows 11 with Docker Desktop: NOT TESTED.** No Windows host and no Docker engine in this sandbox.
-  The PowerShell work is verified as text (a Python port of the changed functions, 44 checks), by the
-  PowerShell harness assertions written for the runner, and — once CI runs — by Windows PowerShell 5.1 and
-  PowerShell 7 on the runners. A Windows Server runner with a Linux engine in WSL 2 is not the owner's
-  machine and is not treated as one.
-* **No container ran here.** Compose, real volumes, `docker compose exec` and the `local-review` job's
-  real stack are exercised only in CI. The compose file was parsed (YAML) and the exact value of the new
-  variable was asserted, nothing more.
+  The PowerShell work is verified as text (a Python port of the changed functions, 49 checks), by the
+  harness assertions built into `Test-Scripts.ps1`, and by CI: `windows-scripts` runs **Windows PowerShell
+  5.1** and the owner's script flow against real Docker in WSL 2, and `local-review` runs **PowerShell 7**
+  against real containers. Both are green on this branch (§7). A Windows Server runner with a Linux engine
+  in WSL 2 is still not the owner's machine, and it is not treated as one.
+* **No container ran in this sandbox.** Compose, real volumes and `docker compose exec` were exercised only
+  in CI. Here the compose file was parsed as YAML and the exact value of the new variable asserted; the
+  PowerShell logic was ported to Python for the `.env` matrix.
 * **The production image has not been rebuilt or re-scanned** (§8).
 * A database that is not UTF-8 is **reported, not migrated**; the copy-first procedure in the guide has
   not been run end to end, because it needs two containers and a volume that predates the change.
+* **`django` fails on this branch** and only for the reason in §7.3: the branch carries the reports and the
+  patch file that several population pins count. The patched candidate tree is green.
 
 ---
 

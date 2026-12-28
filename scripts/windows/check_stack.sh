@@ -65,7 +65,7 @@ refused 'needs UTF-8' Start -SkipBuild
 mv .env.before-encoding .env
 [ "$(sql "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'" encoding_probe)" = 0 ]
 sql 'DROP DATABASE encoding_probe' postgres
-[ "$(sql 'SELECT count(*) FROM pg_database WHERE datname = ''encoding_probe''' postgres)" = 0 ]
+[ "$(sql "SELECT count(*) FROM pg_database WHERE datname = 'encoding_probe'" postgres)" = 0 ]
 
 begin 'no secret is printed or copied into the image'
 for name in DAROOBANK_SECRET_KEY POSTGRES_PASSWORD; do

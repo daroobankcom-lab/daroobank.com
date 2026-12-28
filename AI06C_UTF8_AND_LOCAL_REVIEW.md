@@ -260,7 +260,8 @@ documents enlarge:
 eight-document total 300 → 308, `DEPLOYMENT_GATE_LINE` 71 → 79, and the new `IMAGE_READ` entry — are green
 in this run and were green in the full suite on the patched candidate worktree.
 
-Run `52387164330` is the same three jobs green on `5997f1f`, the tree this report is committed to.
+Runs `52387164330` (`5997f1f`), `52385426790` (`8523fce`) and `52388946691` (`a298129`, the commit this
+report is part of) each have those same three jobs green; `52388946691` is the one to compare against.
 
 The 21 are the report effect, measured, not hidden: `847 != 831` tracked files, `99 != 93` documents
 naming a backup term, `88 != 83` naming retention, `1526` link and document tuples shifted, four line

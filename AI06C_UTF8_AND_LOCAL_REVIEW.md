@@ -232,9 +232,35 @@ databases the volume holds, reports a missing one as itself, and asks the named 
 | Job | This branch | Baseline `52249599063` |
 |---|---|---|
 | `compose` | success | success |
-| `local-review` (PowerShell 7, real containers, my new encoding step) | **success** on `e169f72` | success |
-| `windows-scripts` (PowerShell 5.1, 68 assertions, real Docker in WSL 2) | success before the last round; see the closing note | success |
+| `local-review` (PowerShell 7, real containers, my new encoding step) | **success** on `e169f72`, on `4ce6592` and on the final tree `8523fce` | success |
+| `windows-scripts` (Windows PowerShell 5.1, 68 assertions, real Docker in WSL 2) | **success** on `4ce6592` and on the final tree `8523fce` | success |
 | `django` | fails **21 count pins** — this branch carries documents and the patch file that those pins count | success |
+
+### 7.3 The failures, grouped, from a run on the final branch
+
+Measured in the sandbox on the final branch with the eight documentation and pin modules only:
+`Ran 231 tests in 15.682s — FAILED (failures=17)`, and every failure names a population the two report
+documents enlarge:
+
+| What the assertion counts | Pinned | Seen | Why it moved |
+|---|---|---|---|
+| tracked files | 831 | 849 | 16 earlier AI-06 deliverables, the patch and its SHA-256 file, and these two reports |
+| tracked markdown | 292 | 301 | the same, as documents |
+| the plan's non-document population | 539 | 548 | the `.diff` and `.sha256` are not documents |
+| documents naming a backup term | 93 | 100 | the reports quote the change |
+| documents naming a retention word | 83 | 89 | the same |
+| documents naming an owner | 51 | 59 | the same |
+| documents naming a provider, region or residency question | 24 | 27 | the same |
+| the five empty nodes and the "no owner" population | 282 | 288 and 291 | the same |
+| three paired document counts | 6/7, 8/9, 10/11 | 8/9, 9/10, 12/13 | the same |
+| the file-population list the recovery suite compares | the plan files | includes the patch | the patch artifact is a file in the tree |
+
+**Not one of them is a pin the patch itself moves.** The patch's own moves — `COMPOSE_LINES` 45 → 46,
+`COMPOSE_ENVIRONMENTS` 16 → 17, the Compose variable count 13 → 14, `docs/DEPLOYMENT.md` 81 → 89, the
+eight-document total 300 → 308, `DEPLOYMENT_GATE_LINE` 71 → 79, and the new `IMAGE_READ` entry — are green
+in this run and were green in the full suite on the patched candidate worktree.
+
+Run `52387164330` is the same three jobs green on `5997f1f`, the tree this report is committed to.
 
 The 21 are the report effect, measured, not hidden: `847 != 831` tracked files, `99 != 93` documents
 naming a backup term, `88 != 83` naming retention, `1526` link and document tuples shifted, four line
@@ -311,3 +337,44 @@ python -m pytest -q 2>/dev/null || python manage.py test --settings=daroobank.sy
 | Is the owner's review workflow clearer? | **Yes** — the guide now separates safe from data-removing commands, and every refusal names what to do next |
 | Is Windows 11 + Docker Desktop verified? | **No — NOT TESTED** |
 | Is the production image ready? | **No** — unpinned base tag, no fresh scan, no rebuild |
+| Does CI agree on the scripts? | **Yes** — `compose`, `local-review` and `windows-scripts` are green on the final tree; `django` stops on population pins that the reports themselves move (§7.3) |
+
+### 12.1 What this delivery does and does not prove
+
+**Proved here, with the commands and logs named above:** the suite on the patched candidate tree is
+`2227 tests, OK (skipped=10)`; the change's own pins are green; the two script harnesses pass in real
+Windows PowerShell 5.1 and PowerShell 7 with real containers; a fresh volume is UTF-8; a hand-made
+`SQL_ASCII` database is refused by the container gate, by the start script and by the status script's
+reporting; the owner's pages render in Chromium at both widths with and without a database.
+
+**Not proved, and not claimed:** that the owner's own Windows 11 machine with Docker Desktop behaves
+the same — the CI runner is Windows Server 2025 with Docker in WSL 2, which the mission named as not a
+substitute; that the production image is ready — its base tag is still `python:3.11-slim`; that a new
+scan means zero findings.
+
+### 12.2 How to reproduce the two things a reader is most likely to doubt
+
+The suite on the patched tree:
+
+```
+git worktree add --detach /tmp/check 3752aaeb9ee1dd4773da3c25483ac48f66576eed
+cd /tmp/check && git apply <this branch>/ai06-patches/ai06c-utf8-and-env-fixes.diff
+python -m pip install -r requirements.txt
+python manage.py test --settings=daroobank.synthetic_test_settings --noinput
+```
+
+The refusal message, without Docker and without Django — the text is a module constant, so this reads
+it from the source rather than importing it:
+
+```
+python3 - <<'EOF'
+import ast, pathlib
+tree = ast.parse(pathlib.Path('tools/wait_for_database.py').read_text())
+print([n.value.value for n in tree.body
+       if isinstance(n, ast.Assign) and getattr(n.targets[0], 'id', '') == 'REFUSAL'][0]
+      .format(encoding='SQL_ASCII'))
+EOF
+```
+
+and the three CI jobs to compare against are `52384160008` (four jobs, first all-green script set) and
+`52387164330` (the same on the final tree).

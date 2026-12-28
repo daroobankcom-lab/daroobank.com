@@ -1,11 +1,12 @@
 AI-02 Stage-A-D evidence manifest
-generated 2026-12-28T21:54:36Z
+generated 2026-12-28T21:54:48Z
 root: ai02_stageA_evidence/
 
 bytes    sha256       path
 9448     ddfde54bd1c9 AI02_STAGEA_ACK_PROTOCOL.md
 8209     352723868a6a AI02_STAGEA_AI01_HANDOFF.md
 6299     8c31f2030acf AI02_STAGEA_OWNER_DECISIONS.md
+2723     69f7efd6e3a4 AI02_STAGEA_PERFORMANCE.md
 4957     4606035671e7 AI02_STAGEA_SCHEMA_INSPECTION_POLICY.md
 13665    61040f748453 AI02_STAGEA_TECHNICAL_REPORT.md
 4832     ab5ce8d028fa AI02_STAGEA_TEST_MATRIX.md
@@ -56,5 +57,5 @@ bytes    sha256       path
 170630   60c45c5ab75e suites/stageA-D-full.log
 2840     2940b14fff98 suites/stageA-E-green.log
 
-files: 52
-total bytes: 1290805
+files: 53
+total bytes: 1293528

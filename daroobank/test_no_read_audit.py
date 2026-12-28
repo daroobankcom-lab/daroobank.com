@@ -67,7 +67,8 @@ SCHEMA_TABLES = (
     'auth_user_user_permissions', 'catalog_formulationcomponent', 'catalog_formulationdraft',
     'catalog_formulationrevision', 'catalog_identitypackagedraft', 'catalog_identitypackagereview',
     'catalog_identitypackagerevision', 'catalog_identityproductdraft', 'catalog_ingredientdraft',
-    'catalog_ingredientrevision', 'catalog_presentationrevision', 'catalog_presentationsynonym',
+    'catalog_ingredientrevision', 'catalog_ircacknowledgement', 'catalog_ircholder',
+    'catalog_presentationrevision', 'catalog_presentationsynonym',
     'catalog_productcandidate', 'catalog_productcandidatereview',
     'catalog_productpresentation', 'catalog_productrevision', 'clinical_clinicaldraft',
     'clinical_clinicaldraftreview', 'clinical_clinicalperiodicreview',
@@ -175,7 +176,7 @@ class ReadAuditAbsenceTests(SimpleTestCase):
 
 class ReadAuditSchemaTests(TestCase):
     def test_no_project_model_is_named_like_an_access_record(self):
-        self.assertEqual(len(project_models()), 31)
+        self.assertEqual(len(project_models()), 33)
         matched = sorted({label for label in project_models()
                           for word in RECORD_WORDS if word in camel_tokens(label)})
         self.assertEqual(matched, [], 'a model appeared whose name suggests it records access')

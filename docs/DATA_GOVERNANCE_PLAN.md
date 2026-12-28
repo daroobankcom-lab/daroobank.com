@@ -44,7 +44,7 @@ a read, and [ADR 0227](ARCHITECTURE_DECISIONS/0227-read-audit-plan.md) costed a 
 is a different subject from protecting a write.
 [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md) and
 [ADR 0238](ARCHITECTURE_DECISIONS/0238-secrets-access-plan.md) established that every connection
-this application makes uses the cluster's one login role, a superuser that owns all 38 tables (33 at ADR 0239 measurement).
+this application makes uses the cluster's one login role, a superuser that owns all 40 tables (33 at ADR 0239 measurement).
 Three older records stated the audit consequence in prose without ever measuring it:
 [ADR 0013](ARCHITECTURE_DECISIONS/0013-synthetic-package-revisions.md) (*"Bulk ORM/SQL and
 privileged direct writes"*),
@@ -75,9 +75,9 @@ measured by calling the project's own service functions with the repository's ow
 reconstruction of them. Tree facts at ADR 0239 measurement came from the 753 tracked files standing before that delivery,
 and from the 756 files that delivery left behind: 276 documents under `docs/`, 239 decision
 records, 246 test modules, 55 routes of which 43 were staff routes, 12 management commands and 33
-tables. On the current tree (after ADRs 0242–0243): 779 tracked files, 284 documents under `docs/`,
-244 decision records, 251 test modules, 63 routes of which 48 are staff routes (and 15 non-staff),
-12 management commands, 29 project models and 38 tables. Phrase counts over documents are stated against the 276 this delivery does not write,
+tables. On the current tree (after ADRs 0242–0243 and the IRC acknowledgement registry): 834 tracked
+files, 284 documents under `docs/`, 244 decision records, 257 test modules, 69 routes of which 54
+are staff routes (and 15 non-staff), 13 management commands, 33 project models and 40 tables. Phrase counts over documents are stated against the 276 this delivery does not write,
 because a sentence written here would otherwise move its own count.
 
 ### The standard's own sentence, clause by clause
@@ -255,11 +255,12 @@ the three is saying it has not happened.
 
 ### Protected audit: fourteen models refuse, and four layers do not
 
-Nineteen models refuse an in-place edit and a delete at the model layer, with 38 guard messages
+Twenty models refuse an in-place edit and a delete at the model layer, with 40 guard messages
 between them (14 models and 28 guard messages at ADR 0239 measurement): ClinicalDraft, ClinicalDraftReview, ClinicalReferenceAssertion,
 FormulationComponent, IdentityPackageReview, IdentityPackageRevision, ImportReceipt,
 ImportReceiptItem, PriceCandidateReview, PrivateIdentityRecord, PrivateIdentityRevision,
-ProductCandidateReview, SourceClaim and SourceClaimReview, joined by `PresentationRevision`
+ProductCandidateReview, SourceClaim and SourceClaimReview, joined by `IrcAcknowledgement` (the
+append-only IRC-duplicate evidence the registry guard writes) and by `PresentationRevision`
 (AI-02 manual catalog entry history), by `PriceObservationDecision`
 ([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)) and by `ClinicalPublication`,
 `ClinicalPublicationWithdrawal` and `ClinicalPeriodicReview` (ADR 0243). Their words are consistent — *"Review
@@ -280,10 +281,15 @@ attempt's own transaction so that a refusal could not remove the state the next 
 | `candidate.delete()` while a live review points at it | refused by `PROTECT` |
 | `SET CONSTRAINTS ALL DEFERRED`, then delete the review and the candidate | **allowed**, both rows gone in one transaction |
 
-Nothing on the database side objects to any of it. The synthetic cluster holds 0 non-internal
-triggers, 0 event triggers, 0 rules, 0 row-level security policies, 0 tables with row-level
-security enabled and 0 grants to a role other than the owner. It holds 58 CHECK constraints and 67
-foreign keys, and all 67 foreign keys are `NO ACTION`, deferrable, and deferred at session start —
+Nothing on the database side objects to any of it, except the IRC guard the registry migration
+installed. The synthetic cluster holds 5 non-internal triggers — all five are that guard's
+(`catalog_irc_projection_required_insert/update`, `catalog_ircholder_sync_insert/update` and
+`catalog_ircacknowledgement_immutable`) — 0 event triggers, 0 rules, 0 row-level security policies,
+0 tables with row-level security enabled and 0 grants to a role other than the owner. It holds 58
+CHECK constraints and 69 foreign keys, and 67 of the 69 foreign keys are `NO ACTION`, deferrable,
+and deferred at session start; the other two are the guard's child rows (`catalog_ircholder` and
+`catalog_ircacknowledgement` to `catalog_productpresentation`), which are `CASCADE` so a
+presentation's claim and its acknowledgement evidence die with it —
 which is why the last row of the table above works: `PROTECT` is a Django collector behaviour
 sitting on a deferrable constraint.
 
@@ -317,8 +323,8 @@ deletes nothing.)
 | model fields that name a retention period | 0 |
 | commands that prune candidates, reviews, claims, receipts or presentations | 0 of the 12 |
 | scheduled jobs of any kind | 0 — no line in project code names cron, celery, APScheduler or a periodic task, and the two `interval` lines are `tools/wait_for_database.py` waiting for a server to start |
-| `on_delete` strategies in the models | 55 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
-| foreign keys in the database with an `ON DELETE` action | 0 of 67 — all are `NO ACTION` |
+| `on_delete` strategies in the models | 55 occurrences `PROTECT` and 2 `CASCADE` (the IRC guard child rows; 38 at ADR 0239 measurement) |
+| foreign keys in the database with an `ON DELETE` action | 2 of 69 — the two IRC guard child rows are `CASCADE`, the other 67 are `NO ACTION` |
 | document lines that mention retention or retaining in the operational document tree; root AI00_* Stage-A handoff reports are excluded from this one absence count | 177 (175 at ADR 0239 measurement) |
 | of those, lines stating a period for a governance record | 0 |
 
@@ -338,7 +344,7 @@ is undefined and effectively infinite, with the single debug-gated exception abo
 ### Who can write outside all of it
 
 Every guard measured above lives in Python, in a process whose database role is a superuser that
-owns all 38 tables (33 at ADR 0239 measurement; [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md),
+owns all 40 tables (33 at ADR 0239 measurement; [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md),
 [ADR 0238](ARCHITECTURE_DECISIONS/0238-secrets-access-plan.md)). `django.contrib.admin` is not
 installed, so the write paths that bypass the guards are the ones this repository already
 documents: `manage.py shell`, named in two documents, the 13 management commands, and SQL issued
@@ -391,7 +397,7 @@ as the one login role. Nothing would notice any of it — there is no read audit
 | **D. Bound `verified_at`** | `catalog/models.py` `clean()` and the CheckConstraint, one migration, the suites that publish in tests | 1 model, 1 migration, 0 new routes; a future date and an epoch date both become refusals | who approved the publication, and on what evidence |
 | **E. Give publication an approver** | a column on `catalog_productpresentation`, a migration, a route, a permission, a template, and the attribution decision behind it | 1 model, 1 migration, 1 route, 1 permission, 1 template; depends on option 3 of [ADR 0229](ARCHITECTURE_DECISIONS/0229-attribution-gap-plan.md) | whether the approver is qualified, which no field can say |
 | **F. Make the rights ledger gate the public read path** | `catalog/services.py:66-69` joins `sources.SourceClaim`, plus a rule for rows published before a claim expired | 1 query, 1 decision about retroactivity, 1 index on `source_url`; 0 new models | what a licence actually permits, which is a legal answer |
-| **G. Move audit immutability into the database** | triggers or revoked `UPDATE`/`DELETE` on the 18 guarded tables (14 at ADR 0239 measurement), and a runtime role that is not the owner | 18 tables, 1 migration per mechanism, 1 role split; depends on the option [ADR 0238](ARCHITECTURE_DECISIONS/0238-secrets-access-plan.md) priced | whether a superuser shell still writes straight past it — it does, until the role split exists |
+| **G. Move audit immutability into the database** | triggers or revoked `UPDATE`/`DELETE` on the 19 guarded tables (14 at ADR 0239 measurement), and a runtime role that is not the owner | 19 tables, 1 migration per mechanism, 1 role split; depends on the option [ADR 0238](ARCHITECTURE_DECISIONS/0238-secrets-access-plan.md) priced | whether a superuser shell still writes straight past it — it does, until the role split exists |
 | **H. Recompute digests at write time** | the four `review_inspection` modules and the five services that write a review gain a refusal instead of a label | 9 modules, 0 migrations, 0 new models | whether a mismatch should block a review or only a publication |
 | **I. Give retention a period and a pruner** | one command per record family, modelled on the existing bounded one, with an actor recorded for the prune | 5 record families, 5 commands, 1 legal period, 1 scheduler that does not exist yet | which period is lawful, which `docs/SECURITY.md` explicitly declines to invent |
 | **J. Name a qualified role** | a group, a qualification field or an external register, and an authority to populate it | 1 model or 1 group, 1 migration, 1 authority; 0 code paths change until a reviewer is required to hold it | who that authority is in Iran, and whether this repository may decide |

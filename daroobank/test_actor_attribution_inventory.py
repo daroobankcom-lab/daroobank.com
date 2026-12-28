@@ -109,6 +109,8 @@ UNATTRIBUTED = {
     'ingestion.ImportReceiptItem': 'a child of ImportReceipt, attributed through its parent',
     'staff_security.StaffLoginWindow': 'a synthetic throttle row keyed by an address digest',
     'staff_security.PublicReadWindow': 'a synthetic read-counter row keyed by an address digest',
+    'catalog.IrcHolder': 'a trigger-maintained IRC claim token row with no account foreign key; the write that created it is attributed through PresentationRevision',
+    'catalog.IrcAcknowledgement': 'append-only IRC-duplicate evidence written by the guard trigger; its actor is the token actor text, not an account foreign key',
 }
 PARENTS = {'catalog.FormulationComponent': ('formulation', 'catalog.FormulationDraft'),
            'ingestion.ImportReceiptItem': ('receipt', 'ingestion.ImportReceipt')}
@@ -160,7 +162,7 @@ def modules_naming(model_name):
 class ActorInventoryTests(SimpleTestCase):
     def test_the_actor_inventory_is_pinned(self):
         models_by_label = project_models()
-        self.assertEqual(len(models_by_label), 31, 'the project model count changed')
+        self.assertEqual(len(models_by_label), 33, 'the project model count changed')
         attributed = {label for label, model in models_by_label.items() if user_fields(model)}
         self.assertEqual(attributed, set(ACTORS))
         self.assertEqual(set(models_by_label) - attributed, set(UNATTRIBUTED))
@@ -187,10 +189,13 @@ class ActorInventoryTests(SimpleTestCase):
                 self.assertIsInstance(field, models.DateTimeField)
                 self.assertTrue(field.auto_now_add)
         self.assertEqual(set(CREATED), set(ACTORS))
+        guard_stamps = {'catalog.IrcHolder': ['created_at'], 'catalog.IrcAcknowledgement': ['recorded_at']}
         for label in sorted(UNATTRIBUTED):
             with self.subTest(model=label):
                 self.assertEqual([field.name for field in project_models()[label]._meta.get_fields()
-                                  if isinstance(field, models.DateTimeField) and field.auto_now_add], [])
+                                  if isinstance(field, models.DateTimeField) and field.auto_now_add],
+                                 guard_stamps.get(label, []),
+                                 'an unattributed model gained or lost a creation stamp')
 
     def test_no_project_model_records_when_a_row_changed(self):
         changed = [f'{label}.{field.name}' for label, model in sorted(project_models().items())

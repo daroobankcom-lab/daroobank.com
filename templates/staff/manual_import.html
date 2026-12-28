@@ -2,9 +2,21 @@
 {% block extra_styles %}<link rel="stylesheet" href="{% static 'css/staff.css' %}">{% endblock %}
 {% block content %}<section class="staff-section"><div class="container"><p><a href="{% url 'staff_catalog_manual_list' %}">بازگشت ←</a></p>
 <h1>ورود کمکی CSV (دستی)</h1>
-<div class="staff-alert">ابزار کمکی مدیر است: ابتدا پیش‌نمایش نشان داده می‌شود، هیچ رکوردی ساخته نمی‌شود تا تأیید کنید، رکوردهای ساخته‌شده منتشرنشده‌اند و ردیف‌های تکراری دقیق رد و گزارش می‌شوند؛ هیچ ردیفی روی رکورد موجود نوشته نمی‌شود.</div>
-{% if result %}<div class="staff-panel"><p>ساخته‌شده (منتشرنشده): {{ result.created|length }} رکورد</p><p>ردشده: {{ result.skipped|length }} ردیف</p><ul>{% for item in result.skipped %}<li>ردیف {{ item.row }}: {{ item.reason }}{% if item.duplicate_of %} (مشابه رکورد #{{ item.duplicate_of }}){% endif %}</li>{% endfor %}</ul></div>
+<div class="staff-alert">ابزار کمکی مدیر است: ابتدا پیش‌نمایش ردیف‌به‌ردیف نشان داده می‌شود، هیچ رکوردی ساخته نمی‌شود تا تأیید کنید، رکوردهای ساخته‌شده منتشرنشده و راستی‌آزمایی‌نشده‌اند و ردیف‌های تکراری دقیق رد و گزارش می‌شوند؛ هیچ ردیفی روی رکورد موجود نوشته نمی‌شود. تأیید نهایی همه ردیف‌های قابل ساخت را در یک تراکنش ثبت می‌کند؛ اگر نوشتن میانی ناموفق باشد، هیچ‌یک از این دسته ثبت نمی‌شود و می‌توانید همان فایل را پس از اصلاح دوباره ارسال کنید.</div>
+{% if result %}<div class="staff-panel"><p>ساخته‌شده (منتشرنشده): {{ result.created|length }} رکورد</p>
+{% if result.created %}<p>رکوردهای ساخته‌شده: {% for pk in result.created %}<a class="staff-detail-link" href="{% url 'staff_catalog_manual_detail' pk %}">#{{ pk }}</a>{% if not forloop.last %}، {% endif %}{% endfor %}</p>{% endif %}
+<p>ردشده: {{ result.skipped|length }} ردیف</p><ul>
+{% for item in result.skipped %}<li>ردیف {{ item.row }}: {% if item.reason == 'duplicate' %}تکراری دقیق؛ ساخته نشد{% if item.duplicate_of %} (مشابه رکورد #{{ item.duplicate_of }}){% endif %}{% if item.kind == 'irc' %} — کد IRC یکسان{% elif item.kind == 'identity' %} — هویت بسته یکسان{% elif item.kind %} — {{ item.kind }}{% endif %}{% else %}{{ item.reason }}{% endif %}</li>{% endfor %}
+</ul>
+<p>برای تلاش مجدد، همان فایل اصلاح‌شده را دوباره پیش‌نمایش و تأیید کنید؛ ردیف‌های از پیش ساخته‌شده دوباره ساخته یا بازنویسی نمی‌شوند و به‌عنوان تکراری گزارش خواهند شد.</p></div>
 {% elif preview %}<div class="staff-panel"><p>{{ preview.rows|length }} ردیف آماده است. منبع: {{ preview.source_name }}</p>
+<p>این پیش‌نمایش بر اساس داده فعلی پایگاه‌داده و ردیف‌های قبلی همین فایل است؛ هنگام تأیید، همه ردیف‌ها دوباره بررسی می‌شوند.</p>
+<div class="manual-table-wrap" tabindex="0"><table class="manual-table">
+<thead><tr><th>ردیف</th><th>نام</th><th>تولیدکننده</th><th>قدرت</th><th>شکل دارویی</th><th>بسته</th><th>کد IRC</th><th>وضعیت پیش‌نمایش</th><th>توضیح</th></tr></thead>
+<tbody>
+{% for item in preview_rows %}<tr><td>{{ item.row }}</td><td>{{ item.name_fa }}</td><td>{{ item.manufacturer }}</td><td>{{ item.strength }}</td><td>{{ item.dosage_form }}</td><td>{{ item.package_description }}</td><td>{{ item.irc|default:'—' }}</td><td>{{ item.status_label }}</td><td>{{ item.detail|default:'—' }}</td></tr>
+{% endfor %}
+</tbody></table></div>
 <form method="post">{% csrf_token %}<input type="hidden" name="action" value="confirm"><button class="staff-button" type="submit">تأیید و ساخت رکوردهای منتشرنشده</button></form>
 <form method="post" action="{% url 'staff_catalog_manual_import_cancel' %}">{% csrf_token %}<input type="hidden" name="confirm" value="1"><button type="submit">لغو</button></form></div>
 {% elif form %}{% include 'staff/form_error_summary.html' %}<div class="staff-panel"><form method="post" enctype="multipart/form-data" class="staff-review-form">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}{% endfor %}<button class="staff-button" type="submit">پیش‌نمایش</button></form></div>{% endif %}

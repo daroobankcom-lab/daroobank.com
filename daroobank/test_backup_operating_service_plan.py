@@ -199,16 +199,16 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 831
+TRACKED_FILES = 834
 DOCUMENT_TOTAL_AT_MEASUREMENT = 285
 DOCUMENT_TOTAL = 292
-NON_DOCUMENT_TOTAL = 539
+NON_DOCUMENT_TOTAL = 542
 DOCUMENT_POPULATION = 276
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
-NON_TEST_CODE_FILES = 224
-NON_TEST_PYTHON_MODULES = 140
+NON_TEST_CODE_FILES = 225
+NON_TEST_PYTHON_MODULES = 141
 DOCUMENTS_WITH_A_BACKUP_TERM = 93
 DOCUMENTS_WITH_A_RETENTION_WORD = 83
 DOCUMENTS_WITH_AN_OWNER_WORD = 51
@@ -219,7 +219,7 @@ OWNER_AND_ARCHIVE = (8, 9)
 FRESHNESS_AND_ARCHIVE = (6, 7)
 CUSTODY_SUITES = ('daroobank/test_backup_recovery_plan.py', 'daroobank/test_secret_rotation_plan.py',
                   'daroobank/test_secrets_access_plan.py')
-NON_DOCUMENT_TOTAL_MINUS_DOCS = 482
+NON_DOCUMENT_TOTAL_MINUS_DOCS = 485
 RPO_RTO_FILES = ('daroobank/test_backup_recovery_plan.py', 'daroobank/test_secrets_access_plan.py',
                  'docs/ARCHITECTURE_DECISIONS/0043-synthetic-postgresql-restore-drill.md',
                  'docs/ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md',
@@ -1497,7 +1497,7 @@ class PinRecountTests(SimpleTestCase):
     def test_the_neighbouring_tree_pins_are_recounted(self):
         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
                          'the hosting suite still pins the tracked total from before this delivery')
-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 537,
+        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 540,
                          'the non-document population this suite joins was not recounted')
         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),

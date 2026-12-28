@@ -27,7 +27,7 @@ throttling, [the network and TLS plan](NETWORK_TLS_PLAN.md)
 or the host before this service faces the public internet"*.
 
 So the repository has a 69-route URL surface with zero view-level permission decorators, 19 declared
-staff permissions out of 80 `auth_permission` rows, a static OpenAPI 3.0.3 file for 5 read-only
+staff permissions out of 88 `auth_permission` rows, a static OpenAPI 3.0.3 file for 5 read-only
 endpoints, extensive route-parity and header suites, and an unowned judgement table — and until this
 plan, no end-to-end measurement of what sits outside those parity suites: **where view code delegates
 authorization to helpers or services rather than decorators, how OpenAPI diverges from live
@@ -111,14 +111,14 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
     `_bind_fingerprint` to `user_logged_in` on module import by `daroobank/middleware.py`, so a
     test or command session bound before middleware loads omits `staff_auth_fingerprint` and is
     flushed by `StaffSessionGuardMiddleware` on its first staff hit.
-* **The 52 matrix routes use 19 permissions, while `auth_permission` holds 80 rows.** Excluding
+* **The 52 matrix routes use 19 permissions, while `auth_permission` holds 88 rows.** Excluding
   `staff_login` and `staff_logout`, 47 staff routes require `all of` their listed permissions, 4
   routes require `any of` a cross-domain view set (`staff_import_receipts`,
   `staff_import_receipt_detail`, `staff_import_manifest_inspection` across catalog/pricing view;
   `staff_ingestion_window` across catalog/pricing/sources view), and 1 route (`staff_workspace`)
   requires `is_staff` with no specific permission. `ALL_PERMISSIONS` checks 19 permissions (6 in
   `VIEW_PERMISSIONS`, 4 add, 5 review, `clinical.publish_clinicaldraft` and
-  `catalog.view_productpresentation`), leaving 61 rows in `auth_permission` — including stock `add`,
+  `catalog.view_productpresentation`), leaving 69 rows in `auth_permission` — including stock `add`,
   `change`, `delete` and `view` permissions on `auth.User`, `auth.Group`, `sessions.Session`,
   `catalog.ProductPresentation`, new clinical publication tables and `staff_security` models —
   unreferenced by any route.
@@ -344,7 +344,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
 
 The measured boundary is 48 debug-gated staff routes (0 permission decorators; 41 inline, 2 helper
 and 3 downstream-service guards pinned only by suites) plus 15 non-staff routes, 17 checked permissions
-out of 80 `auth_permission` rows bypassed completely by active staff superusers, immediate-only SoD
+out of 88 `auth_permission` rows bypassed completely by active staff superusers, immediate-only SoD
 that crosses neither revision chains nor DB constraints, 4 signed cursors alongside 0 API tokens,
 ADR 0191's residual blockers and 5,000-row session scan cap, 22 unlocked recheck sites, 6
 non-debug management commands outside web RBAC, and a 5-path OpenAPI document whose headers,

@@ -247,19 +247,20 @@ IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'Dockerfile.production': {'python:3.11-slim': 1}}
 CI_GATE_FACTS = {'STEP_COUNT': 31, 'RUN_STEP_COUNT': 23, 'USES_COUNT': 8, 'ERROR_ANNOTATIONS': 10,
                  'RUNNER_TEMP_REFERENCES': 37}
-CURRENT_SCHEMA = {'tables': 40, 'columns': 376, 'indexes': 147, 'constraints': 188,
-                  'foreign keys': 67, 'applied migrations': 36}
+CURRENT_SCHEMA = {'tables': 42, 'columns': 389, 'indexes': 152, 'constraints': 193,
+                  'foreign keys': 69, 'applied migrations': 37}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
-SCHEMA_TABLE_COUNT = 40
+SCHEMA_TABLE_COUNT = 42
 UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynonym', 'catalog.FormulationComponent',
                        'ingestion.ImportReceiptItem', 'staff_security.StaffLoginWindow',
-                       'staff_security.PublicReadWindow')
-PROJECT_MODEL_COUNT = 31
+                       'staff_security.PublicReadWindow', 'catalog.IrcHolder',
+                       'catalog.IrcAcknowledgement')
+PROJECT_MODEL_COUNT = 33
 ATTRIBUTED_MODEL_COUNT = 25
-POPULATED_TABLES = 31
-POPULATED_ROWS = 38
-MIGRATION_MODULES = 21
-APPLIED_MIGRATIONS = 36
+POPULATED_TABLES = 33
+POPULATED_ROWS = 40
+MIGRATION_MODULES = 22
+APPLIED_MIGRATIONS = 37
 COMMAND_COUNT = 13
 REQUIREMENTS_LINES = 94
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
@@ -666,9 +667,9 @@ class PinnedInventoryTests(SimpleTestCase):
         audit = read(READ_AUDIT_PLAN)
         for path, text in ((MFA_PLAN, mfa), (READ_AUDIT_PLAN, audit)):
             with self.subTest(suite=path.name):
-                self.assertIn("CURRENT_SCHEMA = {'tables': 40, 'columns': 376, 'indexes': 147, "
-                              "'constraints': 188,\n                  'foreign keys': 67, "
-                              "'applied migrations': 36}", text,
+                self.assertIn("CURRENT_SCHEMA = {'tables': 42, 'columns': 389, 'indexes': 152, "
+                              "'constraints': 193,\n                  'foreign keys': 69, "
+                              "'applied migrations': 37}", text,
                               'the measured schema a new table would move changed on its own')
         self.assertIn("'tables': 33, 'columns': 283, 'indexes': 113", audit,
                       'the read-audit prototype measurement the plan prices option C against moved')
@@ -679,8 +680,8 @@ class PinnedInventoryTests(SimpleTestCase):
         self.assertEqual(len([name for name in names
                               if re.search(r'(?i)backup|dump|archive|recover', name)]), 0)
         flat_plan = flat(read(PLAN))
-        self.assertIn('40 tables', flat_plan)
-        self.assertIn('376', flat_plan)
+        self.assertIn('42 tables', flat_plan)
+        self.assertIn('389', flat_plan)
         self.assertIn('283 columns and 113 indexes', flat_plan)
 
     def test_the_attribution_and_rollback_pins_a_backup_record_would_move(self):

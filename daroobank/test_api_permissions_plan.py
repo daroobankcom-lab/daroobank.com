@@ -10,7 +10,7 @@ tests pinning the plan to the live tree:
   5 `/api/v1/*` and 2 `health_*`), with **0** `@permission_required` or `@staff_member_required`
   decorators (`41` inline, `2` `scan_response`-delegated, `3` downstream-service `inspect_lineage`/
   `inspect_manifest` guards, `2` decorator-free auth CBVs, `2` decorator-free health probes);
-* 47 `all of`, 4 `any of` and 1 `is_staff`-only matrix route using 19 of 80 `auth_permission` rows,
+* 47 `all of`, 4 `any of` and 1 `is_staff`-only matrix route using 19 of 88 `auth_permission` rows,
   `StaffLoginView` accepting `PUT` (HTTP 200, unauthenticated) and overriding `LOGIN_REDIRECT_URL`;
 * closed parity, CSRF, method-sweep, header and cursor/token inventories (`27` `OBJECT_ROUTES`, `13`
   identifier shapes, `9` caller query shapes with `KIND_FILTER_ROUTE = 'staff_import_receipts'`,
@@ -299,7 +299,7 @@ class PlanStructureTests(SimpleTestCase):
         flat_plan = flat(text)
         for token in ('69 named routes', '54 `staff_*` routes', '15 non-staff routes',
                       '47 staff routes require `all of`', '4 routes require `any of`',
-                      '19 permissions', '80 rows', '61 rows',
+                      '19 permissions', '88 rows', '69 rows',
                       '52/52', '58 `CHECK` constraints', '22 of 23 `recheck_actor` sites',
                       '5,000', '6 of 13 management commands', '120', '4,300', '4,301',
                       '3,258', '28,919', '3,174', 'Retry-After: 60', 'LOGGING == {}',
@@ -545,10 +545,10 @@ class NothingImplementedTests(SimpleTestCase):
             self.assertNotIn(pkg, req_in)
             self.assertNotIn(pkg, req_txt)
         models = [m for m in apps.get_models() if m._meta.app_label in PROJECT_APPS]
-        self.assertEqual(len(models), 31)
+        self.assertEqual(len(models), 33)
         self.assertEqual([m.__name__ for m in models
                           if re.search(r'(?i)(ApiToken|ApiKey|RoleAssignment|PermissionAudit)', m.__name__)], [])
-        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 21)
+        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 22)
         self.assertNotIn('AUTHENTICATION_BACKENDS', read(SETTINGS))
         self.assertEqual(settings.SECRET_KEY_FALLBACKS, [])
 
@@ -773,7 +773,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
     def test_live_sod_lineage_recheck_races_dormant_sessions_and_cli_boundary(self):
         User = get_user_model()
         permission_rows = Permission.objects.count()
-        self.assertEqual(permission_rows, 80)
+        self.assertEqual(permission_rows, 88)
 
         # 1. 0 of 56 PostgreSQL CHECK constraints reference user/actor/reviewer columns.
         with connection.cursor() as cursor:

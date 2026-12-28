@@ -304,7 +304,7 @@ class MeasuredTreeTests(TestCase):
         self.assertEqual(len(list((ROOT / 'templates' / 'partials').glob('*.html'))), 3)
         self.assertEqual((ROOT / 'static' / 'css' / 'site.css').stat().st_size, 27970,
                          'site.css byte count moved')
-        self.assertEqual((ROOT / 'static' / 'css' / 'staff.css').stat().st_size, 9636,
+        self.assertEqual((ROOT / 'static' / 'css' / 'staff.css').stat().st_size, 10705,
                          'staff.css byte count moved')
         workflow = read(WORKFLOW)
         self.assertEqual(len(workflow.splitlines()), 251, 'the workflow line count moved')

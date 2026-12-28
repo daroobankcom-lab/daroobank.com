@@ -55,7 +55,7 @@ throwaway databases that each experiment created and dropped. Durations and byte
   `clinical` 3, `ingestion` 2, `pricing` 3, `sources` 1, `staff_security` 2 — the counts
   `daroobank/test_migration_reversibility.py` pins as `MIGRATION_COUNTS` — plus `auth` 12,
   `contenttypes` 2 and `sessions` 1, which is the 36 rows a freshly migrated `django_migrations`
-  holds. The schema they produce is 40 tables, 376 columns, 147 indexes, 188 constraints and 67
+  holds. The schema they produce is 42 tables, 389 columns, 152 indexes, 193 constraints and 69
   foreign keys.
 * **Every migration is atomic, so none of them can hold a concurrent index build.** The string
   `atomic = False` appears in **zero** of the 21 modules, and `CREATE INDEX CONCURRENTLY` inside a

@@ -412,3 +412,15 @@
 .staff-destinations { grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
 .staff-destinations .staff-candidate { grid-template-columns: minmax(0, 1fr); align-content: space-between; gap: 8px; }
 .staff-destinations h2 { font-size: 17px; margin: 0 0 4px; }
+
+/* Manual catalog workflow (AI-01): filters, comparisons, CSV preview tables. */
+.manual-filter-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 18px; }
+.manual-filter-form label { color: #526e68; font-size: 12px; font-weight: 700; }
+.manual-filter-form input, .manual-filter-form select { font: inherit; font-size: 12px; background: #fff; border: 1px solid #d5e8de; border-radius: 8px; color: var(--ink); padding: 8px 11px; }
+.manual-table-wrap { overflow-x: auto; margin: 14px 0; }
+.manual-table { width: 100%; min-width: 720px; border-collapse: collapse; background: #fff; font-size: 12px; }
+.manual-table th, .manual-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+.manual-table thead th { background: #eef7f2; color: var(--ink-strong); }
+.manual-table tr.manual-changed td { background: #fff8e6; }
+.manual-change-list { padding-inline-start: 22px; font-size: 13px; line-height: 2; overflow-wrap: anywhere; }
+.manual-compare { margin-bottom: 22px; }

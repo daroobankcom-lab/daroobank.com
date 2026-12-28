@@ -11,12 +11,14 @@ import unicodedata
 from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 
 from daroobank.actor_recheck import recheck_actor
 from daroobank.validation import valid_private_source_url
 
 from .duplicates import blocking_duplicates, find_duplicates
+from .irc_guard import (acknowledging_duplicates, clearing_acknowledgement,
+                        is_duplicate_violation)
 from .intake import require_staff
 from .models import PRESENTATION_EDITABLE_FIELDS, PresentationRevision, PresentationSynonym, ProductPresentation
 from .normalization import normalize_search
@@ -131,6 +133,51 @@ def _save_presentation(presentation, **kwargs):
         raise
 
 
+def _save_guarded(presentation, *, actor, reason, duplicates, acknowledge, **kwargs):
+    """Save inside a savepoint, translating the database guard's refusal.
+
+    The trigger refuses an unacknowledged duplicate no matter who writes, so the
+    service must (a) tell the database when this write *is* acknowledged and
+    (b) translate a refusal into the product's error rather than letting an
+    ``IntegrityError`` escape. The savepoint is required: once a statement fails
+    inside a transaction, PostgreSQL refuses every later statement until the
+    transaction is rolled back to a savepoint.
+    """
+    irc_normalized = normalize_search(presentation.irc or '')
+    duplicate_pks = [item['presentation'].pk for item in duplicates]
+    guard = (acknowledging_duplicates(actor=actor, reason=reason, irc_normalized=irc_normalized,
+                                      duplicate_pks=duplicate_pks)
+             if acknowledge and duplicates else clearing_acknowledgement())
+    with guard:
+        try:
+            with transaction.atomic():
+                _save_presentation(presentation, **kwargs)
+                return
+        except IntegrityError as exc:
+            if not is_duplicate_violation(exc):
+                raise
+    # The guard fired: either the pre-check was raced, or an acknowledged write
+    # lost a race to another writer that claimed the identity first. Re-read the
+    # duplicates once and retry if the caller acknowledged them.
+    fresh = blocking_duplicates({field: getattr(presentation, field)
+                                 for field in ('irc', 'name_fa', 'manufacturer', 'strength',
+                                               'dosage_form', 'package_description')},
+                                exclude_pk=presentation.pk if presentation.pk else None)
+    if acknowledge and fresh:
+        with acknowledging_duplicates(actor=actor, reason=reason, irc_normalized=irc_normalized,
+                                      duplicate_pks=[item['presentation'].pk for item in fresh]):
+            try:
+                with transaction.atomic():
+                    _save_presentation(presentation, **kwargs)
+                    return
+            except IntegrityError as exc:
+                if not is_duplicate_violation(exc):
+                    raise
+    if fresh:
+        raise DuplicateAcknowledgementRequired(fresh)
+    raise ManualEntryError('ثبت رکورد به دلیل تغییر هم‌زمان داده‌ها انجام نشد؛ دوباره تلاش کنید.')
+
+
 def _display(value):
     return None if value is None else str(value)
 
@@ -168,10 +215,12 @@ def create_presentation(*, actor, data, synonyms=(), reason, acknowledge_duplica
     if duplicates and not acknowledge_duplicates:
         raise DuplicateAcknowledgementRequired(duplicates)
     presentation = ProductPresentation(**cleaned)
-    _save_presentation(presentation)
-    _replace_synonyms(presentation, synonyms)
-    if synonyms:
-        _save_presentation(presentation, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
+    _save_guarded(presentation, actor=actor, reason=reason, duplicates=duplicates,
+                  acknowledge=acknowledge_duplicates)
+    with clearing_acknowledgement():
+        _replace_synonyms(presentation, synonyms)
+        if synonyms:
+            _save_presentation(presentation, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
     changes = {field: {'old': None, 'new': _display(cleaned[field])} for field in PRESENTATION_EDITABLE_FIELDS}
     if synonyms:
         changes['synonyms'] = {'old': [], 'new': synonyms}
@@ -209,10 +258,12 @@ def update_presentation(*, actor, presentation, data, synonyms=None, reason, ack
         changes['duplicates_acknowledged'] = {'old': None, 'new': [item['presentation'].pk for item in duplicates]}
     if not changes:
         raise ManualEntryError('هیچ تغییری برای ثبت وجود ندارد.')
-    _save_presentation(locked)
-    if synonyms is not None and old_synonyms != synonyms:
-        _replace_synonyms(locked, synonyms)
-        _save_presentation(locked, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
+    _save_guarded(locked, actor=actor, reason=reason, duplicates=duplicates,
+                  acknowledge=acknowledge_duplicates)
+    with clearing_acknowledgement():
+        if synonyms is not None and old_synonyms != synonyms:
+            _replace_synonyms(locked, synonyms)
+            _save_presentation(locked, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
     _record(actor, locked, PresentationRevision.UPDATE, changes, reason)
     return locked
 

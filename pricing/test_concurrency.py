@@ -9,6 +9,7 @@ from django.contrib.auth.models import Permission
 from django.db import OperationalError, close_old_connections, connection, transaction
 from django.test import TransactionTestCase
 
+from catalog.irc_guard import acknowledging_duplicates
 from catalog.models import ProductPresentation
 from pricing.importer import stage_csv, suggest_product
 from pricing.models import PriceCandidate, PriceCandidateReview
@@ -105,7 +106,9 @@ class PriceConcurrencyTests(TransactionTestCase):
                 future = pool.submit(self.worker, attempt)
                 try:
                     self.assertTrue(matched.wait(8), 'Review did not finish matching')
-                    ProductPresentation.objects.create(**self.product_data)
+                    with transaction.atomic():
+                        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='123456', duplicate_pks=[self.product.pk]):
+                            ProductPresentation.objects.create(**self.product_data)
                 finally:
                     resume.set()
                 review_pk = future.result(timeout=12)

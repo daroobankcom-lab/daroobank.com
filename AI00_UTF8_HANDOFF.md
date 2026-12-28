@@ -13,7 +13,7 @@ learns that the encoding is checked:
 
 ```
 The start checks the database's text encoding and stops with a plain sentence if it is not UTF-8;
-docs/LOCAL_REVIEW.md, under "If the database was created with another encoding", says what to do.
+docs/LOCAL_REVIEW.md, under "If the database was created with the wrong encoding", says what to do.
 ```
 
 The patch does not contain that file: it carries no change to the handoff AI-00 owns.

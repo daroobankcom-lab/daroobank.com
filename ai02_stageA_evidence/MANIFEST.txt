@@ -1,0 +1,58 @@
+AI-02 Stage-A-D evidence manifest
+generated 2026-12-28T21:54:06Z
+root: ai02_stageA_evidence/
+
+bytes    sha256       path
+9448     ddfde54bd1c9 AI02_STAGEA_ACK_PROTOCOL.md
+8209     352723868a6a AI02_STAGEA_AI01_HANDOFF.md
+6299     8c31f2030acf AI02_STAGEA_OWNER_DECISIONS.md
+4957     4606035671e7 AI02_STAGEA_SCHEMA_INSPECTION_POLICY.md
+13298    022756667072 AI02_STAGEA_TECHNICAL_REPORT.md
+4832     ab5ce8d028fa AI02_STAGEA_TEST_MATRIX.md
+6072     a75938e01b14 AI02_STAGEA_WRITER_INVENTORY.csv
+4665     f863a9df116f harness/irc_normalize_probe.py
+2134     c5744c3cfd59 harness/migration_drill.sh
+7928     57c6bc776af7 harness/n1_projection_probe.py
+5760     e1e45dac9334 harness/n3_synonym_probe.py
+6352     f37a4130cc0b harness/race_and_latency_probe.py
+4967     cda8c2baeb76 harness/restore_drill.sh
+864      49cc541c0a19 harness/run_suite.sh
+5313     4717b1c2a98a logs/WORKLOG.tsv
+363      96f979c96655 logs/log.sh
+200      d6936a01e25a migrations/backward-0009.log
+216      3b7c61489a84 migrations/backward-0010.log
+208      11a7a703f398 migrations/backward-0011.log
+213      3efd9c60d9b2 migrations/backward-0012.log
+221      3377c9c1a76a migrations/backward-0013.log
+338      5484ce177a89 migrations/drill-summary.txt
+2435     e66b993bd30c migrations/forward-all.log
+458      b50a29ab8821 migrations/forward-from-0009.log
+1177     f3a299d44769 migrations/inspection-after-drill.json
+22163    c4f084605bcb patches/05_irc_acknowledgement_registry.patch
+46355    6e3a4ecdcdeb patches/06_irc_projection_derived.patch
+6393     17812a526e70 patches/07_synonym_bound_and_package_census.patch
+5603     f664869db1e7 patches/08_legacy_backfill_evidence_guards.patch
+25555    f4da75d9e277 patches/09_repair_swap_and_inspection_policy.patch
+64208    881736ca2660 patches/10_stage_a_d_tests_and_fixtures.patch
+162521   40498b4d8b01 patches/11_evidence_protect_and_pin_reconciliation.patch
+1947     d4f222265be1 probes/n1-projection.json
+5271     81525f58a4bc probes/n3-synonym-bound.json
+421      abc726a3c877 probes/normalize-equivalence.json
+561      2fdb4e50ef44 regressions/patch-series-replay.log
+158      623afe193453 restore/drillencrypted-refusal.txt
+158      623afe193453 restore/drillrestored-refusal.txt
+33       ac6f981006d4 restore/evidence-md5-restored.txt
+33       ac6f981006d4 restore/evidence-md5-source.txt
+33       144e707ad8e5 restore/holders-md5-restored.txt
+33       144e707ad8e5 restore/holders-md5-source.txt
+2435     e66b993bd30c restore/migrate.log
+223446   5c506c6539fa restore/stage-a-d-drill.decrypted.dump
+223446   5c506c6539fa restore/stage-a-d-drill.dump
+223472   fe3d2edadbfd restore/stage-a-d-drill.dump.enc
+865      200d90ccdd7b suites/baseline-stageA-default-settings-ABANDONED.log
+2812     5c83cc61d493 suites/baseline-stageA-full.log
+170630   60c45c5ab75e suites/stageA-D-full.log
+2840     2940b14fff98 suites/stageA-E-green.log
+
+files: 50
+total bytes: 1288319

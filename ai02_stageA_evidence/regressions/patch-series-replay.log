@@ -1,0 +1,11 @@
+patch-series replay 2026-12-28T21:53:43Z
+base commit: 3752aaeb9ee1dd4773da3c25483ac48f66576eed tree 091e09b205f7be5e689eeaa5f842b79018f0c3f3
+applied 05_irc_acknowledgement_registry.patch
+applied 06_irc_projection_derived.patch
+applied 07_synonym_bound_and_package_census.patch
+applied 08_legacy_backfill_evidence_guards.patch
+applied 09_repair_swap_and_inspection_policy.patch
+applied 10_stage_a_d_tests_and_fixtures.patch
+applied 11_evidence_protect_and_pin_reconciliation.patch
+--- tree comparison against the working tree the suite ran on
+differing paths: 0

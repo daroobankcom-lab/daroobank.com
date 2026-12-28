@@ -1,0 +1,447 @@
+diff --git a/catalog/irc_guard.py b/catalog/irc_guard.py
+index 98d5e5e..25aea42 100644
+--- a/catalog/irc_guard.py
++++ b/catalog/irc_guard.py
+@@ -86,3 +86,37 @@ def is_duplicate_violation(exc):
+     if cause is not None:
+         text += ' ' + str(cause)
+     return DUPLICATE_CONSTRAINT in text
++
++
++SYNONYM_LENGTH_CONSTRAINT = 'catalog_synonym_normalized_length'
++
++
++def is_synonym_length_violation(exc):
++    """True when the database refused an over-long normalized synonym (N-3)."""
++    if not isinstance(exc, IntegrityError):
++        return False
++    cause = getattr(exc, '__cause__', None)
++    diag = getattr(cause, 'diag', None)
++    if getattr(diag, 'constraint_name', None) == SYNONYM_LENGTH_CONSTRAINT:
++        return True
++    text = ' '.join(str(part) for part in getattr(exc, 'args', ()))
++    if cause is not None:
++        text += ' ' + str(cause)
++    return SYNONYM_LENGTH_CONSTRAINT in text
++
++
++PROJECTION_LENGTH_CONSTRAINT = 'catalog_irc_projection_length'
++
++
++def is_projection_length_violation(exc):
++    """True when the database refused an IRC whose projection cannot fit (N-3 analogue)."""
++    if not isinstance(exc, IntegrityError):
++        return False
++    cause = getattr(exc, '__cause__', None)
++    diag = getattr(cause, 'diag', None)
++    if getattr(diag, 'constraint_name', None) == PROJECTION_LENGTH_CONSTRAINT:
++        return True
++    text = ' '.join(str(part) for part in getattr(exc, 'args', ()))
++    if cause is not None:
++        text += ' ' + str(cause)
++    return PROJECTION_LENGTH_CONSTRAINT in text
+diff --git a/catalog/management/commands/inspect_postgresql_schema.py b/catalog/management/commands/inspect_postgresql_schema.py
+index 547bb90..23d8d67 100644
+--- a/catalog/management/commands/inspect_postgresql_schema.py
++++ b/catalog/management/commands/inspect_postgresql_schema.py
+@@ -7,7 +7,8 @@ from django.db import DatabaseError, connection
+ 
+ from daroobank.postgresql_inspection import (expected_auto_fields, expected_check_constraints, expected_columns, expected_field_indexes,
+                                              expected_foreign_keys, expected_named_indexes, expected_tables,
+-                                             expected_unique_keys, inspect_schema, unsupported_unique_constraints)
++                                             expected_partial_unique_indexes, expected_unique_keys, inspect_schema,
++                                             unsupported_unique_constraints)
+ 
+ 
+ class Command(BaseCommand):
+@@ -19,7 +20,8 @@ class Command(BaseCommand):
+         try:
+             report = inspect_schema(expected_tables(), expected_foreign_keys(), expected_unique_keys(),
+                                     expected_check_constraints(), expected_columns(), expected_field_indexes(),
+-                                    expected_named_indexes(), unsupported_unique_constraints(), expected_auto_fields())
++                                    expected_named_indexes(), unsupported_unique_constraints(), expected_auto_fields(),
++                                    expected_partial_unique_indexes())
+         except DatabaseError:
+             # Do not chain driver details into an operator-facing traceback.
+             raise CommandError('PostgreSQL catalog inspection could not be completed.') from None
+diff --git a/catalog/manual_entry.py b/catalog/manual_entry.py
+index b4e55d2..a693e60 100644
+--- a/catalog/manual_entry.py
++++ b/catalog/manual_entry.py
+@@ -11,14 +11,15 @@ import unicodedata
+ from decimal import Decimal, InvalidOperation
+ 
+ from django.core.exceptions import ValidationError
+-from django.db import IntegrityError, transaction
++from django.db import IntegrityError, connection, transaction
+ 
+ from daroobank.actor_recheck import recheck_actor
+ from daroobank.validation import valid_private_source_url
+ 
+ from .duplicates import blocking_duplicates, find_duplicates
+ from .irc_guard import (acknowledging_duplicates, clearing_acknowledgement,
+-                        is_duplicate_violation)
++                        is_duplicate_violation, is_projection_length_violation,
++                        is_synonym_length_violation)
+ from .intake import require_staff
+ from .models import PRESENTATION_EDITABLE_FIELDS, PresentationRevision, PresentationSynonym, ProductPresentation
+ from .normalization import normalize_search
+@@ -154,6 +155,9 @@ def _save_guarded(presentation, *, actor, reason, duplicates, acknowledge, **kwa
+                 _save_presentation(presentation, **kwargs)
+                 return
+         except IntegrityError as exc:
++            if is_projection_length_violation(exc):
++                raise ManualEntryError(
++                    'کد IRC پس از نرمال‌سازی بیش از ۸۰ نویسه می‌شود؛ کد کوتاه‌تری وارد کنید.') from exc
+             if not is_duplicate_violation(exc):
+                 raise
+     # The guard fired: either the pre-check was raced, or an acknowledged write
+@@ -171,6 +175,9 @@ def _save_guarded(presentation, *, actor, reason, duplicates, acknowledge, **kwa
+                     _save_presentation(presentation, **kwargs)
+                     return
+             except IntegrityError as exc:
++                if is_projection_length_violation(exc):
++                    raise ManualEntryError(
++                        'کد IRC پس از نرمال‌سازی بیش از ۸۰ نویسه می‌شود؛ کد کوتاه‌تری وارد کنید.') from exc
+                 if not is_duplicate_violation(exc):
+                     raise
+     if fresh:
+@@ -184,9 +191,23 @@ def _display(value):
+ 
+ def _replace_synonyms(presentation, synonyms):
+     presentation.synonyms.all().delete()
+-    PresentationSynonym.objects.bulk_create(
+-        [PresentationSynonym(presentation=presentation, term=term, term_normalized=normalize_search(term))
+-         for term in synonyms])
++    # The model bound runs in ``save()``; this path uses ``bulk_create``, so the
++    # service checks the same rule before any SQL is sent and keeps the refusal a
++    # field error even when the value cannot fit the column.
++    for term in synonyms:
++        if len(normalize_search(term)) > 200:
++            raise ManualEntryError('مترادف پس از نرمال‌سازی بیش از ۲۰۰ نویسه می‌شود.')
++    try:
++        # bulk_create skips PresentationSynonym.save(), so the model's 200-character
++        # bound is not in this path: the database trigger and the service's own
++        # validation are. Keep the refusal a field error for the editor.
++        PresentationSynonym.objects.bulk_create(
++            [PresentationSynonym(presentation=presentation, term=term, term_normalized=normalize_search(term))
++             for term in synonyms])
++    except IntegrityError as exc:
++        if is_synonym_length_violation(exc):
++            raise ManualEntryError('مترادف پس از نرمال‌سازی بیش از ۲۰۰ نویسه می‌شود.') from exc
++        raise
+     presentation.synonyms_text = ' '.join(synonyms)
+ 
+ 
+@@ -268,6 +289,61 @@ def update_presentation(*, actor, presentation, data, synonyms=None, reason, ack
+     return locked
+ 
+ 
++@transaction.atomic
++def swap_irc(*, actor, first, second, reason, session_auth_hash=None):
++    """Exchange the IRC of two presentations as one acknowledged, audited edit (N-4).
++
++    Swapping two codes is the one legitimate write where the target IRC is *already
++    held*: without an acknowledgement the registry would refuse it, and refusing it
++    is correct for every other caller. The swap therefore acknowledges itself with a
++    reason that names both records, so the evidence row explains why two rows
++    momentarily claimed the same identity.
++
++    Two details make the operation honest rather than merely permitted:
++
++    * both rows are locked in primary-key order before anything is written, so two
++      concurrent swaps cannot interleave into a half-swapped pair;
++    * the acknowledgement is *not* left behind. It is a property of this one write,
++      and a permanent token on either claim would exempt that row from the partial
++      unique index for ever. The claims are reset to "unacknowledged" at the end,
++      which restores the invariant for every later writer — the test suite checks
++      that a later unacknowledged duplicate is refused again.
++
++    Both edits record a revision row, so the audit trail names the actor, the reason
++    and the exchanged values; the acknowledgement evidence names the transaction.
++    """
++    require_staff(actor, VIEW, CHANGE)
++    recheck_actor(actor, (VIEW, CHANGE), session_auth_hash=session_auth_hash)
++    reason = _valid_reason(reason)
++    pks = sorted({item.pk for item in (first, second)})
++    if len(pks) != 2:
++        raise ManualEntryError('جابه‌جایی به دو رکورد متفاوت نیاز دارد.')
++    locked = list(ProductPresentation.objects.select_for_update().filter(pk__in=pks).order_by('pk'))
++    if len(locked) != 2:
++        raise ManualEntryError('رکورد مورد نظر در دسترس نیست.')
++    left, right = locked
++    left_irc, right_irc = left.irc, right.irc
++    if left_irc == right_irc:
++        raise ManualEntryError('کدهای IRC این دو رکورد یکسان است.')
++    swap_reason = f'{reason} (swap {left.pk}<->{right.pk})'
++    with acknowledging_duplicates(actor=actor, reason=swap_reason,
++                                  irc_normalized=normalize_search(right_irc),
++                                  duplicate_pks=[left.pk, right.pk]):
++        for row, new_irc in ((left, right_irc), (right, left_irc)):
++            changes = {'irc': {'old': _display(row.irc), 'new': _display(new_irc)}}
++            row.irc = new_irc
++            # The model recomputes search_text and the IRC projection; the database
++            # then re-derives irc_normalized and moves the registry claim itself.
++            _save_presentation(row)
++            _record(actor, row, PresentationRevision.UPDATE, changes, reason)
++    # The acknowledgement covered this transaction only. Clear the token so the
++    # partial unique index protects both IRCs again from the next writer.
++    with clearing_acknowledgement(), connection.cursor() as cursor:
++        cursor.execute('UPDATE catalog_ircholder SET ack_token = NULL WHERE presentation_id = ANY(%s)',
++                       [pks])
++    return {'first': left.pk, 'second': right.pk, 'irc': {left.pk: right_irc, right.pk: left_irc}}
++
++
+ # One transaction per import: an unexpected failure mid-batch must not leave a
+ # partially written import behind (validation skips are reported, not raised).
+ @transaction.atomic
+diff --git a/catalog/projection_repair.py b/catalog/projection_repair.py
+index 5c85491..e06f4ab 100644
+--- a/catalog/projection_repair.py
++++ b/catalog/projection_repair.py
+@@ -7,12 +7,13 @@ from datetime import datetime
+ 
+ from django.conf import settings
+ from django.core import signing
+-from django.db import connections
++from django.db import IntegrityError, connections
+ from django.db.models.functions import Substr
+ from django.utils.crypto import constant_time_compare, salted_hmac
+ 
+ from daroobank.write_conflict_boundary import write_conflict_boundary
+ 
++from .irc_guard import is_duplicate_violation
+ from .models import PRESENTATION_SEARCH_FIELDS, ProductPresentation
+ from .normalization import normalize_search
+ 
+@@ -31,6 +32,17 @@ class ProjectionRepairError(ValueError):
+     """An unavailable, unsafe, invalid or stale repair request."""
+ 
+ 
++class ProjectionRepairConflict(ProjectionRepairError):
++    """The database refused the repair because the row is a duplicate claim (N-2).
++
++    A repair never acknowledges a duplicate on its own: the owner decision has to
++    name an actor and a reason. The repair is refused as a whole — the transaction
++    rolls back, and no revision or acknowledgement row is left behind — and the
++    caller is told which decision is missing instead of seeing a raw
++    ``IntegrityError``.
++    """
++
++
+ def _require_development():
+     if not settings.DEBUG:
+         raise ProjectionRepairError('Projection repair is restricted to development.')
+@@ -85,8 +97,22 @@ def _state_digest(row, expected):
+     return _digest('state', state)
+ 
+ 
++# N-2: the database owns ``irc_normalized`` from migration 0012 onwards. This tool
++# therefore repairs only the Python-derived ``search_text``; when the two disagree
++# about the IRC projection the database is right and the row needs the backfill
++# migration, not a synthetic repair.
++APP_OWNED_FIELDS = ('search_text',)
++DATABASE_OWNED_FIELDS = ('irc_normalized',)
++
++
+ def _changed(row, expected):
+-    return [field for field in ('search_text', 'irc_normalized') if row[field] != expected[field]]
++    """Fields this tool is allowed to write, that disagree with the derivation."""
++    return [field for field in APP_OWNED_FIELDS if row[field] != expected[field]]
++
++
++def _deferred(row, expected):
++    """Fields the database derives itself, that disagree with the derivation."""
++    return [field for field in DATABASE_OWNED_FIELDS if row[field] != expected[field]]
+ 
+ 
+ def _fetch_row(presentation_id, *, lock=False):
+@@ -117,11 +143,24 @@ def preview_projection(*, presentation_id):
+     if expected is None:
+         return {'id': presentation_id, 'status': 'unsafe', 'fields': []}
+     fields = _changed(row, expected)
++    deferred = _deferred(row, expected)
+     if not fields:
+-        return {'id': presentation_id, 'status': 'consistent', 'fields': []}
++        # Nothing this tool may write is stale. If the IRC projection is stale the
++        # row predates the derived-projection trigger: that is a data repair
++        # (``0014``), not a synthetic one, and silently rewriting another module's
++        # column from here is exactly the ambiguity N-2 removes.
++        result = {'id': presentation_id,
++                  'status': 'projection_backfill_required' if deferred else 'consistent',
++                  'fields': []}
++        if deferred:                      # absent means "nothing deferred", as before
++            result['deferred'] = deferred
++        return result
+     token = signing.dumps({'id': presentation_id, 'state': _state_digest(row, expected),
+                            'database': _database_digest()}, salt=SALT)
+-    return {'id': presentation_id, 'status': 'needs_repair', 'fields': fields, 'token': token}
++    result = {'id': presentation_id, 'status': 'needs_repair', 'fields': fields, 'token': token}
++    if deferred:
++        result['deferred'] = deferred
++    return result
+ 
+ 
+ def apply_projection(*, presentation_id, token, synthetic_confirmed=False):
+@@ -155,6 +194,27 @@ def apply_projection(*, presentation_id, token, synthetic_confirmed=False):
+             raise ProjectionRepairError('Invalid or stale repair request.')
+         # A deliberate restricted bulk update avoids model validation of unrelated
+         # fields and changes no source, identity, publication or provenance field.
+-        ProductPresentation.objects.using(DB_ALIAS).filter(pk=presentation_id).update(
+-            **{field: expected[field] for field in fields})
+-    return {'id': presentation_id, 'status': 'repaired', 'fields': fields}
++        try:
++            ProductPresentation.objects.using(DB_ALIAS).filter(pk=presentation_id).update(
++                **{field: expected[field] for field in fields})
++        except IntegrityError as exc:
++            # The registry trigger refuses an unacknowledged duplicate claim. Do not
++            # let a driver error escape, and do not acknowledge on the caller's
++            # behalf: name the decision that is missing.
++            if is_duplicate_violation(exc):
++                raise ProjectionRepairConflict(
++                    'این رکورد ادعای IRC تکراری بدون تأیید مالک است؛ پیش از ترمیم پروجکشن، '
++                    'تکرار باید از مسیر ورود دستی با دلیل تأیید شود.') from exc
++            raise
++        # The database derives the IRC projection itself (0012); the repair must not
++        # report a projection it did not fix. Re-read inside the same transaction.
++        verification = _fetch_row(presentation_id)
++        if verification is not None:
++            recheck = _expected(verification)
++            if recheck is None or _changed(verification, recheck):
++                raise ProjectionRepairError('پروجکشن پس از ترمیم با مقدار مشتق‌شده هم‌خوان نشد؛ '
++                                            'ترمیم بازگردانده شد.')
++    result = {'id': presentation_id, 'status': 'repaired', 'fields': fields}
++    if _deferred(row, expected):
++        result['deferred'] = _deferred(row, expected)
++    return result
+diff --git a/daroobank/postgresql_inspection.py b/daroobank/postgresql_inspection.py
+index 21ba375..8b91f49 100644
+--- a/daroobank/postgresql_inspection.py
++++ b/daroobank/postgresql_inspection.py
+@@ -63,7 +63,13 @@ def expected_unique_keys():
+ 
+ 
+ def unsupported_unique_constraints():
+-    """Named model unique declarations excluded from the selected key comparison."""
++    """Named model unique declarations excluded from the selected key comparison.
++
++    Partial (conditional) declarations are no longer counted here: they are verified
++    by :func:`expected_partial_unique_indexes` instead, because a constraint the
++    project relies on must be inspected rather than merely *not* compared.
++    """
++    partial = {(table, name) for table, name, _columns in expected_partial_unique_indexes()}
+     result = set()
+     for model in apps.get_models(include_auto_created=True):
+         meta = model._meta
+@@ -71,10 +77,43 @@ def unsupported_unique_constraints():
+             continue
+         for constraint in meta.constraints:
+             if isinstance(constraint, UniqueConstraint) and not _supported_unique_constraint(constraint):
++                if (meta.db_table, constraint.name) in partial:
++                    continue
+                 result.add((meta.db_table, constraint.name))
+     return sorted(result)
+ 
+ 
++def expected_partial_unique_indexes():
++    """Named model unique declarations that carry a predicate (N-5).
++
++    These are the constraints that are *deliberately* conditional: uniqueness holds
++    only among the rows that match the condition. AI-02's ``catalog_ircholder`` is
++    the case that matters — exactly one presentation may hold an IRC without an
++    acknowledgement token, and any number of acknowledged duplicates may sit beside
++    it. A plain unique key cannot express that, and a partial index that no one
++    inspects is indistinguishable from an accidental one.
++
++    The inspector therefore verifies the promise: an index with this name, on this
++    table, unique, valid, with a predicate (``indpred IS NOT NULL``) and exactly
++    these key columns in this order. The declaration stays visible as its own counted
++    entry in the report instead of being folded into the "unsupported declaration"
++    bucket.
++    """
++    result = set()
++    for model in apps.get_models(include_auto_created=True):
++        meta = model._meta
++        if not meta.managed or meta.proxy or meta.swapped:
++            continue
++        for constraint in meta.constraints:
++            if (type(constraint) is UniqueConstraint and bool(constraint.fields)
++                    and constraint.condition is not None and not constraint.expressions
++                    and not constraint.include and not constraint.opclasses
++                    and constraint.nulls_distinct is None and constraint.deferrable is None):
++                result.add((meta.db_table, constraint.name,
++                            tuple(meta.get_field(name).column for name in constraint.fields)))
++    return sorted(result)
++
++
+ def expected_check_constraints():
+     """Explicitly named CheckConstraints from managed model metadata only."""
+     result = set()
+@@ -174,7 +213,7 @@ def expected_named_indexes():
+ 
+ 
+ def inspect_schema(table_names, foreign_keys=(), unique_keys=(), check_constraints=(), columns=(), field_indexes=(),
+-                   named_indexes=(), unsupported_uniques=(), auto_fields=()):
++                   named_indexes=(), unsupported_uniques=(), auto_fields=(), partial_unique_indexes=()):
+     """Return aggregate clues from one PostgreSQL statement, never catalog names or data.
+ 
+     Resolution follows the active search path. This is not a comparison to the
+@@ -225,6 +264,9 @@ def inspect_schema(table_names, foreign_keys=(), unique_keys=(), check_constrain
+             ), expected_auto AS (
+                 SELECT pg_catalog.to_regclass(pg_catalog.format('%%I', table_name)) AS table_oid, column_name, supported
+                 FROM pg_catalog.jsonb_to_recordset(%s::jsonb) AS a(table_name text, column_name text, supported boolean)
++            ), expected_partial AS (
++                SELECT pg_catalog.to_regclass(pg_catalog.format('%%I', table_name)) AS table_oid, index_name, columns
++                FROM pg_catalog.jsonb_to_recordset(%s::jsonb) AS p(table_name text, index_name text, columns jsonb)
+             )
+             SELECT
+                 (SELECT COUNT(*) FROM names),
+@@ -360,6 +402,21 @@ def inspect_schema(table_names, foreign_keys=(), unique_keys=(), check_constrain
+                     JOIN pg_catalog.pg_sequence s ON s.seqrelid = pg_catalog.pg_get_serial_sequence(
+                         pg_catalog.format('%%I.%%I', n.nspname, c.relname), a.attname)::regclass
+                     WHERE e.supported AND (s.seqincrement <= 0 OR s.seqmin < 1 OR s.seqcycle)),
++                (SELECT COUNT(*) FROM expected_partial),
++                (SELECT COUNT(*) FROM expected_partial e WHERE NOT EXISTS (
++                    SELECT 1 FROM pg_catalog.pg_index i
++                    JOIN pg_catalog.pg_class idx ON idx.oid = i.indexrelid
++                    JOIN pg_catalog.pg_am am ON am.oid = idx.relam
++                    WHERE i.indrelid = e.table_oid AND idx.relname = e.index_name AND am.amname = 'btree'
++                      AND i.indisunique AND i.indisvalid AND i.indisready AND i.indislive
++                      AND i.indpred IS NOT NULL AND i.indexprs IS NULL
++                      AND i.indnkeyatts = pg_catalog.jsonb_array_length(e.columns)
++                      AND i.indnatts = i.indnkeyatts
++                      AND (SELECT pg_catalog.array_agg(a.attname::text ORDER BY k.ordinal)
++                           FROM pg_catalog.unnest(i.indkey::smallint[]) WITH ORDINALITY AS k(attnum, ordinal)
++                           JOIN pg_catalog.pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum
++                           WHERE k.ordinal <= i.indnkeyatts)
++                          = ARRAY(SELECT pg_catalog.jsonb_array_elements_text(e.columns)))),
+                 (SELECT COUNT(*) FROM matching_check_expressions WHERE expression IN ('true', 'NULL::boolean')),
+                 (SELECT COUNT(*) FROM matching_check_expressions WHERE expression = 'false')
+         ''', [table_names,
+@@ -375,7 +432,9 @@ def inspect_schema(table_names, foreign_keys=(), unique_keys=(), check_constrain
+                            'descending': descending, 'supported': supported}
+                           for table, name, keys, descending, supported in named_indexes]),
+               json.dumps([{'table_name': table, 'column_name': column, 'supported': supported}
+-                          for table, column, supported in auto_fields])])
++                          for table, column, supported in auto_fields]),
++              json.dumps([{'table_name': table, 'index_name': name, 'columns': list(columns)}
++                          for table, name, columns in partial_unique_indexes])])
+         values = cursor.fetchone()
+     keys = ('expected_tables', 'unresolved_tables', 'non_table_relations', 'unvalidated_constraints',
+             'invalid_indexes', 'disabled_triggers', 'expected_foreign_keys', 'missing_foreign_keys',
+@@ -386,6 +445,7 @@ def inspect_schema(table_names, foreign_keys=(), unique_keys=(), check_constrain
+             'expected_field_indexes', 'missing_field_indexes', 'expected_named_indexes', 'unsupported_named_indexes',
+             'missing_named_indexes', 'expected_auto_fields', 'unsupported_auto_fields', 'missing_auto_generation',
+             'trigger_session_mismatches', 'session_replication_role_replica', 'nonpositive_or_cycling_auto_sequences',
++            'expected_partial_unique_indexes', 'missing_partial_unique_indexes',
+             'canonical_accept_all_named_checks', 'canonical_reject_all_named_checks')
+     result = dict(zip(keys, values))
+     # This is a model-metadata coverage count, not a separate database query.
+@@ -398,5 +458,6 @@ def inspect_schema(table_names, foreign_keys=(), unique_keys=(), check_constrain
+         'canonical_accept_all_named_checks', 'canonical_reject_all_named_checks', 'missing_columns',
+         'column_nullability_mismatches', 'unsupported_column_types', 'column_type_mismatches',
+         'missing_field_indexes', 'unsupported_named_indexes', 'missing_named_indexes', 'unsupported_auto_fields',
+-        'missing_auto_generation', 'nonpositive_or_cycling_auto_sequences')) else 'no_selected_issues')
++        'missing_auto_generation', 'nonpositive_or_cycling_auto_sequences',
++        'missing_partial_unique_indexes')) else 'no_selected_issues')
+     return result

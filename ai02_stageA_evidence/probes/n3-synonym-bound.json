@@ -1,0 +1,188 @@
+{
+ "scenarios": [
+  {
+   "scenario": "s_model_save_plain_200_normalized_200",
+   "expected": "saved",
+   "actual": "saved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_full_clean_plain_200",
+   "expected": "clean",
+   "actual": "clean",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_raw_insert_plain_200",
+   "expected": "stored",
+   "actual": "stored",
+   "ok": true,
+   "detail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "scenario": "s_bulk_insert_plain_200",
+   "expected": "stored",
+   "actual": "stored",
+   "ok": true,
+   "detail": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
+  {
+   "scenario": "s_model_save_plain_201_normalized_201",
+   "expected": "ValidationError",
+   "actual": "ValidationError",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_full_clean_plain_201",
+   "expected": "length",
+   "actual": "length",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_raw_insert_plain_201",
+   "expected": "refused",
+   "actual": "refused",
+   "ok": true,
+   "detail": "term-column"
+  },
+  {
+   "scenario": "s_bulk_insert_plain_201",
+   "expected": "refused",
+   "actual": "refused",
+   "ok": true,
+   "detail": "term-column"
+  },
+  {
+   "scenario": "s_model_save_ligature_fdfa_11_normalized_198",
+   "expected": "saved",
+   "actual": "saved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_full_clean_ligature_fdfa_11",
+   "expected": "clean",
+   "actual": "clean",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_raw_insert_ligature_fdfa_11",
+   "expected": "stored",
+   "actual": "stored",
+   "ok": true,
+   "detail": "صلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلم"
+  },
+  {
+   "scenario": "s_bulk_insert_ligature_fdfa_11",
+   "expected": "stored",
+   "actual": "stored",
+   "ok": true,
+   "detail": "صلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلم"
+  },
+  {
+   "scenario": "s_model_save_ligature_fdfa_12_normalized_216",
+   "expected": "ValidationError",
+   "actual": "ValidationError",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_full_clean_ligature_fdfa_12",
+   "expected": "length",
+   "actual": "length",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_raw_insert_ligature_fdfa_12",
+   "expected": "refused",
+   "actual": "refused",
+   "ok": true,
+   "detail": "length"
+  },
+  {
+   "scenario": "s_bulk_insert_ligature_fdfa_12",
+   "expected": "refused",
+   "actual": "refused",
+   "ok": true,
+   "detail": "length"
+  },
+  {
+   "scenario": "s_model_save_fi_ligature_100_normalized_200",
+   "expected": "saved",
+   "actual": "saved",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_full_clean_fi_ligature_100",
+   "expected": "clean",
+   "actual": "clean",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_raw_insert_fi_ligature_100",
+   "expected": "stored",
+   "actual": "stored",
+   "ok": true,
+   "detail": "fifififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififi"
+  },
+  {
+   "scenario": "s_bulk_insert_fi_ligature_100",
+   "expected": "stored",
+   "actual": "stored",
+   "ok": true,
+   "detail": "fifififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififififi"
+  },
+  {
+   "scenario": "s_model_save_fi_ligature_101_normalized_202",
+   "expected": "ValidationError",
+   "actual": "ValidationError",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_full_clean_fi_ligature_101",
+   "expected": "length",
+   "actual": "length",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_raw_insert_fi_ligature_101",
+   "expected": "refused",
+   "actual": "refused",
+   "ok": true,
+   "detail": "length"
+  },
+  {
+   "scenario": "s_bulk_insert_fi_ligature_101",
+   "expected": "refused",
+   "actual": "refused",
+   "ok": true,
+   "detail": "length"
+  },
+  {
+   "scenario": "s_model_derives_projection",
+   "expected": "irc 0012",
+   "actual": "irc 0012",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_raw_projection_derived",
+   "expected": "raw syn",
+   "actual": "raw syn",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "passed": 26,
+ "total": 26
+}

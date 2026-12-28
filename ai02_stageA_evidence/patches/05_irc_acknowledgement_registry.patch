@@ -1,0 +1,469 @@
+AI-02 experimental architecture D: IRC acknowledgement registry
+
+Applies to AI-01 Candidate B (0d5be25, tree 38c05aca) or to PR #42 + PR #34.
+Never applied to any branch, PR head or main.
+
+Contents:
+  catalog/models.py                          IrcHolder, IrcAcknowledgement, bounded synonym save
+  catalog/irc_guard.py                       acknowledgement token protocol
+  catalog/manual_entry.py                    savepoint + guard translation + token per write
+  catalog/migrations/0011_irc_acknowledgement_registry.py
+                                             registry tables, partial unique index, triggers, backfill
+
+diff -ruN pc1/catalog/irc_guard.py pc2/catalog/irc_guard.py
+--- a/catalog/irc_guard.py
++++ b/catalog/irc_guard.py
+@@ -0,0 +1,88 @@
++"""Acknowledgement protocol for the database-level IRC identity guard.
++
++The guard itself lives in the database (migration ``0011_irc_acknowledgement_registry``):
++``catalog_ircholder`` holds one claim per presentation, with a partial unique
++index that allows exactly one *unacknowledged* holder per IRC. The service layer
++therefore does not need a lock to be correct — it needs a way to say *this write
++is an acknowledged duplicate*, which is what this module provides:
++
++* :func:`acknowledging_duplicates` sets the transaction-local setting
++  ``daroobank.irc_ack`` to a token that names the actor and the reason. The
++  trigger copies that token into the holder row and into the append-only
++  ``catalog_ircacknowledgement`` evidence row.
++* :func:`clearing_acknowledgement` sets it to the empty string. Every write that
++  is *not* an acknowledged duplicate goes through this, because the setting is
++  transaction-local: without an explicit reset, one acknowledged row in a CSV
++  batch would authorise every later row of the same batch. That bug is exactly
++  the kind this module exists to make impossible.
++* :func:`is_duplicate_violation` recognises the guard's refusal so services can
++  translate it into the product's own error instead of a raw ``IntegrityError``.
++"""
++import hashlib
++import uuid
++
++from django.db import IntegrityError, connection
++
++ACK_SETTING = 'daroobank.irc_ack'
++DUPLICATE_CONSTRAINT = 'catalog_ircholder_single_unacknowledged'
++
++
++def _set(value):
++    """Set the transaction-local acknowledgement setting ('' clears it)."""
++    with connection.cursor() as cursor:
++        cursor.execute('SELECT set_config(%s, %s, true)', [ACK_SETTING, value])
++
++
++def make_token(*, actor, reason, irc_normalized, duplicate_pks):
++    """A token that identifies the acknowledging actor, reason and targets."""
++    digest = hashlib.sha256(
++        f'{getattr(actor, "pk", actor)}|{reason}|{irc_normalized}|{sorted(duplicate_pks)}|{uuid.uuid4()}'
++        .encode()).hexdigest()[:40]
++    return f'ack:{digest}'
++
++
++class acknowledging_duplicates:
++    """Context manager: this transaction may admit a duplicate of ``irc``."""
++
++    def __init__(self, *, actor, reason, irc_normalized, duplicate_pks):
++        self.token = make_token(actor=actor, reason=reason,
++                                irc_normalized=irc_normalized, duplicate_pks=duplicate_pks)
++
++    def __enter__(self):
++        _set(self.token)
++        return self.token
++
++    def __exit__(self, *exc_info):
++        _set('')
++        return False
++
++
++class clearing_acknowledgement:
++    """Context manager: this transaction may **not** admit a duplicate."""
++
++    def __enter__(self):
++        _set('')
++        return None
++
++    def __exit__(self, *exc_info):
++        return False
++
++
++def is_duplicate_violation(exc):
++    """True when ``exc`` is the guard refusing an unacknowledged duplicate.
++
++    Two recognition routes, because they do not always agree: psycopg exposes
++    the raised constraint in ``diag.constraint_name`` (the reliable one, since a
++    hand-written ``RAISE`` message need not contain the name), while the text
++    fallback covers drivers and proxies that only surface a message.
++    """
++    if not isinstance(exc, IntegrityError):
++        return False
++    cause = getattr(exc, '__cause__', None)
++    diag = getattr(cause, 'diag', None)
++    if getattr(diag, 'constraint_name', None) == DUPLICATE_CONSTRAINT:
++        return True
++    text = ' '.join(str(part) for part in getattr(exc, 'args', ()))
++    if cause is not None:
++        text += ' ' + str(cause)
++    return DUPLICATE_CONSTRAINT in text
+diff -ruN pc1/catalog/manual_entry.py pc2/catalog/manual_entry.py
+--- a/catalog/manual_entry.py
++++ b/catalog/manual_entry.py
+@@ -11,12 +11,14 @@
+ from decimal import Decimal, InvalidOperation
+ 
+ from django.core.exceptions import ValidationError
+-from django.db import transaction
++from django.db import IntegrityError, transaction
+ 
+ from daroobank.actor_recheck import recheck_actor
+ from daroobank.validation import valid_private_source_url
+ 
+ from .duplicates import blocking_duplicates, find_duplicates
++from .irc_guard import (acknowledging_duplicates, clearing_acknowledgement,
++                        is_duplicate_violation)
+ from .intake import require_staff
+ from .models import PRESENTATION_EDITABLE_FIELDS, PresentationRevision, PresentationSynonym, ProductPresentation
+ from .normalization import normalize_search
+@@ -131,6 +133,51 @@
+         raise
+ 
+ 
++def _save_guarded(presentation, *, actor, reason, duplicates, acknowledge, **kwargs):
++    """Save inside a savepoint, translating the database guard's refusal.
++
++    The trigger refuses an unacknowledged duplicate no matter who writes, so the
++    service must (a) tell the database when this write *is* acknowledged and
++    (b) translate a refusal into the product's error rather than letting an
++    ``IntegrityError`` escape. The savepoint is required: once a statement fails
++    inside a transaction, PostgreSQL refuses every later statement until the
++    transaction is rolled back to a savepoint.
++    """
++    irc_normalized = normalize_search(presentation.irc or '')
++    duplicate_pks = [item['presentation'].pk for item in duplicates]
++    guard = (acknowledging_duplicates(actor=actor, reason=reason, irc_normalized=irc_normalized,
++                                      duplicate_pks=duplicate_pks)
++             if acknowledge and duplicates else clearing_acknowledgement())
++    with guard:
++        try:
++            with transaction.atomic():
++                _save_presentation(presentation, **kwargs)
++                return
++        except IntegrityError as exc:
++            if not is_duplicate_violation(exc):
++                raise
++    # The guard fired: either the pre-check was raced, or an acknowledged write
++    # lost a race to another writer that claimed the identity first. Re-read the
++    # duplicates once and retry if the caller acknowledged them.
++    fresh = blocking_duplicates({field: getattr(presentation, field)
++                                 for field in ('irc', 'name_fa', 'manufacturer', 'strength',
++                                               'dosage_form', 'package_description')},
++                                exclude_pk=presentation.pk if presentation.pk else None)
++    if acknowledge and fresh:
++        with acknowledging_duplicates(actor=actor, reason=reason, irc_normalized=irc_normalized,
++                                      duplicate_pks=[item['presentation'].pk for item in fresh]):
++            try:
++                with transaction.atomic():
++                    _save_presentation(presentation, **kwargs)
++                    return
++            except IntegrityError as exc:
++                if not is_duplicate_violation(exc):
++                    raise
++    if fresh:
++        raise DuplicateAcknowledgementRequired(fresh)
++    raise ManualEntryError('ثبت رکورد به دلیل تغییر هم‌زمان داده‌ها انجام نشد؛ دوباره تلاش کنید.')
++
++
+ def _display(value):
+     return None if value is None else str(value)
+ 
+@@ -168,10 +215,12 @@
+     if duplicates and not acknowledge_duplicates:
+         raise DuplicateAcknowledgementRequired(duplicates)
+     presentation = ProductPresentation(**cleaned)
+-    _save_presentation(presentation)
+-    _replace_synonyms(presentation, synonyms)
+-    if synonyms:
+-        _save_presentation(presentation, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
++    _save_guarded(presentation, actor=actor, reason=reason, duplicates=duplicates,
++                  acknowledge=acknowledge_duplicates)
++    with clearing_acknowledgement():
++        _replace_synonyms(presentation, synonyms)
++        if synonyms:
++            _save_presentation(presentation, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
+     changes = {field: {'old': None, 'new': _display(cleaned[field])} for field in PRESENTATION_EDITABLE_FIELDS}
+     if synonyms:
+         changes['synonyms'] = {'old': [], 'new': synonyms}
+@@ -209,10 +258,12 @@
+         changes['duplicates_acknowledged'] = {'old': None, 'new': [item['presentation'].pk for item in duplicates]}
+     if not changes:
+         raise ManualEntryError('هیچ تغییری برای ثبت وجود ندارد.')
+-    _save_presentation(locked)
+-    if synonyms is not None and old_synonyms != synonyms:
+-        _replace_synonyms(locked, synonyms)
+-        _save_presentation(locked, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
++    _save_guarded(locked, actor=actor, reason=reason, duplicates=duplicates,
++                  acknowledge=acknowledge_duplicates)
++    with clearing_acknowledgement():
++        if synonyms is not None and old_synonyms != synonyms:
++            _replace_synonyms(locked, synonyms)
++            _save_presentation(locked, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
+     _record(actor, locked, PresentationRevision.UPDATE, changes, reason)
+     return locked
+ 
+diff -ruN pc1/catalog/migrations/0011_irc_acknowledgement_registry.py pc2/catalog/migrations/0011_irc_acknowledgement_registry.py
+--- a/catalog/migrations/0011_irc_acknowledgement_registry.py
++++ b/catalog/migrations/0011_irc_acknowledgement_registry.py
+@@ -0,0 +1,179 @@
++"""IRC identity registry: acknowledgement-preserving universal duplicate guard.
++
++Three objects, one invariant:
++
++* ``catalog_ircholder`` — one row per presentation that claims an IRC identity,
++  with a partial unique index on ``irc_normalized`` where ``ack_token IS NULL``.
++  At most **one** presentation may hold an IRC without an acknowledgement token;
++  any number of acknowledged duplicates may sit beside it.
++* ``catalog_ircacknowledgement`` — append-only evidence written by the same
++  trigger, in the same transaction, whenever a duplicate is admitted.
++* a trigger on ``catalog_productpresentation`` that maintains both, for inserts
++  and for updates of ``irc_normalized``, whatever the writer is (ORM, bulk,
++  raw SQL, management command).
++
++The invariant is enforced by a real unique index, so it holds under concurrency
++without any application lock: two sessions racing to insert the same IRC both
++write a row into the holder table, and PostgreSQL makes one of them fail.
++"""
++from django.db import migrations, models
++import django.db.models.deletion
++
++GUARD_FUNCTION = """
++CREATE OR REPLACE FUNCTION catalog_ircholder_sync() RETURNS trigger
++LANGUAGE plpgsql AS $$
++DECLARE
++    v_token text;
++    v_other bigint;
++BEGIN
++    IF TG_OP = 'UPDATE' THEN
++        IF NEW.irc_normalized IS NOT DISTINCT FROM OLD.irc_normalized THEN
++            RETURN NEW;
++        END IF;
++        DELETE FROM catalog_ircholder WHERE presentation_id = NEW.id;
++    END IF;
++    IF NEW.irc_normalized IS NULL OR NEW.irc_normalized = '' THEN
++        -- A blank IRC is not an identity: the product treats it as "unknown".
++        RETURN NEW;
++    END IF;
++    v_token := NULLIF(current_setting('daroobank.irc_ack', true), '');
++    SELECT h.presentation_id INTO v_other
++      FROM catalog_ircholder h
++     WHERE h.irc_normalized = NEW.irc_normalized
++       AND h.presentation_id <> NEW.id
++     ORDER BY h.presentation_id
++     LIMIT 1;
++    IF v_other IS NOT NULL AND v_token IS NULL THEN
++        RAISE EXCEPTION 'IRC identity % is already held by presentation %; an acknowledgement is required',
++            NEW.irc_normalized, v_other
++            USING ERRCODE = '23505',
++                  CONSTRAINT = 'catalog_ircholder_single_unacknowledged',
++                  DETAIL = json_build_object('irc_normalized', NEW.irc_normalized,
++                                             'presentation_id', v_other)::text;
++    END IF;
++    INSERT INTO catalog_ircholder (irc_normalized, presentation_id, ack_token, created_at)
++    VALUES (NEW.irc_normalized, NEW.id, CASE WHEN v_other IS NOT NULL THEN v_token END, now());
++    IF v_other IS NOT NULL THEN
++        INSERT INTO catalog_ircacknowledgement
++            (presentation_id, irc_normalized, token, actor, txid, duplicate_of, recorded_at)
++        VALUES (NEW.id, NEW.irc_normalized, v_token, session_user,
++                pg_current_xact_id()::text, v_other, now());
++    END IF;
++    RETURN NEW;
++END $$;
++
++CREATE TRIGGER catalog_ircholder_sync_insert
++    AFTER INSERT ON catalog_productpresentation
++    FOR EACH ROW EXECUTE FUNCTION catalog_ircholder_sync();
++
++CREATE TRIGGER catalog_ircholder_sync_update
++    AFTER UPDATE OF irc_normalized ON catalog_productpresentation
++    FOR EACH ROW EXECUTE FUNCTION catalog_ircholder_sync();
++
++CREATE OR REPLACE FUNCTION catalog_irc_projection_required() RETURNS trigger
++LANGUAGE plpgsql AS $$
++BEGIN
++    -- A raw IRC that contains a letter or a digit must have a normalized
++    -- projection: normalization never deletes those, so an empty projection
++    -- means the writer bypassed the model's save() and would make the record
++    -- invisible to duplicate detection and to search.
++    IF NEW.irc ~ '[[:alpha:][:digit:]]' AND coalesce(NEW.irc_normalized, '') = '' THEN
++        RAISE EXCEPTION 'IRC % carries no normalized projection', NEW.irc
++            USING ERRCODE = '23514',
++                  CONSTRAINT = 'catalog_irc_projection_required';
++    END IF;
++    RETURN NEW;
++END $$;
++
++CREATE TRIGGER catalog_irc_projection_required_insert
++    BEFORE INSERT ON catalog_productpresentation
++    FOR EACH ROW EXECUTE FUNCTION catalog_irc_projection_required();
++
++CREATE TRIGGER catalog_irc_projection_required_update
++    BEFORE UPDATE OF irc, irc_normalized ON catalog_productpresentation
++    FOR EACH ROW EXECUTE FUNCTION catalog_irc_projection_required();
++
++CREATE OR REPLACE FUNCTION catalog_ircacknowledgement_no_update() RETURNS trigger
++LANGUAGE plpgsql AS $$
++BEGIN
++    RAISE EXCEPTION 'acknowledgement evidence cannot be modified';
++END $$;
++
++CREATE TRIGGER catalog_ircacknowledgement_immutable
++    BEFORE UPDATE ON catalog_ircacknowledgement
++    FOR EACH ROW EXECUTE FUNCTION catalog_ircacknowledgement_no_update();
++"""
++
++GUARD_REVERSE = """
++DROP TRIGGER IF EXISTS catalog_irc_projection_required_update ON catalog_productpresentation;
++DROP TRIGGER IF EXISTS catalog_irc_projection_required_insert ON catalog_productpresentation;
++DROP FUNCTION IF EXISTS catalog_irc_projection_required();
++DROP TRIGGER IF EXISTS catalog_ircacknowledgement_immutable ON catalog_ircacknowledgement;
++DROP TRIGGER IF EXISTS catalog_ircholder_sync_update ON catalog_productpresentation;
++DROP TRIGGER IF EXISTS catalog_ircholder_sync_insert ON catalog_productpresentation;
++DROP FUNCTION IF EXISTS catalog_ircacknowledgement_no_update();
++DROP FUNCTION IF EXISTS catalog_ircholder_sync();
++"""
++
++BACKFILL = """
++INSERT INTO catalog_ircholder (irc_normalized, presentation_id, ack_token, created_at)
++SELECT irc_normalized, id,
++       CASE WHEN rn = 1 THEN NULL ELSE 'migration:pre-existing-duplicate' END,
++       now()
++  FROM (SELECT irc_normalized, id,
++               row_number() OVER (PARTITION BY irc_normalized ORDER BY id) AS rn
++          FROM catalog_productpresentation
++         WHERE irc_normalized <> '') ranked;
++
++INSERT INTO catalog_ircacknowledgement
++    (presentation_id, irc_normalized, token, actor, txid, duplicate_of, recorded_at)
++SELECT id, irc_normalized, 'migration:pre-existing-duplicate', 'migration', '', NULL, now()
++  FROM (SELECT irc_normalized, id,
++               row_number() OVER (PARTITION BY irc_normalized ORDER BY id) AS rn
++          FROM catalog_productpresentation
++         WHERE irc_normalized <> '') ranked
++ WHERE rn > 1;
++"""
++
++
++class Migration(migrations.Migration):
++
++    dependencies = [
++        ('catalog', '0010_identitypackage_irc_normalized'),
++    ]
++
++    operations = [
++        migrations.CreateModel(
++            name='IrcAcknowledgement',
++            fields=[
++                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
++                ('irc_normalized', models.CharField(max_length=80)),
++                ('token', models.CharField(max_length=200)),
++                ('actor', models.CharField(max_length=100)),
++                ('txid', models.CharField(max_length=32)),
++                ('duplicate_of', models.BigIntegerField(blank=True, null=True)),
++                ('recorded_at', models.DateTimeField(auto_now_add=True)),
++                ('presentation', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='irc_acknowledgements', to='catalog.productpresentation')),
++            ],
++            options={
++                'db_table': 'catalog_ircacknowledgement',
++                'ordering': ['-pk'],
++            },
++        ),
++        migrations.CreateModel(
++            name='IrcHolder',
++            fields=[
++                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
++                ('irc_normalized', models.CharField(max_length=80)),
++                ('ack_token', models.CharField(blank=True, max_length=200, null=True)),
++                ('created_at', models.DateTimeField(auto_now_add=True)),
++                ('presentation', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='irc_claim', to='catalog.productpresentation')),
++            ],
++            options={
++                'db_table': 'catalog_ircholder',
++                'constraints': [models.UniqueConstraint(condition=models.Q(('ack_token__isnull', True)), fields=('irc_normalized',), name='catalog_ircholder_single_unacknowledged')],
++            },
++        ),
++        migrations.RunSQL(sql=BACKFILL, reverse_sql=migrations.RunSQL.noop),
++        migrations.RunSQL(sql=GUARD_FUNCTION, reverse_sql=GUARD_REVERSE),
++    ]
+diff -ruN pc1/catalog/models.py pc2/catalog/models.py
+--- a/catalog/models.py
++++ b/catalog/models.py
+@@ -417,6 +417,12 @@
+ 
+     def save(self, *args, **kwargs):
+         self.term_normalized = normalize_search(self.term)
++        # NFKC can expand: 12 x U+FDFA (12 characters in, 216 out) would reach a
++        # varchar(200) column as a database error instead of a field error. The
++        # service validates this, but the model is written directly by scripts,
++        # tests and future code, so the bound belongs here as well.
++        if len(self.term_normalized) > 200:
++            raise ValidationError('مترادف پس از نرمال‌سازی بیش از ۲۰۰ نویسه می‌شود.')
+         return super().save(*args, **kwargs)
+ 
+ 
+@@ -444,3 +450,60 @@
+ 
+     def delete(self, *args, **kwargs):
+         raise ValidationError('Revision records cannot be deleted through this model.')
++
++
++class IrcHolder(models.Model):
++    """One row per presentation that claims an IRC identity.
++
++    The unique index on this table (``irc_normalized`` where ``ack_token`` is
++    NULL) is what makes an *unacknowledged* duplicate impossible: exactly one
++    presentation may hold an IRC without an acknowledgement token, while any
++    number of acknowledged duplicates may sit beside it. The row is written by a
++    database trigger, so every write path is covered, including raw SQL.
++    """
++    irc_normalized = models.CharField(max_length=80)
++    presentation = models.OneToOneField(ProductPresentation, on_delete=models.CASCADE,
++                                        related_name='irc_claim')
++    ack_token = models.CharField(max_length=200, null=True, blank=True)
++    created_at = models.DateTimeField(auto_now_add=True)
++
++    class Meta:
++        db_table = 'catalog_ircholder'
++        constraints = [models.UniqueConstraint(fields=['irc_normalized'], condition=models.Q(ack_token__isnull=True),
++                                               name='catalog_ircholder_single_unacknowledged')]
++
++    def save(self, *args, **kwargs):
++        if self.pk:
++            raise ValidationError('IRC claims are maintained by the database trigger.')
++        return super().save(*args, **kwargs)
++
++    def delete(self, *args, **kwargs):
++        raise ValidationError('IRC claims are maintained by the database trigger.')
++
++
++class IrcAcknowledgement(models.Model):
++    """Append-only evidence that a duplicate was acknowledged before it existed.
++
++    Written by the same trigger that writes :class:`IrcHolder`, inside the
++    writing transaction, so the evidence cannot be separated from the row it
++    describes — including when the writer was raw SQL.
++    """
++    presentation = models.ForeignKey(ProductPresentation, on_delete=models.CASCADE, related_name='irc_acknowledgements')
++    irc_normalized = models.CharField(max_length=80)
++    token = models.CharField(max_length=200)
++    actor = models.CharField(max_length=100)
++    txid = models.CharField(max_length=32)
++    duplicate_of = models.BigIntegerField(null=True, blank=True)
++    recorded_at = models.DateTimeField(auto_now_add=True)
++
++    class Meta:
++        db_table = 'catalog_ircacknowledgement'
++        ordering = ['-pk']
++
++    def save(self, *args, **kwargs):
++        if self.pk:
++            raise ValidationError('Acknowledgement evidence cannot be edited.')
++        return super().save(*args, **kwargs)
++
++    def delete(self, *args, **kwargs):
++        raise ValidationError('Acknowledgement evidence cannot be deleted through this model.')

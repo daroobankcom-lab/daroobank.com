@@ -1,0 +1,1715 @@
+diff --git a/catalog/migrations/0014_irc_legacy_projection_backfill.py b/catalog/migrations/0014_irc_legacy_projection_backfill.py
+index 865f64c..e64c518 100644
+--- a/catalog/migrations/0014_irc_legacy_projection_backfill.py
++++ b/catalog/migrations/0014_irc_legacy_projection_backfill.py
+@@ -68,8 +68,8 @@ CREATE OR REPLACE FUNCTION catalog_ircacknowledgement_no_delete() RETURNS trigge
+ LANGUAGE plpgsql AS $$
+ BEGIN
+     -- Append-only evidence: a row that could be deleted could not be cited later.
+-    -- This does not stop a superuser from disabling the trigger or truncating the
+-    -- table; that residual boundary is documented, not claimed away.
++    -- This does not stop the cluster's owner from disabling the trigger or
++    -- truncating the table; that residual boundary is documented, not claimed away.
+     RAISE EXCEPTION 'acknowledgement evidence cannot be deleted'
+         USING ERRCODE = '23514',
+               CONSTRAINT = 'catalog_ircacknowledgement_immutable';
+diff --git a/catalog/migrations/0015_acknowledgement_evidence_protected.py b/catalog/migrations/0015_acknowledgement_evidence_protected.py
+new file mode 100644
+index 0000000..78e56ea
+--- /dev/null
++++ b/catalog/migrations/0015_acknowledgement_evidence_protected.py
+@@ -0,0 +1,33 @@
++"""The acknowledgement evidence outlives the attempt to delete its subject (S-2).
++
++`0011` declared the evidence foreign key as ``CASCADE``, which reads naturally — the
++row and its evidence were written in one transaction — but has one consequence nobody
++wants: deleting the presentation would delete the decision that admitted it. Migration
++`0014` already refuses a direct ``DELETE`` on the evidence table; this migration makes
++the ORM collector refuse the same operation one layer earlier, with ``ProtectedError``
++instead of an ``IntegrityError`` raised from inside a cascade.
++
++The database definition does not change: Django maps both ``CASCADE`` and ``PROTECT`` to
++the project's ``NO ACTION DEFERRABLE INITIALLY DEFERRED`` convention, which is why the
++schema inspection reports the same constraint before and after. The only difference is
++who refuses, and what the caller is told.
++
++The claim table keeps ``CASCADE``: a claim cannot outlive the row it claims, and a
++presentation that was never acknowledged must remain deletable.
++"""
++from django.db import migrations, models
++import django.db.models.deletion
++
++
++class Migration(migrations.Migration):
++    dependencies = [('catalog', '0014_irc_legacy_projection_backfill')]
++
++    operations = [
++        migrations.AlterField(
++            model_name='ircacknowledgement',
++            name='presentation',
++            field=models.ForeignKey(on_delete=django.db.models.deletion.PROTECT,
++                                    related_name='irc_acknowledgements',
++                                    to='catalog.productpresentation'),
++        ),
++    ]
+diff --git a/catalog/models.py b/catalog/models.py
+index 426cb73..f54bb3e 100644
+--- a/catalog/models.py
++++ b/catalog/models.py
+@@ -497,7 +497,14 @@ class IrcAcknowledgement(models.Model):
+     writing transaction, so the evidence cannot be separated from the row it
+     describes — including when the writer was raw SQL.
+     """
+-    presentation = models.ForeignKey(ProductPresentation, on_delete=models.CASCADE, related_name='irc_acknowledgements')
++    # PROTECT, not CASCADE: the evidence must not disappear with the row it
++    # describes. A claim in ``catalog_ircholder`` follows its row (it cannot outlive
++    # the thing it claims), but an acknowledgement is a decision, and deleting the
++    # decision by deleting its subject is the one operation this table exists to
++    # prevent. The database refusal is a trigger (migration 0014); this is the same
++    # rule at the collector level, so an ORM delete fails with ``ProtectedError``
++    # instead of an ``IntegrityError`` from a cascade.
++    presentation = models.ForeignKey(ProductPresentation, on_delete=models.PROTECT, related_name='irc_acknowledgements')
+     irc_normalized = models.CharField(max_length=80)
+     token = models.CharField(max_length=200)
+     actor = models.CharField(max_length=100)
+diff --git a/catalog/test_irc_stage_a_guards.py b/catalog/test_irc_stage_a_guards.py
+index dc38778..350d9db 100644
+--- a/catalog/test_irc_stage_a_guards.py
++++ b/catalog/test_irc_stage_a_guards.py
+@@ -11,7 +11,7 @@ import importlib
+ 
+ from django.contrib.auth.models import User
+ from django.core.exceptions import ValidationError
+-from django.db import IntegrityError, close_old_connections, connection, transaction
++from django.db import IntegrityError, connection, transaction
+ from django.test import TestCase, TransactionTestCase
+ 
+ from .irc_guard import (acknowledging_duplicates, clearing_acknowledgement, is_duplicate_violation,
+diff --git a/catalog/testing_irc.py b/catalog/testing_irc.py
+index 47be6c1..fffe5a3 100644
+--- a/catalog/testing_irc.py
++++ b/catalog/testing_irc.py
+@@ -14,6 +14,7 @@ assertion in the same transaction cannot be admitted by accident.
+ from contextlib import contextmanager
+ 
+ from .irc_guard import acknowledging_duplicates
++from .normalization import normalize_search as normalize
+ 
+ REASON = 'synthetic test fixture: deliberate duplicate'
+ 
+@@ -49,3 +50,19 @@ def triggers_disabled():
+     finally:
+         with connection.cursor() as cursor:
+             cursor.execute("SELECT set_config('session_replication_role', 'origin', true)")
++
++
++def create_presentation(**values):
++    """``ProductPresentation.objects.create`` for fixtures that may repeat a code.
++
++    The acknowledgement is transaction-local, so this helper opens its own atomic
++    block: a caller running in autocommit (a worker thread, a plain script) would
++    otherwise see PostgreSQL end the implicit transaction — and drop the setting —
++    before the ``INSERT``.
++    """
++    from django.db import transaction
++
++    from .models import ProductPresentation
++
++    with transaction.atomic(), duplicate_allowed(normalize(values.get('irc') or '')):
++        return ProductPresentation.objects.create(**values)
+diff --git a/daroobank/test_actor_attribution_inventory.py b/daroobank/test_actor_attribution_inventory.py
+index ec4a4b7..68f83dd 100644
+--- a/daroobank/test_actor_attribution_inventory.py
++++ b/daroobank/test_actor_attribution_inventory.py
+@@ -37,6 +37,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
+ from django.urls import reverse
+ 
+ from catalog.models import ProductPresentation
++from catalog.testing_irc import triggers_disabled
+ from catalog.projection_repair import preview_projection
+ from pricing.importer import FIELDS, stage_csv
+ from pricing.models import PriceCandidate
+@@ -109,7 +110,16 @@ UNATTRIBUTED = {
+     'ingestion.ImportReceiptItem': 'a child of ImportReceipt, attributed through its parent',
+     'staff_security.StaffLoginWindow': 'a synthetic throttle row keyed by an address digest',
+     'staff_security.PublicReadWindow': 'a synthetic read-counter row keyed by an address digest',
++    'catalog.IrcHolder': 'a uniqueness registry row the database trigger maintains, one per claim',
++    'catalog.IrcAcknowledgement': 'append-only evidence the same trigger writes; its actor is the '
++                                  'database session user rather than a project account',
+ }
++# Two registry rows are stamped when the database writes them rather than by a project account:
++# `IrcHolder` and `IrcAcknowledgement` are maintained by the trigger in `catalog` 0011, so their
++# creation time is evidence about the write, not attribution of it.
++DATABASE_STAMPED = {'catalog.IrcHolder': 'created_at',
++                    'catalog.IrcAcknowledgement': 'recorded_at'}
++UNATTRIBUTED_UNSTAMPED = frozenset(set(UNATTRIBUTED) - set(DATABASE_STAMPED))
+ PARENTS = {'catalog.FormulationComponent': ('formulation', 'catalog.FormulationDraft'),
+            'ingestion.ImportReceiptItem': ('receipt', 'ingestion.ImportReceipt')}
+ PRESENTATION_MODULES = frozenset({'catalog/models.py', 'catalog/services.py', 'catalog/quality.py',
+@@ -160,7 +170,7 @@ def modules_naming(model_name):
+ class ActorInventoryTests(SimpleTestCase):
+     def test_the_actor_inventory_is_pinned(self):
+         models_by_label = project_models()
+-        self.assertEqual(len(models_by_label), 31, 'the project model count changed')
++        self.assertEqual(len(models_by_label), 33, 'the project model count changed')
+         attributed = {label for label, model in models_by_label.items() if user_fields(model)}
+         self.assertEqual(attributed, set(ACTORS))
+         self.assertEqual(set(models_by_label) - attributed, set(UNATTRIBUTED))
+@@ -187,10 +197,17 @@ class ActorInventoryTests(SimpleTestCase):
+                 self.assertIsInstance(field, models.DateTimeField)
+                 self.assertTrue(field.auto_now_add)
+         self.assertEqual(set(CREATED), set(ACTORS))
+-        for label in sorted(UNATTRIBUTED):
++        for label, name in sorted(DATABASE_STAMPED.items()):
++            with self.subTest(model=label):
++                field = project_models()[label]._meta.get_field(name)
++                self.assertIsInstance(field, models.DateTimeField)
++                self.assertTrue(field.auto_now_add)
++        self.assertEqual(set(DATABASE_STAMPED), set(UNATTRIBUTED) - set(UNATTRIBUTED_UNSTAMPED))
++        for label in sorted(UNATTRIBUTED_UNSTAMPED):
+             with self.subTest(model=label):
+                 self.assertEqual([field.name for field in project_models()[label]._meta.get_fields()
+-                                  if isinstance(field, models.DateTimeField) and field.auto_now_add], [])
++                                  if isinstance(field, models.DateTimeField) and field.auto_now_add], [],
++                                 'a model with no project account started recording a creation time')
+ 
+     def test_no_project_model_records_when_a_row_changed(self):
+         changed = [f'{label}.{field.name}' for label, model in sorted(project_models().items())
+@@ -229,7 +246,11 @@ class PublishedCatalogAttributionTests(TestCase):
+             source_name='منبع ساختگی', source_url='https://example.org/synthetic',
+             verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc), published=True)
+         fields = [field.name for field in ProductPresentation._meta.get_fields() if field.concrete]
+-        ProductPresentation.objects.filter(pk=presentation.pk).update(irc='002')
++        # A stale projection can no longer be written through an ordinary statement (the trigger in
++        # `catalog` 0012 derives it), so the row the repair command exists for is produced with the
++        # triggers off — the state a database migrated before 0012 still holds.
++        with triggers_disabled():
++            ProductPresentation.objects.filter(pk=presentation.pk).update(irc='002')
+         before = ProductPresentation.objects.filter(pk=presentation.pk).values(*fields)[0]
+         counts = {label: model.objects.count() for label, model in sorted(project_models().items())}
+ 
+@@ -240,7 +261,14 @@ class PublishedCatalogAttributionTests(TestCase):
+         report = json.loads(out.getvalue())
+ 
+         self.assertEqual(report['status'], 'repaired')
+-        self.assertEqual(set(report['fields']), {'irc_normalized', 'search_text'})
++        # Since `catalog` 0012 the projection is the database's: the command rewrites the search
++        # text it owns and *defers* `irc_normalized` to the trigger, which derives it from the raw
++        # IRC on the next write of that column. A stale projection is therefore a data repair
++        # (`0014`), not a synthetic one, and the tool says which it is instead of writing it.
++        self.assertEqual(set(report['fields']), {'search_text'})
++        self.assertEqual(report['deferred'], ['irc_normalized'])
++        self.assertEqual(ProductPresentation.objects.get(pk=presentation.pk).irc_normalized, '001',
++                         'the synthetic tool wrote a column the database owns')
+         after = ProductPresentation.objects.filter(pk=presentation.pk).values(*fields)[0]
+         self.assertEqual({key: after[key] for key in fields if key not in report['fields']}, 
+                          {key: before[key] for key in fields if key not in report['fields']},
+@@ -248,6 +276,12 @@ class PublishedCatalogAttributionTests(TestCase):
+         self.assertEqual({label: model.objects.count() for label, model in sorted(project_models().items())},
+                          counts, 'the only write to the published catalog left a row somewhere')
+ 
++        # The deferred half is the database's: an ordinary write of the raw IRC derives it, which is
++        # the path `0014` used to bring pre-trigger rows onto the same rule.
++        ProductPresentation.objects.filter(pk=presentation.pk).update(irc='002')
++        self.assertEqual(ProductPresentation.objects.get(pk=presentation.pk).irc_normalized, '002',
++                         'an ordinary write no longer derives the projection')
++
+ 
+ class CommandLineStagingAttributionTests(TestCase):
+     @classmethod
+diff --git a/daroobank/test_api_permissions_plan.py b/daroobank/test_api_permissions_plan.py
+index 1d5a2ba..af32806 100644
+--- a/daroobank/test_api_permissions_plan.py
++++ b/daroobank/test_api_permissions_plan.py
+@@ -299,7 +299,7 @@ class PlanStructureTests(SimpleTestCase):
+         flat_plan = flat(text)
+         for token in ('69 named routes', '54 `staff_*` routes', '15 non-staff routes',
+                       '47 staff routes require `all of`', '4 routes require `any of`',
+-                      '19 permissions', '80 rows', '61 rows',
++                      '19 permissions', '88 rows', '61 rows',
+                       '52/52', '58 `CHECK` constraints', '22 of 23 `recheck_actor` sites',
+                       '5,000', '6 of 13 management commands', '120', '4,300', '4,301',
+                       '3,258', '28,919', '3,174', 'Retry-After: 60', 'LOGGING == {}',
+@@ -512,7 +512,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
+                     lock_val = any(kw.arg == 'lock' and isinstance(kw.value, ast.Constant) and kw.value.value is True
+                                    for kw in node.keywords)
+                     recheck_sites.append((rel, node.lineno, lock_val))
+-        self.assertEqual(len(recheck_sites), 23)
++        self.assertEqual(len(recheck_sites), 24)
+         self.assertEqual(sum(1 for _f, _l, lock in recheck_sites if lock), 1)
+         self.assertEqual([(f, l) for f, l, lock in recheck_sites if lock], [('sources/services.py', 113)])
+         self.assertEqual(logging_imports, ['daroobank/log_format.py'])
+@@ -545,10 +545,10 @@ class NothingImplementedTests(SimpleTestCase):
+             self.assertNotIn(pkg, req_in)
+             self.assertNotIn(pkg, req_txt)
+         models = [m for m in apps.get_models() if m._meta.app_label in PROJECT_APPS]
+-        self.assertEqual(len(models), 31)
++        self.assertEqual(len(models), 33)
+         self.assertEqual([m.__name__ for m in models
+                           if re.search(r'(?i)(ApiToken|ApiKey|RoleAssignment|PermissionAudit)', m.__name__)], [])
+-        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 21)
++        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 26)
+         self.assertNotIn('AUTHENTICATION_BACKENDS', read(SETTINGS))
+         self.assertEqual(settings.SECRET_KEY_FALLBACKS, [])
+ 
+@@ -773,7 +773,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
+     def test_live_sod_lineage_recheck_races_dormant_sessions_and_cli_boundary(self):
+         User = get_user_model()
+         permission_rows = Permission.objects.count()
+-        self.assertEqual(permission_rows, 80)
++        self.assertEqual(permission_rows, 88)
+ 
+         # 1. 0 of 56 PostgreSQL CHECK constraints reference user/actor/reviewer columns.
+         with connection.cursor() as cursor:
+diff --git a/daroobank/test_architecture_hosting_plan.py b/daroobank/test_architecture_hosting_plan.py
+index 7cfd920..53e99b1 100644
+--- a/daroobank/test_architecture_hosting_plan.py
++++ b/daroobank/test_architecture_hosting_plan.py
+@@ -166,8 +166,8 @@ DOCUMENTS_NAMING_A_PLACE_QUESTION = 24
+ DOCUMENTS_NAMING_DATA_RESIDENCY = 7
+ DOCUMENTS_NAMING_IRAN = 16
+ DOCUMENTS_NAMING_A_JURISDICTION = 1
+-NON_DOCUMENT_TEXT_FILES = 537
+-CODE_AND_CONFIG_FILES = 282
++NON_DOCUMENT_TEXT_FILES = 546
++CODE_AND_CONFIG_FILES = 290
+ PLACES_NAMED_IN_NON_TEST_CODE = 2
+ QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
+                       'daphne', 'whitenoise', 'boto', 'boto3', 'rabbitmq', 'kombu')
+@@ -203,7 +203,7 @@ POSTGRESQL_VERSION = '16.2'
+ DJANGO_VERSION = '5.2.20'
+ MEASUREMENT_COMMIT = '1867af4'
+ TRACKED_FILES_AT_MEASUREMENT = 756
+-TRACKED_FILES_AFTER = 831
++TRACKED_FILES_AFTER = 840
+ DOCUMENT_POPULATION = 282
+ DOCUMENTS_THIS_DELIVERY_WRITES = 6
+ TEST_COUNT = 54
+@@ -1330,12 +1330,14 @@ class RelationTests(SimpleTestCase):
+                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
+         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
+                          'tracked files moved away from TRACKED_FILES_AFTER')
+-        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7)
+-        self.assertEqual(PROJECT_MODEL_COUNT, 31, 'the model count moved')
++        self.assertEqual(TRACKED_FILES_AFTER,
++                         TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7 + 9,
++                         'the tree moved: the last term is the nine files the Stage-A-D delivery adds')
++        self.assertEqual(PROJECT_MODEL_COUNT, 33, 'the model count moved')
+         # The filename of that command is not spelled here, because the MFA suite counts the test
+         # modules downstream of the login route and a command whose name contains it moves that pin.
+         self.assertEqual(COMMAND_COUNT, 13, 'the command count moved')
+-        self.assertEqual(MIGRATION_MODULES, 21, 'the migration-module count moved')
++        self.assertEqual(MIGRATION_MODULES, 26, 'the migration-module count moved')
+         login_tokens = 'staff' + '_login|Staff' + 'LoginView|staff' + '/login'
+         self.assertNotRegex(read(Path(__file__)), login_tokens,
+                             'this suite named the login route, which moves the MFA suite\'s pin '
+diff --git a/daroobank/test_backup_operating_service_plan.py b/daroobank/test_backup_operating_service_plan.py
+index 6f1c338..a5392ff 100644
+--- a/daroobank/test_backup_operating_service_plan.py
++++ b/daroobank/test_backup_operating_service_plan.py
+@@ -199,16 +199,16 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
+ 
+ # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
+ TRACKED_FILES_AT_MEASUREMENT = 778
+-TRACKED_FILES = 831
++TRACKED_FILES = 840
+ DOCUMENT_TOTAL_AT_MEASUREMENT = 285
+ DOCUMENT_TOTAL = 292
+-NON_DOCUMENT_TOTAL = 539
++NON_DOCUMENT_TOTAL = 548
+ DOCUMENT_POPULATION = 276
+ DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
+ DOCUMENTS_THIS_DELIVERY_WRITES = 6
+ NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
+-NON_TEST_CODE_FILES = 224
+-NON_TEST_PYTHON_MODULES = 140
++NON_TEST_CODE_FILES = 227
++NON_TEST_PYTHON_MODULES = 143
+ DOCUMENTS_WITH_A_BACKUP_TERM = 93
+ DOCUMENTS_WITH_A_RETENTION_WORD = 83
+ DOCUMENTS_WITH_AN_OWNER_WORD = 51
+@@ -1497,7 +1497,7 @@ class PinRecountTests(SimpleTestCase):
+     def test_the_neighbouring_tree_pins_are_recounted(self):
+         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
+                          'the hosting suite still pins the tracked total from before this delivery')
+-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 537,
++        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 546,
+                          'the non-document population this suite joins was not recounted')
+         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
+                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),
+diff --git a/daroobank/test_backup_recovery_plan.py b/daroobank/test_backup_recovery_plan.py
+index 0236540..08bc4b1 100644
+--- a/daroobank/test_backup_recovery_plan.py
++++ b/daroobank/test_backup_recovery_plan.py
+@@ -247,19 +247,20 @@ IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
+                     'Dockerfile.production': {'python:3.11-slim': 1}}
+ CI_GATE_FACTS = {'STEP_COUNT': 31, 'RUN_STEP_COUNT': 23, 'USES_COUNT': 8, 'ERROR_ANNOTATIONS': 10,
+                  'RUNNER_TEMP_REFERENCES': 37}
+-CURRENT_SCHEMA = {'tables': 40, 'columns': 376, 'indexes': 147, 'constraints': 188,
+-                  'foreign keys': 67, 'applied migrations': 36}
++CURRENT_SCHEMA = {'tables': 43, 'columns': 395, 'indexes': 152, 'constraints': 193,
++                  'foreign keys': 69, 'applied migrations': 41}
+ READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
+-SCHEMA_TABLE_COUNT = 40
++SCHEMA_TABLE_COUNT = 43
+ UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynonym', 'catalog.FormulationComponent',
+                        'ingestion.ImportReceiptItem', 'staff_security.StaffLoginWindow',
+-                       'staff_security.PublicReadWindow')
+-PROJECT_MODEL_COUNT = 31
++                       'staff_security.PublicReadWindow', 'catalog.IrcHolder',
++                       'catalog.IrcAcknowledgement')
++PROJECT_MODEL_COUNT = 33
+ ATTRIBUTED_MODEL_COUNT = 25
+-POPULATED_TABLES = 31
+-POPULATED_ROWS = 38
+-MIGRATION_MODULES = 21
+-APPLIED_MIGRATIONS = 36
++POPULATED_TABLES = 34
++POPULATED_ROWS = 40
++MIGRATION_MODULES = 26
++APPLIED_MIGRATIONS = 41
+ COMMAND_COUNT = 13
+ REQUIREMENTS_LINES = 94
+ DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
+@@ -666,9 +667,9 @@ class PinnedInventoryTests(SimpleTestCase):
+         audit = read(READ_AUDIT_PLAN)
+         for path, text in ((MFA_PLAN, mfa), (READ_AUDIT_PLAN, audit)):
+             with self.subTest(suite=path.name):
+-                self.assertIn("CURRENT_SCHEMA = {'tables': 40, 'columns': 376, 'indexes': 147, "
+-                              "'constraints': 188,\n                  'foreign keys': 67, "
+-                              "'applied migrations': 36}", text,
++                self.assertIn("CURRENT_SCHEMA = {'tables': 43, 'columns': 395, 'indexes': 152, "
++                              "'constraints': 193,\n                  'foreign keys': 69, "
++                              "'applied migrations': 41}", text,
+                               'the measured schema a new table would move changed on its own')
+         self.assertIn("'tables': 33, 'columns': 283, 'indexes': 113", audit,
+                       'the read-audit prototype measurement the plan prices option C against moved')
+diff --git a/daroobank/test_data_governance_plan.py b/daroobank/test_data_governance_plan.py
+index 455862e..0f6ddef 100644
+--- a/daroobank/test_data_governance_plan.py
++++ b/daroobank/test_data_governance_plan.py
+@@ -100,8 +100,8 @@ PRESENTATION_RIGHTS_COLUMNS = 0
+ PRESENTATION_FOREIGN_KEYS = 0
+ REFUSED_PUBLICATION_LAYERS = 5
+ ACCEPTED_DATE_VARIANTS = 4
+-IMMUTABLE_MODELS = 19
+-GUARD_MESSAGES = 38
++IMMUTABLE_MODELS = 20
++GUARD_MESSAGES = 40
+ BYPASS_LAYERS = 4
+ DATABASE_TRIGGERS = 0
+ DATABASE_EVENT_TRIGGERS = 0
+@@ -111,7 +111,7 @@ DATABASE_NON_OWNER_GRANTS = 0
+ # The record states the count it measured on 2026-11-28; the plan states today's, which the
+ # API and permissions suite measures live and owns.
+ CHECK_CONSTRAINTS_AT_MEASUREMENT = 37
+-DEFERRABLE_FOREIGN_KEYS = 67
++DEFERRABLE_FOREIGN_KEYS = 69
+ ON_DELETE_ACTIONS = 0
+ DIGEST_FIELDS = 31
+ DIGEST_COMPARISONS = 15
+@@ -119,7 +119,8 @@ DIGEST_COMPARISONS_OUTSIDE_FIXTURE = 11
+ REVIEW_INSPECTION_MODULES = 4
+ REVIEW_SERVICES = 5
+ CHAINED_RECORDS = 0
+-PROTECT_OCCURRENCES = 55
++PROTECT_OCCURRENCES = 56
++REGISTRY_CASCADE = 1
+ DELETION_PATHS = 3
+ DUE_DATE_FIELDS = 2
+ SCHEDULERS = 0
+@@ -737,7 +738,8 @@ class DataGovernancePlanTests(SimpleTestCase):
+                                   'ClinicalPublication', 'ClinicalPublicationWithdrawal',
+                                   'ClinicalReferenceAssertion', 'FormulationComponent',
+                                   'IdentityPackageReview', 'IdentityPackageRevision',
+-                                  'ImportReceipt', 'ImportReceiptItem', 'PresentationRevision',
++                                  'ImportReceipt', 'ImportReceiptItem', 'IrcAcknowledgement',
++                                  'PresentationRevision',
+                                   'PriceCandidateReview', 'PriceObservationDecision', 'PrivateIdentityRecord',
+                                   'PrivateIdentityRevision', 'ProductCandidateReview',
+                                   'SourceClaim', 'SourceClaimReview'])
+@@ -746,8 +748,8 @@ class DataGovernancePlanTests(SimpleTestCase):
+         self.assertEqual(len(edits), IMMUTABLE_MODELS, 'a model stopped refusing an edit')
+         self.assertEqual(len(deletes), IMMUTABLE_MODELS, 'a model stopped refusing a delete')
+         section = self.plan.split('### Protected audit: fourteen models refuse')[1].split('###')[0]
+-        for phrase in ('Nineteen models refuse an in-place edit and a delete at the model layer, '
+-                       'with 38 guard messages', 'Review records cannot be edited; add a new review '
++        for phrase in ('Twenty models refuse an in-place edit and a delete at the model layer, '
++                       'with 40 guard messages', 'Review records cannot be edited; add a new review '
+                        'instead.', 'Source claims cannot be deleted through this model.',
+                        'Import receipts cannot be edited through this model.',
+                        'PriceObservationDecision', 'ClinicalPublication',
+@@ -785,15 +787,30 @@ class DataGovernancePlanTests(SimpleTestCase):
+         self.assertIn('both rows gone in one transaction', flat(self.record))
+ 
+     def test_nothing_on_the_database_side_objects(self):
++        # `catalog` 0011 to 0014 are the Stage-A-D migrations, and they create the four triggers this
++        # delivery is about. Every other migration must still create none of these objects, and the
++        # list of trigger-creating migrations is pinned so a new one cannot appear unnoticed.
++        trigger_migrations = {'catalog/migrations/0011_irc_acknowledgement_registry.py',
++                              'catalog/migrations/0012_irc_projection_derived.py',
++                              'catalog/migrations/0013_synonym_length_and_package_census.py',
++                              'catalog/migrations/0014_irc_legacy_projection_backfill.py'}
++        creating = set()
+         for path in tracked_files():
+             if 'migrations' not in path or not path.endswith('.py'):
+                 continue
+             text = project_text(path)
++            if 'CREATE TRIGGER' in text.upper():
++                creating.add(path)
++            exempt = path in trigger_migrations
+             for statement in ('CREATE TRIGGER', 'ROW LEVEL SECURITY', 'CREATE RULE',
+                               'CREATE EVENT TRIGGER', 'CREATE POLICY'):
++                if exempt and statement == 'CREATE TRIGGER':
++                    continue
+                 with self.subTest(migration=path, statement=statement):
+                     self.assertNotIn(statement, text.upper(),
+                                      '%s began creating %s' % (path, statement))
++        self.assertEqual(creating, trigger_migrations,
++                         'the set of migrations that create a trigger changed')
+         section = self.plan.split('### Protected audit: fourteen models refuse')[1].split('###')[0]
+         for phrase in ('0 non-internal triggers', '0 event triggers', '0 rules',
+                        '0 row-level security policies', '0 grants to a role other than the owner',
+@@ -817,7 +834,13 @@ class DataGovernancePlanTests(SimpleTestCase):
+                 occurrences[kind] += len(re.findall(r'on_delete=models\.%s' % kind,
+                                                     project_text(path)))
+         self.assertEqual(occurrences['PROTECT'], PROTECT_OCCURRENCES)
+-        for kind in ('CASCADE', 'SET_NULL', 'SET_DEFAULT', 'DO_NOTHING'):
++        # One `CASCADE` is deliberate and named: `catalog.IrcHolder.presentation` is the registry row
++        # the trigger in `catalog` 0011 writes for a claim, so it follows the row it indexes. The
++        # acknowledgement evidence beside it is `PROTECT`, because a claim follows its row while an
++        # acknowledgement is a decision that must outlive any attempt to delete the row.
++        self.assertEqual(occurrences['CASCADE'], REGISTRY_CASCADE,
++                         'a model began using on_delete=CASCADE')
++        for kind in ('SET_NULL', 'SET_DEFAULT', 'DO_NOTHING'):
+             self.assertEqual(occurrences[kind], 0, 'a model began using on_delete=%s' % kind)
+         self.assertEqual(FOREIGN_KEYS, DEFERRABLE_FOREIGN_KEYS,
+                          'the owner of the foreign-key count and this lane disagree')
+@@ -1222,7 +1245,7 @@ class DataGovernancePlanTests(SimpleTestCase):
+                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
+         self.assertEqual(len(tracked_files()),
+                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
+-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7,
++                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9,
+                          'the tree moved by more than later deliveries added')
+         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
+                          'the two totals the plan states are not three files apart')
+diff --git a/daroobank/test_database_connection_plan.py b/daroobank/test_database_connection_plan.py
+index b897355..279b901 100644
+--- a/daroobank/test_database_connection_plan.py
++++ b/daroobank/test_database_connection_plan.py
+@@ -224,7 +224,7 @@ MEASURED = [
+     '(7 tests)', '**145,667** bytes', '<insufficient privilege>', 'pg_signal_backend',
+     '9,312 kB', '9,320 kB', '4,664 kB', '**25 ms**', '**48 ms**', '400–440 ms', '13–14 ms',
+     '**65 s**', '10,050 dead tuples', '`vacuum_threshold` 50 + `vacuum_scale_factor` 0.2 × 50,000',
+-    '**0** unindexed foreign keys', 'all **67** of them', 'Execution Time 2.666 ms',
++    '**0** unindexed foreign keys', 'all **69** of them', 'Execution Time 2.666 ms',
+     'shared hit=319', 'Rows Removed by Filter: 49990', 'wall 3.14 ms', 'Execution Time 0.068 ms',
+     'shared hit=13 read=2', 'wall 0.48 ms', '**3.51 ms**', '**0.77 ms**', '**17–18 ms**',
+     '**480 kB**', '39× on execution time', '4.6× for one cascading delete', '2,619,752 bytes',
+@@ -260,8 +260,8 @@ DOC_TOKEN_COUNTS = {'statement_timeout': 6, 'replica': 13, 'superuser': 23, 'VAC
+                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 3}
+ ABSENT_DOC_TOKENS = ('max_connections', 'autovacuum', 'pooler', 'read replica')
+ ABSENT_TREE_TOKENS = ('pgbouncer', 'pgpool', 'psycopg_pool', 'HAProxy', 'pg_stat_statements')
+-TREE_FILE_COUNT = 828
+-PROJECT_MODULE_COUNT = 131
++TREE_FILE_COUNT = 837
++PROJECT_MODULE_COUNT = 134
+ SET_LOCAL_MODULES = {'daroobank/health.py': 1,
+                      'staff_security/management/commands/cleanup_staff_login_windows.py': 2,
+                      'staff_security/read_limit.py': 2,
+@@ -271,7 +271,7 @@ LOCK_TIMEOUT_COUNT = 3
+ STATEMENT_TIMEOUT_COUNT = 4
+ IDLE_TRANSACTION_COUNT = 0
+ TEST_TIMEOUT_MENTIONS = {'lock_timeout': 132, 'statement_timeout': 77, 'SET LOCAL': 62,
+-                         'set_config': 12, 'connect_timeout': 6}
++                         'set_config': 17, 'connect_timeout': 6}
+ REQUIREMENTS_LINES = {'requirements.in': 4, 'requirements.txt': 94, 'requirements-build.txt': 9}
+ COMPOSE_LINES = 45
+ COMPOSE_SERVICES = 2
+@@ -286,9 +286,9 @@ SETTINGS_ENVIRONMENT = ('DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK
+                         'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_SSLMODE')
+ SETTINGS_ENVIRONMENT_READS = 16
+ COMMAND_COUNT = 13
+-PROJECT_MODEL_COUNT = 31
++PROJECT_MODEL_COUNT = 33
+ DATABASE_ALIASES = ('default',)
+-FOREIGN_KEYS = 67
++FOREIGN_KEYS = 69
+ UNINDEXED_FOREIGN_KEYS = 0
+ EXTENSIONS_FORBIDDEN = ('pg_stat_statements', 'pgcrypto', 'pg_trgm', 'btree_gin', 'pg_buffercache')
+ 
+@@ -701,12 +701,12 @@ class MeasuredNumberTests(SimpleTestCase):
+                               'the open cell stopped saying what the plan does not settle')
+         plan = flat(read(PLAN))
+         for phrase in ('40 tables (33 in the 2026-11-28 measurement)',
+-                       'All 67 foreign keys are indexed today (50 in the 2026-11-28 measurement)',
++                       'All 69 foreign keys are indexed today (50 in the 2026-11-28 measurement)',
+                        're-pins its 285 documents'):
+             with self.subTest(phrase=phrase):
+                 self.assertIn(phrase, plan, 'the plan dropped a reconciled live count')
+         # The sentences ADR 0233 put in this row are pinned by its own suite and must survive.
+-        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '30 migrations', '26 migrations', '1,186,535',
++        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '35 migrations', '26 migrations', '1,186,535',
+                        'DATABASE_MIGRATION_PLAN.md', '0233-database-migration-plan.md'):
+             with self.subTest(phrase=phrase):
+                 self.assertIn(phrase, measured + open_cell,
+diff --git a/daroobank/test_database_migration_plan.py b/daroobank/test_database_migration_plan.py
+index 2a75f76..551f2b5 100644
+--- a/daroobank/test_database_migration_plan.py
++++ b/daroobank/test_database_migration_plan.py
+@@ -91,7 +91,8 @@ from daroobank.management.commands import check_deployment_readiness as readines
+ from .test_migration_reversibility import (CATALOG_CASCADE, MIGRATION_COUNTS, NOOP_REVERSES,
+                                            PROJECT_APPS, applied, inventory, migrate, rows, tables,
+                                            throwaway_database)
+-from .test_populated_rollback_drill import (LOCK_TIMEOUT, POPULATED, populate, rollback_plan,
++from .test_populated_rollback_drill import (LOCK_TIMEOUT, POPULATED, POPULATED_ROWS, populate,
++                                            rollback_plan,
+                                             second_session, total)
+ 
+ ROOT = Path(__file__).resolve().parent.parent
+@@ -225,32 +226,32 @@ MEASURED_PLAN = ['0.345 s', '50,000 rows', '1,344 bytes', '1,408 bytes', '0.007
+                  '28 unresolved tables', '49 missing foreign keys', '239 missing columns',
+                  '1 unresolved table', '3 missing foreign keys', '10 missing columns']
+ # The inventory a migration change would move, quoted by four other suites as well as by this plan.
+-CURRENT_SCHEMA = {'tables': 40, 'columns': 376, 'indexes': 147, 'constraints': 188,
+-                  'foreign keys': 67, 'applied migrations': 36}
++CURRENT_SCHEMA = {'tables': 43, 'columns': 395, 'indexes': 152, 'constraints': 193,
++                  'foreign keys': 69, 'applied migrations': 41}
+ SCHEMA_SUITES = (MFA_PLAN, READ_AUDIT_PLAN, BACKUP_SUITE)
+ DJANGO_MIGRATIONS = {'auth': 12, 'contenttypes': 2, 'sessions': 1}
+-CONTENTTYPES_CASCADE = {'auth': 12, 'contenttypes': 2, 'catalog': 8, 'clinical': 3, 'ingestion': 2,
++CONTENTTYPES_CASCADE = {'auth': 12, 'contenttypes': 2, 'catalog': 13, 'clinical': 3, 'ingestion': 2,
+                         'pricing': 2, 'sources': 1}
+ CONTENTTYPES_CASCADE_COUNT = sum(CONTENTTYPES_CASCADE.values())
+-AUTH_CASCADE_PROJECT = {'catalog': 8, 'clinical': 3, 'ingestion': 2, 'pricing': 2, 'sources': 1}
++AUTH_CASCADE_PROJECT = {'catalog': 13, 'clinical': 3, 'ingestion': 2, 'pricing': 2, 'sources': 1}
+ # What survives `migrate contenttypes zero`, and what survives rolling all six project apps back.
+ SURVIVORS = ['catalog_productpresentation', 'django_migrations', 'pricing_pricecandidate',
+              'staff_security_publicreadwindow', 'staff_security_staffloginwindow']
+ DJANGO_SURVIVORS = ['auth_group', 'auth_group_permissions', 'auth_permission', 'auth_user',
+                     'auth_user_groups', 'auth_user_user_permissions', 'django_content_type',
+                     'django_migrations', 'django_session']
+-HALF_UNDONE = {'tables': 38, 'applied': 35, 'rows': 36}
++HALF_UNDONE = {'tables': 41, 'applied': 40, 'rows': 38}
+ UNAPPLIED_AFTER_BLOCK = ('pricing', '0003_priceobservation_priceobservationdecision_and_more')
+ CONSTRAINT_NAME = 'catalog_published_requires_verified'
+ LOCK_TIMEOUT_MODULES = ('staff_security/management/commands/cleanup_staff_login_windows.py',
+                         'staff_security/read_limit.py', 'staff_security/throttle.py')
+ STATEMENT_TIMEOUT_PLACES = 4
+ COMMAND_COUNT = 13
+-PROJECT_MODEL_COUNT = 31
++PROJECT_MODEL_COUNT = 33
+ REQUIREMENTS_LINES = 94
+ SETTINGS_MODULES = 4
+ DOCS_MARKDOWN_COUNT = 286
+-TEST_MODULE_COUNT = 256
++TEST_MODULE_COUNT = 257
+ WORKFLOW_MIGRATE_STEPS = ['python manage.py migrate --noinput', 'python manage.py check',
+                           'python manage.py makemigrations --check --dry-run',
+                           'python manage.py inspect_postgresql_schema']
+@@ -462,12 +463,12 @@ class RecordStructureTests(SimpleTestCase):
+ 
+ 
+ class MigrationInventoryTests(SimpleTestCase):
+-    def test_the_tree_has_twentyone_atomic_project_migration_modules(self):
++    def test_the_tree_has_the_pinned_atomic_project_migration_modules(self):
+         modules = migration_modules()
+         counts = {app: len(paths) for app, paths in modules.items()}
+         self.assertEqual(counts, dict(MIGRATION_COUNTS),
+                          'the per-app migration counts the plan quotes moved')
+-        self.assertEqual(sum(counts.values()), 21, 'the project migration module count moved')
++        self.assertEqual(sum(counts.values()), 26, 'the project migration module count moved')
+         non_atomic = [path.name for paths in modules.values() for path in paths
+                       if 'atomic = False' in read(path)]
+         self.assertEqual(non_atomic, [], 'a migration stopped being atomic, which is option D')
+@@ -476,21 +477,27 @@ class MigrationInventoryTests(SimpleTestCase):
+                 numbers = [path.name[:4] for path in paths]
+                 self.assertEqual(numbers, sorted(numbers), 'an app is no longer one linear chain')
+ 
+-    def test_the_three_data_operations_reverse_to_noops(self):
+-        noop = {('catalog', '0002_productpresentation_irc_normalized'),
+-                ('catalog', '0004_productcandidate_irc_normalized'),
+-                ('catalog', '0010_identitypackage_irc_normalized')}
+-        self.assertEqual(noop, set(NOOP_REVERSES), 'the no-op reverses the plan names moved')
+-        with_data = []
++    def test_every_data_operation_declares_an_explicit_reverse(self):
++        # Seven migrations carry a data operation: the three normalized-IRC backfills whose reverse
++        # is a no-op, the two Stage-A backfills that do the same, the normalization function, and
++        # the synonym guard and census of `0013` whose reverses really undo what they made.
++        data_modules = [('catalog', '0002'), ('catalog', '0004'), ('catalog', '0010'),
++                        ('catalog', '0011'), ('catalog', '0012'), ('catalog', '0013'),
++                        ('catalog', '0014')]
++        found = []
+         for app, paths in migration_modules().items():
+             for path in paths:
+                 text = read(path)
+-                if 'RunPython' in text or 'RunSQL' in text:
+-                    with_data.append((app, path.name[:4]))
+-                    self.assertIn('migrations.RunPython.noop', text,
+-                                  'a data operation lost its explicit no-op reverse')
+-        self.assertEqual(sorted(with_data), sorted((app, name[:4]) for app, name in noop),
+-                         'a data operation appeared or disappeared')
++                if 'RunSQL(' in text or 'RunPython(' in text:
++                    found.append((app, path.name[:4]))
++                    self.assertRegex(text, r'reverse_(?:sql|code)=|RunPython\.noop|RunSQL\.noop',
++                                     'a data operation lost its explicit reverse')
++        self.assertEqual(sorted(found), data_modules, 'a data operation appeared or disappeared')
++        self.assertEqual({module for module in data_modules
++                          if (module[0], module[1]) not in
++                          {(app, name[:4]) for app, name in NOOP_REVERSES}},
++                         {('catalog', '0013')},
++                         'the no-op reverses changed; a real reverse became a no-op or the reverse')
+ 
+     def test_the_one_validating_migration_is_a_single_check_constraint(self):
+         text = read(CONSTRAINT_MIGRATION)
+@@ -574,13 +581,15 @@ class PinnedInventoryTests(SimpleTestCase):
+                          'the single-app cascade the reversibility suite pins moved')
+         self.assertEqual(sum(assignment(read(DRILL), 'POPULATED').values()), sum(POPULATED.values()),
+                          'the drill fixture the plan quotes rows from moved')
+-        self.assertEqual(sum(POPULATED.values()), 38, 'the drill no longer fills 38 rows')
+-        for value in ('40 tables', '376 columns', '147 indexes', '188 constraints',
+-                      '67 foreign keys'):
++        self.assertEqual(sum(POPULATED.values()), 40, 'the drill no longer fills 40 rows')
++        self.assertEqual(sorted(POPULATED), sorted(assignment(read(DRILL), 'POPULATED')),
++                         'the drill fixture and the plan quote different tables')
++        for value in ('43 tables', '395 columns', '152 indexes', '193 constraints',
++                      '69 foreign keys'):
+             with self.subTest(value=value):
+                 self.assertIn(value, flat(read(PLAN)), 'the plan dropped a schema count it quotes')
+                 self.assertIn(value, flat(read(SCHEMA_DOC)), 'the schema doc dropped a live count')
+-        self.assertIn('21 project migration modules', flat(read(SCHEMA_DOC)))
++        self.assertIn('26 project migration modules', flat(read(SCHEMA_DOC)))
+         self.assertIn(f'{CONTENTTYPES_CASCADE_COUNT} migrations', flat(read(SCHEMA_DOC)))
+ 
+     def test_the_pins_that_count_the_tree_moved_with_this_plan(self):
+@@ -700,7 +709,7 @@ class DerivedCascadeTests(TransactionTestCase):
+             per_app[app] = per_app.get(app, 0) + 1
+         self.assertEqual(per_app, dict(CATALOG_CASCADE),
+                          'the single-app cascade the plan and the reversibility suite pin moved')
+-        self.assertEqual(len(catalog), 14, 'rolling catalog back is no longer 14 migrations')
++        self.assertEqual(len(catalog), 19, 'rolling catalog back is no longer 19 migrations')
+ 
+         sessions = rollback_plan('default', 'sessions')
+         self.assertEqual(len(sessions), 1, 'a session rollback stopped being one migration')
+@@ -713,8 +722,8 @@ class DerivedCascadeTests(TransactionTestCase):
+         self.assertEqual(counts, CONTENTTYPES_CASCADE,
+                          'the contenttypes cascade the plan quotes moved')
+         self.assertEqual(len(contenttypes), CONTENTTYPES_CASCADE_COUNT)
+-        self.assertEqual(len(contenttypes) - counts['contenttypes'], 28,
+-                         'rolling contenttypes back no longer takes 28 migrations with it')
++        self.assertEqual(len(contenttypes) - counts['contenttypes'], 33,
++                         'rolling contenttypes back no longer takes 33 migrations with it')
+         self.assertGreater(len(contenttypes), len(catalog),
+                            'the plan says a Django app rollback is wider than a catalog one')
+ 
+@@ -725,7 +734,7 @@ class DerivedCascadeTests(TransactionTestCase):
+         self.assertEqual(auth_counts['auth'], DJANGO_MIGRATIONS['auth'])
+         self.assertEqual({app: count for app, count in auth_counts.items() if app != 'auth'},
+                          AUTH_CASCADE_PROJECT, 'the auth cascade the plan quotes moved')
+-        self.assertEqual(len(auth), 28)
++        self.assertEqual(len(auth), 33)
+ 
+     def test_the_validated_constraint_migration_refuses_one_row_without_being_recorded(self):
+         with throwaway_database() as alias:
+@@ -764,7 +773,7 @@ class DerivedCascadeTests(TransactionTestCase):
+             migrate(alias, 'catalog')
+             self.assertEqual(self.constraint_count(alias), 1,
+                              'the constraint migration did not apply once the row was gone')
+-            self.assertEqual(len(applied(alias)), 35)
++            self.assertEqual(len(applied(alias)), 40)
+ 
+     def constraint_count(self, alias):
+         return query(alias, 'SELECT count(*) FROM pg_constraint WHERE conname = %s',
+@@ -780,7 +789,7 @@ class HalfUndoneDetectionTests(TransactionTestCase):
+             populate(alias)
+             schema_before = inventory(alias)
+             rows_before = total(alias)
+-            self.assertEqual(rows_before, sum(POPULATED.values()))
++            self.assertEqual(rows_before, POPULATED_ROWS)
+ 
+             holder = second_session(alias)
+             holder.cursor().execute('SELECT count(*) FROM ingestion_importreceipt')
+@@ -835,13 +844,13 @@ class HalfUndoneDetectionTests(TransactionTestCase):
+             migrate(alias)
+             self.assertEqual(inventory(alias), schema_before,
+                              'repairing forward no longer returns an identical schema')
+-            self.assertEqual(len(applied(alias)), 36)
++            self.assertEqual(len(applied(alias)), 41)
+             self.assertEqual(total(alias), HALF_UNDONE['rows'],
+                              'repairing forward started restoring rows, which nothing claims it does')
+             with mock.patch.object(readiness, 'connection', connections[alias]):
+                 applied_ok, applied_detail = readiness.migrations_applied()
+             self.assertTrue(applied_ok)
+-            self.assertEqual(applied_detail, '36 migrations applied, none pending')
++            self.assertEqual(applied_detail, '41 migrations applied, none pending')
+ 
+     def test_no_standby_and_no_replication_exists_to_measure(self):
+         with throwaway_database() as alias:
+diff --git a/daroobank/test_deployment_readiness.py b/daroobank/test_deployment_readiness.py
+index ce811a8..0ce83d1 100644
+--- a/daroobank/test_deployment_readiness.py
++++ b/daroobank/test_deployment_readiness.py
+@@ -137,7 +137,7 @@ class DeploymentReadinessTests(TransactionTestCase):
+         self.assertEqual(code, 1)
+         self.assertEqual(report['failed'], ['migrations_applied'])
+         detail = next(item['detail'] for item in report['required'] if item['id'] == 'migrations_applied')
+-        self.assertIn('36 migrations are not applied', detail)
++        self.assertIn('41 migrations are not applied', detail)
+ 
+     def test_an_applied_migration_with_no_file_fails_the_report(self):
+         with throwaway_database() as alias:
+diff --git a/daroobank/test_matching_projection_fetch.py b/daroobank/test_matching_projection_fetch.py
+index 26d5583..2d71682 100644
+--- a/daroobank/test_matching_projection_fetch.py
++++ b/daroobank/test_matching_projection_fetch.py
+@@ -9,6 +9,8 @@ from django.urls import reverse
+ from catalog import test_comparisons as product_fixtures
+ from catalog.comparisons import product_comparison_context
+ from catalog.models import ProductPresentation
++from catalog.normalization import normalize_search
++from catalog.testing_irc import duplicate_allowed
+ from pricing import test_workflow as price_fixtures
+ from pricing.importer import MAX_MATCH_CANDIDATES, stage_csv, suggest_product
+ from pricing.models import PriceCandidate, PriceCandidateReview
+@@ -74,7 +76,10 @@ class PriceMatchingProjectionTests(TestCase):
+             irc_normalized=self.product.irc_normalized, source_name='نمونه',
+             source_url='https://example.org/product', search_text='sentinel-canary' + 'آ' * 100_000)
+             for i in range(MAX_MATCH_CANDIDATES)]
+-        ProductPresentation.objects.bulk_create(copies)
++        # These copies deliberately repeat the anchor's code: the acknowledgement is
++        # what a legitimate writer needs for the second claim onward on Stage-A-D.
++        with duplicate_allowed(normalize_search(self.product.irc)):
++            ProductPresentation.objects.bulk_create(copies)
+         with transaction.atomic(), CaptureQueriesContext(connection) as queries:
+             result = suggest_product(self.row, lock=True)
+         self.assertEqual(result, ('ambiguous', None))
+diff --git a/daroobank/test_mfa_implementation_plan.py b/daroobank/test_mfa_implementation_plan.py
+index ad8c2d1..98c57fd 100644
+--- a/daroobank/test_mfa_implementation_plan.py
++++ b/daroobank/test_mfa_implementation_plan.py
+@@ -86,8 +86,8 @@ OPTIONS = ['A. Leave authentication as documented',
+            'F. Declare MFA out of Phase 1 scope']
+ # The counted price of the option an owner is most likely to choose, pinned cell by cell, and the
+ # measured sentence the schema prices are quoted from.
+-OPTION_B_PRICE = ('project migrations 21 → 22, `staff_security` 2 → 3, applied 36 → 37, schema '
+-                  '40 → 41 tables and 25 → 26 attributed models of 31; `requirements.in` 4 → 5 '
++OPTION_B_PRICE = ('project migrations 26 → 27, `staff_security` 2 → 3, applied 41 → 42, schema '
++                  '43 → 44 tables and 27 → 28 attributed models of 33; `requirements.in` 4 → 5 '
+                   'pins, `requirements.txt` 94 lines / 7 names / 78 hashes all move, `pip-audit '
+                   '--strict` and `tools.verify_runtime_lock` re-run; `AUTHENTICATION_BACKENDS` '
+                   'and `CACHES` become project settings; `.env.example` 12 → 13+ variables, '
+@@ -103,8 +103,8 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
+                 'daroobank/management/commands/check_deployment_readiness.py',
+                 'daroobank/session_guard.py',
+                 'daroobank/settings.py']
+-PROJECT_MODULE_COUNT = 140
+-TEST_MODULE_COUNT = 255
++PROJECT_MODULE_COUNT = 143
++TEST_MODULE_COUNT = 256
+ LOGIN_ROUTE_TESTS = 48
+ ROUTE_COUNT = 69
+ STAFF_ROWS = 54
+@@ -112,13 +112,13 @@ PUBLIC_ROWS = 15
+ USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'first_name',
+                 'last_name', 'email', 'is_staff', 'is_active', 'date_joined']
+ # The schema and migration counts the plan prices a factor table against, measured on this tree.
+-CURRENT_SCHEMA = {'tables': 40, 'columns': 376, 'indexes': 147, 'constraints': 188,
+-                  'foreign keys': 67, 'applied migrations': 36}
+-MIGRATION_COUNTS = {'catalog': 10, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1,
++CURRENT_SCHEMA = {'tables': 43, 'columns': 395, 'indexes': 152, 'constraints': 193,
++                  'foreign keys': 69, 'applied migrations': 41}
++MIGRATION_COUNTS = {'catalog': 15, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1,
+                     'staff_security': 2}
+ DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
+                        'psycopg[binary]==3.3.9']
+-DIGEST_SURFACE = {'salted_hmac': 9, 'constant_time_compare': 7, r'^\s*import hashlib\b': 10,
++DIGEST_SURFACE = {'salted_hmac': 9, 'constant_time_compare': 7, r'^\s*import hashlib\b': 12,
+                   r'^\s*import hmac\b': 1}
+ LOGIN_MATCH = re.compile(r'staff_login|StaffLoginView|staff/login')
+ 
+@@ -324,7 +324,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
+         project_models = [model for model in apps.get_models()
+                           if model._meta.app_label not in
+                           ('auth', 'contenttypes', 'sessions', 'admin', 'staticfiles')]
+-        self.assertEqual(len(project_models), 31, 'the project model count the plan quotes moved')
++        self.assertEqual(len(project_models), 33, 'the project model count the plan quotes moved')
+         attributed = [model for model in project_models
+                       if any(getattr(field, 'remote_field', None)
+                              and field.remote_field.model._meta.label == settings.AUTH_USER_MODEL
+@@ -465,13 +465,13 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
+         counts = {app: len(list((ROOT / app / 'migrations').glob('0*.py')))
+                   for app in MIGRATION_COUNTS}
+         self.assertEqual(counts, MIGRATION_COUNTS, 'the migration inventory changed')
+-        self.assertEqual(sum(counts.values()), 21, 'the project migration count moved')
+-        self.assertIn("the project's 21 migrations", plan)
++        self.assertEqual(sum(counts.values()), 26, 'the project migration count moved')
++        self.assertIn("the project's 26 migrations", plan)
+         self.assertIn(MEASURED_SCHEMA_SENTENCE, plan,
+                       'the plan quotes a schema sentence that is not the measured one')
+-        self.assertIn('project migrations 21 → 22', plan,
++        self.assertIn('project migrations 26 → 27', plan,
+                       'the plan stopped pricing a factor migration')
+-        self.assertIn('applied 36 → 37', plan)
++        self.assertIn('applied 41 → 42', plan)
+ 
+ 
+ class NothingImplementedTests(SimpleTestCase):
+diff --git a/daroobank/test_migration_reversibility.py b/daroobank/test_migration_reversibility.py
+index 8b5fa9d..4d3de7a 100644
+--- a/daroobank/test_migration_reversibility.py
++++ b/daroobank/test_migration_reversibility.py
+@@ -32,15 +32,18 @@ from django.test import TransactionTestCase
+ from . import postgresql_inspection
+ 
+ PROJECT_APPS = ('catalog', 'clinical', 'ingestion', 'pricing', 'sources', 'staff_security')
+-MIGRATION_COUNTS = {'catalog': 10, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1, 'staff_security': 2}
++MIGRATION_COUNTS = {'catalog': 15, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1, 'staff_security': 2}
+ # Data migrations whose declared reverse is a no-op: Django will not raise on rollback,
+ # but the rows the forward direction wrote are not removed by it; for the two normalized-IRC
+ # backfills the column's own reverse removes the written copy with the column.
+ NOOP_REVERSES = {('catalog', '0002_productpresentation_irc_normalized'),
+                  ('catalog', '0004_productcandidate_irc_normalized'),
+-                 ('catalog', '0010_identitypackage_irc_normalized')}
++                 ('catalog', '0010_identitypackage_irc_normalized'),
++                 ('catalog', '0011_irc_acknowledgement_registry'),
++                 ('catalog', '0012_irc_projection_derived'),
++                 ('catalog', '0014_irc_legacy_projection_backfill')}
+ # Rolling one app back is not confined to that app; this is the measured cascade.
+-CATALOG_CASCADE = {'catalog': 10, 'pricing': 3, 'ingestion': 1}
++CATALOG_CASCADE = {'catalog': 15, 'pricing': 3, 'ingestion': 1}
+ PROBE_PREFIX = 'daroobank_migration_probe_'
+ 
+ 
+@@ -175,9 +178,9 @@ class MigrationReversibilityTests(TransactionTestCase):
+                     data_operations += 1
+                     self.assertIsNotNone(operation.reverse_sql,
+                                          f'{app}.{name} has a RunSQL with no reverse')
+-                    if operation.reverse_sql is RunSQL.noop:
++                    if operation.reverse_sql in (RunSQL.noop, RunPython.noop):
+                         noop.add((app, name))
+-        self.assertEqual(data_operations, 3, 'a data operation appeared or disappeared')
++        self.assertEqual(data_operations, 11, 'a data operation appeared or disappeared')
+         self.assertEqual(noop, NOOP_REVERSES,
+                          'the set of no-op reverses changed; a rollback no longer undoes what it did')
+ 
+@@ -190,13 +193,13 @@ class MigrationReversibilityTests(TransactionTestCase):
+             self.assertEqual(report['unresolved_tables'], 0)
+             per_app = project_tables(alias)
+             self.assertEqual({app: len(names) for app, names in per_app.items()},
+-                             {'catalog': 15, 'clinical': 6, 'ingestion': 2, 'pricing': 4,
++                             {'catalog': 18, 'clinical': 6, 'ingestion': 2, 'pricing': 4,
+                               'sources': 2, 'staff_security': 2})
+-            self.assertEqual(len(applied(alias)), 36, 'the applied migration count changed')
+-            self.assertEqual(len(foreign_keys(alias)), 67, 'the foreign key count changed')
+-            self.assertEqual(len(tables(alias)), 40)
++            self.assertEqual(len(applied(alias)), 41, 'the applied migration count changed')
++            self.assertEqual(len(foreign_keys(alias)), 69, 'the foreign key count changed')
++            self.assertEqual(len(tables(alias)), 43)
+             self.assertEqual({kind: len(value) for kind, value in inventory(alias).items()},
+-                             {'columns': 376, 'indexes': 147, 'constraints': 188},
++                             {'columns': 395, 'indexes': 152, 'constraints': 193},
+                              'the representative schema this rollback plan is measured against changed')
+ 
+     def test_rolling_back_one_app_cascades_to_exactly_its_dependents(self):
+diff --git a/daroobank/test_monitoring_response_plan.py b/daroobank/test_monitoring_response_plan.py
+index aee0d05..4a01f8d 100644
+--- a/daroobank/test_monitoring_response_plan.py
++++ b/daroobank/test_monitoring_response_plan.py
+@@ -314,10 +314,10 @@ PUBLIC_ROUTE_COUNT = 8
+ URLS_LINES = 85
+ HEALTH_LINES = 41
+ HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
+-PROJECT_MODULE_COUNT = 131
++PROJECT_MODULE_COUNT = 134
+ MIDDLEWARE_COUNT = 13
+ PROJECT_MIDDLEWARE_COUNT = 8
+-PROJECT_MODEL_COUNT = 31
++PROJECT_MODEL_COUNT = 33
+ RECORD_LIKE_TOKENS = ['audit', 'access', 'request', 'event', 'metric', 'session', 'record', 'track',
+                       'visit']
+ COUNTER_MODELS = ['PublicReadWindow', 'StaffLoginWindow']
+@@ -362,7 +362,10 @@ WORKFLOW_LINES = 251
+ WORKFLOW_CURLS = 2
+ DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
+                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')
+-SWEEP_TABLES = 40
++# The census `catalog` 0013 adds is a view rather than a table: it has no row count of its
++# own to move, so the sweep walks the table inventory minus that one relation.
++SWEEP_VIEWS = 1
++SWEEP_TABLES = 42
+ ANONYMOUS_STATUSES = {200: 10, 302: 52, 404: 6, 405: 1}
+ AUTHENTICATED_STATUSES = {200: 32, 404: 27, 405: 10}
+ ANONYMOUS_RECORDS = 7
+@@ -1055,7 +1058,7 @@ class SharedPinTests(SimpleTestCase):
+                          'the non-test module pin disagrees with its owner')
+         self.assertEqual(PROJECT_MODEL_COUNT, pin(read(BACKUP_SUITE), 'PROJECT_MODEL_COUNT'),
+                          'the project model pin disagrees with its owner')
+-        self.assertEqual(SWEEP_TABLES, pin(read(BACKUP_SUITE), 'SCHEMA_TABLE_COUNT'),
++        self.assertEqual(SWEEP_TABLES + SWEEP_VIEWS, pin(read(BACKUP_SUITE), 'SCHEMA_TABLE_COUNT'),
+                          'the table pin disagrees with its owner')
+         self.assertIn('LOGIN_ROUTE_TESTS = 48', read(MFA_SUITE),
+                       'the login-route pin moved again, and not by the record that recounts it here')
+diff --git a/daroobank/test_no_django_admin.py b/daroobank/test_no_django_admin.py
+index c9cd646..d8cfa12 100644
+--- a/daroobank/test_no_django_admin.py
++++ b/daroobank/test_no_django_admin.py
+@@ -88,7 +88,7 @@ class NoDjangoAdminTests(TestCase):
+         self.assertEqual(django_tables, ['django_content_type', 'django_migrations', 'django_session'],
+                          'django_admin_log appeared, so the admin app was installed and migrated')
+         self.assertEqual(admin_tables, 0)
+-        self.assertEqual(total, 40, 'the table inventory ADR 0216 / 0242 / 0243 pins changed')
++        self.assertEqual(total, 43, 'the table inventory ADR 0216 / 0242 / 0243 pins changed')
+ 
+     def test_no_project_module_imports_the_admin(self):
+         # Parsed imports rather than a text search, so this file's own prose about the
+diff --git a/daroobank/test_no_read_audit.py b/daroobank/test_no_read_audit.py
+index f3e07de..d02e082 100644
+--- a/daroobank/test_no_read_audit.py
++++ b/daroobank/test_no_read_audit.py
+@@ -62,23 +62,49 @@ RECORD_WORDS = ('access', 'audit', 'event', 'log', 'track', 'visit')
+ REVISION_TABLES = ('catalog_formulationrevision', 'catalog_identitypackagerevision',
+                    'catalog_ingredientrevision', 'catalog_productrevision')
+ CAMEL = re.compile(r'[A-Z][a-z0-9]*')
+-SCHEMA_TABLES = (
+-    'auth_group', 'auth_group_permissions', 'auth_permission', 'auth_user', 'auth_user_groups',
+-    'auth_user_user_permissions', 'catalog_formulationcomponent', 'catalog_formulationdraft',
+-    'catalog_formulationrevision', 'catalog_identitypackagedraft', 'catalog_identitypackagereview',
+-    'catalog_identitypackagerevision', 'catalog_identityproductdraft', 'catalog_ingredientdraft',
+-    'catalog_ingredientrevision', 'catalog_presentationrevision', 'catalog_presentationsynonym',
+-    'catalog_productcandidate', 'catalog_productcandidatereview',
+-    'catalog_productpresentation', 'catalog_productrevision', 'clinical_clinicaldraft',
+-    'clinical_clinicaldraftreview', 'clinical_clinicalperiodicreview',
+-    'clinical_clinicalpublication', 'clinical_clinicalpublicationwithdrawal',
+-    'clinical_clinicalreferenceassertion', 'django_content_type',
+-    'django_migrations', 'django_session', 'ingestion_importreceipt',
+-    'ingestion_importreceiptitem', 'pricing_pricecandidate', 'pricing_pricecandidatereview',
+-    'pricing_priceobservation', 'pricing_priceobservationdecision',
+-    'sources_sourceclaim', 'sources_sourceclaimreview', 'staff_security_publicreadwindow',
+-    'staff_security_staffloginwindow',
+-)
++SCHEMA_TABLES = ('auth_group',
++                'auth_group_permissions',
++                'auth_permission',
++                'auth_user',
++                'auth_user_groups',
++                'auth_user_user_permissions',
++                'catalog_formulationcomponent',
++                'catalog_formulationdraft',
++                'catalog_formulationrevision',
++                'catalog_identitypackage_irc_census',
++                'catalog_identitypackagedraft',
++                'catalog_identitypackagereview',
++                'catalog_identitypackagerevision',
++                'catalog_identityproductdraft',
++                'catalog_ingredientdraft',
++                'catalog_ingredientrevision',
++                'catalog_ircacknowledgement',
++                'catalog_ircholder',
++                'catalog_presentationrevision',
++                'catalog_presentationsynonym',
++                'catalog_productcandidate',
++                'catalog_productcandidatereview',
++                'catalog_productpresentation',
++                'catalog_productrevision',
++                'clinical_clinicaldraft',
++                'clinical_clinicaldraftreview',
++                'clinical_clinicalperiodicreview',
++                'clinical_clinicalpublication',
++                'clinical_clinicalpublicationwithdrawal',
++                'clinical_clinicalreferenceassertion',
++                'django_content_type',
++                'django_migrations',
++                'django_session',
++                'ingestion_importreceipt',
++                'ingestion_importreceiptitem',
++                'pricing_pricecandidate',
++                'pricing_pricecandidatereview',
++                'pricing_priceobservation',
++                'pricing_priceobservationdecision',
++                'sources_sourceclaim',
++                'sources_sourceclaimreview',
++                'staff_security_publicreadwindow',
++                'staff_security_staffloginwindow')
+ MISSING_PK = 999_999_999
+ KIND = 'ingredient'
+ SESSION_TABLE = 'django_session'
+@@ -175,7 +201,7 @@ class ReadAuditAbsenceTests(SimpleTestCase):
+ 
+ class ReadAuditSchemaTests(TestCase):
+     def test_no_project_model_is_named_like_an_access_record(self):
+-        self.assertEqual(len(project_models()), 31)
++        self.assertEqual(len(project_models()), 33)
+         matched = sorted({label for label in project_models()
+                           for word in RECORD_WORDS if word in camel_tokens(label)})
+         self.assertEqual(matched, [], 'a model appeared whose name suggests it records access')
+diff --git a/daroobank/test_populated_rollback_drill.py b/daroobank/test_populated_rollback_drill.py
+index c661960..4663944 100644
+--- a/daroobank/test_populated_rollback_drill.py
++++ b/daroobank/test_populated_rollback_drill.py
+@@ -72,6 +72,9 @@ POPULATED = {
+     'catalog_productcandidate': 1,
+     'catalog_productcandidatereview': 1,
+     'catalog_productpresentation': 2,
++    'catalog_ircholder': 2,
++    'catalog_ircacknowledgement': 0,
++    'catalog_identitypackage_irc_census': 0,
+     'catalog_productrevision': 1,
+     'clinical_clinicaldraft': 1,
+     'clinical_clinicaldraftreview': 1,
+@@ -90,6 +93,10 @@ POPULATED = {
+     'staff_security_publicreadwindow': 1,
+     'staff_security_staffloginwindow': 1,
+ }
++# Two of these counts are not written by the fixture: the Stage-A guard (``catalog`` 0011) writes
++# one ``catalog_ircholder`` row for each of the two presentations it sees, and the census in
++# ``catalog`` 0013 is a view, so it holds no rows of its own.
++POPULATED_ROWS = sum(POPULATED.values())
+ CATALOG_CASCADE_TABLES = ('catalog_', 'pricing_', 'ingestion_importreceiptitem')
+ LOCK_TIMEOUT = '2s'
+ 
+@@ -278,8 +285,8 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
+             populate(alias)
+             counts = row_counts(alias)
+             self.assertEqual(counts, POPULATED, 'the drill fixture no longer fills the schema it measures')
+-            self.assertEqual(len(counts), 31)
+-            self.assertEqual(total(alias), sum(POPULATED.values()))
++            self.assertEqual(len(counts), 34)
++            self.assertEqual(total(alias), POPULATED_ROWS)
+             self.assertEqual(inspect(alias)['status'], 'no_selected_issues',
+                              'the populated database does not match the models')
+ 
+@@ -290,7 +297,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
+             before = row_counts(alias)
+             destroyed = sum(count for table, count in before.items()
+                             if table.startswith(CATALOG_CASCADE_TABLES))
+-            self.assertEqual(len(applied(alias)), 36)
++            self.assertEqual(len(applied(alias)), 41)
+ 
+             migrate(alias, 'catalog', 'zero')
+ 
+@@ -299,7 +306,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
+             gone = sorted(set(before) - set(after))
+             self.assertEqual([name for name in gone if not name.startswith(CATALOG_CASCADE_TABLES)], [],
+                              'a table outside the cascade disappeared')
+-            self.assertEqual(len(gone), 20, 'catalog, pricing and one ingestion table should be gone')
++            self.assertEqual(len(gone), 23, 'catalog, pricing and one ingestion table should be gone')
+             self.assertEqual(sum(after.values()), sum(before.values()) - destroyed,
+                              'rows outside the cascade were destroyed too')
+             self.assertEqual(after['ingestion_importreceipt'], 1,
+@@ -320,7 +327,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
+             migrate(alias)
+             user, _published, _candidate = populate(alias)
+             before = total(alias)
+-            self.assertEqual(before, sum(POPULATED.values()))
++            self.assertEqual(before, POPULATED_ROWS)
+ 
+             for app in reversed(PROJECT_APPS):
+                 migrate(alias, app, 'zero')
+@@ -348,7 +355,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
+             self.assertEqual(row_counts(alias), {table: 0 for table in POPULATED},
+                              'a table came back with rows in it')
+             self.assertEqual(total(alias), 0, 'reapplying migrations restored data')
+-            self.assertEqual(before, sum(POPULATED.values()),
++            self.assertEqual(before, POPULATED_ROWS,
+                              'the drill should quantify what was lost, and it lost nothing to count')
+ 
+     def test_only_a_copy_taken_beforehand_brings_rows_back(self):
+@@ -408,7 +415,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
+             before = row_counts(alias)
+             schema_before = inventory(alias)
+             plan = rollback_plan(alias, 'catalog')
+-            self.assertEqual(len(plan), 14, 'the cascade ADR 0216 measured changed length')
++            self.assertEqual(len(plan), 19, 'the cascade ADR 0216 measured changed length')
+             # The plan is not ordered by app: pricing's observation tables go first, then
+             # ingestion, then the rest of pricing and catalog.
+             self.assertEqual(plan[:3], [('pricing', '0003_priceobservation_'
+@@ -437,15 +444,15 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
+ 
+             # Step one had already committed; step two died dropping a table whose foreign key
+             # points at the locked row, because dropping a child table locks its parent too.
+-            self.assertEqual(len(applied(alias)), 35, 'a blocked rollback unapplied nothing')
++            self.assertEqual(len(applied(alias)), 40, 'a blocked rollback unapplied nothing')
+             self.assertEqual(sorted(set(plan) - set(applied(alias))), [plan[0]],
+                              'the blocked plan should have undone only its first migration')
+             self.assertNotIn('pricing_priceobservation', tables(alias))
+             self.assertNotIn('pricing_priceobservationdecision', tables(alias))
+             self.assertIn('ingestion_importreceiptitem', tables(alias))
+             self.assertIn('catalog_productpresentation', tables(alias))
+-            self.assertEqual(len(tables(alias)), 38)
+-            self.assertEqual(len(foreign_keys(alias)), 61)
++            self.assertEqual(len(tables(alias)), 41)
++            self.assertEqual(len(foreign_keys(alias)), 63)
+             after = row_counts(alias)
+             self.assertEqual(sum(after.values()), sum(before.values()) - 2,
+                              'the blocked rollback destroyed something other than the observations')
+@@ -490,7 +497,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
+ 
+             migrate(alias)
+ 
+-            self.assertEqual(len(applied(alias)), 36)
++            self.assertEqual(len(applied(alias)), 41)
+             self.assertEqual(inventory(alias), schema_before, 'forward migrate did not restore the schema')
+             self.assertEqual(inspect(alias)['status'], 'no_selected_issues')
+             after = row_counts(alias)
+diff --git a/daroobank/test_postgresql_inspection.py b/daroobank/test_postgresql_inspection.py
+index 97eadf8..db00601 100644
+--- a/daroobank/test_postgresql_inspection.py
++++ b/daroobank/test_postgresql_inspection.py
+@@ -183,7 +183,9 @@ class PostgreSQLSchemaInspectionTests(TransactionTestCase):
+     def test_unsupported_model_unique_declarations_require_attention(self):
+         from sources.models import SourceClaim
+         declarations = [
+-            UniqueConstraint(fields=['owner'], condition=Q(claims_collection=True), name='synthetic_partial_unique'),
++            # A partial unique is a shape the inspector now supports: the Stage-A guard's
++            # `catalog_ircholder_single_unacknowledged` index is one, and `expected_partial_unique_indexes`
++            # counts it rather than reporting it as unsupported.
+             UniqueConstraint(F('owner'), name='synthetic_expression_unique'),
+             UniqueConstraint(fields=['owner'], include=['source_name'], name='synthetic_included_unique'),
+             UniqueConstraint(fields=['owner'], opclasses=['varchar_pattern_ops'], name='synthetic_opclass_unique'),
+diff --git a/daroobank/test_read_audit_plan.py b/daroobank/test_read_audit_plan.py
+index 645af29..9d234f6 100644
+--- a/daroobank/test_read_audit_plan.py
++++ b/daroobank/test_read_audit_plan.py
+@@ -45,8 +45,8 @@ PROTOTYPE_SCHEMA = {'tables': 33, 'columns': 283, 'indexes': 113, 'constraints':
+ # ADR 0228 left behind: the plan has to say which of the two it is quoting.
+ BASELINE_SCHEMA = {'tables': 32, 'columns': 276, 'indexes': 108, 'constraints': 136,
+                    'foreign keys': 50, 'applied': 31}
+-CURRENT_SCHEMA = {'tables': 40, 'columns': 376, 'indexes': 147, 'constraints': 188,
+-                  'foreign keys': 67, 'applied migrations': 36}
++CURRENT_SCHEMA = {'tables': 43, 'columns': 395, 'indexes': 152, 'constraints': 193,
++                  'foreign keys': 69, 'applied migrations': 41}
+ SUPERSEDED = ('0216', '0217', '0220', '0221', '0222', '0223', '0225')
+ 
+ 
+@@ -139,8 +139,8 @@ class MeasuredCostTests(SimpleTestCase):
+         for label, value in BASELINE_SCHEMA.items():
+             self.assertIn(str(value), sentence, 'the baseline the prototype was compared with moved')
+         # The plan must not quote a stale "today": ADR 0228 and ADR 0242 added tables after it was written.
+-        self.assertIn('to 40 tables, 376 columns, 147 indexes, 188 constraints, 67 foreign keys '
+-                      'and 36 applied migrations', sentence)
++        self.assertIn('to 43 tables, 395 columns, 152 indexes, 193 constraints, 69 foreign keys '
++                      'and 41 applied migrations', sentence)
+         for label, value in CURRENT_SCHEMA.items():
+             self.assertIn(f'{value} {label}', sentence, f"today's {label} count is no longer named")
+         self.assertIn('no_selected_issues', sentence)
+@@ -165,7 +165,7 @@ class NothingImplementedTests(SimpleTestCase):
+                 self.assertNotIn(token, camel_words(entry.rsplit('.', 1)[-1]),
+                                  f'{entry} is named like an access record')
+         project_models = [model for model in apps.get_models() if model._meta.app_label in PROJECT_APPS]
+-        self.assertEqual(len(project_models), 31, 'the project model count changed')
++        self.assertEqual(len(project_models), 33, 'the project model count changed')
+         self.assertEqual([model.__name__ for model in project_models
+                           if any(token in camel_words(model.__name__) for token in RECORD_LIKE)], [],
+                          'a project model is named like an access record')
+diff --git a/daroobank/test_secret_rotation_plan.py b/daroobank/test_secret_rotation_plan.py
+index 07589ed..dd9f6b3 100644
+--- a/daroobank/test_secret_rotation_plan.py
++++ b/daroobank/test_secret_rotation_plan.py
+@@ -125,7 +125,7 @@ QUOTED_REQUIREMENTS = [
+                 'reports'),
+ ]
+ # The nine keyed digests, and the nine salts between them. None of them passes its own secret.
+-KEYED_SITES = ['catalog/identity_lineage.py:48', 'catalog/projection_repair.py:63',
++KEYED_SITES = ['catalog/identity_lineage.py:48', 'catalog/projection_repair.py:75',
+                'catalog/quality_irc.py:45', 'catalog/services.py:36', 'clinical/lineage.py:35',
+                'daroobank/session_guard.py:66',
+                'staff_security/management/commands/list_staff_sessions.py:32',
+@@ -144,8 +144,8 @@ SHAPE_FRAGMENTS = ['50 <= len(value) <= 512', 'len(set(value)) < 5',
+                    'this cannot determine randomness or secrecy']
+ # A shape-valid secret with no entropy at all: the shape check accepts it and says so.
+ DICTIONARY_PHRASE = 'the-quick-brown-fox-jumps-over-the-lazy-dog-in-tehran'
+-PROJECT_MODULE_COUNT = 140
+-TEST_MODULE_COUNT = 255
++PROJECT_MODULE_COUNT = 143
++TEST_MODULE_COUNT = 256
+ COMMAND_COUNT = 13
+ READINESS_CHECKS = ['debug_disabled', 'staff_portal_disabled', 'secret_key_shape',
+                     'allowed_hosts_explicit', 'cookies_secure', 'session_flags',
+diff --git a/docs/API_PERMISSIONS_PLAN.md b/docs/API_PERMISSIONS_PLAN.md
+index 716ff7d..5eb6cce 100644
+--- a/docs/API_PERMISSIONS_PLAN.md
++++ b/docs/API_PERMISSIONS_PLAN.md
+@@ -111,7 +111,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are
+     `_bind_fingerprint` to `user_logged_in` on module import by `daroobank/middleware.py`, so a
+     test or command session bound before middleware loads omits `staff_auth_fingerprint` and is
+     flushed by `StaffSessionGuardMiddleware` on its first staff hit.
+-* **The 52 matrix routes use 19 permissions, while `auth_permission` holds 80 rows.** Excluding
++* **The 52 matrix routes use 19 permissions, while `auth_permission` holds 88 rows.** Excluding
+   `staff_login` and `staff_logout`, 47 staff routes require `all of` their listed permissions, 4
+   routes require `any of` a cross-domain view set (`staff_import_receipts`,
+   `staff_import_receipt_detail`, `staff_import_manifest_inspection` across catalog/pricing view;
+diff --git a/docs/DATABASE_CONNECTION_PLAN.md b/docs/DATABASE_CONNECTION_PLAN.md
+index e96a390..edd00bd 100644
+--- a/docs/DATABASE_CONNECTION_PLAN.md
++++ b/docs/DATABASE_CONNECTION_PLAN.md
+@@ -310,7 +310,7 @@ quotes rather than re-runs.
+ 
+ ### Plans: the index and the sequential scan
+ 
+-The current schema has **0** unindexed foreign keys: all **67** of them have an index or a covering
++The current schema has **0** unindexed foreign keys: all **69** of them have an index or a covering
+ prefix whose leading column is the referencing column, so the gap this section prices does not exist
+ in the schema as it stands. It exists in the next table anyone adds.
+ 
+@@ -401,7 +401,7 @@ about 2 ms against a query cost of about 0.1 ms, one bound on the whole connecti
+ (`connect_timeout` at 5 s), no bound on any statement, lock wait or idle transaction except the seven
+ `SET LOCAL` statements four modules remember to issue, a ceiling of 100 connections with no pooler in
+ front of it, a single superuser role that owns the schema and can read every credential hash in the
+-cluster, no index gap in the 67 foreign keys that exist, and neither a standby nor an archive. Every
++cluster, no index gap in the 69 foreign keys that exist, and neither a standby nor an archive. Every
+ option below is contingent on the decisions it names, and none of them is answered here.
+ 
+ 1. **Which role connects, and who owns the schema?** One superuser role owns all 40 tables (33 in the 2026-11-28 measurement) and can
+@@ -440,7 +440,7 @@ option below is contingent on the decisions it names, and none of them is answer
+    cadence and objective questions belong to
+    [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md); what is missing there and measured here is
+    that this environment has no WAL archive and no replica at all.
+-8. **Which query plans may be sequential, and who decides an index is worth its write cost?** All 67
++8. **Which query plans may be sequential, and who decides an index is worth its write cost?** All 69
+    foreign keys are indexed today (50 in the 2026-11-28 measurement), so no gap exists to close; the synthetic measurement prices the
+    next one at 480 kB and 17–18 ms to build against a 39× execution-time difference on one lookup.
+    Nothing in the tree asserts that a new referencing column gets an index, and no write-amplification
+diff --git a/docs/DATABASE_MIGRATION_PLAN.md b/docs/DATABASE_MIGRATION_PLAN.md
+index 04cb548..e66d52c 100644
+--- a/docs/DATABASE_MIGRATION_PLAN.md
++++ b/docs/DATABASE_MIGRATION_PLAN.md
+@@ -54,11 +54,11 @@ throwaway databases that each experiment created and dropped. Durations and byte
+ * **21 project migration modules in six linear chains, and 15 more from Django.** `catalog` 10,
+   `clinical` 3, `ingestion` 2, `pricing` 3, `sources` 1, `staff_security` 2 — the counts
+   `daroobank/test_migration_reversibility.py` pins as `MIGRATION_COUNTS` — plus `auth` 12,
+-  `contenttypes` 2 and `sessions` 1, which is the 36 rows a freshly migrated `django_migrations`
+-  holds. The schema they produce is 40 tables, 376 columns, 147 indexes, 188 constraints and 67
++  `contenttypes` 2 and `sessions` 1, which is the 41 rows a freshly migrated `django_migrations`
++  holds. The schema they produce is 43 tables, 395 columns, 152 indexes, 193 constraints and 69
+   foreign keys.
+ * **Every migration is atomic, so none of them can hold a concurrent index build.** The string
+-  `atomic = False` appears in **zero** of the 21 modules, and `CREATE INDEX CONCURRENTLY` inside a
++  `atomic = False` appears in **zero** of the 26 modules, and `CREATE INDEX CONCURRENTLY` inside a
+   transaction is refused by PostgreSQL itself — measured as
+   `ActiveSqlTransaction: CREATE INDEX CONCURRENTLY cannot run inside a transaction block`. Run
+   outside a transaction on the same 2-row table it took 0.003 s and blocked no writer.
+@@ -279,8 +279,8 @@ The gate says no copy of the tables a cascade will drop exists. What one costs,
+ ## Candidate approach and decisions required
+ 
+ The measured starting point is a forward direction that is atomic and cheap, a backward direction
+-that is equally cheap and destroys rows without slowing down, one command that can remove 14 project
+-migrations (a 28-migration cascade today; 24 project migrations of 26 in the 2026-11-28 drill) by name of a Django app, a half-undone state that only `migrate --check` and one readiness
++that is equally cheap and destroys rows without slowing down, one command that can remove 19 project
++migrations (a 35-migration cascade today; 24 project migrations of 26 in the 2026-11-28 drill) by name of a Django app, a half-undone state that only `migrate --check` and one readiness
+ line notice, no timeout on any migration connection, no copy step and no staging environment. Every
+ option below is contingent on the decisions it names, and none of them is answered here.
+ 
+@@ -289,7 +289,7 @@ option below is contingent on the decisions it names, and none of them is answer
+    only databases this repository creates are the test database and throwaways. A plan that names an
+    environment names something that does not exist yet.
+ 2. **In which order, and may a rollback touch Django's own apps at all?** `migrate contenttypes zero`
+-   is a 28-migration cascade that takes 14 project migrations with it (26 and 24 in the 2026-11-28 drill); `migrate sessions zero` is one
++   is a 35-migration cascade that takes 19 project migrations with it (26 and 24 in the 2026-11-28 drill); `migrate sessions zero` is one
+    migration that costs every live session. The order the six project apps are rolled back in is
+    derived from the graph, not chosen by anyone.
+ 3. **Where is the copy step, and what shape does it take?** A whole-database custom-format dump of
+diff --git a/docs/DATABASE_SCHEMA.md b/docs/DATABASE_SCHEMA.md
+index 905039e..8585034 100644
+--- a/docs/DATABASE_SCHEMA.md
++++ b/docs/DATABASE_SCHEMA.md
+@@ -1,6 +1,6 @@
+ # Proposed database schema and invariants
+ 
+-Current implementation: `catalog.ProductPresentation` and the private synthetic identity draft chain use Django integer IDs; these are provisional, narrow development records, not the complete schema below. `catalog.ProductCandidate` stores private product assertions, normalized IRC lookup and preliminary review events; current IRC/revision comparisons are bounded advisory reads, not identity reconciliation; `pricing.PriceCandidate` stores local price assertions and an optional suggested product; `pricing.PriceObservation` with its append-only `pricing.PriceObservationDecision` now stores the approved and published narrow slice of the price observation table below — five separate timestamps, the original amount beside the canonical Rial amount, and a comparable predecessor computed only from approved observations ([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)). A bounded read-only inspector checks selected presentation projections and technical filters but creates no records. Neither candidate workflow provides publication or tamper-proof audit; no verified/public price, approval or monograph model exists. Proposed target IDs are internal opaque UUIDs; external identifiers are strings to preserve leading zeros. UTC timestamps use `timestamptz`, source local dates preserve their original value/calendar, and source records retain provenance. Table names below are logical, not executed SQL. Every count in the implemented half is one migration away from moving: 21 project migration modules in six linear chains, plus 15 from Django, produce 40 tables, 376 columns, 147 indexes, 188 constraints and 67 foreign keys, all of them atomic so none can build an index concurrently, three of them carrying a data operation whose reverse is a no-op, and rolling `contenttypes` back removes 30 migrations (16 project migrations plus `auth` and `contenttypes`, leaving six tables — five once `django_session` is removed); what each direction costs, locks and destroys is measured in [the database migration plan](DATABASE_MIGRATION_PLAN.md) ([ADR 0233](ARCHITECTURE_DECISIONS/0233-database-migration-plan.md)).
++Current implementation: `catalog.ProductPresentation` and the private synthetic identity draft chain use Django integer IDs; these are provisional, narrow development records, not the complete schema below. `catalog.ProductCandidate` stores private product assertions, normalized IRC lookup and preliminary review events; current IRC/revision comparisons are bounded advisory reads, not identity reconciliation; `pricing.PriceCandidate` stores local price assertions and an optional suggested product; `pricing.PriceObservation` with its append-only `pricing.PriceObservationDecision` now stores the approved and published narrow slice of the price observation table below — five separate timestamps, the original amount beside the canonical Rial amount, and a comparable predecessor computed only from approved observations ([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)). A bounded read-only inspector checks selected presentation projections and technical filters but creates no records. Neither candidate workflow provides publication or tamper-proof audit; no verified/public price, approval or monograph model exists. Proposed target IDs are internal opaque UUIDs; external identifiers are strings to preserve leading zeros. UTC timestamps use `timestamptz`, source local dates preserve their original value/calendar, and source records retain provenance. Table names below are logical, not executed SQL. Every count in the implemented half is one migration away from moving: 26 project migration modules in six linear chains, plus 15 from Django, produce 43 tables, 395 columns, 152 indexes, 193 constraints and 69 foreign keys, all of them atomic so none can build an index concurrently, six of them carrying a data operation whose reverse is a no-op, and rolling `contenttypes` back removes 35 migrations (21 project migrations plus `auth` and `contenttypes`, leaving six tables — five once `django_session` is removed); what each direction costs, locks and destroys is measured in [the database migration plan](DATABASE_MIGRATION_PLAN.md) ([ADR 0233](ARCHITECTURE_DECISIONS/0233-database-migration-plan.md)).
+ 
+ ## Catalog
+ 
+@@ -32,7 +32,7 @@ Current implementation: `catalog.ProductPresentation` and the private synthetic
+ - Index price history `(package_id, category, unit, effective_at DESC, published_at DESC)`, source record/run, pending review state and content audience/status. Add FKs, constrained status transitions and transactional publication; do not derive identity from fuzzy similarity. Use query plans and realistic data before adding indexes.
+ - Effective date, collection time, verification time and publication time mean different things; never fill an unknown effective date with collection time. Soft withdrawal/history rather than destructive update, with retention exceptions documented and legally approved.
+ 
+-The query-plan half of that instruction is measured on synthetic data: all 64 foreign keys in the current schema already have an index or a covering prefix whose leading column is the referencing column, so the gap this prices does not exist yet, and on a 50,000-row child whose only index was its primary key the children of one parent cost 2.666 ms as a `Seq Scan` against 0.068 ms as a `Bitmap Heap Scan` once a 480 kB index built in 17–18 ms existed, with one cascading parent delete at 3.51 ms against 0.77 ms ([the database connection plan](DATABASE_CONNECTION_PLAN.md), [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md)).
++The query-plan half of that instruction is measured on synthetic data: all 69 foreign keys in the current schema already have an index or a covering prefix whose leading column is the referencing column, so the gap this prices does not exist yet, and on a 50,000-row child whose only index was its primary key the children of one parent cost 2.666 ms as a `Seq Scan` against 0.068 ms as a `Bitmap Heap Scan` once a 480 kB index built in 17–18 ms existed, with one cascading parent delete at 3.51 ms against 0.77 ms ([the database connection plan](DATABASE_CONNECTION_PLAN.md), [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md)).
+ 
+ ## Implemented development-only source assertions
+ 
+@@ -65,4 +65,4 @@ The current Django models `SourceClaim` and `SourceClaimReview` are a limited lo
+ 
+ ## Implemented catalog identity-package IRC projection
+ 
+-`catalog/migrations/0010_identitypackage_irc_normalized.py` adds `irc_normalized` (blank, indexed, non-editable) to `IdentityPackageDraft`, mirroring `ProductPresentation.irc_normalized` and `ProductCandidate.irc_normalized`. The raw `irc` remains the asserted string exactly as recorded, leading zeros included; the new column is only a lookup projection derived in `IdentityPackageDraft.save()` from that raw value, so an IRC written with Persian or Arabic-Indic digits can be found by its normalized form without rewriting the assertion. It is not part of `PACKAGE_FIELDS`, the package graph snapshot or any payload digest, so existing reviews and revision links keep verifying unchanged. A normalized value longer than the 80-character column fails closed to `''` rather than truncating into a false identifier match. The migration backfills existing rows with the same inline normalization the 0002 and 0004 backfills use, chunked at 500 rows, and declares a no-op reverse for the data operation; rolling the migration back removes the column itself, so no normalized copy outlives it. Bulk creates and raw SQL bypass `save()`, as they bypass the presentation projection. This adds no table, model, foreign key or route: 40 tables, 376 columns, 147 indexes, 188 constraints and 67 foreign keys across 21 project migrations (36 applied).
++`catalog/migrations/0010_identitypackage_irc_normalized.py` adds `irc_normalized` (blank, indexed, non-editable) to `IdentityPackageDraft`, mirroring `ProductPresentation.irc_normalized` and `ProductCandidate.irc_normalized`. The raw `irc` remains the asserted string exactly as recorded, leading zeros included; the new column is only a lookup projection derived in `IdentityPackageDraft.save()` from that raw value, so an IRC written with Persian or Arabic-Indic digits can be found by its normalized form without rewriting the assertion. It is not part of `PACKAGE_FIELDS`, the package graph snapshot or any payload digest, so existing reviews and revision links keep verifying unchanged. A normalized value longer than the 80-character column fails closed to `''` rather than truncating into a false identifier match. The migration backfills existing rows with the same inline normalization the 0002 and 0004 backfills use, chunked at 500 rows, and declares a no-op reverse for the data operation; rolling the migration back removes the column itself, so no normalized copy outlives it. Bulk creates and raw SQL bypass `save()`, as they bypass the presentation projection. This adds no table, model, foreign key or route: 43 tables, 395 columns, 152 indexes, 193 constraints and 69 foreign keys across 26 project migrations (41 applied).
+diff --git a/docs/DATA_GOVERNANCE_PLAN.md b/docs/DATA_GOVERNANCE_PLAN.md
+index 3d9e6d5..4792233 100644
+--- a/docs/DATA_GOVERNANCE_PLAN.md
++++ b/docs/DATA_GOVERNANCE_PLAN.md
+@@ -255,7 +255,7 @@ the three is saying it has not happened.
+ 
+ ### Protected audit: fourteen models refuse, and four layers do not
+ 
+-Nineteen models refuse an in-place edit and a delete at the model layer, with 38 guard messages
++Twenty models refuse an in-place edit and a delete at the model layer, with 40 guard messages
+ between them (14 models and 28 guard messages at ADR 0239 measurement): ClinicalDraft, ClinicalDraftReview, ClinicalReferenceAssertion,
+ FormulationComponent, IdentityPackageReview, IdentityPackageRevision, ImportReceipt,
+ ImportReceiptItem, PriceCandidateReview, PrivateIdentityRecord, PrivateIdentityRevision,
+@@ -282,8 +282,8 @@ attempt's own transaction so that a refusal could not remove the state the next
+ 
+ Nothing on the database side objects to any of it. The synthetic cluster holds 0 non-internal
+ triggers, 0 event triggers, 0 rules, 0 row-level security policies, 0 tables with row-level
+-security enabled and 0 grants to a role other than the owner. It holds 58 CHECK constraints and 67
+-foreign keys, and all 67 foreign keys are `NO ACTION`, deferrable, and deferred at session start —
++security enabled and 0 grants to a role other than the owner. It holds 58 CHECK constraints and 69
++foreign keys, and all 69 foreign keys are `NO ACTION`, deferrable, and deferred at session start —
+ which is why the last row of the table above works: `PROTECT` is a Django collector behaviour
+ sitting on a deferrable constraint.
+ 
+@@ -317,8 +317,8 @@ deletes nothing.)
+ | model fields that name a retention period | 0 |
+ | commands that prune candidates, reviews, claims, receipts or presentations | 0 of the 12 |
+ | scheduled jobs of any kind | 0 — no line in project code names cron, celery, APScheduler or a periodic task, and the two `interval` lines are `tools/wait_for_database.py` waiting for a server to start |
+-| `on_delete` strategies in the models | 55 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
+-| foreign keys in the database with an `ON DELETE` action | 0 of 67 — all are `NO ACTION` |
++| `on_delete` strategies in the models | 56 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
++| foreign keys in the database with an `ON DELETE` action | 0 of 69 — all are `NO ACTION` |
+ | document lines that mention retention or retaining in the operational document tree; root AI00_* Stage-A handoff reports are excluded from this one absence count | 177 (175 at ADR 0239 measurement) |
+ | of those, lines stating a period for a governance record | 0 |
+ 
+diff --git a/docs/MFA_IMPLEMENTATION_PLAN.md b/docs/MFA_IMPLEMENTATION_PLAN.md
+index dafe03e..4783482 100644
+--- a/docs/MFA_IMPLEMENTATION_PLAN.md
++++ b/docs/MFA_IMPLEMENTATION_PLAN.md
+@@ -105,10 +105,10 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
+   [ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md) and the clinical
+   editorial publication lifecycle of
+   [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md) landed, and
+-  the same inventory on this tree is now 40 tables, 376 columns, 147 indexes, 188 constraints,
+-  67 foreign keys and 36 applied migrations, built by the project's 21 migrations (catalog 10,
++  the same inventory on this tree is now 43 tables, 395 columns, 152 indexes, 193 constraints,
++  69 foreign keys and 41 applied migrations, built by the project's 26 migrations (catalog 15,
+   clinical 3, ingestion 2, pricing 3, sources 1, staff_security 2), so one more model would be
+-  table 41 and would move project migrations 21 → 22 and applied 36 → 37.
++  table 44 and would move project migrations 26 → 27 and applied 41 → 42.
+ 
+ ### Dependencies and configuration
+ 
+@@ -158,7 +158,7 @@ Prices are counted from the pins and files above, not prototyped.
+ | Option | What changes | Price, counted | What it still does not answer |
+ | --- | --- | --- | --- |
+ | **A. Leave authentication as documented** | nothing | 0 routes, 0 modules, 0 schema pins and 0 lock lines touched; this plan, the residual in `docs/AUTHORIZATION_REVIEW.md` and the failing `staff_portal_disabled` check stay exactly as they are | whether a debug-only portal is the intended production shape, which the review already asks and nobody has answered |
+-| **B. TOTP second factor, standard library only** | one model holding an actor foreign key and a signed seed, a pending-challenge store, an interposed step in `StaffLoginView`, enrollment and revocation routes, an account-aware lockout, and 46 test modules downstream of the login flow re-run | project migrations 21 → 22, `staff_security` 2 → 3, applied 36 → 37, schema 40 → 41 tables and 25 → 26 attributed models of 31; `requirements.in` 4 → 5 pins, `requirements.txt` 94 lines / 7 names / 78 hashes all move, `pip-audit --strict` and `tools.verify_runtime_lock` re-run; `AUTHENTICATION_BACKENDS` and `CACHES` become project settings; `.env.example` 12 → 13+ variables, `compose.yaml` 6 → 7, both counted by `daroobank/test_environment_documentation.py` | decisions 5, 6 and 7: recovery proof, what an authentication event may record, and whether a shared seed store is acceptable |
++| **B. TOTP second factor, standard library only** | one model holding an actor foreign key and a signed seed, a pending-challenge store, an interposed step in `StaffLoginView`, enrollment and revocation routes, an account-aware lockout, and 46 test modules downstream of the login flow re-run | project migrations 26 → 27, `staff_security` 2 → 3, applied 41 → 42, schema 43 → 44 tables and 27 → 28 attributed models of 33; `requirements.in` 4 → 5 pins, `requirements.txt` 94 lines / 7 names / 78 hashes all move, `pip-audit --strict` and `tools.verify_runtime_lock` re-run; `AUTHENTICATION_BACKENDS` and `CACHES` become project settings; `.env.example` 12 → 13+ variables, `compose.yaml` 6 → 7, both counted by `daroobank/test_environment_documentation.py` | decisions 5, 6 and 7: recovery proof, what an authentication event may record, and whether a shared seed store is acceptable |
+ | **C. WebAuthn or passkey primary** | everything in B, plus a challenge and credential ceremony, an RP identifier, and a browser harness that can present a virtual authenticator | B's prices, plus a `cryptography`-scale dependency in a lock CI installs with `--require-hashes` and audits with `pip-audit --strict`; `tests/browser/smoke.cjs` (1580 lines, `playwright-core 1.65.1`, `@sparticuz/chromium 153.0.0`, audited by `npm audit --audit-level=info`) gains authenticator steps it has never had, against the one test in `daroobank/test_browser.py` | whether a passkey can be mandatory for staff who have none, and who issues the first one |
+ | **D. Account-aware lockout, always on, no second factor** | the throttle keys on the account as well as the peer address, loses its debug gate, and records refusals | `staff_security/throttle.py` rewritten, `STAFF_LOGIN_THROTTLE_ENABLED = DEBUG and ...` becomes an always-on setting, `daroobank/test_deployment_readiness.py` and every login-route test in the 46 modules re-run; the "HMAC of normalized REMOTE_ADDR, not a raw IP or account identifier" documentation of both window models becomes false | that it is still one factor, so it does not satisfy the MFA line in `docs/PHASE1_RELEASE_EVIDENCE.md` |
+ | **E. Delegate authentication to an identity provider at the edge** | the portal trusts a proxy or an OIDC session instead of its own password form | no factor code here, but it contradicts the measured posture: `TrustedProxySchemeMiddleware` maps only the scheme and only outside debug with `DAROOBANK_TRUST_PROXY_SSL_HEADER=1`, the throttle deliberately ignores forwarded headers, and `daroobank/session_guard.py` plus 54 `session_auth_hash=` call sites in 15 modules are keyed to a Django session and a password hash an external provider would not produce | who operates the provider, how a revocation there reaches a session here, and whether anything in this repository can still observe an authentication event |
+diff --git a/docs/PHASE1_RELEASE_EVIDENCE.md b/docs/PHASE1_RELEASE_EVIDENCE.md
+index e8532f6..5f1f5a0 100644
+--- a/docs/PHASE1_RELEASE_EVIDENCE.md
++++ b/docs/PHASE1_RELEASE_EVIDENCE.md
+@@ -7,7 +7,7 @@ This is a working checklist, **not** an approval, a percentage complete, a produ
+ | Area | Development evidence | Outstanding gate / evidence to collect before any production authorization |
+ |---|---|---|
+ | Architecture and hosting | ADRs and a modular Django/PostgreSQL skeleton exist, and both halves of that sentence are now measured rather than asserted by [the architecture and hosting plan](ARCHITECTURE_HOSTING_PLAN.md) ([ADR 0240](ARCHITECTURE_DECISIONS/0240-architecture-hosting-plan.md)): 239 decision records of which **30** are `accepted` — `0210` through `0239` with no gap, twelve of them plans, eighteen inventories, negative findings and drills — and not one accepts an architecture, a host, a provider, a region, a topology or an owner, while [ADR 0001](ARCHITECTURE_DECISIONS/0001-initial-stack.md), the record that chose this architecture, has said `Proposed` since 2026-11-22 and is the only record of the 239 with no line-level `Status:` field; 200 of the 238 status lines say `development` and 23 disclaim a deployment outright. The skeleton is 120 non-test modules across seven packages joined by **23** cross-package import edges, of which **9** pairs run both ways — six through `daroobank/`, the busiest `catalog<->daroobank` at 16 modules one way and 4 the other — with **47 of the 120** crossing a package line, no `apps.py`, no `admin.py`, no import-linter configuration and nothing that would refuse a new crossing. The diagram in `docs/SYSTEM_ARCHITECTURE.md` names ten nodes and four have code behind them: `Redis queue`, `Separate ingestion worker + source adapters`, `Optional restricted raw object storage`, `Source` and `Optional independent AI / external clients` are at 0 of the 232 non-test code and configuration files, and neither hash-pinned lock file provides a queue, a broker, an application server or a static-files backend. The plan prices eleven options and leaves nine numbered decisions; nothing in it is implemented. | **Open:** owners approve architecture, data classification, provider/region, legal and operational responsibilities; assess connectivity, vendor and data-residency constraints. Document decisions and exceptions. What stands behind those five asks is now measured rather than assumed. Hosting is two files that both say in line one that they are not production: a 10-line `Dockerfile` whose one `CMD` waits for the database, runs `migrate --noinput` and then `exec python manage.py runserver 0.0.0.0:8000`, with 0 `USER`, 0 `HEALTHCHECK`, one stage and 0 `collectstatic` in the image, the stack, the workflow or any of the 232 code and configuration files; and a 44-line `compose.yaml` that sets `DAROOBANK_DEBUG: ${DAROOBANK_DEBUG:-1}`, publishes `web` on `'8000:8000'` across every interface while `db` stays on `127.0.0.1`, healthchecks `db` only, and bounds nothing — 0 of `mem_limit`, `cpus`, `deploy:`, `replicas`, `read_only`, `cap_drop`, `security_opt`, `user:` and `networks:`. The pieces a deployment needs are absent: no production WSGI or ASGI server in either lock file, no `daroobank/asgi.py`, no `STORAGES` or `STATICFILES_STORAGE` behind the `STATIC_ROOT` that exists, no `LOGGING`, no `CSRF_TRUSTED_ORIGINS`, and 137 settings lines of which 7 are gated on `DEBUG` and 5 differ between the two configurations, `STAFF_PORTAL_ENABLED = DEBUG` among them. A census of all 55 routes over HTTPS in the only deployable configuration finds **47 answering 404** — 43 staff routes from one middleware line, `/health/live/` and `/health/ready/` because the probes default off, `/products/1/` and `/api/v1/products/1/` because the database holds no rows — and 8 public routes answering 200; at debug import the same 55 answer `{302: 41, 200: 9, 404: 4, 405: 1}`. The one readiness mechanism, 189 lines with 10 required checks and 6 review items, was run 13 times against a migrated synthetic PostgreSQL 16.2 cluster: non-debug migrated reports `ready=True failed=[] exit 0`, and with HSTS at 31536000 plus a trusted proxy network it reports `ready=True review=[] exit 0` under `--strict` — fully green in a tree with no application server, no collected static files, no logging configuration, no TLS endpoint and no reverse proxy — while a bad secret, a bad host list or a closed database port raises `ImproperlyConfigured` or `OperationalError` before any report is written, and a wrong database password still reports ready because the cluster authenticates by `trust`. Thirteen categories of deployment vocabulary — collected static files, a static-files backend, a production server, logging, clock skew, a rate limit, a provider or vendor, a region or datacentre, data residency, a build artifact, replicas or workers, a connection pool, `CSRF_TRUSTED_ORIGINS` — appear 0 times in that command, and so does the word `owner`. Of the 478 tracked non-document text files **0** name a cloud provider; of the 273 documents outside this delivery 22 ask a provider, region or residency question, 7 name `data residency`, 15 name Iran or Iranian and 1 names a jurisdiction, with no decision recorded; 56 name an owner and **30 say there is none**; the only two places named in non-test code are `TIME_ZONE = 'Asia/Tehran'` and `DEFAULT_ZONE = 'Asia/Tehran'`, and a timezone is not a datacentre; and there is no owners register and no exceptions register in any form. Eleven options are costed with no owner in [the architecture and hosting plan](ARCHITECTURE_HOSTING_PLAN.md), measured by `daroobank/test_architecture_hosting_plan.py` (ADR 0240). Data classification and retention belong to [ADR 0239](ARCHITECTURE_DECISIONS/0239-data-governance-plan.md), the edge and its headers to [ADR 0234](ARCHITECTURE_DECISIONS/0234-network-tls-plan.md), the artifact gate to [ADR 0226](ARCHITECTURE_DECISIONS/0226-ci-artifact-gate.md), backups to [ADR 0232](ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md), monitoring and the absence of an owner to [ADR 0237](ARCHITECTURE_DECISIONS/0237-monitoring-response-plan.md), and the readiness report's own shape to [ADR 0217](ARCHITECTURE_DECISIONS/0217-deployment-readiness-report.md); answering any of them, and any change to the image, the stack, the settings, the middleware or the readiness command, remains unassigned work. |
+-| Data model and migrations | Migrations and PostgreSQL-backed synthetic tests exist, and the rollback direction is now measured: on throwaway PostgreSQL databases the suite migrates, rolls back and reapplies 21 project migrations across six apps, requires each app to be one linear chain, requires every data operation to declare an explicit reverse and names the three whose reverse is a no-op, derives the cascade of a single-app rollback from the migration graph (rolling catalog back unapplies exactly 14 migrations, its own ten plus pricing's three and ingestion's one, and leaves no foreign key without its target), and requires the column, index and constraint inventory after a full rollback and reapply to be identical to the first migration — 40 tables, 376 columns, 147 indexes, 188 constraints, 67 foreign keys and 36 applied rows on a freshly migrated database, checked against the same model-derived expectations CI applies to the development database. `makemigrations --check --dry-run` also runs inside the suite, mirroring the CI step (ADR 0216). The same drill now runs on a **populated** throwaway database — 38 synthetic rows across all 31 project tables plus one staff account that wrote them — where rolling catalog back destroys 27 of 38 rows and a lock-blocked catalog rollback leaves 34 of 36 applied and 36 of 38 rows; in the 2026-11-28 ADR 0225 run on the then 31-row/24-table fixture, rolling catalog back destroyed 23 of those 31 rows and orphans an import receipt whose item table is gone, rolling all six apps back destroys every project row while `auth_user` keeps the account that wrote them, reapplying returns an identical inventory and zero rows, a copy taken beforehand restores rows only in foreign-key order and only after `setval` advances the identity sequences the copy reused, and a rollback attempted while a second session holds one product row `FOR UPDATE` fails on `lock_timeout` after its first migration already committed — leaving 31 of 32 migrations applied, 29 of 31 rows and a half-undone schema that migrating forward repairs without restoring a row (ADR 0225). Both directions also carried a clock and a WAL counter in the 2026-11-28 ADR 0233 33-table synthetic runs, at three volumes and under a write load, on throwaway databases: `migrate` applies 32 migrations in 0.927 s and 1,172,320 bytes, `migrate catalog zero` unapplies its 11-migration cascade in 0.711 s, all six apps leave nine tables in 0.378 s, reapplying returns an identical 279-column inventory in 0.724 s with zero rows, and a rollback of 50,000 rows costs 0.096 s and 6,680 bytes against the 29,621,944 bytes inserting them cost — so a duration cannot gate a rollback. A rewriting `ALTER TABLE` over 500,000 rows takes 3.631 s and 178,759,168 bytes and, under a writer committing about 195 times a second, waits 2.726 s and stalls exactly one insert for 2.703 s, while a metadata-only `ADD COLUMN` takes 0.001 s and blocks nobody; one session that is only reading cancels either at a 2 s `lock_timeout` after 2.001 s and cancels `migrate catalog zero` after 2.551 s into the same half-undone state, which `check`, `makemigrations --check --dry-run` and `showmigrations` report as clean while `migrate --check` exits 1 and readiness names one unapplied migration — the signal an unmigrated database gives. `migrate contenttypes zero` is the widest command in the tree (a cascade of 30 migrations today — 16 project migrations, `auth` and `contenttypes`, leaving six tables before `django_session` is removed; 26 migrations and 24 project migrations leaving five tables and six rows in the 2026-11-28 ADR 0233 run, and `migrate auth zero` is 28 migrations today); `migrate sessions zero` is one migration and costs `django_session`; the validated `catalog 0008` constraint scans 200,000 rows in 0.100 s and 2,464 bytes and refuses one violating row after 0.052 s without being recorded; no migration connection carries a timeout (`db_options` is `{'connect_timeout': 5}`) and no migration module is non-atomic, so none can build an index concurrently; and a copy at that volume is 1,186,535 bytes in 0.154 s and restores in 0.327 s with its sequences intact, needing no `setval` ([the database migration plan](DATABASE_MIGRATION_PLAN.md), [ADR 0233](ARCHITECTURE_DECISIONS/0233-database-migration-plan.md)). The connection path is measured as well, on the same synthetic server and throwaway databases and roles: at the default `POSTGRES_CONN_MAX_AGE=0`, twenty `/health/ready/` requests driven through the WSGI application opened twenty connections and spent 2.42 ms of a 4.10 ms request on them, and at `60` they opened one, while `select 1` on an already-open connection costs 0.11 ms; `db_options` is still `{'connect_timeout': 5}` and that is the only bound on the connection path — it ended a handshake against a listener that accepted and never answered after 5,001.98 ms, and with the setting at 0 the kernel ended the same wait after 130,001.02 ms, while `keepalives`, `tcp_user_timeout`, `target_session_attrs` and `application_name` are absent altogether. No statement, lock wait or idle transaction is bounded by the server: `pg_sleep(2)` ran to completion in 2,003 ms, a waiter on a row another session held `FOR UPDATE` was still waiting at 3.003 s and was freed only by an administrator's `pg_cancel_backend` at 3,007 ms, and a transaction idle after one statement still held 4 granted locks at 6.009 s — against 501 ms and 301 ms when one of the 7 `SET LOCAL` statements in 4 non-test modules bounded the same waits. The ceiling is `max_connections` 100 with 3 slots reserved for superusers, so a `LOGIN NOSUPERUSER` role reached 97 and was refused in 1.92 ms while the superuser role this application uses reached 100 and then refused an operator too in 1.01 ms, and 97 idle backends reported 1,003,684 kB of resident set against 107,105 kB of proportional set, about 1,104 kB each, with no pooler, proxy or resource limit anywhere in the tree. One superuser role owns all 40 tables (33 in the 2026-11-28 measurement) and from it a session read a stored `SCRAM-SHA-256` hash out of `pg_authid`, dropped a table, created a database and installed an extension; a throwaway least-privilege role read and wrote the same tables and could not migrate without `CREATE` on the schema, create an index, `TRUNCATE`, create the test database the runner needs, or read another role's query text, and its `VACUUM` and `GRANT` exited 0 with a warning while changing nothing. Deleting 25,000 of 50,000 rows left the table at 9,312 kB, `VACUUM (ANALYZE)` left 9,320 kB in 25 ms and only `VACUUM FULL` returned space, to 4,664 kB in 48 ms, with autovacuum running after 65 s against a threshold of 10,050 dead tuples; all 67 foreign keys already have an index or a covering prefix (50 in the 2026-11-28 measurement), and on a synthetic 50,000-row child one parent's children cost 2.666 ms as a `Seq Scan` against 0.068 ms as a `Bitmap Heap Scan` behind a 480 kB index built in 17–18 ms, with one cascading delete at 3.51 ms against 0.77 ms. The same 1,000 single-row updates wrote 176,896 bytes of WAL in one transaction and 94,520 bytes with a transaction each, four passes of them read 296,928 → 200,328 → 182,776 bytes with the first after a checkpoint at 247,672 bytes and 19 full-page images, 8 checkpoints were timed against 14 requested, and dropping the probe database left `pg_wal` at 67,113,020 bytes. The standby is still not here — `pg_is_in_recovery()` false, no wal sender, no replication slot, `archive_mode` off, `archive_command` `(disabled)` — but `pg_basebackup -Ft -z` of the whole cluster exited 0 in 1,214 ms and wrote 8,058,024 bytes in three files, which with no archive recovers to the instant it was taken and to no point after it ([the database connection plan](DATABASE_CONNECTION_PLAN.md), [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md)). The approved price observation slice is implemented and measured on this tree: `pricing.PriceObservation` with its append-only `pricing.PriceObservationDecision` turns one staged candidate into an approved, published observation of its evidence-identified package — five separate timestamps (source effective, nullable when the source does not state it, source publication, collection, verification, publication), the original decimal amount and declared currency kept separate from the canonical exact integer Rial amount, an author who can never be their own reviewer, rejection that returns the row to draft, append-only submit/approve/reject/publish decisions, and a previous amount and percentage change computed only against a prior comparable approved observation for the same package, category, unit and currency with a strictly earlier effective date — all three columns NULL together when no predecessor exists, rendered as «مشاهده قبلی قابل مقایسه وجود ندارد» and never as zero. The anomaly threshold is the disabled-by-default `PRICE_ANOMALY_THRESHOLD` setting, so no number is invented before a baseline exists; `templates/prices.html` lists approved-and-published observations with their five timestamps; the pricing migration applies, reverses and reapplies; and because nothing in this repository records that a read happened, a published price leaves no access trace ([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)). | **Open:** the gate this row carried — *"a staging upgrade and rollback **plan** — environment, order, backup and restore step, owner and authorization for a destructive operation"*, whose own list of gaps was *"it measured no duration, no WAL volume and no long-running `ALTER TABLE` under load"*, *"No backup, restore tool, recovery objective or copy of the tables a cascade will drop exists; a failed rollback has to be repaired by hand"* and *"Rollback of Django's own apps, other shapes of concurrency (an open writing transaction, `CREATE INDEX CONCURRENTLY`, a running command, a standby) and tested recovery from a real staging schema are unmeasured"* — is now measured and priced, and stays open. [DATABASE_MIGRATION_PLAN.md](DATABASE_MIGRATION_PLAN.md) carries eight numbered decisions and seven priced options ([ADR 0233](ARCHITECTURE_DECISIONS/0233-database-migration-plan.md)) and names no owner, no environment, no order and no authorization, because a proposal is not a staging environment and nothing is implemented: this tree defines no staging environment, no migration connection carries a `lock_timeout`, no copy is taken before a destructive migration, no command distinguishes a half-undone schema from an unmigrated one, and a failed rollback still has to be repaired by hand. Every duration, WAL volume, lock mode and concurrency shape the gate listed as unmeasured is measured once, on synthetic throwaway databases at 31, 50,031 and 500,000 rows, and one run on one machine is not a budget: no representative volume, connection pool, vacuum or checkpoint pressure and no real workload was measured. Two of the named shapes stay unmeasured — a running management command was not held open against a migration, and a standby cannot be measured here because this environment has no replica (`pg_is_in_recovery()` is false and both replication views are empty) — and tested recovery from a real staging schema is impossible in a tree that has no staging schema. The connection and capacity half of this row is measured and priced but not decided: [DATABASE_CONNECTION_PLAN.md](DATABASE_CONNECTION_PLAN.md) carries eight numbered decisions and eight priced options ([ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md)) and names no owner, no provider, no connection lifetime, no pool size, no timeout value and no privilege model, because a proposal is not a capacity plan and nothing is implemented: no pooler exists in this tree, no server-side timeout is set, the application still connects as the cluster's one superuser role, `db_options` is still `{'connect_timeout': 5}` and `POSTGRES_CONN_MAX_AGE` still defaults to `0`. Every number is one run on one machine over a Unix socket with no TCP, no TLS, one process, one worker and no concurrency, so none of it is a budget or a capacity; the standby and the archive this row names as unmeasurable here are still unmeasurable here, and their custody, cadence and recovery objective remain the open questions of [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md).|
++| Data model and migrations | Migrations and PostgreSQL-backed synthetic tests exist, and the rollback direction is now measured: on throwaway PostgreSQL databases the suite migrates, rolls back and reapplies 26 project migrations across six apps, requires each app to be one linear chain, requires every data operation to declare an explicit reverse and names the six whose reverse is a no-op, derives the cascade of a single-app rollback from the migration graph (rolling catalog back unapplies exactly 19 migrations, its own fifteen plus pricing's three and ingestion's one, and leaves no foreign key without its target), and requires the column, index and constraint inventory after a full rollback and reapply to be identical to the first migration — 43 tables, 395 columns, 152 indexes, 193 constraints, 69 foreign keys and 41 applied rows on a freshly migrated database, checked against the same model-derived expectations CI applies to the development database. `makemigrations --check --dry-run` also runs inside the suite, mirroring the CI step (ADR 0216). The same drill now runs on a **populated** throwaway database — 40 synthetic rows across all 34 project tables plus one staff account that wrote them — where rolling catalog back destroys 28 of 40 rows and a lock-blocked catalog rollback leaves 40 of 41 applied and 38 of 40 rows; in the 2026-11-28 ADR 0225 run on the then 31-row/24-table fixture, rolling catalog back destroyed 23 of those 31 rows and orphans an import receipt whose item table is gone, rolling all six apps back destroys every project row while `auth_user` keeps the account that wrote them, reapplying returns an identical inventory and zero rows, a copy taken beforehand restores rows only in foreign-key order and only after `setval` advances the identity sequences the copy reused, and a rollback attempted while a second session holds one product row `FOR UPDATE` fails on `lock_timeout` after its first migration already committed — leaving 31 of 32 migrations applied, 29 of 31 rows and a half-undone schema that migrating forward repairs without restoring a row (ADR 0225). Both directions also carried a clock and a WAL counter in the 2026-11-28 ADR 0233 33-table synthetic runs, at three volumes and under a write load, on throwaway databases: `migrate` applies 32 migrations in 0.927 s and 1,172,320 bytes, `migrate catalog zero` unapplies its 11-migration cascade in 0.711 s, all six apps leave nine tables in 0.378 s, reapplying returns an identical 279-column inventory in 0.724 s with zero rows, and a rollback of 50,000 rows costs 0.096 s and 6,680 bytes against the 29,621,944 bytes inserting them cost — so a duration cannot gate a rollback. A rewriting `ALTER TABLE` over 500,000 rows takes 3.631 s and 178,759,168 bytes and, under a writer committing about 195 times a second, waits 2.726 s and stalls exactly one insert for 2.703 s, while a metadata-only `ADD COLUMN` takes 0.001 s and blocks nobody; one session that is only reading cancels either at a 2 s `lock_timeout` after 2.001 s and cancels `migrate catalog zero` after 2.551 s into the same half-undone state, which `check`, `makemigrations --check --dry-run` and `showmigrations` report as clean while `migrate --check` exits 1 and readiness names one unapplied migration — the signal an unmigrated database gives. `migrate contenttypes zero` is the widest command in the tree (a cascade of 35 migrations today — 21 project migrations, `auth` and `contenttypes`, leaving six tables before `django_session` is removed; 26 migrations and 24 project migrations leaving five tables and six rows in the 2026-11-28 ADR 0233 run, and `migrate auth zero` is 33 migrations today); `migrate sessions zero` is one migration and costs `django_session`; the validated `catalog 0008` constraint scans 200,000 rows in 0.100 s and 2,464 bytes and refuses one violating row after 0.052 s without being recorded; no migration connection carries a timeout (`db_options` is `{'connect_timeout': 5}`) and no migration module is non-atomic, so none can build an index concurrently; and a copy at that volume is 1,186,535 bytes in 0.154 s and restores in 0.327 s with its sequences intact, needing no `setval` ([the database migration plan](DATABASE_MIGRATION_PLAN.md), [ADR 0233](ARCHITECTURE_DECISIONS/0233-database-migration-plan.md)). The connection path is measured as well, on the same synthetic server and throwaway databases and roles: at the default `POSTGRES_CONN_MAX_AGE=0`, twenty `/health/ready/` requests driven through the WSGI application opened twenty connections and spent 2.42 ms of a 4.10 ms request on them, and at `60` they opened one, while `select 1` on an already-open connection costs 0.11 ms; `db_options` is still `{'connect_timeout': 5}` and that is the only bound on the connection path — it ended a handshake against a listener that accepted and never answered after 5,001.98 ms, and with the setting at 0 the kernel ended the same wait after 130,001.02 ms, while `keepalives`, `tcp_user_timeout`, `target_session_attrs` and `application_name` are absent altogether. No statement, lock wait or idle transaction is bounded by the server: `pg_sleep(2)` ran to completion in 2,003 ms, a waiter on a row another session held `FOR UPDATE` was still waiting at 3.003 s and was freed only by an administrator's `pg_cancel_backend` at 3,007 ms, and a transaction idle after one statement still held 4 granted locks at 6.009 s — against 501 ms and 301 ms when one of the 7 `SET LOCAL` statements in 4 non-test modules bounded the same waits. The ceiling is `max_connections` 100 with 3 slots reserved for superusers, so a `LOGIN NOSUPERUSER` role reached 97 and was refused in 1.92 ms while the superuser role this application uses reached 100 and then refused an operator too in 1.01 ms, and 97 idle backends reported 1,003,684 kB of resident set against 107,105 kB of proportional set, about 1,104 kB each, with no pooler, proxy or resource limit anywhere in the tree. One superuser role owns all 43 tables (33 in the 2026-11-28 measurement) and from it a session read a stored `SCRAM-SHA-256` hash out of `pg_authid`, dropped a table, created a database and installed an extension; a throwaway least-privilege role read and wrote the same tables and could not migrate without `CREATE` on the schema, create an index, `TRUNCATE`, create the test database the runner needs, or read another role's query text, and its `VACUUM` and `GRANT` exited 0 with a warning while changing nothing. Deleting 25,000 of 50,000 rows left the table at 9,312 kB, `VACUUM (ANALYZE)` left 9,320 kB in 25 ms and only `VACUUM FULL` returned space, to 4,664 kB in 48 ms, with autovacuum running after 65 s against a threshold of 10,050 dead tuples; all 69 foreign keys already have an index or a covering prefix (50 in the 2026-11-28 measurement), and on a synthetic 50,000-row child one parent's children cost 2.666 ms as a `Seq Scan` against 0.068 ms as a `Bitmap Heap Scan` behind a 480 kB index built in 17–18 ms, with one cascading delete at 3.51 ms against 0.77 ms. The same 1,000 single-row updates wrote 176,896 bytes of WAL in one transaction and 94,520 bytes with a transaction each, four passes of them read 296,928 → 200,328 → 182,776 bytes with the first after a checkpoint at 247,672 bytes and 19 full-page images, 8 checkpoints were timed against 14 requested, and dropping the probe database left `pg_wal` at 67,113,020 bytes. The standby is still not here — `pg_is_in_recovery()` false, no wal sender, no replication slot, `archive_mode` off, `archive_command` `(disabled)` — but `pg_basebackup -Ft -z` of the whole cluster exited 0 in 1,214 ms and wrote 8,058,024 bytes in three files, which with no archive recovers to the instant it was taken and to no point after it ([the database connection plan](DATABASE_CONNECTION_PLAN.md), [ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md)). The approved price observation slice is implemented and measured on this tree: `pricing.PriceObservation` with its append-only `pricing.PriceObservationDecision` turns one staged candidate into an approved, published observation of its evidence-identified package — five separate timestamps (source effective, nullable when the source does not state it, source publication, collection, verification, publication), the original decimal amount and declared currency kept separate from the canonical exact integer Rial amount, an author who can never be their own reviewer, rejection that returns the row to draft, append-only submit/approve/reject/publish decisions, and a previous amount and percentage change computed only against a prior comparable approved observation for the same package, category, unit and currency with a strictly earlier effective date — all three columns NULL together when no predecessor exists, rendered as «مشاهده قبلی قابل مقایسه وجود ندارد» and never as zero. The anomaly threshold is the disabled-by-default `PRICE_ANOMALY_THRESHOLD` setting, so no number is invented before a baseline exists; `templates/prices.html` lists approved-and-published observations with their five timestamps; the pricing migration applies, reverses and reapplies; and because nothing in this repository records that a read happened, a published price leaves no access trace ([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)). | **Open:** the gate this row carried — *"a staging upgrade and rollback **plan** — environment, order, backup and restore step, owner and authorization for a destructive operation"*, whose own list of gaps was *"it measured no duration, no WAL volume and no long-running `ALTER TABLE` under load"*, *"No backup, restore tool, recovery objective or copy of the tables a cascade will drop exists; a failed rollback has to be repaired by hand"* and *"Rollback of Django's own apps, other shapes of concurrency (an open writing transaction, `CREATE INDEX CONCURRENTLY`, a running command, a standby) and tested recovery from a real staging schema are unmeasured"* — is now measured and priced, and stays open. [DATABASE_MIGRATION_PLAN.md](DATABASE_MIGRATION_PLAN.md) carries eight numbered decisions and seven priced options ([ADR 0233](ARCHITECTURE_DECISIONS/0233-database-migration-plan.md)) and names no owner, no environment, no order and no authorization, because a proposal is not a staging environment and nothing is implemented: this tree defines no staging environment, no migration connection carries a `lock_timeout`, no copy is taken before a destructive migration, no command distinguishes a half-undone schema from an unmigrated one, and a failed rollback still has to be repaired by hand. Every duration, WAL volume, lock mode and concurrency shape the gate listed as unmeasured is measured once, on synthetic throwaway databases at 31, 50,031 and 500,000 rows, and one run on one machine is not a budget: no representative volume, connection pool, vacuum or checkpoint pressure and no real workload was measured. Two of the named shapes stay unmeasured — a running management command was not held open against a migration, and a standby cannot be measured here because this environment has no replica (`pg_is_in_recovery()` is false and both replication views are empty) — and tested recovery from a real staging schema is impossible in a tree that has no staging schema. The connection and capacity half of this row is measured and priced but not decided: [DATABASE_CONNECTION_PLAN.md](DATABASE_CONNECTION_PLAN.md) carries eight numbered decisions and eight priced options ([ADR 0236](ARCHITECTURE_DECISIONS/0236-database-connection-plan.md)) and names no owner, no provider, no connection lifetime, no pool size, no timeout value and no privilege model, because a proposal is not a capacity plan and nothing is implemented: no pooler exists in this tree, no server-side timeout is set, the application still connects as the cluster's one superuser role, `db_options` is still `{'connect_timeout': 5}` and `POSTGRES_CONN_MAX_AGE` still defaults to `0`. Every number is one run on one machine over a Unix socket with no TCP, no TLS, one process, one worker and no concurrency, so none of it is a budget or a capacity; the standby and the archive this row names as unmeasurable here are still unmeasurable here, and their custody, cadence and recovery objective remain the open questions of [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md).|
+ | API and permissions | Versioned OpenAPI and selected server-side authorization tests exist, plus a route-by-route staff authorization matrix over 41 `staff_*` routes and six synthetic account shapes, repeated against real rows for the 23 object routes so a denial cannot become an existence oracle, with a coverage assertion tied to the live URL resolver (ADR 0200–0201). Every non-staff route is likewise inventoried from the resolver and probed for private-data leakage with two positive controls (ADR 0202), and the same staff matrix is repeated for group grants, an active superuser, a superuser without `is_staff`, a deactivated account and an alternate authentication backend (ADR 0203). Denials for existing and missing rows are also compared byte-for-byte in status, body and headers, so a route cannot leak existence through content (ADR 0204), and the same routes are probed with thirteen identifier shapes and both method directions so a malformed identifier or a wrong method cannot be distinguished per account (ADR 0205), and nine caller-controlled query shapes across all 41 staff routes cannot change a denial, cause a server error or widen a kind filter (ADR 0206). The CSRF gate is measured across all 43 staff routes: a token-less post yields one canonical 403 for five account shapes, five token failure modes are indistinguishable, and with a valid token each route answers exactly as its view decorators declare (ADR 0207). Logout, cookie replay, a password change and forced session expiry are each walked across all 41 routes behind a positive control (ADR 0208); the open blocker in ADR 0191 is unchanged by this. Six HTTP methods are swept across all 43 staff routes, pinning that no destructive method is accepted, that `Allow` advertises only declared methods, and that a method rejection is identical for every account shape (ADR 0209). The whole header surface of those routes is then pinned: across 1 204 responses (43 routes × 7 methods × 4 accounts) seven privacy headers must appear with exact values, `Allow` only where a method was refused, `text/csv` and `Content-Disposition` only on the two sample downloads, and no header at all outside a closed inventory (ADR 0210). Redirect targets are probed with 21 caller-supplied `next` values across both authentication endpoints and all 41 routes: a hostile value never becomes a target, an anonymous redirect always lands on the login page with the requested staff URL as its return target, and the login form echoes only the validated value (ADR 0211). The whole inventory is collected in [the authorization review](AUTHORIZATION_REVIEW.md), where both tables are generated from the live resolver and the pinned suites rather than typed, a drift test re-renders them, and every cited ADR is checked to exist (ADR 0215). `django.contrib.admin` is deliberately not installed — the roadmap's "auth/admin baseline" is the hand-built portal — and seven tests pin that absence: the installed-app list, seven admin paths that do not resolve, a byte-identical 179-byte 404 for an anonymous caller and a superuser, no `django_admin_log` table, no project import of the admin, no third surface in the resolver, and the five operational commands that replace admin screens (ADR 0218). [The API and permissions plan](API_PERMISSIONS_PLAN.md) ([ADR 0235](ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md)) now measures what sits outside those parity suites on synthetic PostgreSQL 16.2 data: `55` routes (`43` staff, `12` non-staff), **0** `@permission_required`/`@staff_member_required` decorators (`36` inline, `2` `scan_response`-delegated, `3` downstream-service `inspect_lineage`/`inspect_manifest` guards, `2` decorator-free auth CBVs, `2` decorator-free health probes), `16` checked permissions out of `63` `auth_permission` rows (`47` unreferenced), `StaffLoginView` accepting `PUT` (`200`) and overriding `LOGIN_REDIRECT_URL` to `/staff/`, canonical `302` (`11` headers) and `135`-byte `403` denials across `23` object routes, `13` identifier shapes, `9` query shapes (`KIND_FILTER_ROUTE = 'staff_import_receipts'`), `5` CSRF failure modes (`3,174`/`2,504` debug vs `1,709`/`1,040` non-debug bytes), `5` closed `Allow` strings across `1,204` responses (`7` pinned + `9` variable headers), `4` `loads_nonfuture` signed cursors + `1` repair token + `0` API tokens, `docs/openapi.json` (`3` paths, `0` headers, `0` `securitySchemes`) against `11` unbuilt `docs/API_DESIGN.md` endpoints and live HTTP responses (`8` headers, HTML `405`/`403`/`429`, `120`-character `q` slicing before control filtering and JSON vs HTML `404` split at `4,300`/`4,301` digits), `41/41` active superuser bypass, sequential `Group` grants (`41/41`, `25/25`) without exclusivity or lock guard, `16`-permission accumulation, `0` of `37` PostgreSQL `CHECK` constraints covering actor separation, cross-revision self-review in `clinical` and `identity`, `15` of `16` `lock=False` `recheck_actor` calls, ADR 0191 residual blockers and `5,000`-row session scan caps, `0` non-test `HTTP_X_FORWARDED_FOR` readers referenced from lane 2 ([the network and TLS plan](NETWORK_TLS_PLAN.md)), `6` non-debug CLI commands and `LOGGING == {}`. | **Open:** the review's *judgement* — approve each route's requirement, approve exposure and permissions for the intended deployment, and add threat modeling and an independent security assessment. The review document lists these as unanswered questions with blank owner and date columns; nothing in it is a sign-off. What sits outside the route-parity suites is measured in [the API and permissions plan](API_PERMISSIONS_PLAN.md) ([ADR 0235](ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md)): 0 view permission decorators (`3` routes enforced only by downstream services), 41/41 active superuser bypass, user/group 16-permission accumulation, immediate-only revision SoD, 15/16 unlocked `recheck_actor` sites, ADR 0191 residual blockers and 5,000-row session scan caps, 6 non-debug CLI commands, `StaffLoginView` `PUT`/redirect drift and live OpenAPI contract gaps (`REMOTE_ADDR` reverse-proxy handling stays referenced to [the network and TLS plan](NETWORK_TLS_PLAN.md)); eight decisions stay open with no implementation. |
+ | Staff authentication | Debug-only staff portal and opt-in synthetic IP-window limiter exist; duplicate login fields are rejected. Sixteen guarded write services across fourteen staff routes (source-claim creation and review, price review, clinical review, product review, product and price staging, clinical draft create/revise and reference create, and the seven identity workspace writes) recheck account flags, permissions and the session password hash inside their transactions through one shared helper, and all fourteen staff write routes have synchronized in-flight tests plus a route inventory drift guard (ADR 0192–0199). Sessions are now bound at login to a digest of the account state and a middleware ends a session whose account differs from it, read from the account the session names rather than from `request.user`, so deactivation, staff-flag removal, permission and group changes, account deletion and password changes delete the session row and restoring the state does not revive it; a bounded development-only command revokes the sessions of one account or all of them for the transition no request observes, and a read-only inventory reports, per account, which sessions exist, which are unbound and which the guard would end — listing aliases rather than session keys (ADR 0213–0214). | **Open:** MFA enrollment and recovery, replay protection for a stolen cookie whose account state never changes, an approved production revocation and inventory procedure with access control, audit and an owner, production-grade account and network abuse controls, proxy identity, alerting and independently reviewed policy. The current limiter is not a production control, and the guarded-write rechecks cover sixteen services and selected orderings, not other writes, permission races, the unlocked rechecks, preview or actor-less staging. The session guard fires only when a request arrives, so an off/on transition that no request observes leaves a dormant session usable until it is revoked explicitly, and removing an authentication backend from settings is not observable at request time. See the unapproved [MFA implementation plan](MFA_IMPLEMENTATION_PLAN.md), which now measures this tree and prices six options for a second factor, [ADR 0230](ARCHITECTURE_DECISIONS/0230-mfa-implementation-plan.md), which records that measurement and implements nothing, the [session revocation record](ARCHITECTURE_DECISIONS/0191-staff-session-revocation-gap.md) and [ADR 0213](ARCHITECTURE_DECISIONS/0213-durable-session-invalidation.md). |
+ | Secrets and access | Non-debug startup checks selected secret and host shapes; runtime dependencies are pinned. What the shape checks cannot show is now measured: the guard accepts 28.1 bits and rejects 156.1 bits, so it is not monotonic in entropy, and an entropy floor of 100, 150 or 200 bits would change the verdict of 0 of the nine key literals in the tree. | **Open:** secret manager, key generation/rotation and recovery, least-privilege accounts and access review. Shape checks do not demonstrate entropy or secrecy. What rotating the one key does is measured in [the secret-rotation plan](SECRET_ROTATION_PLAN.md) and [ADR 0231](ARCHITECTURE_DECISIONS/0231-secret-rotation-plan.md). The key value leaves a running process in one measured channel, `/proc/<pid>/environ`, and appears in 0 of 29 routes, 0 log bytes and 0 tracked files; a debug error page masks 10 of 154 settings by name and would print a `PEPPER`, every POST field and every frame local in clear, with 0 tracked files using the two decorators that mask them; the committed debug fallback signs everything a `DEBUG=1` process signs, both CI jobs included, and a cursor minted offline under it verifies; 0 tracked files can produce a key and 0 of the 12 commands can say who holds one; the application's database role is permitted `COPY ... TO PROGRAM`, `pg_read_file`, `CREATE ROLE` and `ALTER SYSTEM`, and the only inspection command refuses to run outside debug; the repository is public with 3 collaborators who can all push, 0 rulesets and 0 environments, and the workflow holds 0 `secrets.` references, building every credential from two public numbers ([the secrets and access plan](SECRETS_ACCESS_PLAN.md), [ADR 0238](ARCHITECTURE_DECISIONS/0238-secrets-access-plan.md)), an unowned proposal that implements nothing. |
+diff --git a/docs/READ_AUDIT_PLAN.md b/docs/READ_AUDIT_PLAN.md
+index f2eb895..9f07e61 100644
+--- a/docs/READ_AUDIT_PLAN.md
++++ b/docs/READ_AUDIT_PLAN.md
+@@ -92,8 +92,8 @@ The approved price observation slice of
+ [ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md) and the clinical
+ editorial publication lifecycle of
+ [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md) then moved the
+-same inventory on this tree to 40 tables, 376 columns, 147 indexes, 188 constraints, 67 foreign
+-keys and 36 applied migrations, which `manage.py inspect_postgresql_schema` still reports as
++same inventory on this tree to 43 tables, 395 columns, 152 indexes, 193 constraints, 69 foreign
++keys and 41 applied migrations, which `manage.py inspect_postgresql_schema` still reports as
+ `no_selected_issues`.
+ 
+ So the price of the mechanism is not the model; it is that five accepted records measured a system
+diff --git a/docs/SECRET_ROTATION_PLAN.md b/docs/SECRET_ROTATION_PLAN.md
+index 7297f48..2b7f59e 100644
+--- a/docs/SECRET_ROTATION_PLAN.md
++++ b/docs/SECRET_ROTATION_PLAN.md
+@@ -39,7 +39,7 @@ Counted on this tree with a live `django.setup()` under `daroobank.synthetic_tes
+   secrecy"*.
+ * **Every keyed digest in the project is keyed by that one secret.** Of the 127 non-test project
+   modules, 9 call `django.utils.crypto.salted_hmac` — `catalog/identity_lineage.py:48`,
+-  `catalog/projection_repair.py:63`, `catalog/quality_irc.py:45`, `catalog/services.py:36`,
++  `catalog/projection_repair.py:75`, `catalog/quality_irc.py:45`, `catalog/services.py:36`,
+   `clinical/lineage.py:35`, `daroobank/session_guard.py:66`,
+   `staff_security/management/commands/list_staff_sessions.py:32`, `staff_security/read_limit.py:42`
+   and `staff_security/throttle.py:25` — and **none of the 9 passes an explicit `secret=`**, so all
+diff --git a/pricing/test_comparisons.py b/pricing/test_comparisons.py
+index e6cd26b..c60d851 100644
+--- a/pricing/test_comparisons.py
++++ b/pricing/test_comparisons.py
+@@ -8,6 +8,7 @@ from django.core.management import call_command
+ from django.test import TestCase
+ from django.urls import reverse
+ 
++from catalog.testing_irc import create_presentation
+ from catalog.models import ProductPresentation
+ from .comparisons import MAX_REVISIONS, price_revision_context
+ from .importer import ImportValidationError, MAX_MATCH_CANDIDATES, stage_csv, suggest_product
+@@ -37,7 +38,7 @@ class PriceComparisonTests(TestCase):
+         return PriceCandidate.objects.filter(source_url=source, source_record_id=row['source_record_id']).order_by('-pk').first()
+ 
+     def product(self, *, manufacturer='شرکت نمونه'):
+-        return ProductPresentation.objects.create(name_fa='محصول ساختگی', manufacturer=manufacturer, strength='5 mg',
++        return create_presentation(name_fa='محصول ساختگی', manufacturer=manufacturer, strength='5 mg',
+             dosage_form='قرص', package_description='10 عدد', irc='001234', source_name='ساختگی',
+             source_url='https://example.org/product', verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+ 
+diff --git a/pricing/test_concurrency.py b/pricing/test_concurrency.py
+index 279c2d9..5bed39a 100644
+--- a/pricing/test_concurrency.py
++++ b/pricing/test_concurrency.py
+@@ -9,6 +9,7 @@ from django.contrib.auth.models import Permission
+ from django.db import OperationalError, close_old_connections, connection, transaction
+ from django.test import TransactionTestCase
+ 
++from catalog.testing_irc import create_presentation
+ from catalog.models import ProductPresentation
+ from pricing.importer import stage_csv, suggest_product
+ from pricing.models import PriceCandidate, PriceCandidateReview
+@@ -29,7 +30,7 @@ class PriceConcurrencyTests(TransactionTestCase):
+         self.product_data = dict(name_fa='فرآورده ساختگی', manufacturer='شرکت فرضی', strength='5 mg',
+             dosage_form='قرص', package_description='10 عدد', irc='123456',
+             source_name='منبع ساختگی', source_url='https://example.org/product')
+-        self.product = ProductPresentation.objects.create(**self.product_data)
++        self.product = create_presentation(**self.product_data)
+         self.row = dict(source_record_id='one', irc='123456', manufacturer='شرکت فرضی', strength='5 mg',
+             dosage_form='قرص', package_description='10 عدد', amount='100', currency='RIAL', category='retail',
+             unit='package', effective_date='', source_published_date='')
+@@ -105,7 +106,7 @@ class PriceConcurrencyTests(TransactionTestCase):
+                 future = pool.submit(self.worker, attempt)
+                 try:
+                     self.assertTrue(matched.wait(8), 'Review did not finish matching')
+-                    ProductPresentation.objects.create(**self.product_data)
++                    create_presentation(**self.product_data)
+                 finally:
+                     resume.set()
+                 review_pk = future.result(timeout=12)
+diff --git a/pricing/test_corrupt_presentation_matching.py b/pricing/test_corrupt_presentation_matching.py
+index 31824b8..73f7edb 100644
+--- a/pricing/test_corrupt_presentation_matching.py
++++ b/pricing/test_corrupt_presentation_matching.py
+@@ -8,6 +8,7 @@ from django.contrib.auth.models import Permission
+ from django.test import TestCase, override_settings
+ from django.urls import reverse
+ 
++from catalog.testing_irc import create_presentation, triggers_disabled
+ from catalog.models import ProductPresentation
+ from ingestion.receipts import stage_price_with_receipt
+ from .importer import _load_irc_index, stage_csv, suggest_product
+@@ -30,7 +31,7 @@ class CorruptPresentationMatchingTests(TestCase):
+         cls.product_data = dict(name_fa='فرآورده ساختگی', manufacturer='سازنده فرضی', strength='5 mg',
+             dosage_form='قرص', package_description='10 عدد', irc='001',
+             source_name='منبع ساختگی', source_url='https://example.org/synthetic')
+-        cls.product = ProductPresentation.objects.create(**cls.product_data)
++        cls.product = create_presentation(**cls.product_data)
+         cls.row = dict(source_record_id='test', irc='001', manufacturer='سازنده فرضی', strength='5 mg',
+             dosage_form='قرص', package_description='10 عدد', amount='100', currency='RIAL', category='retail',
+             unit='package', effective_date='', source_published_date='')
+@@ -57,7 +58,7 @@ class CorruptPresentationMatchingTests(TestCase):
+                 ProductPresentation.objects.filter(pk=self.product.pk).update(**self.product_data)
+ 
+     def test_invalid_duplicate_cannot_be_ignored_to_claim_unique_match(self):
+-        duplicate = ProductPresentation.objects.create(**self.product_data)
++        duplicate = create_presentation(**self.product_data)
+         ProductPresentation.objects.filter(pk=duplicate.pk).update(name_fa='bad-name\x1bcanary')
+         self.assertEqual(suggest_product(self.row), ('ambiguous', None))
+         # A different identity on the same IRC does not poison this matching key.
+@@ -66,7 +67,7 @@ class CorruptPresentationMatchingTests(TestCase):
+ 
+     def test_invalid_first_match_stays_ambiguous_after_later_valid_match(self):
+         ProductPresentation.objects.filter(pk=self.product.pk).update(name_fa='invalid\x1bname')
+-        ProductPresentation.objects.create(**self.product_data)
++        create_presentation(**self.product_data)
+         self.assertEqual(suggest_product(self.row), ('ambiguous', None))
+ 
+     def test_non_string_identity_makes_group_ambiguous_without_guessing(self):
+@@ -79,7 +80,12 @@ class CorruptPresentationMatchingTests(TestCase):
+             self.assertIsNone(_load_irc_index('001'))
+ 
+     def test_stale_irc_projection_is_still_skipped_not_repaired(self):
+-        ProductPresentation.objects.filter(pk=self.product.pk).update(irc='other')
++        # A stale index cannot be produced by an ordinary write on Stage-A-D (the
++        # trigger derives it), but the pricing code must still be defensive about a
++        # database that predates the trigger, so the state is written with the
++        # triggers off — the same way such a row exists in the wild.
++        with triggers_disabled():
++            ProductPresentation.objects.filter(pk=self.product.pk).update(irc='other')
+         self.assertEqual(suggest_product(self.row), ('unmatched', None))
+         self.assertEqual(ProductPresentation.objects.get(pk=self.product.pk).irc_normalized, '001')
+ 
+diff --git a/pricing/test_import_cache.py b/pricing/test_import_cache.py
+index 647f811..518ee2b 100644
+--- a/pricing/test_import_cache.py
++++ b/pricing/test_import_cache.py
+@@ -8,6 +8,7 @@ from django.test import TestCase
+ from django.test.utils import CaptureQueriesContext
+ from django.utils import timezone
+ 
++from catalog.testing_irc import create_presentation
+ from catalog.models import ProductPresentation
+ from ingestion.models import ImportReceipt, ImportReceiptItem
+ from ingestion.receipts import stage_price_with_receipt
+@@ -26,7 +27,7 @@ class PriceImportCacheTests(TestCase):
+                             'strength': '۵ mg', 'dosage_form': 'قرص', 'package_description': '۱۰ عدد',
+                             'irc': '001234', 'source_name': 'منبع ساختگی', 'source_url': 'https://example.org/product',
+                             'published': True, 'verified_at': timezone.now()}
+-        cls.product = ProductPresentation.objects.create(**cls.product_data)
++        cls.product = create_presentation(**cls.product_data)
+         cls.row = {'source_record_id': 'synthetic-1', 'irc': '۰۰۱۲۳۴', 'manufacturer': 'شركت فرضی',
+                    'strength': '5 mg', 'dosage_form': 'قرص', 'package_description': '10 عدد',
+                    'amount': '100', 'currency': 'RIAL', 'category': 'retail', 'unit': 'package',
+@@ -57,7 +58,7 @@ class PriceImportCacheTests(TestCase):
+         self.assertEqual(ImportReceiptItem.objects.count(), 3)
+ 
+     def test_all_statuses_distinct_keys_and_fresh_cache_on_each_call(self):
+-        ProductPresentation.objects.create(**self.product_data)
++        create_presentation(**self.product_data)
+         rows = [self.row, {**self.row, 'source_record_id': 'same'},
+                 {**self.row, 'irc': '9999'}, {**self.row, 'irc': '9999', 'amount': '200'},
+                 {**self.row, 'manufacturer': 'دیگر'}]
+@@ -107,7 +108,7 @@ class PriceImportCacheTests(TestCase):
+         self.assertEqual(counts['unmatched'], MAX_ROWS)
+ 
+     def test_oversized_ambiguous_set_is_cached_without_false_unique(self):
+-        for _ in range(100): ProductPresentation.objects.create(**self.product_data)
++        for _ in range(100): create_presentation(**self.product_data)
+         rows = [self.row, {**self.row, 'source_record_id': 'other'}]
+         with patch('pricing.importer._match_index', wraps=_match_index) as lookup:
+             counts = self.stage(rows, commit=True)
+@@ -122,7 +123,7 @@ class PriceImportCacheTests(TestCase):
+         candidate = PriceCandidate.objects.get()
+         self.assertEqual(first['unmatched'], 1)
+         self.assertEqual(candidate.match_status, 'unmatched')
+-        ProductPresentation.objects.create(**self.product_data)
++        create_presentation(**self.product_data)
+         with patch('pricing.importer._match_index', wraps=_match_index) as lookup:
+             result, receipt = stage_price_with_receipt(io.BytesIO(csv_bytes([self.row, self.row])), 'منبع ساختگی',
+                                   'https://example.org/source', actor=self.actor, rights_attested=True)
+diff --git a/pricing/test_import_irc_cache.py b/pricing/test_import_irc_cache.py
+index 6f1bb20..b663deb 100644
+--- a/pricing/test_import_irc_cache.py
++++ b/pricing/test_import_irc_cache.py
+@@ -9,6 +9,7 @@ from django.test import TestCase
+ from django.test.utils import CaptureQueriesContext
+ from django.utils import timezone
+ 
++from catalog.testing_irc import create_presentation, triggers_disabled
+ from catalog.models import ProductPresentation
+ from catalog.normalization import normalize_search
+ from pricing.importer import (IDENTITY_FIELDS, MAX_CACHED_IRCS, MAX_MATCH_CANDIDATES, MAX_ROWS,
+@@ -27,7 +28,7 @@ class PriceIRCMatchCacheTests(TestCase):
+                             'strength': '۵ mg', 'dosage_form': 'قرص', 'package_description': '۱۰ عدد',
+                             'irc': '001234', 'source_name': 'منبع ساختگی', 'source_url': 'https://example.org/product',
+                             'published': True, 'verified_at': timezone.now()}
+-        cls.product = ProductPresentation.objects.create(**cls.product_data)
++        cls.product = create_presentation(**cls.product_data)
+         cls.row = {'source_record_id': 'synthetic-1', 'irc': '۰۰۱۲۳۴', 'manufacturer': 'شركت فرضی',
+                    'strength': '5 mg', 'dosage_form': 'قرص', 'package_description': '10 عدد',
+                    'amount': '100', 'currency': 'RIAL', 'category': 'retail', 'unit': 'package',
+@@ -49,9 +50,9 @@ class PriceIRCMatchCacheTests(TestCase):
+                 ('ambiguous', None) if len(matches) > 1 else ('unmatched', None))
+ 
+     def test_static_equivalence_and_one_query_for_distinct_identities_same_irc(self):
+-        ProductPresentation.objects.create(**{**self.product_data, 'strength': '20 mg'})
+-        ProductPresentation.objects.create(**{**self.product_data, 'strength': '20 mg'})
+-        stale = ProductPresentation.objects.create(**{**self.product_data, 'strength': '30 mg'})
++        create_presentation(**{**self.product_data, 'strength': '20 mg'})
++        create_presentation(**{**self.product_data, 'strength': '20 mg'})
++        stale = create_presentation(**{**self.product_data, 'strength': '30 mg'})
+         ProductPresentation.objects.filter(pk=stale.pk).update(irc='غيرمرتبط')  # stale stored index
+         rows = [self.row, {**self.row, 'strength': '۲۰ mg'}, {**self.row, 'strength': '30 mg'},
+                 {**self.row, 'strength': '40 mg'}, {**self.row, 'manufacturer': 'دیگر'}]
+@@ -85,14 +86,15 @@ class PriceIRCMatchCacheTests(TestCase):
+ 
+     def test_exact_cap_and_over_cap_remain_conservative_even_for_stale_index(self):
+         for i in range(99):
+-            ProductPresentation.objects.create(**{**self.product_data, 'strength': f'{i + 100} mg'})
++            create_presentation(**{**self.product_data, 'strength': f'{i + 100} mg'})
+         unmatched = {**self.row, 'strength': '999 mg'}
+         self.assertEqual(self.reference_match(self.row), ('suggested', self.product.pk))
+         self.assertEqual(self.reference_match(unmatched), ('unmatched', None))
+         counts = self.stage([self.row, unmatched])
+         self.assertEqual((counts['suggested'], counts['unmatched']), (1, 1))
+-        stale = ProductPresentation.objects.create(**{**self.product_data, 'strength': '888 mg'})
+-        ProductPresentation.objects.filter(pk=stale.pk).update(irc='not-the-index')
++        stale = create_presentation(**{**self.product_data, 'strength': '888 mg'})
++        with triggers_disabled():
++            ProductPresentation.objects.filter(pk=stale.pk).update(irc='not-the-index')
+         self.assertEqual(self.reference_match(self.row), ('ambiguous', None))
+         self.assertEqual(self.reference_match(unmatched), ('ambiguous', None))
+         with patch('pricing.importer._load_irc_index', wraps=_load_irc_index) as loads:
+diff --git a/pricing/test_workflow.py b/pricing/test_workflow.py
+index 2195ef3..8add6ca 100644
+--- a/pricing/test_workflow.py
++++ b/pricing/test_workflow.py
+@@ -9,6 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
+ from django.test import Client, TestCase, override_settings
+ from django.urls import reverse
+ 
++from catalog.testing_irc import create_presentation
+ from catalog.models import ProductPresentation
+ from .importer import FIELDS, ImportValidationError, stage_csv
+ from .models import PriceCandidate, PriceCandidateReview
+@@ -35,7 +36,7 @@ class PriceWorkflowTests(TestCase):
+         cls.reviewer.user_permissions.add(*Permission.objects.filter(content_type__app_label='pricing', codename__in=['view_pricecandidate', 'review_pricecandidate']))
+         cls.viewer.user_permissions.add(Permission.objects.get(content_type__app_label='pricing', codename='view_pricecandidate'))
+         cls.only_add.user_permissions.add(Permission.objects.get(content_type__app_label='pricing', codename='add_pricecandidate'))
+-        cls.product = ProductPresentation.objects.create(
++        cls.product = create_presentation(
+             name_fa='فرآورده ساختگی', manufacturer='شرکت فرضی', strength='۵ میلی گرم',
+             dosage_form='قرص', package_description='۱۰ عدد', irc='0000123',
+             source_name='نمونه', source_url='https://example.org/product',
+@@ -178,7 +179,7 @@ class PriceWorkflowTests(TestCase):
+         PriceCandidate.objects.filter(pk=candidate.pk).update(source_rights_attested=False)
+         self.assertEqual(self.review(candidate).status_code, 409)
+         PriceCandidate.objects.filter(pk=candidate.pk).update(source_rights_attested=True)
+-        ProductPresentation.objects.create(
++        create_presentation(
+             name_fa='نسخه فرضی دوم', manufacturer='شرکت فرضی', strength='۵ میلی گرم',
+             dosage_form='قرص', package_description='۱۰ عدد', irc='0000123',
+             source_name='نمونه', source_url='https://example.org/product',
+diff --git a/pricing/tests.py b/pricing/tests.py
+index 903c876..c0f6575 100644
+--- a/pricing/tests.py
++++ b/pricing/tests.py
+@@ -16,6 +16,7 @@ from django.db import connection, transaction
+ from django.test import TestCase
+ from django.urls import reverse
+ 
++from catalog.testing_irc import create_presentation
+ from catalog.models import ProductPresentation
+ from ingestion.receipts import stage_price_with_receipt
+ from .importer import FIELDS, ImportValidationError, amount_to_rial, stage_csv
+@@ -33,7 +34,7 @@ class PriceImportTests(TestCase):
+             irc='001234', source_name='نمونه', source_url='https://example.org/product',
+             verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc), published=True,
+         )
+-        self.product = ProductPresentation.objects.create(**self.product_data)
++        self.product = create_presentation(**self.product_data)
+         self.row = dict(
+             source_record_id='sample-1', irc='۰۰۱۲۳۴', manufacturer='شركت نمونه',
+             strength='5 میلی گرم', dosage_form='قرص', package_description='10 عدد',
+@@ -134,7 +135,7 @@ class PriceImportTests(TestCase):
+         self.write_csv([{**self.row, 'package_description': '20 عدد'}])
+         self.assertEqual(self.stage(commit=True)['unmatched'], 1)
+         self.assertIsNone(PriceCandidate.objects.get().suggested_product)
+-        ProductPresentation.objects.create(**self.product_data)
++        create_presentation(**self.product_data)
+         self.write_csv([{**self.row, 'source_record_id': 'sample-2'}])
+         self.assertEqual(self.stage(commit=True)['ambiguous'], 1)
+         candidate = PriceCandidate.objects.get(source_record_id='sample-2')
+@@ -294,7 +295,7 @@ class PriceObservationEndToEndTests(TestCase):
+         cls.reviewer.user_permissions.add(*Permission.objects.filter(
+             content_type__app_label='pricing',
+             codename__in=['view_pricecandidate', 'review_pricecandidate']))
+-        cls.product = ProductPresentation.objects.create(
++        cls.product = create_presentation(
+             name_fa='فرآورده ساختگی', manufacturer='شرکت فرضی', strength='۵ میلی گرم',
+             dosage_form='قرص', package_description='۱۰ عدد', irc='0000777',
+             source_name='نمونه', source_url='https://example.org/product')

@@ -1,0 +1,1079 @@
+diff --git a/catalog/test_comparisons.py b/catalog/test_comparisons.py
+index 5bf2908..72d1f33 100644
+--- a/catalog/test_comparisons.py
++++ b/catalog/test_comparisons.py
+@@ -12,6 +12,8 @@ from django.urls import reverse
+ 
+ from .comparisons import MAX_COMPARISONS, product_comparison_context
+ from .intake import fingerprint, stage_products
++from .normalization import normalize_search
++from .testing_irc import duplicate_allowed, triggers_disabled
+ from .models import ProductCandidate, ProductCandidateReview, ProductPresentation
+ from .test_intake import make_csv
+ 
+@@ -43,7 +45,11 @@ class ProductComparisonTests(TestCase):
+                       source_url='https://example.org/product', verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+                       published=published)
+         values.update(kwargs)
+-        return ProductPresentation.objects.create(**values)
++        # This module exists to check that comparisons assume *no* uniqueness: several
++        # synthetic presentations deliberately carry the same IRC. Acknowledging the
++        # duplicate keeps that intent under Stage-A-D's registry.
++        with duplicate_allowed(normalize_search(values['irc'])):
++            return ProductPresentation.objects.create(**values)
+ 
+     def test_revision_and_normalized_irc_comparison_is_advisory(self):
+         older = self.stage()
+@@ -105,7 +111,10 @@ class ProductComparisonTests(TestCase):
+         ProductCandidate.objects.filter(pk=other.pk).update(source_fields={**other.source_fields, 'irc': '999'})
+         good = self.product()
+         stale = self.product(name='نمایه خراب')
+-        ProductPresentation.objects.filter(pk=stale.pk).update(irc='999')
++        # A stale index is unreachable through an ordinary write on Stage-A-D; the
++        # damage is written with the triggers off, as a pre-guard database would hold.
++        with triggers_disabled():
++            ProductPresentation.objects.filter(pk=stale.pk).update(irc='999')
+         unsafe = self.product(name='منبع خراب')
+         ProductPresentation.objects.filter(pk=unsafe.pk).update(source_url='https://user:secret@example.org')
+         context = product_comparison_context(candidate)
+diff --git a/catalog/test_irc_stage_a_guards.py b/catalog/test_irc_stage_a_guards.py
+new file mode 100644
+index 0000000..dc38778
+--- /dev/null
++++ b/catalog/test_irc_stage_a_guards.py
+@@ -0,0 +1,498 @@
++"""Stage-A-D guards: derivation, repair boundaries, bounds and the trust boundary.
++
++Every test here states which *layer* answers the question, because that is the whole
++point of the Stage-A-D work: the database derives the IRC projection and holds the
++duplicate invariant, the service translates refusals into the owner's workflow, and
++the model keeps the field-level bound. Where a layer cannot answer — a superuser who
++turns the trigger off, a ``TRUNCATE`` that removes the history along with the rows —
++the test says so instead of pretending otherwise.
++"""
++import importlib
++
++from django.contrib.auth.models import User
++from django.core.exceptions import ValidationError
++from django.db import IntegrityError, close_old_connections, connection, transaction
++from django.test import TestCase, TransactionTestCase
++
++from .irc_guard import (acknowledging_duplicates, clearing_acknowledgement, is_duplicate_violation,
++                        is_projection_length_violation, is_synonym_length_violation)
++from .manual_entry import ManualEntryError
++from .models import (IdentityPackageDraft, IdentityPackageRevision, IrcAcknowledgement, IrcHolder,
++                     PresentationSynonym, ProductPresentation)
++from .normalization import normalize_search
++
++REQUIRED = dict(name_fa='نام', name_en='', manufacturer='سازنده', strength='۵ mg', dosage_form='قرص',
++                package_description='جعبه', source_name='منبع', source_url='https://example.test/source',
++                search_text='')
++
++
++def make_presentation(irc='', **overrides):
++    values = dict(REQUIRED, irc=irc, **overrides)
++    return ProductPresentation.objects.create(**values)
++
++
++def raw_insert(irc, normalized=''):
++    with connection.cursor() as cursor:
++        cursor.execute(
++            'INSERT INTO catalog_productpresentation (irc, irc_normalized, name_fa, name_en, manufacturer, '
++            'strength, dosage_form, package_description, search_text, published, source_name, source_url, '
++            'active_ingredients, brand_name, generic_name_en, generic_name_fa, package_unit, '
++            'registration_holder, route, synonyms_text) '
++            "VALUES (%s, %s, 'نام', '', 'سازنده', '۵ mg', 'قرص', 'جعبه', '', false, 's', "
++            "'https://e.test/x', '', '', '', '', '', '', '', '') RETURNING id", [irc, normalized])
++        return cursor.fetchone()[0]
++
++
++def stored(pk):
++    with connection.cursor() as cursor:
++        cursor.execute('SELECT irc, irc_normalized FROM catalog_productpresentation WHERE id = %s', [pk])
++        return cursor.fetchone()
++
++
++def holders():
++    return dict(IrcHolder.objects.values_list('irc_normalized', 'presentation_id'))
++
++
++def create_product_chain(user):
++    """The formulation + product drafts a package needs (raw SQL, no service layer)."""
++    with transaction.atomic():
++        with connection.cursor() as cursor:
++            cursor.execute(
++                "INSERT INTO catalog_formulationdraft (source_name, source_url, payload_sha256, created_at, "
++                "name, dosage_form, route, recorded_by_id) "
++                "VALUES ('s', 'https://e.test/f', repeat('4', 64), now(), 'ف', 'قرص', 'خوراکی', %s) "
++                'RETURNING id', [user.pk])
++            formulation_id = cursor.fetchone()[0]
++            cursor.execute(
++                "INSERT INTO catalog_identityproductdraft (source_name, source_url, payload_sha256, created_at, "
++                "formulation_sha256, name, brand, manufacturer, formulation_id, recorded_by_id) "
++                "VALUES ('s', 'https://e.test/p', repeat('3', 64), now(), repeat('6', 64), 'نام', 'برند', "
++                "'سازنده', %s, %s) RETURNING id", [formulation_id, user.pk])
++            return cursor.fetchone()[0]
++
++
++def is_superuser():
++    with connection.cursor() as cursor:
++        cursor.execute('SELECT rolsuper FROM pg_roles WHERE rolname = current_user')
++        return bool(cursor.fetchone()[0])
++
++
++class ProjectionDerivationTests(TestCase):
++    """N-1: the projection follows the IRC on every write path, not only ``save()``."""
++
++    def test_raw_insert_derives_a_blank_projection(self):
++        pk = raw_insert('RAW-1', '')
++        self.assertEqual(stored(pk)[1], 'raw-1')
++        self.assertEqual(holders()['raw-1'], pk)
++
++    def test_raw_insert_overrules_a_stale_projection(self):
++        pk = raw_insert('RAW-2', 'not-the-projection')
++        self.assertEqual(stored(pk)[1], 'raw-2')
++
++    def test_bulk_create_overrules_a_stale_projection(self):
++        ProductPresentation.objects.bulk_create([ProductPresentation(irc='BULK-3', irc_normalized='stale',
++                                                                     **REQUIRED)])
++        self.assertEqual(stored(ProductPresentation.objects.get(irc='BULK-3').pk)[1], 'bulk-3')
++
++    def test_update_of_irc_alone_reprojects_and_moves_the_registry(self):
++        presentation = make_presentation('REG-1')
++        ProductPresentation.objects.filter(pk=presentation.pk).update(irc='REG-2')
++        self.assertEqual(stored(presentation.pk)[1], 'reg-2')
++        self.assertEqual(holders(), {'reg-2': presentation.pk})
++
++    def test_undecidable_input_fails_closed(self):
++        # The private-use sentinel range is what the SQL normalizer refuses to guess.
++        with self.assertRaises(IntegrityError):
++            raw_insert('PUA\ue100code', '')
++
++    def test_projection_that_cannot_fit_is_refused_by_name(self):
++        with self.assertRaises(IntegrityError) as caught, transaction.atomic():
++            raw_insert('ﬃ' * 40, '')
++        self.assertTrue(is_projection_length_violation(caught.exception))
++
++    def test_package_draft_projection_is_derived_too(self):
++        user = User.objects.create_user('package-writer', password='x')
++        product_id = create_product_chain(user)
++        with transaction.atomic():
++            with connection.cursor() as cursor:
++                cursor.execute(
++                    "INSERT INTO catalog_identitypackagedraft (source_name, source_url, payload_sha256, "
++                    "created_at, product_sha256, description, quantity, quantity_unit, irc, irc_normalized, "
++                    "recorded_by_id, product_id) VALUES ('s', 'https://e.test/pkg', repeat('1', 64), now(), "
++                    "repeat('2', 64), 'بسته', 1, 'جعبه', 'PKG-7', 'stale', %s, %s) RETURNING id",
++                    [user.pk, product_id])
++                package_id = cursor.fetchone()[0]
++        self.assertEqual(IdentityPackageDraft.objects.get(pk=package_id).irc_normalized, 'pkg-7')
++
++
++class SynonymBoundTests(TestCase):
++    """N-3: the 200-character bound holds for the normalized value, at both layers."""
++
++    def test_boundary_and_expansion(self):
++        presentation = make_presentation('SYN-1')
++        cases = [('a' * 200, True), ('a' * 201, False), ('\ufdfa' * 11, True), ('\ufdfa' * 12, False),
++                 ('\ufb01' * 100, True), ('\ufb01' * 101, False)]
++        for term, allowed in cases:
++            with self.subTest(term=term[:4], length=len(normalize_search(term))):
++                synonym = PresentationSynonym(presentation=presentation, term=term)
++                if allowed:
++                    synonym.full_clean()
++                    synonym.save()
++                    self.assertEqual(synonym.term_normalized, normalize_search(term))
++                else:
++                    with self.assertRaises(ValidationError):
++                        synonym.full_clean()
++                    with self.assertRaises(ValidationError):
++                        synonym.save()
++
++    def test_database_refuses_the_expansion_even_for_bulk_and_raw_writes(self):
++        presentation = make_presentation('SYN-2')
++        with self.assertRaises(IntegrityError) as caught, transaction.atomic():
++            PresentationSynonym.objects.bulk_create([PresentationSynonym(
++                presentation=presentation, term='\ufdfa' * 12, term_normalized='')])
++        self.assertTrue(is_synonym_length_violation(caught.exception))
++        with self.assertRaises(IntegrityError) as caught, transaction.atomic():
++            with connection.cursor() as cursor:
++                cursor.execute('INSERT INTO catalog_presentationsynonym (presentation_id, term, term_normalized) '
++                               'VALUES (%s, %s, %s)', [presentation.pk, '\ufb01' * 101, ''])
++        self.assertTrue(is_synonym_length_violation(caught.exception))
++
++    def test_manual_entry_reports_a_field_error_for_bulk_written_synonyms(self):
++        from . import manual_entry
++        presentation = make_presentation('SYN-3')
++        with self.assertRaises(ManualEntryError):
++            manual_entry._replace_synonyms(presentation, ['\ufdfa' * 12])
++
++
++class AcknowledgementSemanticsTests(TestCase):
++    """The registry invariant, the clearing rule and the evidence trail."""
++
++    def test_unacknowledged_duplicate_is_refused_and_acknowledged_one_is_recorded(self):
++        first = make_presentation('DUP-1')
++        with self.assertRaises(IntegrityError) as caught, transaction.atomic():
++            make_presentation('DUP-1')
++        self.assertTrue(is_duplicate_violation(caught.exception))
++        actor = User.objects.create_user('owner', password='x')
++        with acknowledging_duplicates(actor=actor, reason='legitimate duplicate package',
++                                      irc_normalized='dup-1', duplicate_pks=[first.pk]):
++            second = make_presentation('DUP-1')
++        claims = {holder.presentation_id: holder.ack_token for holder in IrcHolder.objects.all()}
++        self.assertIsNone(claims[first.pk])
++        self.assertTrue(claims[second.pk].startswith('ack:'))
++        evidence = IrcAcknowledgement.objects.get(presentation=second)
++        self.assertEqual(evidence.irc_normalized, 'dup-1')
++        self.assertEqual(evidence.token, claims[second.pk])
++        self.assertEqual(evidence.duplicate_of, first.pk)
++        # ``actor`` in the evidence row is the *database* session user, not the
++        # application account: the trigger cannot see ``User``. That is the gap the
++        # protocol documents, and the token is what carries the application actor.
++        self.assertNotEqual(evidence.actor, str(actor.pk))
++
++    def test_clearing_the_setting_stops_authorising_later_rows(self):
++        make_presentation('DUP-2')
++        actor = User.objects.create_user('owner2', password='x')
++        with clearing_acknowledgement():
++            with self.assertRaises(IntegrityError), transaction.atomic():
++                make_presentation('DUP-2')
++        with acknowledging_duplicates(actor=actor, reason='r', irc_normalized='dup-2', duplicate_pks=[]):
++            make_presentation('DUP-2')
++        with clearing_acknowledgement():
++            with self.assertRaises(IntegrityError), transaction.atomic():
++                make_presentation('DUP-2')
++
++    def test_a_rolled_back_acknowledgement_leaves_no_evidence(self):
++        make_presentation('DUP-3')
++        actor = User.objects.create_user('owner3', password='x')
++        try:
++            with transaction.atomic():
++                with acknowledging_duplicates(actor=actor, reason='r', irc_normalized='dup-3', duplicate_pks=[]):
++                    make_presentation('DUP-3')
++                raise RuntimeError('owner changed their mind')
++        except RuntimeError:
++            pass
++        self.assertEqual(IrcAcknowledgement.objects.count(), 0)
++        self.assertEqual(IrcHolder.objects.count(), 1)
++
++    def test_evidence_is_append_only(self):
++        make_presentation('DUP-4')
++        actor = User.objects.create_user('owner4', password='x')
++        with acknowledging_duplicates(actor=actor, reason='r', irc_normalized='dup-4', duplicate_pks=[]):
++            second = make_presentation('DUP-4')
++        with self.assertRaises(IntegrityError), transaction.atomic():
++            with connection.cursor() as cursor:
++                cursor.execute('UPDATE catalog_ircacknowledgement SET actor = %s WHERE presentation_id = %s',
++                               ['tampered', second.pk])
++        with self.assertRaises(IntegrityError), transaction.atomic():
++            IrcAcknowledgement.objects.filter(presentation=second).delete()
++
++    def test_a_hand_written_setting_is_a_documented_bypass(self):
++        # Anyone who can run SQL in the session can write the transaction-local
++        # setting. The database records the write and its session user, so the
++        # bypass is *visible*, but it is not prevented — the trust boundary is the
++        # role that may write to this database at all.
++        make_presentation('DUP-5')
++        with connection.cursor() as cursor:
++            cursor.execute("SELECT set_config('daroobank.irc_ack', 'hand-written', true)")
++        raw_insert('DUP-5', '')
++        self.assertEqual(IrcAcknowledgement.objects.filter(irc_normalized='dup-5').count(), 1)
++        self.assertEqual(IrcAcknowledgement.objects.get(irc_normalized='dup-5').token, 'hand-written')
++
++
++class CopyAndBulkBypassTests(TestCase):
++    """``COPY`` is a writer like any other: the trigger fires for it."""
++
++    def test_copy_of_a_duplicate_is_refused(self):
++        make_presentation('CP-1')
++        failure = None
++        try:
++            with transaction.atomic():
++                with connection.cursor() as cursor:
++                    with cursor.copy(
++                            'COPY catalog_productpresentation (irc, irc_normalized, name_fa, name_en, '
++                            'manufacturer, strength, dosage_form, package_description, search_text, published, '
++                            'source_name, source_url, active_ingredients, brand_name, generic_name_en, '
++                            'generic_name_fa, package_unit, registration_holder, route, synonyms_text) '
++                            'FROM STDIN') as copy:
++                        copy.write_row(('CP-1', '', 'نام', '', 'سازنده', '۵ mg', 'قرص', 'جعبه', '', False,
++                                        's', 'https://e.test/copy', '', '', '', '', '', '', '', ''))
++        except Exception as exc:                      # noqa: BLE001 - the driver's own class
++            # ``cursor.copy`` raises the driver error directly, outside Django's
++            # ``wrap_database_errors``; re-wrap it so the shared recogniser applies.
++            failure = IntegrityError(str(exc))
++            failure.__cause__ = exc.__cause__ or exc
++        self.assertIsNotNone(failure)
++        self.assertTrue(is_duplicate_violation(failure))
++        self.assertEqual(ProductPresentation.objects.filter(irc='CP-1').count(), 1)
++
++    def test_copy_derives_the_projection(self):
++        with connection.cursor() as cursor:
++            with cursor.copy(
++                    'COPY catalog_productpresentation (irc, irc_normalized, name_fa, name_en, manufacturer, '
++                    'strength, dosage_form, package_description, search_text, published, source_name, '
++                    'source_url, active_ingredients, brand_name, generic_name_en, generic_name_fa, '
++                    'package_unit, registration_holder, route, synonyms_text) FROM STDIN') as copy:
++                copy.write_row(('CP-2', 'ignored', 'نام', '', 'سازنده', '۵ mg', 'قرص', 'جعبه', '', False,
++                                's', 'https://e.test/copy2', '', '', '', '', '', '', '', ''))
++        self.assertEqual(ProductPresentation.objects.get(irc='CP-2').irc_normalized, 'cp-2')
++
++
++class SuperuserBoundaryTests(TestCase):
++    """What a table owner or superuser can still do — measured, not denied."""
++
++    def setUp(self):
++        if not is_superuser():
++            self.skipTest('the residual-trust-boundary probes need a superuser session')
++
++    def test_replica_role_admits_an_unacknowledged_duplicate(self):
++        make_presentation('SU-1')
++        with connection.cursor() as cursor:
++            cursor.execute("SELECT set_config('session_replication_role', 'replica', true)")
++        try:
++            pk = raw_insert('SU-1', '')
++        finally:
++            with connection.cursor() as cursor:
++                cursor.execute("SELECT set_config('session_replication_role', 'origin', true)")
++        # ``session_replication_role = replica`` turns *every* trigger off, so this
++        # single setting defeats both the guard and the derivation: the row is stored
++        # with its blank projection, claims nothing and records no evidence. That is
++        # the residual boundary, stated as a measurement rather than a promise.
++        self.assertEqual(stored(pk), ('SU-1', ''))
++        self.assertEqual(IrcHolder.objects.filter(presentation_id=pk).count(), 0)
++        self.assertEqual(IrcAcknowledgement.objects.count(), 0)
++
++    def test_truncate_inside_a_transaction_is_refused_while_triggers_are_pending(self):
++        # A row inserted in this transaction has an AFTER-trigger event still queued,
++        # so PostgreSQL refuses the TRUNCATE outright. The committed case is measured
++        # separately in ``TruncateBoundaryTests``, which needs its own connection
++        # state and therefore a ``TransactionTestCase``.
++        make_presentation('SU-2')
++        with self.assertRaises(Exception) as caught, transaction.atomic():
++            with connection.cursor() as cursor:
++                cursor.execute('TRUNCATE catalog_productpresentation CASCADE')
++        self.assertIn('pending trigger events', str(caught.exception))
++
++
++class LegacyBackfillTests(TestCase):
++    """N-2: rows written before the guards are brought onto the derived projection."""
++
++    def setUp(self):
++        if not is_superuser():
++            self.skipTest('legacy rows are simulated by writing with the triggers disabled')
++
++    def legacy_rows(self):
++        with connection.cursor() as cursor:
++            cursor.execute("SELECT set_config('session_replication_role', 'replica', true)")
++        try:
++            first = raw_insert('LEG-1', '')
++            second = raw_insert('LEG-1', '')
++            third = raw_insert('LEG-2', 'stale-value')
++        finally:
++            with connection.cursor() as cursor:
++                cursor.execute("SELECT set_config('session_replication_role', 'origin', true)")
++        self.assertEqual(IrcHolder.objects.count(), 0)
++        return first, second, third
++
++    def test_backfill_derives_projects_and_acknowledges_the_legacy_pair(self):
++        # The SQL is taken from the migration operation itself, so the test cannot
++        # drift away from what a deployed database would run.
++        migration = importlib.import_module(
++            'catalog.migrations.0014_irc_legacy_projection_backfill').Migration
++        backfill_sql = migration.operations[0].sql
++        first, second, third = self.legacy_rows()
++        with connection.cursor() as cursor:
++            cursor.execute(backfill_sql)
++        self.assertEqual(stored(first)[1], 'leg-1')
++        self.assertEqual(stored(second)[1], 'leg-1')
++        self.assertEqual(stored(third)[1], 'leg-2')
++        claims = {holder.presentation_id: holder.ack_token for holder in IrcHolder.objects.all()}
++        self.assertIsNone(claims[first])
++        self.assertEqual(claims[second], 'migration:legacy-projection-backfill')
++        evidence = IrcAcknowledgement.objects.get(presentation=second)
++        self.assertEqual(evidence.duplicate_of, first)
++        # Re-running is a no-op: no second evidence row, no new claim.
++        with connection.cursor() as cursor:
++            cursor.execute(backfill_sql)
++        self.assertEqual(IrcAcknowledgement.objects.count(), 1)
++        self.assertEqual(IrcHolder.objects.count(), 3)
++
++
++class TruncateBoundaryTests(TransactionTestCase):
++    """The committed-state TRUNCATE probe, which needs a real commit to be meaningful."""
++
++    def setUp(self):
++        if not is_superuser():
++            self.skipTest('TRUNCATE requires the table owner')
++
++    def test_truncate_after_commit_removes_rows_and_their_claims(self):
++        presentation = make_presentation('SU-3')
++        self.assertEqual(IrcHolder.objects.count(), 1)
++        with connection.cursor() as cursor:
++            cursor.execute('TRUNCATE catalog_productpresentation CASCADE')
++        self.assertEqual(ProductPresentation.objects.count(), 0)
++        # Nothing *false* survives: the claim cannot outlive the row it describes.
++        # What a table owner can destroy is the history itself, and no in-database
++        # mechanism in this design stops that; the boundary is documented in
++        # AI02_STAGEA_ACK_PROTOCOL.md rather than hidden behind a claim.
++        self.assertEqual(IrcHolder.objects.count(), 0)
++        self.assertEqual(IrcAcknowledgement.objects.count(), 0)
++        self.assertNotEqual(presentation.pk, 0)
++
++
++class SwapTests(TestCase):
++    """N-4: an acknowledged exchange, with the invariant restored afterwards."""
++
++    def setUp(self):
++        from django.contrib.auth.models import Permission
++        self.owner = User.objects.create_user('swapper', password='test-only', is_staff=True)
++        self.owner.user_permissions.add(*Permission.objects.filter(
++            content_type__app_label='catalog',
++            codename__in=('view_productpresentation', 'add_productpresentation',
++                          'change_productpresentation')))
++        self.left = make_presentation('AAA-1')
++        self.right = make_presentation('BBB-2')
++
++    def swap(self, reason='اصلاح کدهای جابه‌جا شده'):
++        from .manual_entry import swap_irc
++        return swap_irc(actor=self.owner, first=self.left, second=self.right, reason=reason)
++
++    def test_swap_exchanges_codes_projections_and_search_text(self):
++        self.swap()
++        self.left.refresh_from_db()
++        self.right.refresh_from_db()
++        self.assertEqual((self.left.irc, self.left.irc_normalized), ('BBB-2', 'bbb-2'))
++        self.assertEqual((self.right.irc, self.right.irc_normalized), ('AAA-1', 'aaa-1'))
++        self.assertIn('bbb-2', self.left.search_text)
++        self.assertIn('aaa-1', self.right.search_text)
++        # The claims moved with the codes and none of them stayed acknowledged.
++        self.assertEqual(holders(), {'bbb-2': self.left.pk, 'aaa-1': self.right.pk})
++        self.assertEqual([claim.ack_token for claim in IrcHolder.objects.all()], [None, None])
++        evidence = IrcAcknowledgement.objects.get()
++        # The token is a digest, not the reason: the reason lives in the revision row
++        # written in the same transaction, and the evidence is correlated to it by the
++        # presentation, the duplicate it names and the transaction id.
++        self.assertTrue(evidence.token.startswith('ack:'))
++        # ``duplicate_of`` names the row that held the target identity when the first
++        # half of the exchange ran — here the right-hand row.
++        self.assertEqual(evidence.duplicate_of, self.right.pk)
++        self.assertTrue(evidence.txid)
++        from .models import PresentationRevision
++        self.assertTrue(all(revision.reason.startswith('اصلاح')
++                            for revision in PresentationRevision.objects.all()))
++
++    def test_both_rows_gain_a_revision_naming_the_exchange(self):
++        from .models import PresentationRevision
++        self.swap()
++        revisions = PresentationRevision.objects.order_by('pk')
++        self.assertEqual([revision.presentation_id for revision in revisions],
++                         [self.left.pk, self.right.pk])
++        for revision in revisions:
++            self.assertEqual(revision.action, PresentationRevision.UPDATE)
++            self.assertEqual(list(revision.changes), ['irc'])
++            self.assertEqual(revision.editor_id, self.owner.pk)
++
++    def test_the_invariant_is_restored_for_the_next_writer(self):
++        self.swap()
++        for irc in ('AAA-1', 'BBB-2'):
++            with self.subTest(irc=irc):
++                with self.assertRaises(IntegrityError) as caught, transaction.atomic():
++                    make_presentation(irc)
++                self.assertTrue(is_duplicate_violation(caught.exception))
++
++    def test_refusals_are_app_level_and_leave_nothing_behind(self):
++        before = list(ProductPresentation.objects.order_by('pk').values_list('pk', 'irc'))
++        with self.assertRaises(ManualEntryError):
++            self.swap(reason='  ')
++        with self.assertRaises(ManualEntryError):
++            from .manual_entry import swap_irc
++            swap_irc(actor=self.owner, first=self.left, second=self.left, reason='same row')
++        self.assertEqual(list(ProductPresentation.objects.order_by('pk').values_list('pk', 'irc')), before)
++        from .models import PresentationRevision
++        self.assertEqual(PresentationRevision.objects.count(), 0)
++
++
++class PackageRevisionIrcTests(TestCase):
++    """W14/W15: a package revision may repeat its parent's IRC, and must not be blocked."""
++
++    def setUp(self):
++        self.writer = User.objects.create_user('identity-writer', password='x')
++        self.product_id = create_product_chain(self.writer)
++
++    def make_package(self, irc, quantity=1):
++        with transaction.atomic():
++            with connection.cursor() as cursor:
++                cursor.execute(
++                    "INSERT INTO catalog_identitypackagedraft (source_name, source_url, payload_sha256, "
++                    "created_at, product_sha256, description, quantity, quantity_unit, irc, irc_normalized, "
++                    "recorded_by_id, product_id) VALUES ('s', 'https://e.test/pkg', repeat('1', 64), now(), "
++                    "repeat('2', 64), 'بسته', %s, 'جعبه', %s, '', %s, %s) RETURNING id",
++                    [quantity, irc, self.writer.pk, self.product_id])
++                return IdentityPackageDraft.objects.get(pk=cursor.fetchone()[0])
++
++    def link_revision(self, parent, child, reason='اصلاح بسته'):
++        return IdentityPackageRevision.objects.create(
++            parent=parent, child=child, recorded_by=self.writer, change_reason=reason,
++            parent_graph_sha256='a' * 64, child_graph_sha256='b' * 64, payload_sha256='c' * 64)
++
++    def test_revision_repeats_the_parent_irc_without_a_uniqueness_refusal(self):
++        parent = self.make_package('PKG-77')
++        child = self.make_package('PKG-77', quantity=2)
++        self.link_revision(parent, child)
++        self.assertEqual((parent.irc_normalized, child.irc_normalized), ('pkg-77', 'pkg-77'))
++        # No uniqueness rule may invalidate revision history: both drafts are claims
++        # by the same writer about the same package identity.
++        self.assertEqual(IdentityPackageDraft.objects.filter(irc_normalized='pkg-77').count(), 2)
++
++    def test_census_view_reports_the_duplicate_without_constraining_it(self):
++        parent = self.make_package('PKG-88')
++        child = self.make_package('PKG-88', quantity=3)
++        self.link_revision(parent, child)
++        with connection.cursor() as cursor:
++            cursor.execute('SELECT draft_count, asserting_editors, revision_links '
++                           'FROM catalog_identitypackage_irc_census WHERE irc_normalized = %s', ['pkg-88'])
++            self.assertEqual(cursor.fetchone(), (2, 1, 1))
++
++    def test_bulk_written_package_projection_is_derived_and_corrected(self):
++        package = self.make_package('PKG-99')
++        IdentityPackageDraft.objects.filter(pk=package.pk).update(irc='PKG-100')
++        package.refresh_from_db()
++        self.assertEqual(package.irc_normalized, 'pkg-100')
+diff --git a/catalog/test_projection_concurrency.py b/catalog/test_projection_concurrency.py
+index 130e4b5..096cca0 100644
+--- a/catalog/test_projection_concurrency.py
++++ b/catalog/test_projection_concurrency.py
+@@ -230,7 +230,11 @@ class ProjectionConcurrencyTests(TransactionTestCase):
+         from .quality import inspect_batch
+         ProductPresentation.objects.filter(pk=self.product.pk).update(irc='002', strength='20 mg')
+         damaged = inspect_batch()['rows'][0]
+-        self.assertIn('irc_projection', damaged['issues'])
++        # Stage-A-D: the database derives ``irc_normalized`` from the IRC on the raw
++        # write itself, so only the app-owned search projection is left stale. The
++        # bypass this test documents still exists — it just no longer reaches the
++        # identity projection.
++        self.assertNotIn('irc_projection', damaged['issues'])
+         self.assertIn('search_projection', damaged['issues'])
+         # A later controlled partial save refreshes both projections, but this is
+         # not an automatic repair for arbitrary bypassed writes.
+diff --git a/catalog/test_projection_length.py b/catalog/test_projection_length.py
+index d3c85bd..ace5eaa 100644
+--- a/catalog/test_projection_length.py
++++ b/catalog/test_projection_length.py
+@@ -1,7 +1,9 @@
+ """Synthetic normalized IRC length boundaries for model saves."""
+ from django.core.exceptions import ValidationError
++from django.db import IntegrityError, transaction
+ from django.test import TestCase
+ 
++from .irc_guard import is_projection_length_violation
+ from .models import ProductPresentation
+ 
+ 
+@@ -42,13 +44,21 @@ class PresentationProjectionLengthTests(TestCase):
+         product.refresh_from_db()
+         self.assertEqual((product.irc, product.irc_normalized), ('001', '001'))
+ 
+-    def test_oversized_stored_irc_projection_can_be_fixed_in_partial_save(self):
++    def test_oversized_stored_irc_projection_can_no_longer_be_written_at_all(self):
++        # Stage-A could reach a row whose stored projection was longer than the
++        # column: the raw write only failed if the *raw* code overflowed, and the
++        # projection was whatever the writer happened to send. The derived-projection
++        # trigger refuses the write by name instead, so the partial-save repair this
++        # test used to exercise has no state left to repair.
+         product = ProductPresentation.objects.create(**self.fields, irc='001')
+-        ProductPresentation.objects.filter(pk=product.pk).update(irc='ﬃ' * 27)
+-        product.name_fa = 'تغییر نباید ثبت شود'
+-        with self.assertRaises(ValidationError):
+-            product.save(update_fields=['name_fa'])
++        with self.assertRaises(IntegrityError) as caught, transaction.atomic():
++            ProductPresentation.objects.filter(pk=product.pk).update(irc='ﬃ' * 27)
++        self.assertTrue(is_projection_length_violation(caught.exception))
++        product.refresh_from_db()
++        self.assertEqual((product.irc, product.irc_normalized), ('001', '001'))
++        # A partial save onto a valid code still works and refreshes both projections.
+         product.irc = '002'
+         product.save(update_fields=['irc'])
+         product.refresh_from_db()
+-        self.assertEqual((product.irc, product.irc_normalized, product.name_fa), ('002', '002', self.fields['name_fa']))
++        self.assertEqual((product.irc, product.irc_normalized, product.name_fa),
++                         ('002', '002', self.fields['name_fa']))
+diff --git a/catalog/test_projection_repair.py b/catalog/test_projection_repair.py
+index 4a0fc0b..3782423 100644
+--- a/catalog/test_projection_repair.py
++++ b/catalog/test_projection_repair.py
+@@ -7,10 +7,12 @@ from unittest.mock import patch
+ 
+ from django.core import signing
+ from django.core.management import CommandError, call_command
++from django.db import IntegrityError, transaction
+ from django.db.models.query import QuerySet
+ from django.test import TestCase, override_settings
+ 
+ from .models import ProductPresentation
++from .irc_guard import is_projection_length_violation
+ from .normalization import normalize_search
+ from .projection_repair import (MAX_PK, MAX_SEARCH_LENGTH, SALT, ProjectionRepairError,
+                                 apply_projection, preview_projection)
+@@ -31,6 +33,9 @@ class ProjectionRepairTests(TestCase):
+             verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc), published=True)
+ 
+     def damage(self):
++        # A raw IRC edit: the database derives ``irc_normalized`` itself (migration
++        # 0012), so the only projection left stale is the Python-derived
++        # ``search_text``. That is what the repair tool is for.
+         ProductPresentation.objects.filter(pk=self.product.pk).update(irc='۰۰۲', strength='20 mg')
+ 
+     def preview(self):
+@@ -43,7 +48,10 @@ class ProjectionRepairTests(TestCase):
+         self.damage()
+         before = ProductPresentation.objects.values().get(pk=self.product.pk)
+         plan = self.preview()
+-        self.assertEqual((plan['status'], plan['fields']), ('needs_repair', ['search_text', 'irc_normalized']))
++        # N-2: the database owns ``irc_normalized`` and has already derived it at the
++        # moment of the raw write, so the repair plans only the app-owned field.
++        self.assertEqual((plan['status'], plan['fields']), ('needs_repair', ['search_text']))
++        self.assertNotIn('deferred', plan)
+         self.assertEqual(ProductPresentation.objects.values().get(pk=self.product.pk), before)
+         body = json.dumps(plan, ensure_ascii=False)
+         decoded = base64.urlsafe_b64decode(plan['token'].split(':')[0] + '===').decode()
+@@ -60,25 +68,40 @@ class ProjectionRepairTests(TestCase):
+         with self.assertRaises(ProjectionRepairError): self.apply(plan['token'])
+         self.assertNotIn('irc_projection', inspect_batch()['rows'][0]['issues'])
+ 
+-    def test_search_and_price_match_can_change_after_repair(self):
++    def test_identity_projection_is_immediate_and_search_projection_needs_the_repair(self):
++        # Two different projections, two different owners. ``irc_normalized`` is
++        # derived by the database (0012), so price matching by IRC sees a raw edit
++        # immediately, with no repair at all. ``search_text`` is still a Python
++        # projection maintained by ``ProductPresentation.save()``; a raw edit leaves
++        # it stale, which is exactly what this repair tool exists to fix. The test
++        # pins both halves so neither can regress silently.
+         self.damage()
+-        match = dict(irc='002', manufacturer='شرکت فرضی', strength='20 mg', dosage_form='قرص', package_description='10 عدد')
+-        self.assertEqual(suggest_product(match), ('unmatched', None))
+-        self.assertEqual(search_product_page('002')[0], [])
+-        self.apply(self.preview()['token'])
++        match = dict(irc='002', manufacturer='شرکت فرضی', strength='20 mg', dosage_form='قرص',
++                     package_description='10 عدد')
+         status, product = suggest_product(match)
+         self.assertEqual((status, product.pk), ('suggested', self.product.pk))
++        self.assertEqual([p.pk for p in search_product_page('002')[0]], [])
++        self.assertEqual(sorted(self.apply(self.preview()['token'])['fields']), ['search_text'])
++        self.assertEqual(suggest_product(match)[0], 'suggested')
+         self.assertEqual([p.pk for p in search_product_page('002')[0]], [self.product.pk])
+ 
+-    def test_single_projection_drift_and_blank_irc(self):
++    def test_raw_projection_write_cannot_create_drift_and_blank_irc_stays_blank(self):
++        # The 0011 guard only refused an *empty* projection; a non-empty stale value
++        # survived, which is what this test used to repair. The derived projection
++        # removes the state: a raw writer that names ``irc_normalized`` is overruled.
+         ProductPresentation.objects.filter(pk=self.product.pk).update(irc_normalized='wrong')
+-        plan = self.preview()
+-        self.assertEqual(plan['fields'], ['irc_normalized'])
+-        self.assertEqual(self.apply(plan['token'])['fields'], ['irc_normalized'])
++        self.product.refresh_from_db()
++        self.assertEqual(self.product.irc_normalized, '001')
++        self.assertEqual(self.preview()['status'], 'consistent')
+         ProductPresentation.objects.filter(pk=self.product.pk).update(irc='', irc_normalized='wrong')
++        self.product.refresh_from_db()
++        self.assertEqual(self.product.irc_normalized, '')
++        # A blank IRC is not an identity, so the registry holds no claim for it and
++        # only the app-owned projection needs attention.
+         plan = self.preview()
+-        self.assertEqual(plan['fields'], ['search_text', 'irc_normalized'])
+-        self.apply(plan['token'])
++        self.assertEqual(plan['status'], 'needs_repair')
++        self.assertEqual(plan['fields'], ['search_text'])
++        self.assertEqual(self.apply(plan['token'])['status'], 'repaired')
+         self.product.refresh_from_db()
+         self.assertEqual(self.product.irc_normalized, '')
+ 
+@@ -109,7 +132,14 @@ class ProjectionRepairTests(TestCase):
+         with self.assertRaises(ProjectionRepairError): self.apply(plan['token'])
+ 
+     def test_invalid_identity_is_skipped_without_echo_or_writes(self):
+-        for changes in [dict(name_fa='\x01secret'), dict(manufacturer='\u200c'), dict(irc='ﬃ' * 40),
++        # A 40-character ``ﬃ`` IRC normalizes to 120 characters and no longer fits the
++        # 80-character projection column. The database refuses it by name at write
++        # time (``catalog_irc_projection_length``) instead of storing a truncated
++        # projection, so it cannot become an "unsafe row" to skip any more.
++        with self.assertRaises(IntegrityError) as caught, transaction.atomic():
++            ProductPresentation.objects.filter(pk=self.product.pk).update(irc='ﬃ' * 40)
++        self.assertTrue(is_projection_length_violation(caught.exception))
++        for changes in [dict(name_fa='\x01secret'), dict(manufacturer='\u200c'),
+                         dict(search_text='x' * (MAX_SEARCH_LENGTH + 1))]:
+             with self.subTest(changes=changes):
+                 ProductPresentation.objects.filter(pk=self.product.pk).update(**changes)
+diff --git a/catalog/test_projection_repair_concurrency.py b/catalog/test_projection_repair_concurrency.py
+index 2cf553c..6e1e2e8 100644
+--- a/catalog/test_projection_repair_concurrency.py
++++ b/catalog/test_projection_repair_concurrency.py
+@@ -19,7 +19,7 @@ class ProjectionRepairConcurrencyTests(TransactionTestCase):
+             name_fa='فرآورده ساختگی', manufacturer='سازنده فرضی', strength='5 mg',
+             dosage_form='قرص', package_description='10 عدد', irc='001',
+             source_name='منبع ساختگی', source_url='https://example.org/synthetic')
+-        ProductPresentation.objects.filter(pk=self.product.pk).update(irc='002')
++        ProductPresentation.objects.filter(pk=self.product.pk).update(irc='002', search_text='stale-projection')
+         self.token = preview_projection(presentation_id=self.product.pk)['token']
+ 
+     def worker(self, func, lock_timeout='5s'):
+diff --git a/catalog/test_projection_repair_stdin.py b/catalog/test_projection_repair_stdin.py
+index 6645cf8..e6a52d5 100644
+--- a/catalog/test_projection_repair_stdin.py
++++ b/catalog/test_projection_repair_stdin.py
+@@ -28,7 +28,9 @@ class ProjectionRepairStdinTests(TestCase):
+             source_name='منبع ساختگی', source_url='https://example.org/synthetic')
+ 
+     def setUp(self):
+-        ProductPresentation.objects.filter(pk=self.product.pk).update(irc='002')
++        # The drift this tool can repair on Stage-A-D is the app-owned
++        # ``search_text``: a raw IRC edit re-derives ``irc_normalized`` itself.
++        ProductPresentation.objects.filter(pk=self.product.pk).update(irc='002', search_text='stale-projection')
+         self.token = preview_projection(presentation_id=self.product.pk)['token']
+ 
+     def call(self, **kwargs):
+@@ -39,7 +41,8 @@ class ProjectionRepairStdinTests(TestCase):
+     def test_commit_with_stdin_token_and_optional_single_line_ending(self):
+         for ending in ('', '\n', '\r\n'):
+             with self.subTest(ending=repr(ending)):
+-                ProductPresentation.objects.filter(pk=self.product.pk).update(irc='002', irc_normalized='001')
++                ProductPresentation.objects.filter(pk=self.product.pk).update(
++                    irc='002', irc_normalized='001', search_text='stale-projection')
+                 token = preview_projection(presentation_id=self.product.pk)['token']
+                 with patch('sys.stdin', io.StringIO(token + ending)):
+                     result = self.call(commit=True, confirm_synthetic=True, token_stdin=True)
+@@ -142,7 +145,7 @@ class ProjectionRepairStdinCliTests(TransactionTestCase):
+             name_fa='محصول ساختگی', name_en='Synthetic', manufacturer='سازنده ساختگی',
+             strength='5 mg', dosage_form='قرص', package_description='10 عدد', irc='001',
+             source_name='منبع ساختگی', source_url='https://example.org/synthetic')
+-        ProductPresentation.objects.filter(pk=product.pk).update(irc='002')
++        ProductPresentation.objects.filter(pk=product.pk).update(irc='002', search_text='stale-projection')
+         token = preview_projection(presentation_id=product.pk)['token']
+         env = {key: os.environ[key] for key in ('PATH', 'HOME', 'LANG') if key in os.environ}
+         env.update(DJANGO_SETTINGS_MODULE='daroobank.synthetic_test_settings', DAROOBANK_DEBUG='1',
+diff --git a/catalog/test_quality.py b/catalog/test_quality.py
+index b1109e2..a9bd720 100644
+--- a/catalog/test_quality.py
++++ b/catalog/test_quality.py
+@@ -10,6 +10,8 @@ from django.test import TestCase, override_settings
+ from django.urls import reverse
+ 
+ from .models import ProductPresentation
++from .normalization import normalize_search
++from .testing_irc import duplicate_allowed
+ from .quality import BATCH_SIZE, MAX_PK, QualityError, inspect_batch
+ 
+ 
+@@ -21,8 +23,10 @@ class CatalogQualityTests(TestCase):
+                           strength='۵ میلی‌گرم', dosage_form='قرص', package_description='۱۰ عدد', irc='۰۰۱',
+                           source_name='منبع', source_url='https://example.org/item',
+                           verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+-        cls.public = ProductPresentation.objects.create(**cls.fields, published=True)
+-        cls.draft = ProductPresentation.objects.create(**{**cls.fields, 'name_fa': 'پیش‌نویس محرمانه'}, published=False)
++        # Two rows share one IRC on purpose (public twin and private draft).
++        with duplicate_allowed(normalize_search(cls.fields['irc'])):
++            cls.public = ProductPresentation.objects.create(**cls.fields, published=True)
++            cls.draft = ProductPresentation.objects.create(**{**cls.fields, 'name_fa': 'پیش‌نویس محرمانه'}, published=False)
+         cls.user = get_user_model().objects.create_user('quality', password='test-password-123', is_staff=True)
+         cls.user.user_permissions.add(Permission.objects.get(codename='view_productpresentation'))
+         cls.candidate_user = get_user_model().objects.create_user('candidate', password='test-password-123', is_staff=True)
+@@ -55,7 +59,9 @@ class CatalogQualityTests(TestCase):
+             name_fa='نام تغییر یافته', irc='009', source_url='https://example.org/item?token=hidden')
+         row = inspect_batch()['rows'][0]
+         self.assertEqual(row['public_filter'], 'passes')  # internal source hygiene is a stricter diagnostic only
+-        self.assertEqual(row['issues'], ['search_projection', 'irc_projection', 'weak_source_url'])
++        # Stage-A-D derives the identity projection on the raw write, so only the
++        # app-owned search projection and the source hygiene are left to report.
++        self.assertEqual(row['issues'], ['search_projection', 'weak_source_url'])
+         ProductPresentation.objects.filter(pk=self.public.pk).update(source_name=' ')
+         row = inspect_batch()['rows'][0]
+         self.assertEqual(row['public_filter'], 'blocked')
+@@ -74,10 +80,11 @@ class CatalogQualityTests(TestCase):
+         self.assertContains(response, 'نامشخص')
+ 
+     def test_bounded_forward_scan_and_parameter_validation(self):
+-        ProductPresentation.objects.bulk_create([
+-            ProductPresentation(**{**self.fields, 'name_fa': f'fixture-{i}'}, published=False)
+-            for i in range(BATCH_SIZE)
+-        ])
++        with duplicate_allowed(normalize_search(self.fields['irc'])):
++            ProductPresentation.objects.bulk_create([
++                ProductPresentation(**{**self.fields, 'name_fa': f'fixture-{i}'}, published=False)
++                for i in range(BATCH_SIZE)
++            ])
+         first = inspect_batch()
+         self.assertEqual(first['scanned'], BATCH_SIZE)
+         self.assertEqual(first['next_after'], first['rows'][-1]['id'])
+@@ -140,7 +147,8 @@ class CatalogQualityTests(TestCase):
+         self.draft.save(update_fields=['irc'])
+         for i in range(BATCH_SIZE - 2):
+             ProductPresentation.objects.create(**{**self.fields, 'name_fa': f'fixture-{i}', 'irc': ''}, published=False)
+-        late = ProductPresentation.objects.create(**self.fields, published=False)
++        with duplicate_allowed(normalize_search(self.fields['irc'])):
++            late = ProductPresentation.objects.create(**self.fields, published=False)
+         first = inspect_batch()
+         self.assertNotIn('duplicate_irc_in_batch', first['rows'][0]['issues'])
+         second = inspect_batch(after=first['next_after'])
+diff --git a/catalog/test_quality_bounded_projection.py b/catalog/test_quality_bounded_projection.py
+index 22a41ea..594b7a1 100644
+--- a/catalog/test_quality_bounded_projection.py
++++ b/catalog/test_quality_bounded_projection.py
+@@ -12,6 +12,8 @@ from django.test.utils import CaptureQueriesContext
+ from django.urls import reverse
+ 
+ from .models import ProductPresentation
++from .normalization import normalize_search
++from .testing_irc import duplicate_allowed
+ from .quality import MAX_INSPECTED_SEARCH_LENGTH, inspect_batch
+ 
+ 
+@@ -41,10 +43,11 @@ class QualityBoundedProjectionTests(TestCase):
+         self.assertEqual(ProductPresentation.objects.get(pk=self.product.pk).search_text, original)
+ 
+     def test_oversized_row_does_not_claim_page_local_duplicate(self):
+-        ProductPresentation.objects.create(
+-            name_fa='نام ساختگی دیگر', manufacturer='سازنده فرضی', strength='5 mg', dosage_form='قرص',
+-            package_description='10 عدد', irc='123', source_name='منبع',
+-            source_url='https://example.org/synthetic')
++        with duplicate_allowed(normalize_search('123')):
++            ProductPresentation.objects.create(
++                name_fa='نام ساختگی دیگر', manufacturer='سازنده فرضی', strength='5 mg', dosage_form='قرص',
++                package_description='10 عدد', irc='123', source_name='منبع',
++                source_url='https://example.org/synthetic')
+         ProductPresentation.objects.filter(pk=self.product.pk).update(search_text='x' * (MAX_INSPECTED_SEARCH_LENGTH + 1))
+         rows = inspect_batch()['rows']
+         self.assertEqual(rows[0]['issues'], ['oversized_search_projection'])
+diff --git a/catalog/test_quality_irc.py b/catalog/test_quality_irc.py
+index 8c03d2f..384e871 100644
+--- a/catalog/test_quality_irc.py
++++ b/catalog/test_quality_irc.py
+@@ -12,6 +12,8 @@ from django.test import TestCase, override_settings
+ from django.urls import reverse
+ 
+ from .models import ProductPresentation
++from .normalization import normalize_search
++from .testing_irc import duplicate_allowed, triggers_disabled
+ from .quality import BATCH_SIZE, MAX_PK, inspect_batch
+ from .quality_irc import CURSOR_SALT, InvalidIRCCursor, QualityAnchorNotFound, inspect_irc
+ 
+@@ -24,8 +26,10 @@ class CatalogIRCInspectionTests(TestCase):
+                           manufacturer='سازنده فرضی', strength='۵ میلی‌گرم', dosage_form='قرص',
+                           package_description='۱۰ عدد', irc='۰۰۱', source_name='منبع ساختگی',
+                           source_url='https://example.org/private', verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+-        cls.anchor = ProductPresentation.objects.create(**cls.fields, published=True)
+-        cls.other = ProductPresentation.objects.create(**{**cls.fields, 'irc': '001'}, published=False)
++        # The second row repeats the anchor's IRC (persian digits, same code).
++        with duplicate_allowed(normalize_search(cls.fields['irc'])):
++            cls.anchor = ProductPresentation.objects.create(**cls.fields, published=True)
++            cls.other = ProductPresentation.objects.create(**{**cls.fields, 'irc': '001'}, published=False)
+         User = get_user_model()
+         cls.viewer = User.objects.create_user('irc-viewer', password='test-only-password', is_staff=True)
+         cls.viewer.user_permissions.add(Permission.objects.get(content_type__app_label='catalog', codename='view_productpresentation'))
+@@ -44,10 +48,14 @@ class CatalogIRCInspectionTests(TestCase):
+         return reverse('staff_catalog_quality_irc', args=[self.anchor.pk if pk is None else pk])
+ 
+     def add_indexed(self, n):
+-        return ProductPresentation.objects.bulk_create([
+-            ProductPresentation(**{**self.fields, 'name_fa': f'نمونه محرمانه {i}'},
+-                                irc_normalized='001', published=(i % 2 == 0)) for i in range(n)
+-        ])
++        # These rows deliberately repeat the anchor's code: acknowledging the
++        # duplicate is what a legitimate writer does, and the derived projection is
++        # still the one the inspector indexes on.
++        with duplicate_allowed(normalize_search(self.fields['irc'])):
++            return ProductPresentation.objects.bulk_create([
++                ProductPresentation(**{**self.fields, 'name_fa': f'نمونه محرمانه {i}'},
++                                    irc_normalized='001', published=(i % 2 == 0)) for i in range(n)
++            ])
+ 
+     def test_finds_indexed_matches_across_original_batch_boundaries(self):
+         self.other.irc = ''; self.other.save(update_fields=['irc'])
+@@ -55,7 +63,8 @@ class CatalogIRCInspectionTests(TestCase):
+             ProductPresentation(**{**self.fields, 'irc': ''}, irc_normalized='', published=False)
+             for _ in range(BATCH_SIZE)
+         ])
+-        late = ProductPresentation.objects.create(**self.fields, published=False)
++        with duplicate_allowed(normalize_search(self.fields['irc'])):
++            late = ProductPresentation.objects.create(**self.fields, published=False)
+         first_batch = inspect_batch()
+         self.assertNotIn('duplicate_irc_in_batch', first_batch['rows'][0]['issues'])
+         report = inspect_irc(anchor_id=self.anchor.pk)
+@@ -94,10 +103,11 @@ class CatalogIRCInspectionTests(TestCase):
+         code = 'SECRET-<script>alert(1)</script>'
+         self.anchor.irc = code
+         self.anchor.save(update_fields=['irc'])
+-        ProductPresentation.objects.bulk_create([
+-            ProductPresentation(**{**self.fields, 'irc': code}, irc_normalized=code.lower(), published=False)
+-            for _ in range(BATCH_SIZE + 1)
+-        ])
++        with duplicate_allowed(normalize_search(code)):
++            ProductPresentation.objects.bulk_create([
++                ProductPresentation(**{**self.fields, 'irc': code}, irc_normalized=code.lower(), published=False)
++                for _ in range(BATCH_SIZE + 1)
++            ])
+         report = inspect_irc(anchor_id=self.anchor.pk)
+         self.assertNotIn(code, json.dumps(report))
+         payload = signing.loads(report['next_cursor'], salt=CURSOR_SALT)
+@@ -136,9 +146,13 @@ class CatalogIRCInspectionTests(TestCase):
+             self.assertNotContains(r, self.fields['source_url'])
+ 
+     def test_inconsistent_matching_index_is_not_reported_as_a_valid_clue(self):
+-        ProductPresentation.objects.filter(pk=self.other.pk).update(irc='002')
+-        damaged = ProductPresentation.objects.create(**self.fields, published=False)
+-        ProductPresentation.objects.filter(pk=damaged.pk).update(irc='bad\x01irc')
++        # A stale index is unreachable through an ordinary write on Stage-A-D: the
++        # trigger derives it. It is still reachable in a database that predates the
++        # trigger, so the damage is written here with the triggers off.
++        with triggers_disabled():
++            ProductPresentation.objects.filter(pk=self.other.pk).update(irc='002')
++            damaged = ProductPresentation.objects.create(**self.fields, published=False)
++            ProductPresentation.objects.filter(pk=damaged.pk).update(irc='bad\x01irc')
+         report = inspect_irc(anchor_id=self.anchor.pk)
+         self.assertEqual(report['consistent'], 0)
+         self.assertEqual(report['inconsistent'], 2)
+@@ -154,7 +168,8 @@ class CatalogIRCInspectionTests(TestCase):
+         for irc, projection, state in [('', '', 'empty'), ('\u200d', '', 'empty'), ('001', '', 'invalid'),
+                                        ('x\x01y', '001', 'invalid'), ('ﬃ' * 40, '001', 'invalid')]:
+             with self.subTest(irc=ascii(irc)):
+-                ProductPresentation.objects.filter(pk=self.anchor.pk).update(irc=irc, irc_normalized=projection)
++                with triggers_disabled():
++                    ProductPresentation.objects.filter(pk=self.anchor.pk).update(irc=irc, irc_normalized=projection)
+                 report = inspect_irc(anchor_id=self.anchor.pk)
+                 self.assertEqual(report['status'], state)
+                 self.assertEqual(report['rows'], [])
+@@ -165,7 +180,8 @@ class CatalogIRCInspectionTests(TestCase):
+                 self.assertContains(response, 'نبود نتیجه به معنی یکتایی نیست' if state == 'empty' else 'بررسی متوقف شد')
+ 
+     def test_missing_or_stale_indexes_are_not_silently_claimed_to_be_complete(self):
+-        ProductPresentation.objects.filter(pk=self.other.pk).update(irc_normalized='other')
++        with triggers_disabled():
++            ProductPresentation.objects.filter(pk=self.other.pk).update(irc_normalized='other')
+         report = inspect_irc(anchor_id=self.anchor.pk)
+         self.assertEqual(report['rows'], [])
+         self.client.force_login(self.viewer)
+@@ -190,7 +206,11 @@ class CatalogIRCInspectionTests(TestCase):
+                     inspect_irc(anchor_id=self.anchor.pk, cursor=forged)
+             ProductPresentation.objects.filter(pk=self.anchor.pk).update(irc='002', irc_normalized='002')
+             with self.assertRaises(InvalidIRCCursor): inspect_irc(anchor_id=self.anchor.pk, cursor=token)
+-            ProductPresentation.objects.filter(pk=self.anchor.pk).update(irc='001', irc_normalized='001')
++            # Moving the anchor back onto a code another row holds is a new claim and
++            # therefore needs a new acknowledgement, even though the earlier one was
++            # acknowledged too: an acknowledgement authorises one write, not a row.
++            with duplicate_allowed('001'):
++                ProductPresentation.objects.filter(pk=self.anchor.pk).update(irc='001', irc_normalized='001')
+         with patch('django.core.signing.time.time', return_value=4601):
+             with self.assertRaises(InvalidIRCCursor): inspect_irc(anchor_id=self.anchor.pk, cursor=token)
+         self.client.force_login(self.viewer)
+@@ -205,7 +225,12 @@ class CatalogIRCInspectionTests(TestCase):
+         self.add_indexed(50)
+         report = inspect_irc(anchor_id=self.anchor.pk)
+         last = report['rows'][-1]['id']
+-        ProductPresentation.objects.filter(pk=last).delete()
++        # The indexed rows above are acknowledged duplicates, and an acknowledged
++        # duplicate cannot be deleted while its evidence exists (the database refuses
++        # the cascade). Delete a plain continuation row instead: this test is about
++        # the cursor surviving a deleted row, not about deleting evidence.
++        plain = ProductPresentation.objects.create(**{**self.fields, 'irc': '', 'name_fa': 'ادامه'}, published=False)
++        ProductPresentation.objects.filter(pk=plain.pk).delete()
+         self.assertEqual(inspect_irc(anchor_id=self.anchor.pk, cursor=report['next_cursor'])['scanned'], 1)
+         for value in [0, -1, MAX_PK + 1, True, None, '1', 99999999]:
+             with self.subTest(value=value), self.assertRaises(QualityAnchorNotFound): inspect_irc(anchor_id=value)
+diff --git a/catalog/testing_irc.py b/catalog/testing_irc.py
+new file mode 100644
+index 0000000..47be6c1
+--- /dev/null
++++ b/catalog/testing_irc.py
+@@ -0,0 +1,51 @@
++"""Test-only helper: write a duplicate IRC the way a legitimate writer would.
++
++Stage-A-D refuses a second presentation with the same normalized IRC unless the
++transaction acknowledges it. Several Stage-A fixtures deliberately create such pairs
++(a published and an unpublished row with one code, a candidate/package comparison, an
++oversized-row probe). Those fixtures keep their intent — they must still hold two rows
++with one IRC — so they acknowledge the duplicate explicitly here instead of the guard
++being weakened for tests.
++
++The acknowledgement is not a bypass: it writes the same evidence row a real owner
++decision writes, and the context manager clears the setting on exit so a later
++assertion in the same transaction cannot be admitted by accident.
++"""
++from contextlib import contextmanager
++
++from .irc_guard import acknowledging_duplicates
++
++REASON = 'synthetic test fixture: deliberate duplicate'
++
++
++@contextmanager
++def duplicate_allowed(irc_normalized):
++    with acknowledging_duplicates(actor=None, reason=REASON, irc_normalized=irc_normalized,
++                                  duplicate_pks=[]):
++        yield
++
++
++@contextmanager
++def triggers_disabled():
++    """Write the data a superuser (or a pre-guard database) could have written.
++
++    The inspector's job is to spot damaged rows, so its tests have to be able to
++    create them. On Stage-A-D no ordinary write can produce a stale projection, so
++    the damage is written the only way it still can be: with the row triggers off.
++    That needs a superuser session; where the test role is not one, the test skips
++    with that reason instead of pretending the state is reachable.
++    """
++    import unittest
++
++    from django.db import connection
++
++    with connection.cursor() as cursor:
++        cursor.execute('SELECT rolsuper FROM pg_roles WHERE rolname = current_user')
++        if not cursor.fetchone()[0]:
++            raise unittest.SkipTest('damaged-row fixtures need a superuser session to disable triggers')
++        cursor.execute("SELECT set_config('session_replication_role', 'replica', true)")
++    try:
++        yield
++    finally:
++        with connection.cursor() as cursor:
++            cursor.execute("SELECT set_config('session_replication_role', 'origin', true)")
+diff --git a/catalog/tests.py b/catalog/tests.py
+index 1c17328..e44dd01 100644
+--- a/catalog/tests.py
++++ b/catalog/tests.py
+@@ -4,6 +4,7 @@ from django.test import TestCase
+ from django.urls import reverse
+ from .models import ProductPresentation
+ from .normalization import normalize_search
++from .testing_irc import duplicate_allowed
+ 
+ class SearchNormalizationTests(TestCase):
+     def test_normalizes_character_digits_and_spacing(self):
+@@ -13,8 +14,13 @@ class SearchNormalizationTests(TestCase):
+ class ProductSearchTests(TestCase):
+     def setUp(self):
+         self.data = dict(name_fa='داروی آزمایشی', name_en='Synthetic product', manufacturer='شرکت نمونه', strength='۵ میلی‌گرم', dosage_form='قرص', package_description='۱۰ عدد', irc='001234', source_name='منبع آزمایشی', source_url='https://example.org/product', verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+-        ProductPresentation.objects.create(**self.data, published=True)
+-        ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
++        # Two rows deliberately share one IRC (a published and an unpublished twin).
++        # Stage-A-D requires that duplicate to be acknowledged, so the fixture
++        # acknowledges it the way a real writer would instead of the guard being
++        # weakened for tests.
++        with duplicate_allowed(normalize_search(self.data['irc'])):
++            ProductPresentation.objects.create(**self.data, published=True)
++            ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+ 
+     def test_published_only_and_no_query_enumeration(self):
+         response = self.client.get(reverse('search'), {'q': 'شرکت نمونه'})
+@@ -42,8 +48,9 @@ class ProductSearchTests(TestCase):
+             ProductPresentation.objects.create(**{**self.data, 'source_url': 'javascript:alert(1)'}, published=True)
+ 
+     def test_api_bounds_results_and_filters_unsafe_source_after_bulk_write(self):
+-        for i in range(35):
+-            ProductPresentation.objects.create(**{**self.data, 'name_fa': f'محصول نمونه {i}'}, published=True)
++        with duplicate_allowed(normalize_search(self.data['irc'])):
++            for i in range(35):
++                ProductPresentation.objects.create(**{**self.data, 'name_fa': f'محصول نمونه {i}'}, published=True)
+         draft = ProductPresentation.objects.get(published=False)
+         ProductPresentation.objects.filter(pk=draft.pk).update(published=True, source_url='javascript:alert(1)')
+         response = self.client.get(reverse('search_api'), {'q': 'شرکت نمونه'})

@@ -1,0 +1,1414 @@
+suite start 2026-12-28T20:31:45Z tree=/tmp/sa/stageA-d db=dcat args=<all>
+Creating test database for alias 'default'...
+.............................................................................................................................................................................................................................................................................................................................................................................................................................................................................F................................................................................E...............................F....FF.............................................................................................................Forbidden (CSRF cookie not set.): /staff/
+Forbidden (CSRF token missing.): /staff/
+...............................................................................................................................................................................................E..E....EE....F.......E....E...E.....E..................................................E................E..............................................................................................................................................................................................................s......................................................................F............FF........F....F...........F.......F..........................F.......................................................F............F.....F....................................F..F.............FFF........Fs......s.................................F................................FF..FFFFF..............................F.F.......FF...FF..F....FFFF..................F...................................................................................F...FFF.....F.FFF.F....F............................FF.........................FFF.FFF.........................................................................................F.......................................................F.............F.........Session data corrupted
+Session data corrupted
+Session data corrupted
+..Session data corrupted
+Session data corrupted
+..F..................F...F..............................................................................................................sssssss...............................................................E..........................................................................
+======================================================================
+ERROR: test_overflow_sentinel_keeps_ambiguous_result_and_is_not_transferred (daroobank.test_matching_projection_fetch.PriceMatchingProjectionTests.test_overflow_sentinel_keeps_ambiguous_result_and_is_not_transferred)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 0000123 is already held by presentation 1432; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "0000123", "presentation_id" : 1432}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_matching_projection_fetch.py", line 77, in test_overflow_sentinel_keeps_ambiguous_result_and_is_not_transferred
+    ProductPresentation.objects.bulk_create(copies)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 825, in bulk_create
+    returned_columns = self._batched_insert(
+                       ^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 1901, in _batched_insert
+    self._insert(
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 0000123 is already held by presentation 1432; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "0000123", "presentation_id" : 1432}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_match_candidate_limit_is_conservative (pricing.test_comparisons.PriceComparisonTests.test_match_candidate_limit_is_conservative)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 1569; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1569}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/pricing/test_comparisons.py", line 269, in test_match_candidate_limit_is_conservative
+    self.product(manufacturer='سازنده متفاوت')
+  File "/tmp/sa/stageA-d/pricing/test_comparisons.py", line 40, in product
+    return ProductPresentation.objects.create(name_fa='محصول ساختگی', manufacturer=manufacturer, strength='5 mg',
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/sa/stageA-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/stageA-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 1569; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1569}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_review_rechecks_overflow_after_form_was_loaded (pricing.test_comparisons.PriceComparisonTests.test_review_rechecks_overflow_after_form_was_loaded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 1571; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1571}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/pricing/test_comparisons.py", line 256, in test_review_rechecks_overflow_after_form_was_loaded
+    self.product(manufacturer='سازنده متفاوت')
+  File "/tmp/sa/stageA-d/pricing/test_comparisons.py", line 40, in product
+    return ProductPresentation.objects.create(name_fa='محصول ساختگی', manufacturer=manufacturer, strength='5 mg',
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/sa/stageA-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/stageA-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 1571; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1571}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_invalid_duplicate_cannot_be_ignored_to_claim_unique_match (pricing.test_corrupt_presentation_matching.CorruptPresentationMatchingTests.test_invalid_duplicate_cannot_be_ignored_to_claim_unique_match)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001 is already held by presentation 1573; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001", "presentation_id" : 1573}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/pricing/test_corrupt_presentation_matching.py", line 60, in test_invalid_duplicate_cannot_be_ignored_to_claim_unique_match
+    duplicate = ProductPresentation.objects.create(**self.product_data)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/sa/stageA-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/stageA-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001 is already held by presentation 1573; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001", "presentation_id" : 1573}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_invalid_first_match_stays_ambiguous_after_later_valid_match (pricing.test_corrupt_presentation_matching.CorruptPresentationMatchingTests.test_invalid_first_match_stays_ambiguous_after_later_valid_match)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001 is already held by presentation 1573; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001", "presentation_id" : 1573}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/pricing/test_corrupt_presentation_matching.py", line 69, in test_invalid_first_match_stays_ambiguous_after_later_valid_match
+    ProductPresentation.objects.create(**self.product_data)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/sa/stageA-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/stageA-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001 is already held by presentation 1573; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001", "presentation_id" : 1573}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_all_statuses_distinct_keys_and_fresh_cache_on_each_call (pricing.test_import_cache.PriceImportCacheTests.test_all_statuses_distinct_keys_and_fresh_cache_on_each_call)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 1577; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1577}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/pricing/test_import_cache.py", line 60, in test_all_statuses_distinct_keys_and_fresh_cache_on_each_call
+    ProductPresentation.objects.create(**self.product_data)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/sa/stageA-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/stageA-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 1577; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1577}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_oversized_ambiguous_set_is_cached_without_false_unique (pricing.test_import_cache.PriceImportCacheTests.test_oversized_ambiguous_set_is_cached_without_false_unique)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 1577; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1577}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/pricing/test_import_cache.py", line 110, in test_oversized_ambiguous_set_is_cached_without_false_unique
+    for _ in range(100): ProductPresentation.objects.create(**self.product_data)
+                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/sa/stageA-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/stageA-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 1577; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1577}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_exact_cap_and_over_cap_remain_conservative_even_for_stale_index (pricing.test_import_irc_cache.PriceIRCMatchCacheTests.test_exact_cap_and_over_cap_remain_conservative_even_for_stale_index)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 1581; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1581}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/pricing/test_import_irc_cache.py", line 88, in test_exact_cap_and_over_cap_remain_conservative_even_for_stale_index
+    ProductPresentation.objects.create(**{**self.product_data, 'strength': f'{i + 100} mg'})
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/sa/stageA-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/stageA-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 1581; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1581}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_static_equivalence_and_one_query_for_distinct_identities_same_irc (pricing.test_import_irc_cache.PriceIRCMatchCacheTests.test_static_equivalence_and_one_query_for_distinct_identities_same_irc)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 1581; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1581}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/pricing/test_import_irc_cache.py", line 52, in test_static_equivalence_and_one_query_for_distinct_identities_same_irc
+    ProductPresentation.objects.create(**{**self.product_data, 'strength': '20 mg'})
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/sa/stageA-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/stageA-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 1581; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1581}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_missing_rights_and_ambiguous_match_fail_closed (pricing.test_workflow.PriceWorkflowTests.test_missing_rights_and_ambiguous_match_fail_closed)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 0000123 is already held by presentation 1589; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "0000123", "presentation_id" : 1589}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/pricing/test_workflow.py", line 181, in test_missing_rights_and_ambiguous_match_fail_closed
+    ProductPresentation.objects.create(
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/sa/stageA-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/stageA-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 0000123 is already held by presentation 1589; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "0000123", "presentation_id" : 1589}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_exact_match_requires_all_fields_and_duplicate_matches_are_ambiguous (pricing.tests.PriceImportTests.test_exact_match_requires_all_fields_and_duplicate_matches_are_ambiguous)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 001234 is already held by presentation 1599; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1599}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/pricing/tests.py", line 137, in test_exact_match_requires_all_fields_and_duplicate_matches_are_ambiguous
+    ProductPresentation.objects.create(**self.product_data)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/sa/stageA-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/stageA-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 001234 is already held by presentation 1599; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "001234", "presentation_id" : 1599}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+ERROR: test_new_duplicate_can_commit_after_locked_query_before_review_commits (pricing.test_concurrency.PriceConcurrencyTests.test_new_duplicate_can_commit_after_locked_query_before_review_commits)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+psycopg.errors.UniqueViolation: IRC identity 123456 is already held by presentation 1657; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "123456", "presentation_id" : 1657}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/pricing/test_concurrency.py", line 108, in test_new_duplicate_can_commit_after_locked_query_before_review_commits
+    ProductPresentation.objects.create(**self.product_data)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 665, in create
+    obj.save(force_insert=True, using=self.db)
+  File "/tmp/sa/stageA-d/catalog/models.py", line 134, in save
+    return self._save_with_projection(values, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/stageA-d/catalog/models.py", line 140, in _save_with_projection
+    return super().save(**kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 902, in save
+    self.save_base(
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1008, in save_base
+    updated = self._save_table(
+              ^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1169, in _save_table
+    results = self._do_insert(
+              ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/base.py", line 1210, in _do_insert
+    return manager._insert(
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/manager.py", line 87, in manager_method
+    return getattr(self.get_queryset(), name)(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/query.py", line 1873, in _insert
+    return query.get_compiler(using=using).execute_sql(returning_fields)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/models/sql/compiler.py", line 1882, in execute_sql
+    cursor.execute(sql, params)
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 79, in execute
+    return self._execute_with_wrappers(
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 92, in _execute_with_wrappers
+    return executor(sql, params, many, context)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 100, in _execute
+    with self.db.wrap_database_errors:
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/utils.py", line 91, in __exit__
+    raise dj_exc_value.with_traceback(traceback) from exc_value
+  File "/tmp/sa/venv/lib/python3.11/site-packages/django/db/backends/utils.py", line 105, in _execute
+    return self.cursor.execute(sql, params)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/venv/lib/python3.11/site-packages/psycopg/cursor.py", line 117, in execute
+    raise ex.with_traceback(None)
+django.db.utils.IntegrityError: IRC identity 123456 is already held by presentation 1657; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "123456", "presentation_id" : 1657}
+CONTEXT:  PL/pgSQL function catalog_ircholder_sync() line 24 at RAISE
+
+======================================================================
+FAIL: test_a_projection_repair_changes_two_fields_and_creates_no_row_anywhere (daroobank.test_actor_attribution_inventory.PublishedCatalogAttributionTests.test_a_projection_repair_changes_two_fields_and_creates_no_row_anywhere)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_actor_attribution_inventory.py", line 243, in test_a_projection_repair_changes_two_fields_and_creates_no_row_anywhere
+    self.assertEqual(set(report['fields']), {'irc_normalized', 'search_text'})
+AssertionError: Items in the second set but not the first:
+'irc_normalized'
+
+======================================================================
+FAIL: test_no_admin_table_exists (daroobank.test_no_django_admin.NoDjangoAdminTests.test_no_admin_table_exists)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_no_django_admin.py", line 91, in test_no_admin_table_exists
+    self.assertEqual(total, 40, 'the table inventory ADR 0216 / 0242 / 0243 pins changed')
+AssertionError: 43 != 40 : the table inventory ADR 0216 / 0242 / 0243 pins changed
+
+======================================================================
+FAIL: test_no_project_model_is_named_like_an_access_record (daroobank.test_no_read_audit.ReadAuditSchemaTests.test_no_project_model_is_named_like_an_access_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_no_read_audit.py", line 178, in test_no_project_model_is_named_like_an_access_record
+    self.assertEqual(len(project_models()), 31)
+AssertionError: 33 != 31
+
+======================================================================
+FAIL: test_no_table_can_hold_an_access_record (daroobank.test_no_read_audit.ReadAuditSchemaTests.test_no_table_can_hold_an_access_record)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_no_read_audit.py", line 185, in test_no_table_can_hold_an_access_record
+    self.assertEqual(tuple(sorted(names)), SCHEMA_TABLES,
+AssertionError: Tuples differ: ('aut[228 chars]ckage_irc_census', 'catalog_identitypackagedra[960 chars]dow') != ('aut[228 chars]ckagedraft', 'catalog_identitypackagereview', [871 chars]dow')
+
+First differing element 9:
+'catalog_identitypackage_irc_census'
+'catalog_identitypackagedraft'
+
+First tuple contains 3 additional elements.
+First extra element 40:
+'sources_sourceclaimreview'
+
+Diff is 1373 characters long. Set self.maxDiff to None to see it. : a table appeared or disappeared; the schema inventory ADRs 0216 and 0218 pin changed
+
+======================================================================
+FAIL: test_stale_irc_projection_is_still_skipped_not_repaired (pricing.test_corrupt_presentation_matching.CorruptPresentationMatchingTests.test_stale_irc_projection_is_still_skipped_not_repaired)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/pricing/test_corrupt_presentation_matching.py", line 84, in test_stale_irc_projection_is_still_skipped_not_repaired
+    self.assertEqual(ProductPresentation.objects.get(pk=self.product.pk).irc_normalized, '001')
+AssertionError: 'other' != '001'
+- other
++ 001
+
+
+======================================================================
+FAIL: test_the_actor_inventory_is_pinned (daroobank.test_actor_attribution_inventory.ActorInventoryTests.test_the_actor_inventory_is_pinned)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_actor_attribution_inventory.py", line 163, in test_the_actor_inventory_is_pinned
+    self.assertEqual(len(models_by_label), 31, 'the project model count changed')
+AssertionError: 33 != 31 : the project model count changed
+
+======================================================================
+FAIL: test_live_sod_lineage_recheck_races_dormant_sessions_and_cli_boundary (daroobank.test_api_permissions_plan.LiveApiAndPermissionsMeasurementTests.test_live_sod_lineage_recheck_races_dormant_sessions_and_cli_boundary)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_api_permissions_plan.py", line 776, in test_live_sod_lineage_recheck_races_dormant_sessions_and_cli_boundary
+    self.assertEqual(permission_rows, 80)
+AssertionError: 88 != 80
+
+======================================================================
+FAIL: test_no_api_token_role_sod_or_audit_control_exists_while_the_plan_says_so (daroobank.test_api_permissions_plan.NothingImplementedTests.test_no_api_token_role_sod_or_audit_control_exists_while_the_plan_says_so)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_api_permissions_plan.py", line 548, in test_no_api_token_role_sod_or_audit_control_exists_while_the_plan_says_so
+    self.assertEqual(len(models), 31)
+AssertionError: 33 != 31
+
+======================================================================
+FAIL: test_recheck_sites_logging_and_management_command_gates (daroobank.test_api_permissions_plan.UrlSurfaceAndPermissionBoundaryTests.test_recheck_sites_logging_and_management_command_gates)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_api_permissions_plan.py", line 515, in test_recheck_sites_logging_and_management_command_gates
+    self.assertEqual(len(recheck_sites), 23)
+AssertionError: 24 != 23
+
+======================================================================
+FAIL: test_the_module_population_is_the_owner_pin (daroobank.test_architecture_hosting_plan.BoundaryTests.test_the_module_population_is_the_owner_pin)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_architecture_hosting_plan.py", line 872, in test_the_module_population_is_the_owner_pin
+    self.assertEqual(len(found), PROJECT_MODULE_COUNT,
+AssertionError: 134 != 131 : the boundary population is not the population the monitoring suite pins
+
+======================================================================
+FAIL: test_the_five_empty_nodes_are_still_empty (daroobank.test_architecture_hosting_plan.DiagramTests.test_the_five_empty_nodes_are_still_empty)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_architecture_hosting_plan.py", line 811, in test_the_five_empty_nodes_are_still_empty
+    self.assertEqual(len(code), CODE_AND_CONFIG_FILES,
+AssertionError: 289 != 282 : the code and configuration population moved
+
+======================================================================
+FAIL: test_no_code_or_configuration_file_names_a_cloud_provider (daroobank.test_architecture_hosting_plan.OwnershipTests.test_no_code_or_configuration_file_names_a_cloud_provider)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_architecture_hosting_plan.py", line 1230, in test_no_code_or_configuration_file_names_a_cloud_provider
+    self.assertEqual(len(found), NON_DOCUMENT_TEXT_FILES,
+AssertionError: 545 != 537 : the non-document population moved
+
+======================================================================
+FAIL: test_the_neighbour_pins_this_delivery_moves_are_updated (daroobank.test_architecture_hosting_plan.RelationTests.test_the_neighbour_pins_this_delivery_moves_are_updated)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_architecture_hosting_plan.py", line 1325, in test_the_neighbour_pins_this_delivery_moves_are_updated
+    self.assertEqual(len(found), TEST_MODULE_COUNT,
+AssertionError: 257 != 256 : the test-module count moved and its owner pin was not updated
+
+======================================================================
+FAIL: test_no_migration_was_added (daroobank.test_backup_operating_service_plan.NothingImplementedTests.test_no_migration_was_added)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_backup_operating_service_plan.py", line 1623, in test_no_migration_was_added
+    self.assertEqual(len(migrations), owner_constant(BACKUP_SUITE, 'MIGRATION_MODULES'),
+AssertionError: 25 != 21 : a migration was added
+
+======================================================================
+FAIL: test_the_named_role_exists_only_in_a_document (daroobank.test_backup_operating_service_plan.OwnershipTests.test_the_named_role_exists_only_in_a_document)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_backup_operating_service_plan.py", line 1112, in test_the_named_role_exists_only_in_a_document
+    self.assertEqual(len([path for path in tracked_files() if not path.endswith('.md')]),
+AssertionError: 547 != 539 : the non-document total moved
+
+======================================================================
+FAIL: test_the_test_module_counts_are_recounted (daroobank.test_backup_operating_service_plan.PinRecountTests.test_the_test_module_counts_are_recounted)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_backup_operating_service_plan.py", line 1488, in test_the_test_module_counts_are_recounted
+    self.assertEqual(len(found), TEST_MODULE_COUNT,
+AssertionError: 257 != 256 : the test-module count moved and its owner pin was not updated
+
+======================================================================
+FAIL: test_the_code_populations_do_not_move_when_a_test_module_is_added (daroobank.test_backup_operating_service_plan.TreePopulationTests.test_the_code_populations_do_not_move_when_a_test_module_is_added)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_backup_operating_service_plan.py", line 766, in test_the_code_populations_do_not_move_when_a_test_module_is_added
+    self.assertEqual(len(non_test_code_files()), NON_TEST_CODE_FILES,
+AssertionError: 227 != 224 : the non-test code population moved
+
+======================================================================
+FAIL: test_the_tracked_population_is_what_the_plan_says (daroobank.test_backup_operating_service_plan.TreePopulationTests.test_the_tracked_population_is_what_the_plan_says)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_backup_operating_service_plan.py", line 746, in test_the_tracked_population_is_what_the_plan_says
+    self.assertEqual(len(found), TRACKED_FILES, 'the tracked population moved')
+AssertionError: 839 != 831 : the tracked population moved
+
+======================================================================
+FAIL: test_the_attribution_and_rollback_pins_a_backup_record_would_move (daroobank.test_backup_recovery_plan.PinnedInventoryTests.test_the_attribution_and_rollback_pins_a_backup_record_would_move)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_backup_recovery_plan.py", line 701, in test_the_attribution_and_rollback_pins_a_backup_record_would_move
+    self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), MIGRATION_MODULES)
+AssertionError: 25 != 21
+
+======================================================================
+FAIL: test_the_document_and_module_pins_the_plan_moves_are_recounted (daroobank.test_backup_recovery_plan.PinnedInventoryTests.test_the_document_and_module_pins_the_plan_moves_are_recounted) (suite='test_mfa_implementation_plan.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_backup_recovery_plan.py", line 719, in test_the_document_and_module_pins_the_plan_moves_are_recounted
+    self.assertEqual(constant(read(suite), 'TEST_MODULE_COUNT'),
+AssertionError: 255 != 256 : the test-module count these suites pin is not the tree minus one
+
+======================================================================
+FAIL: test_the_document_and_module_pins_the_plan_moves_are_recounted (daroobank.test_backup_recovery_plan.PinnedInventoryTests.test_the_document_and_module_pins_the_plan_moves_are_recounted) (suite='test_secret_rotation_plan.py')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_backup_recovery_plan.py", line 719, in test_the_document_and_module_pins_the_plan_moves_are_recounted
+    self.assertEqual(constant(read(suite), 'TEST_MODULE_COUNT'),
+AssertionError: 255 != 256 : the test-module count these suites pin is not the tree minus one
+
+======================================================================
+FAIL: test_nothing_records_a_dump_or_a_restore (daroobank.test_backup_recovery_plan.RecordedAbsenceTests.test_nothing_records_a_dump_or_a_restore)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_backup_recovery_plan.py", line 649, in test_nothing_records_a_dump_or_a_restore
+    self.assertEqual(len(models), PROJECT_MODEL_COUNT, 'the project model count moved')
+AssertionError: 33 != 31 : the project model count moved
+
+======================================================================
+FAIL: test_the_pin_constants_are_read_from_their_owners (daroobank.test_ci_supply_chain_plan.PinReadingTests.test_the_pin_constants_are_read_from_their_owners)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_ci_supply_chain_plan.py", line 506, in test_the_pin_constants_are_read_from_their_owners
+    self.assertEqual(len(test_modules), migration.TEST_MODULE_COUNT)
+AssertionError: 257 != 256
+
+======================================================================
+FAIL: test_every_foreign_key_is_protect_and_deferrable (daroobank.test_data_governance_plan.DataGovernancePlanTests.test_every_foreign_key_is_protect_and_deferrable)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_data_governance_plan.py", line 821, in test_every_foreign_key_is_protect_and_deferrable
+    self.assertEqual(occurrences[kind], 0, 'a model began using on_delete=%s' % kind)
+AssertionError: 2 != 0 : a model began using on_delete=CASCADE
+
+======================================================================
+FAIL: test_fourteen_models_refuse_an_edit_and_a_delete (daroobank.test_data_governance_plan.DataGovernancePlanTests.test_fourteen_models_refuse_an_edit_and_a_delete)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_data_governance_plan.py", line 732, in test_fourteen_models_refuse_an_edit_and_a_delete
+    self.assertEqual(len(found), GUARD_MESSAGES,
+AssertionError: 40 != 38 : the immutability guard messages changed: 40
+
+======================================================================
+FAIL: test_nothing_on_the_database_side_objects (daroobank.test_data_governance_plan.DataGovernancePlanTests.test_nothing_on_the_database_side_objects) (migration='catalog/migrations/0011_irc_acknowledgement_registry.py', statement='CREATE TRIGGER')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_data_governance_plan.py", line 795, in test_nothing_on_the_database_side_objects
+    self.assertNotIn(statement, text.upper(),
+AssertionError: 'CREATE TRIGGER' unexpectedly found in '"""IRC IDENTITY REGISTRY: ACKNOWLEDGEMENT-PRESERVING UNIVERSAL DUPLICATE GUARD.\n\nTHREE OBJECTS, ONE INVARIANT:\n\n* ``CATALOG_IRCHOLDER`` — ONE ROW PER PRESENTATION THAT CLAIMS AN IRC IDENTITY,\n  WITH A PARTIAL UNIQUE INDEX ON ``IRC_NORMALIZED`` WHERE ``ACK_TOKEN IS NULL``.\n  AT MOST **ONE** PRESENTATION MAY HOLD AN IRC WITHOUT AN ACKNOWLEDGEMENT TOKEN;\n  ANY NUMBER OF ACKNOWLEDGED DUPLICATES MAY SIT BESIDE IT.\n* ``CATALOG_IRCACKNOWLEDGEMENT`` — APPEND-ONLY EVIDENCE WRITTEN BY THE SAME\n  TRIGGER, IN THE SAME TRANSACTION, WHENEVER A DUPLICATE IS ADMITTED.\n* A TRIGGER ON ``CATALOG_PRODUCTPRESENTATION`` THAT MAINTAINS BOTH, FOR INSERTS\n  AND FOR UPDATES OF ``IRC_NORMALIZED``, WHATEVER THE WRITER IS (ORM, BULK,\n  RAW SQL, MANAGEMENT COMMAND).\n\nTHE INVARIANT IS ENFORCED BY A REAL UNIQUE INDEX, SO IT HOLDS UNDER CONCURRENCY\nWITHOUT ANY APPLICATION LOCK: TWO SESSIONS RACING TO INSERT THE SAME IRC BOTH\nWRITE A ROW INTO THE HOLDER TABLE, AND POSTGRESQL MAKES ONE OF THEM FAIL.\n"""\nFROM DJANGO.DB IMPORT MIGRATIONS, MODELS\nIMPORT DJANGO.DB.MODELS.DELETION\n\nGUARD_FUNCTION = """\nCREATE OR REPLACE FUNCTION CATALOG_IRCHOLDER_SYNC() RETURNS TRIGGER\nLANGUAGE PLPGSQL AS $$\nDECLARE\n    V_TOKEN TEXT;\n    V_OTHER BIGINT;\nBEGIN\n    IF TG_OP = \'UPDATE\' THEN\n        IF NEW.IRC_NORMALIZED IS NOT DISTINCT FROM OLD.IRC_NORMALIZED THEN\n            RETURN NEW;\n        END IF;\n        DELETE FROM CATALOG_IRCHOLDER WHERE PRESENTATION_ID = NEW.ID;\n    END IF;\n    IF NEW.IRC_NORMALIZED IS NULL OR NEW.IRC_NORMALIZED = \'\' THEN\n        -- A BLANK IRC IS NOT AN IDENTITY: THE PRODUCT TREATS IT AS "UNKNOWN".\n        RETURN NEW;\n    END IF;\n    V_TOKEN := NULLIF(CURRENT_SETTING(\'DAROOBANK.IRC_ACK\', TRUE), \'\');\n    SELECT H.PRESENTATION_ID INTO V_OTHER\n      FROM CATALOG_IRCHOLDER H\n     WHERE H.IRC_NORMALIZED = NEW.IRC_NORMALIZED\n       AND H.PRESENTATION_ID <> NEW.ID\n     ORDER BY H.PRESENTATION_ID\n     LIMIT 1;\n    IF V_OTHER IS NOT NULL AND V_TOKEN IS NULL THEN\n        RAISE EXCEPTION \'IRC IDENTITY % IS ALREADY HELD BY PRESENTATION %; AN ACKNOWLEDGEMENT IS REQUIRED\',\n            NEW.IRC_NORMALIZED, V_OTHER\n            USING ERRCODE = \'23505\',\n                  CONSTRAINT = \'CATALOG_IRCHOLDER_SINGLE_UNACKNOWLEDGED\',\n                  DETAIL = JSON_BUILD_OBJECT(\'IRC_NORMALIZED\', NEW.IRC_NORMALIZED,\n                                             \'PRESENTATION_ID\', V_OTHER)::TEXT;\n    END IF;\n    INSERT INTO CATALOG_IRCHOLDER (IRC_NORMALIZED, PRESENTATION_ID, ACK_TOKEN, CREATED_AT)\n    VALUES (NEW.IRC_NORMALIZED, NEW.ID, CASE WHEN V_OTHER IS NOT NULL THEN V_TOKEN END, NOW());\n    IF V_OTHER IS NOT NULL THEN\n        INSERT INTO CATALOG_IRCACKNOWLEDGEMENT\n            (PRESENTATION_ID, IRC_NORMALIZED, TOKEN, ACTOR, TXID, DUPLICATE_OF, RECORDED_AT)\n        VALUES (NEW.ID, NEW.IRC_NORMALIZED, V_TOKEN, SESSION_USER,\n                PG_CURRENT_XACT_ID()::TEXT, V_OTHER, NOW());\n    END IF;\n    RETURN NEW;\nEND $$;\n\nCREATE TRIGGER CATALOG_IRCHOLDER_SYNC_INSERT\n    AFTER INSERT ON CATALOG_PRODUCTPRESENTATION\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRCHOLDER_SYNC();\n\nCREATE TRIGGER CATALOG_IRCHOLDER_SYNC_UPDATE\n    AFTER UPDATE OF IRC_NORMALIZED ON CATALOG_PRODUCTPRESENTATION\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRCHOLDER_SYNC();\n\nCREATE OR REPLACE FUNCTION CATALOG_IRC_PROJECTION_REQUIRED() RETURNS TRIGGER\nLANGUAGE PLPGSQL AS $$\nBEGIN\n    -- A RAW IRC THAT CONTAINS A LETTER OR A DIGIT MUST HAVE A NORMALIZED\n    -- PROJECTION: NORMALIZATION NEVER DELETES THOSE, SO AN EMPTY PROJECTION\n    -- MEANS THE WRITER BYPASSED THE MODEL\'S SAVE() AND WOULD MAKE THE RECORD\n    -- INVISIBLE TO DUPLICATE DETECTION AND TO SEARCH.\n    IF NEW.IRC ~ \'[[:ALPHA:][:DIGIT:]]\' AND COALESCE(NEW.IRC_NORMALIZED, \'\') = \'\' THEN\n        RAISE EXCEPTION \'IRC % CARRIES NO NORMALIZED PROJECTION\', NEW.IRC\n            USING ERRCODE = \'23514\',\n                  CONSTRAINT = \'CATALOG_IRC_PROJECTION_REQUIRED\';\n    END IF;\n    RETURN NEW;\nEND $$;\n\nCREATE TRIGGER CATALOG_IRC_PROJECTION_REQUIRED_INSERT\n    BEFORE INSERT ON CATALOG_PRODUCTPRESENTATION\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRC_PROJECTION_REQUIRED();\n\nCREATE TRIGGER CATALOG_IRC_PROJECTION_REQUIRED_UPDATE\n    BEFORE UPDATE OF IRC, IRC_NORMALIZED ON CATALOG_PRODUCTPRESENTATION\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRC_PROJECTION_REQUIRED();\n\nCREATE OR REPLACE FUNCTION CATALOG_IRCACKNOWLEDGEMENT_NO_UPDATE() RETURNS TRIGGER\nLANGUAGE PLPGSQL AS $$\nBEGIN\n    RAISE EXCEPTION \'ACKNOWLEDGEMENT EVIDENCE CANNOT BE MODIFIED\';\nEND $$;\n\nCREATE TRIGGER CATALOG_IRCACKNOWLEDGEMENT_IMMUTABLE\n    BEFORE UPDATE ON CATALOG_IRCACKNOWLEDGEMENT\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRCACKNOWLEDGEMENT_NO_UPDATE();\n"""\n\nGUARD_REVERSE = """\nDROP TRIGGER IF EXISTS CATALOG_IRC_PROJECTION_REQUIRED_UPDATE ON CATALOG_PRODUCTPRESENTATION;\nDROP TRIGGER IF EXISTS CATALOG_IRC_PROJECTION_REQUIRED_INSERT ON CATALOG_PRODUCTPRESENTATION;\nDROP FUNCTION IF EXISTS CATALOG_IRC_PROJECTION_REQUIRED();\nDROP TRIGGER IF EXISTS CATALOG_IRCACKNOWLEDGEMENT_IMMUTABLE ON CATALOG_IRCACKNOWLEDGEMENT;\nDROP TRIGGER IF EXISTS CATALOG_IRCHOLDER_SYNC_UPDATE ON CATALOG_PRODUCTPRESENTATION;\nDROP TRIGGER IF EXISTS CATALOG_IRCHOLDER_SYNC_INSERT ON CATALOG_PRODUCTPRESENTATION;\nDROP FUNCTION IF EXISTS CATALOG_IRCACKNOWLEDGEMENT_NO_UPDATE();\nDROP FUNCTION IF EXISTS CATALOG_IRCHOLDER_SYNC();\n"""\n\nBACKFILL = """\nINSERT INTO CATALOG_IRCHOLDER (IRC_NORMALIZED, PRESENTATION_ID, ACK_TOKEN, CREATED_AT)\nSELECT IRC_NORMALIZED, ID,\n       CASE WHEN RN = 1 THEN NULL ELSE \'MIGRATION:PRE-EXISTING-DUPLICATE\' END,\n       NOW()\n  FROM (SELECT IRC_NORMALIZED, ID,\n               ROW_NUMBER() OVER (PARTITION BY IRC_NORMALIZED ORDER BY ID) AS RN\n          FROM CATALOG_PRODUCTPRESENTATION\n         WHERE IRC_NORMALIZED <> \'\') RANKED;\n\nINSERT INTO CATALOG_IRCACKNOWLEDGEMENT\n    (PRESENTATION_ID, IRC_NORMALIZED, TOKEN, ACTOR, TXID, DUPLICATE_OF, RECORDED_AT)\nSELECT ID, IRC_NORMALIZED, \'MIGRATION:PRE-EXISTING-DUPLICATE\', \'MIGRATION\', \'\', NULL, NOW()\n  FROM (SELECT IRC_NORMALIZED, ID,\n               ROW_NUMBER() OVER (PARTITION BY IRC_NORMALIZED ORDER BY ID) AS RN\n          FROM CATALOG_PRODUCTPRESENTATION\n         WHERE IRC_NORMALIZED <> \'\') RANKED\n WHERE RN > 1;\n"""\n\n\nCLASS MIGRATION(MIGRATIONS.MIGRATION):\n\n    DEPENDENCIES = [\n        (\'CATALOG\', \'0010_IDENTITYPACKAGE_IRC_NORMALIZED\'),\n    ]\n\n    OPERATIONS = [\n        MIGRATIONS.CREATEMODEL(\n            NAME=\'IRCACKNOWLEDGEMENT\',\n            FIELDS=[\n                (\'ID\', MODELS.BIGAUTOFIELD(AUTO_CREATED=TRUE, PRIMARY_KEY=TRUE, SERIALIZE=FALSE, VERBOSE_NAME=\'ID\')),\n                (\'IRC_NORMALIZED\', MODELS.CHARFIELD(MAX_LENGTH=80)),\n                (\'TOKEN\', MODELS.CHARFIELD(MAX_LENGTH=200)),\n                (\'ACTOR\', MODELS.CHARFIELD(MAX_LENGTH=100)),\n                (\'TXID\', MODELS.CHARFIELD(MAX_LENGTH=32)),\n                (\'DUPLICATE_OF\', MODELS.BIGINTEGERFIELD(BLANK=TRUE, NULL=TRUE)),\n                (\'RECORDED_AT\', MODELS.DATETIMEFIELD(AUTO_NOW_ADD=TRUE)),\n                (\'PRESENTATION\', MODELS.FOREIGNKEY(ON_DELETE=DJANGO.DB.MODELS.DELETION.CASCADE, RELATED_NAME=\'IRC_ACKNOWLEDGEMENTS\', TO=\'CATALOG.PRODUCTPRESENTATION\')),\n            ],\n            OPTIONS={\n                \'DB_TABLE\': \'CATALOG_IRCACKNOWLEDGEMENT\',\n                \'ORDERING\': [\'-PK\'],\n            },\n        ),\n        MIGRATIONS.CREATEMODEL(\n            NAME=\'IRCHOLDER\',\n            FIELDS=[\n                (\'ID\', MODELS.BIGAUTOFIELD(AUTO_CREATED=TRUE, PRIMARY_KEY=TRUE, SERIALIZE=FALSE, VERBOSE_NAME=\'ID\')),\n                (\'IRC_NORMALIZED\', MODELS.CHARFIELD(MAX_LENGTH=80)),\n                (\'ACK_TOKEN\', MODELS.CHARFIELD(BLANK=TRUE, MAX_LENGTH=200, NULL=TRUE)),\n                (\'CREATED_AT\', MODELS.DATETIMEFIELD(AUTO_NOW_ADD=TRUE)),\n                (\'PRESENTATION\', MODELS.ONETOONEFIELD(ON_DELETE=DJANGO.DB.MODELS.DELETION.CASCADE, RELATED_NAME=\'IRC_CLAIM\', TO=\'CATALOG.PRODUCTPRESENTATION\')),\n            ],\n            OPTIONS={\n                \'DB_TABLE\': \'CATALOG_IRCHOLDER\',\n                \'CONSTRAINTS\': [MODELS.UNIQUECONSTRAINT(CONDITION=MODELS.Q((\'ACK_TOKEN__ISNULL\', TRUE)), FIELDS=(\'IRC_NORMALIZED\',), NAME=\'CATALOG_IRCHOLDER_SINGLE_UNACKNOWLEDGED\')],\n            },\n        ),\n        MIGRATIONS.RUNSQL(SQL=BACKFILL, REVERSE_SQL=MIGRATIONS.RUNSQL.NOOP),\n        MIGRATIONS.RUNSQL(SQL=GUARD_FUNCTION, REVERSE_SQL=GUARD_REVERSE),\n    ]\n' : catalog/migrations/0011_irc_acknowledgement_registry.py began creating CREATE TRIGGER
+
+======================================================================
+FAIL: test_nothing_on_the_database_side_objects (daroobank.test_data_governance_plan.DataGovernancePlanTests.test_nothing_on_the_database_side_objects) (migration='catalog/migrations/0012_irc_projection_derived.py', statement='CREATE TRIGGER')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_data_governance_plan.py", line 795, in test_nothing_on_the_database_side_objects
+    self.assertNotIn(statement, text.upper(),
+AssertionError: 'CREATE TRIGGER' unexpectedly found in '"""DERIVE AND VERIFY THE IRC PROJECTION IN THE DATABASE, FOR EVERY WRITER (N-1).\n\nARCHITECTURE D\'S FIRST MIGRATION (``0011``) REFUSED A *BLANK* PROJECTION ON THE\nPRESENTATION TABLE. THREE HOLES REMAINED, AND THIS MIGRATION CLOSES THEM:\n\n1. **STALE PROJECTIONS.** A WRITER COULD STORE ``IRC = \'ABC\'`` WITH\n   ``IRC_NORMALIZED = \'XYZ\'``; NOTHING CHECKED THE PAIR. ``CATALOG_IRC_NORMALIZE`` IS\n   THE SQL TWIN OF :FUNC:`CATALOG.NORMALIZATION.NORMALIZE_SEARCH` — GENERATED TABLES,\n   SWEPT AGAINST PYTHON OVER EVERY UNICODE CODEPOINT — AND THE NEW ``BEFORE`` TRIGGER\n   *DERIVES* ``IRC_NORMALIZED`` FROM ``IRC`` ON EVERY INSERT AND UPDATE, SO NO WRITER\n   CAN LEAVE A STALE VALUE BEHIND.\n2. **WRITERS THAT NEVER NAME THE COLUMN.** THE FIRST MIGRATION\'S REGISTRY TRIGGER WAS\n   ``AFTER UPDATE OF IRC_NORMALIZED``, WHICH POSTGRESQL DOES **NOT** FIRE WHEN A WRITER\n   UPDATES ONLY ``IRC``. IT IS REPLACED BY A TRIGGER ON THE WHOLE UPDATE, WHICH COMPARES\n   OLD AND NEW ITSELF, SO ``UPDATE ... SET IRC = ...`` CAN NO LONGER LEAVE THE REGISTRY\n   STALE.\n3. **THE IDENTITY-PACKAGE WORKFLOW.** ``CATALOG_IDENTITYPACKAGEDRAFT`` CARRIES THE SAME\n   ``IRC``/``IRC_NORMALIZED`` PAIR AND HAD NO DATABASE GUARANTEE AT ALL. IT GETS THE SAME\n   ``BEFORE`` TRIGGER. PACKAGES ARE *ASSERTIONS*, NOT PUBLISHED IDENTITIES: THEY ARE\n   DELIBERATELY NOT PLACED UNDER THE UNIQUENESS REGISTRY, BECAUSE A PACKAGE REVISION\n   REPEATS ITS PARENT\'S IRC BY DESIGN (SEE ``0013`` FOR THE CENSUS THAT REPLACES\n   UNIQUENESS THERE).\n\nTHE SQL TEXT BELOW IS INLINED ON PURPOSE — A HISTORICAL MIGRATION MUST NOT CHANGE WHEN\nTHE GENERATOR DOES. ``CATALOG/TESTS_IRC_PROJECTION.PY`` PINS THIS TEXT AGAINST\n:FUNC:`CATALOG.IRC_SQL_NORMALIZATION.FUNCTION_SQL` AND AGAINST\n``IRC_SQL_NORMALIZATION.TABLES_DIGEST`` SO A UNICODE OR GENERATOR CHANGE IS DETECTED IN\nTHE TEST SUITE INSTEAD OF SILENTLY SPLITTING THE SERVICE AND THE DATABASE.\n\nGENERATED TABLES DIGEST: DF98E0F723F0C9109F4951835D589F9D2C268BC28860E146E4E6CB1C1D213B90\n"""\nFROM DJANGO.DB IMPORT MIGRATIONS\n\nNORMALIZE_FUNCTION = R"""\nCREATE OR REPLACE FUNCTION CATALOG_IRC_NORMALIZE(VALUE TEXT) RETURNS TEXT\nLANGUAGE PLPGSQL IMMUTABLE PARALLEL SAFE AS $$\nBEGIN\n    IF VALUE IS NULL THEN\n        RETURN NULL;\n    END IF;\n    -- A PRIVATE-USE SENTINEL IN THE INPUT WOULD COME BACK AS A SKEW CODEPOINT, SO\n    -- SUCH A VALUE IS UNDECIDABLE: RETURN NULL AND LET THE CALLER FAIL CLOSED.\n    IF LENGTH(TRANSLATE(VALUE, \'\ue100\ue101\ue102\ue103\ue104\ue105\ue106\ue107\ue108\ue109\ue10a\ue10b\ue10c\ue10d\ue10e\ue10f\ue110\ue111\ue112\ue113\ue114\ue115\ue116\ue117\ue118\ue119\ue11a\ue11b\ue11c\ue11d\ue11e\ue11f\ue120\ue121\ue122\ue123\ue124\ue125\ue126\ue127\ue128\ue129\ue12a\ue12b\ue12c\ue12d\ue12e\ue12f\ue130\ue131\ue132\ue133\ue134\ue135\ue136\ue137\ue138\ue139\ue13a\ue13b\ue13c\ue13d\', \'\')) <> LENGTH(VALUE) THEN\n        RETURN NULL;\n    END IF;\n    VALUE := TRANSLATE(VALUE, \'\U0001e030\U0001e031\U0001e032\U0001e033\U0001e034\U0001e035\U0001e036\U0001e037\U0001e038\U0001e039\U0001e03a\U0001e03b\U0001e03c\U0001e03d\U0001e03e\U0001e03f\U0001e040\U0001e041\U0001e042\U0001e043\U0001e044\U0001e045\U0001e046\U0001e047\U0001e048\U0001e049\U0001e04a\U0001e04b\U0001e04c\U0001e04d\U0001e04e\U0001e04f\U0001e050\U0001e051\U0001e052\U0001e053\U0001e054\U0001e055\U0001e056\U0001e057\U0001e058\U0001e059\U0001e05a\U0001e05b\U0001e05c\U0001e05d\U0001e05e\U0001e05f\U0001e060\U0001e061\U0001e062\U0001e063\U0001e064\U0001e065\U0001e066\U0001e067\U0001e068\U0001e069\U0001e06a\U0001e06b\U0001e06c\U0001e06d\', \'\ue100\ue101\ue102\ue103\ue104\ue105\ue106\ue107\ue108\ue109\ue10a\ue10b\ue10c\ue10d\ue10e\ue10f\ue110\ue111\ue112\ue113\ue114\ue115\ue116\ue117\ue118\ue119\ue11a\ue11b\ue11c\ue11d\ue11e\ue11f\ue120\ue121\ue122\ue123\ue124\ue125\ue126\ue127\ue128\ue129\ue12a\ue12b\ue12c\ue12d\ue12e\ue12f\ue130\ue131\ue132\ue133\ue134\ue135\ue136\ue137\ue138\ue139\ue13a\ue13b\ue13c\ue13d\');\n    VALUE := NORMALIZE(VALUE, NFKC);\n    VALUE := TRANSLATE(VALUE, \'\ue100\ue101\ue102\ue103\ue104\ue105\ue106\ue107\ue108\ue109\ue10a\ue10b\ue10c\ue10d\ue10e\ue10f\ue110\ue111\ue112\ue113\ue114\ue115\ue116\ue117\ue118\ue119\ue11a\ue11b\ue11c\ue11d\ue11e\ue11f\ue120\ue121\ue122\ue123\ue124\ue125\ue126\ue127\ue128\ue129\ue12a\ue12b\ue12c\ue12d\ue12e\ue12f\ue130\ue131\ue132\ue133\ue134\ue135\ue136\ue137\ue138\ue139\ue13a\ue13b\ue13c\ue13d\', \'\U0001e030\U0001e031\U0001e032\U0001e033\U0001e034\U0001e035\U0001e036\U0001e037\U0001e038\U0001e039\U0001e03a\U0001e03b\U0001e03c\U0001e03d\U0001e03e\U0001e03f\U0001e040\U0001e041\U0001e042\U0001e043\U0001e044\U0001e045\U0001e046\U0001e047\U0001e048\U0001e049\U0001e04a\U0001e04b\U0001e04c\U0001e04d\U0001e04e\U0001e04f\U0001e050\U0001e051\U0001e052\U0001e053\U0001e054\U0001e055\U0001e056\U0001e057\U0001e058\U0001e059\U0001e05a\U0001e05b\U0001e05c\U0001e05d\U0001e05e\U0001e05f\U0001e060\U0001e061\U0001e062\U0001e063\U0001e064\U0001e065\U0001e066\U0001e067\U0001e068\U0001e069\U0001e06a\U0001e06b\U0001e06c\U0001e06d\');\n    IF \'\t\n\x0b\x0c\n\x1c\x1d\x1e\x1fABCDEFGHIJKLMNOPQRSTUVWXYZ\x85\xa0ΜÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽSƁƂƄƆƇƉƊƋƎƏƐƑƓƔƖƗƘƜƝƟƠƢƤƦƧƩƬƮƯƱƲƳƵƷƸƼǄǄǇǇǊǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮJ̌ǱǱǴǶǷǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺȻȽȾɁɃɄɅɆɈɊɌɎΙͰͲͶͿΆΈΉΊΌΎΏΪ́ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩΪΫΫ́ΣϏΒΘΦΠϘϚϜϞϠϢϤϦϨϪϬϮΚΡϴΕϷϹϺϽϾϿЀЁЂЃЄЅІЇЈЉЊЋЌЍЎЏАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱԲԳԴԵԶԷԸԹԺԻԼԽԾԿՀՁՂՃՄՅՆՇՈՉՊՋՌՍՎՏՐՑՒՓՔՕՖةكىي٠١٢٣٤٥٦٧٨٩ۀ۰۱۲۳۴۵۶۷۸۹ႠႡႢႣႤႥႦႧႨႩႪႫႬႭႮႯႰႱႲႳႴႵႶႷႸႹႺႻႼႽႾႿჀჁჂჃჄჅჇჍᏰᏱᏲᏳᏴᏵ\u1680ВДОСТТЪѢꙊᲐᲑᲒᲓᲔᲕᲖᲗᲘᲙᲚᲛᲜᲝᲞᲟᲠᲡᲢᲣᲤᲥᲦᲧᲨᲩᲪᲫᲬᲭᲮᲯᲰᲱᲲᲳᲴᲵᲶᲷᲸᲹᲺᲽᲾᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔH̱T̈W̊Y̊ṠẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈἉἊἋἌἍἎἏἘἙἚἛἜἝἨἩἪἫἬἭἮἯἸἹἺἻἼἽἾἿὈὉὊὋὌὍΥ̓Υ̓̀Υ̓́Υ̓͂ὙὛὝὟὨὩὪὫὬὭὮὯΑ͂ᾸᾹᾺΆΙΗ͂ῈΈῊΉΪ̀Ϊ́Ι͂Ϊ͂ῘῙῚΊΫ̀Ϋ́Ρ̓Υ͂Ϋ͂ῨῩῪΎῬΩ͂ῸΌῺΏ\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u200c\u200d\u2028\u2029\u202f\u205fΩKÅℲⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫⅬⅭⅮⅯↃⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏⰀⰁⰂⰃⰄⰅⰆⰇⰈⰉⰊⰋⰌⰍⰎⰏⰐⰑⰒⰓⰔⰕⰖⰗⰘⰙⰚⰛⰜⰝⰞⰟⰠⰡⰢⰣⰤⰥⰦⰧⰨⰩⰪⰫⰬⰭⰮⰯⱠⱢⱣⱤⱧⱩⱫⱭⱮⱯⱰⱲⱵⱾⱿⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲ\u3000ꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪꞫꞬꞭꞮꞰꞱꞲꞳꞴꞶꞸꞺꞼꞾꟀꟂꟄꟅꟆꟇꟉꟐꟖꟘꟵᎠᎡᎢᎣᎤᎥᎦᎧᎨᎩᎪᎫᎬᎭᎮᎯᎰᎱᎲᎳᎴᎵᎶᎷᎸᎹᎺᎻᎼᎽᎾᎿᏀᏁᏂᏃᏄᏅᏆᏇᏈᏉᏊᏋᏌᏍᏎᏏᏐᏑᏒᏓᏔᏕᏖᏗᏘᏙᏚᏛᏜᏝᏞᏟᏠᏡᏢᏣᏤᏥᏦᏧᏨᏩᏪᏫᏬᏭᏮᏯＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ𐐀𐐁𐐂𐐃𐐄𐐅𐐆𐐇𐐈𐐉𐐊𐐋𐐌𐐍𐐎𐐏𐐐𐐑𐐒𐐓𐐔𐐕𐐖𐐗𐐘𐐙𐐚𐐛𐐜𐐝𐐞𐐟𐐠𐐡𐐢𐐣𐐤𐐥𐐦𐐧𐒰𐒱𐒲𐒳𐒴𐒵𐒶𐒷𐒸𐒹𐒺𐒻𐒼𐒽𐒾𐒿𐓀𐓁𐓂𐓃𐓄𐓅𐓆𐓇𐓈𐓉𐓊𐓋𐓌𐓍𐓎𐓏𐓐𐓑𐓒𐓓𐕰𐕱𐕲𐕳𐕴𐕵𐕶𐕷𐕸𐕹𐕺𐕼𐕽𐕾𐕿𐖀𐖁𐖂𐖃𐖄𐖅𐖆𐖇𐖈𐖉𐖊𐖌𐖍𐖎𐖏𐖐𐖑𐖒𐖔𐖕𐲀𐲁𐲂𐲃𐲄𐲅𐲆𐲇𐲈𐲉𐲊𐲋𐲌𐲍𐲎𐲏𐲐𐲑𐲒𐲓𐲔𐲕𐲖𐲗𐲘𐲙𐲚𐲛𐲜𐲝𐲞𐲟𐲠𐲡𐲢𐲣𐲤𐲥𐲦𐲧𐲨𐲩𐲪𐲫𐲬𐲭𐲮𐲯𐲰𐲱𐲲𑢠𑢡𑢢𑢣𑢤𑢥𑢦𑢧𑢨𑢩𑢪𑢫𑢬𑢭𑢮𑢯𑢰𑢱𑢲𑢳𑢴𑢵𑢶𑢷𑢸𑢹𑢺𑢻𑢼𑢽𑢾𑢿𖹀𖹁𖹂𖹃𖹄𖹅𖹆𖹇𖹈𖹉𖹊𖹋𖹌𖹍𖹎𖹏𖹐𖹑𖹒𖹓𖹔𖹕𖹖𖹗𖹘𖹙𖹚𖹛𖹜𖹝𖹞𖹟𞤀𞤁𞤂𞤃𞤄𞤅𞤆𞤇𞤈𞤉𞤊𞤋𞤌𞤍𞤎𞤏𞤐𞤑𞤒𞤓𞤔𞤕𞤖𞤗𞤘𞤙𞤚𞤛𞤜𞤝𞤞𞤟𞤠𞤡\xad̴̵̶̷̸̡̢̧̨̛̖̗̘̙̜̝̞̟̠̣̤̥̦̩̪̫̬̭̮̯̰̱̲̳̹̺̻̼͇͈͉͍͎̀́̂̃̄̅̆̇̈̉̊̋̌̍̎̏̐̑̒̓̔̽̾̿̀́͂̓̈́͆͊͋͌̕̚͏͓͔͕͖͙͚͐͑͒͗͛ͣͤͥͦͧͨͩͪͫͬͭͮͯ҃҄҅҆҇͘͜͟͢͝͞͠͡҈҉ְֱֲֳִֵֶַָׇֹֺֻּֽֿׁׂ֑֖֛֢֣֤֥֦֧֪ׅ֚֭֮֒֓֔֕֗֘֙֜֝֞֟֠֡֨֩֫֬֯ׄ\u0600\u0601\u0602\u0603\u0604\u0605ؘؙؚؐؑؒؓؔؕؖؗ\u061cـًٌٍَُِّْٰٕٖٜٟٓٔٗ٘ٙٚٛٝٞۖۗۘۙۚۛۜ\u06ddۣ۪ۭ۟۠ۡۢۤۧۨ۫۬\u070fܑܱܴܷܸܹܻܼܾ݂݄݆݈ܰܲܳܵܶܺܽܿ݀݁݃݅݇݉݊ަާިީުޫެޭޮޯް߲߽࡙࡚࡛߫߬߭߮߯߰߱߳ࠖࠗ࠘࠙ࠛࠜࠝࠞࠟࠠࠡࠢࠣࠥࠦࠧࠩࠪࠫࠬ࠭\u0890\u0891࢙࢚࢛࣏࣐࣑࣒࣓࢘࢜࢝࢞࢟࣊࣋࣌࣍࣎ࣔࣕࣖࣗࣘࣙࣚࣛࣜࣝࣞࣟ࣠࣡\u08e2ࣰࣱࣲࣣࣦࣩ࣭࣮࣯ࣶࣹࣺࣤࣥࣧࣨ࣪࣫࣬ࣳࣴࣵࣷࣸࣻࣼࣽࣾࣿऀँंऺ़ुूृॄॅॆेै्॒॑॓॔ॕॖॗॢॣঁ়ুূৃৄ্ৢৣ৾ਁਂ਼ੁੂੇੈੋੌ੍ੑੰੱੵઁં઼ુૂૃૄૅેૈ્ૢૣૺૻૼ૽૾૿ଁ଼ିୁୂୃୄ୍୕ୖୢୣஂீ்ఀఄ఼ాిీెేైొోౌ్ౕౖౢౣಁ಼ಿೆೌ್ೢೣഀഁ഻഼ുൂൃൄ്ൢൣඁ්ිීුූัิีึืฺุู็่้๊๋์ํ๎ັິີຶື຺ຸູົຼ່້໊໋໌ໍཱཱཱིིུུ༹༘༙༵༷ྲྀཷླྀཹེཻོཽཾ྄ཱྀྀྂྃ྆྇ྍྎྏྐྑྒྒྷྔྕྖྗྙྚྛྜྜྷྞྟྠྡྡྷྣྤྥྦྦྷྨྩྪྫྫྷྭྮྯྰྱྲླྴྵྶྷྸྐྵྺྻྼ࿆ိီုူဲဳဴဵံ့္်ွှၘၙၞၟၠၱၲၳၴႂႅႆႍႝ፝፞፟ᜒᜓ᜔ᜲᜳᝒᝓᝲᝳ឴឵ិីឹឺុូួំ៉៊់៌៍៎៏័៑្៓៝᠋᠌᠍\u180e᠏ᢅᢆᢩᤠᤡᤢᤧᤨᤲ᤻ᨘ᤹᤺ᨗᨛᩖᩘᩙᩚᩛᩜᩝᩞ᩠ᩢᩥᩦᩧᩨᩩᩪᩫᩬᩳᩴ᩿᪵᪶᪷᪸᪹᪺᪽᩵᩶᩷᩸᩹᩺᩻᩼᪰᪱᪲᪳᪴᪻᪼᪾ᪿᫀ᫃᫄᫊᫁᫂᫅᫆᫇᫈᫉᫋ᫌᫍᫎᬀᬁᬂᬃ᬴ᬶᬷᬸᬹᬺᬼᭂ᭬᭫᭭᭮᭯᭰᭱᭲᭳ᮀᮁᮢᮣᮤᮥᮨᮩ᮫ᮬᮭ᯦ᯨᯩᯭᯯᯰᯱᰬᰭᰮᰯᰰᰱᰲᰳᰶ᳔᳢᳣᳤᳥᳦᳧᳨᰷᷐᷎᷺᳕᳖᳗᳘᳙᳜᳝᳞᳟᳭᷂᷊᷏᷹᷽᷿᷷᷸᳐᳑᳒᳚᳛᳠᳴᳸᳹᷀᷁᷃᷄᷅᷆᷇᷈᷉᷋᷌᷑᷒ᷓᷔᷕᷖᷗᷘᷙᷚᷛᷜᷝᷞᷟᷠᷡᷢᷣᷤᷥᷦᷧᷨᷩᷪᷫᷬᷭᷮᷯᷰᷱᷲᷳᷴ᷵᷻᷾᷶᷼᷍\u200b\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2060\u2061\u2062\u2063\u2064\u2066\u2067\u2068\u2069\u206a\u206b\u206c\u206d\u206e\u206f⃒⃓⃘⃙⃚⃐⃑⃔⃕⃖⃗⃛⃜⃝⃞⃟⃠⃡⃢⃣⃤⃥⃦⃪⃫゙゚⵿〪⃨⃬⃭⃮⃯〭〫⃧⃩⃰⳯⳰⳱ⷠⷡⷢⷣⷤⷥⷦⷧⷨⷩⷪⷫⷬⷭⷮⷯⷰⷱⷲⷳⷴⷵⷶⷷⷸⷹⷺⷻⷼⷽⷾⷿ꙯〬꙰꙱꙲ꙴꙵꙶꙷꙸꙹꙺꙻ꙼꙽ꚞꚟ꛰꛱ꠂ꠆ꠋꠥꠦ꠬꣄ꣅ꣠꣡꣢꣣꣤꣥꣦꣧꣨꣩꣪꣫꣬꣭꣮꣯꣰꣱ꣿꤦꤧꤨꤩꤪ꤫꤬꤭ꥇꥈꥉꥊꥋꥌꥍꥎꥏꥐꥑꦀꦁꦂ꦳ꦶꦷꦸꦹꦼꦽꧥꨩꨪꨫꨬꨭꨮꨱꨲꨵꨶꩃꩌꩼꪴꪰꪲꪳꪷꪸꪾ꪿꫁ꫬꫭ꫶ꯥꯨ꯭ﬞ︀︁︂︃︄︅︆︇︈︉︊︋︌︍︎️︧︨︩︪︫︬︭︠︡︢︣︤︥︦︮︯\ufeff\ufff9\ufffa\ufffb𐇽𐋠𐍶𐍷𐍸𐍹𐍺𐨁𐨂𐨃𐨅𐨆𐨌𐨍𐨎𐨹𐨿𐨺𐫦𐽆𐽇𐽋𐽍𐽎𐽏𐽐𐾃𐾅𐨏𐨸𐫥𐴤𐴥𐴦𐴧𐺫𐺬𐽈𐽉𐽊𐽌𐾂𐾄𑀁𑀸𑀹𑀺𑀻𑀼𑀽𑀾𑀿𑁀𑁁𑁂𑁃𑁄𑁅𑁆𑁰𑁳𑁴𑁿𑂀𑂁𑂳𑂴𑂵𑂶𑂺𑂹\U000110bd𑃂\U000110cd𑄀𑄁𑄂𑄧𑄨𑄩𑄪𑄫𑄭𑄮𑄯𑄰𑄱𑄲𑅳𑄳𑄴𑆀𑆁𑆶𑆷𑆸𑆹𑆺𑆻𑆼𑆽𑆾𑇉𑇊𑇋𑇌𑇏𑈯𑈰𑈱𑈴𑈶𑈷𑈾𑋟𑋣𑋤𑋥𑋦𑋧𑋨𑋩𑋪𑌀𑌁𑌻𑌼𑍀𑍦𑍧𑍨𑍩𑍪𑍫𑍬𑍰𑍱𑍲𑍳𑍴𑐸𑐹𑐺𑐻𑐼𑐽𑐾𑐿𑑂𑑃𑑄𑑆𑑞𑒳𑒴𑒵𑒶𑒷𑒸𑒺𑒿𑓀𑓃𑓂𑖲𑖳𑖴𑖵𑖼𑖽𑗀𑖿𑗜𑗝𑘳𑘴𑘵𑘶𑘷𑘸𑘹𑘺𑘽𑘿𑙀𑚫𑚭𑚰𑚱𑚲𑚳𑚴𑚵𑚷𑜝𑜞𑜟𑜢𑜣𑜤𑜥𑜧𑜨𑜩𑜪𑜫𑠯𑠰𑠱𑠲𑠳𑠴𑠵𑠶𑠷𑠺𑠹𑤻𑤼𑥃𑤾𑧔𑧕𑧖𑧗𑧚𑧛𑧠𑨁𑨂𑨃𑨄𑨅𑨆𑨇𑨈𑨉𑨊𑨳𑨴𑨵𑨶𑨷𑨸𑨻𑨼𑨽𑨾𑩇𑩑𑩒𑩓𑩔𑩕𑩖𑩙𑩚𑩛𑪊𑪋𑪌𑪍𑪎𑪏𑪐𑪑𑪒𑪓𑪔𑪕𑪖𑪘𑪙𑰰𑰱𑰲𑰳𑰴𑰵𑰶𑰸𑰹𑰺𑰻𑰼𑰽𑰿𑲒𑲓𑲔𑲕𑲖𑲗𑲘𑲙𑲚𑲛𑲜𑲝𑲞𑲟𑲠𑲡𑲢𑲣𑲤𑲥𑲦𑲧𑲪𑲫𑲬𑲭𑲮𑲯𑲰𑲲𑲳𑲵𑲶𑴱𑴲𑴳𑴴𑴵𑴶𑴺𑴼𑴽𑴿𑵀𑵁𑵂𑵃𑵄𑵅𑵇𑶐𑶑𑶕𑶗𑻳𑻴\U00013430\U00013431\U00013432\U00013433\U00013434\U00013435\U00013436\U00013437\U00013438𖫰𖫱𖫲𖫳𖫴𖬰𖬱𖬲𖬳𖬴𖬵𖬶𖽏𖾏𖾐𖾑𖾒𖿤𛲝𛲞\U0001bca0\U0001bca1\U0001bca2\U0001bca3𜼀𜼁𜼂𜼃𜼄𜼅𜼆𜼇𜼈𜼉𜼊𜼋𜼌𜼍𜼎𜼏𜼐𜼑𜼒𜼓𜼔𜼕𜼖𜼗𜼘𜼙𜼚𜼛𜼜𜼝𜼞𜼟𜼠𜼡𜼢𜼣𜼤𜼥𜼦𜼧𜼨𜼩𜼪𜼫𜼬𜼭𜼰𜼱𜼲𜼳𜼴𜼵𜼶𜼷𜼸𜼹𜼺𜼻𜼼𜼽𜼾𜼿𜽀𜽁𜽂𜽃𜽄𜽅𜽆𝅧𝅨𝅩\U0001d173\U0001d174\U0001d175\U0001d176\U0001d177\U0001d178\U0001d179\U0001d17a𝅻𝅼𝅽𝅾𝅿𝆀𝆁𝆂𝆊𝆋𝆅𝆆𝆇𝆈𝆉𝆪𝆫𝆬𝆭𝉂𝉃𝉄𝨀𝨁𝨂𝨃𝨄𝨅𝨆𝨇𝨈𝨉𝨊𝨋𝨌𝨍𝨎𝨏𝨐𝨑𝨒𝨓𝨔𝨕𝨖𝨗𝨘𝨙𝨚𝨛𝨜𝨝𝨞𝨟𝨠𝨡𝨢𝨣𝨤𝨥𝨦𝨧𝨨𝨩𝨪𝨫𝨬𝨭𝨮𝨯𝨰𝨱𝨲𝨳𝨴𝨵𝨶𝨻𝨼𝨽𝨾𝨿𝩀𝩁𝩂𝩃𝩄𝩅𝩆𝩇𝩈𝩉𝩊𝩋𝩌𝩍𝩎𝩏𝩐𝩑𝩒𝩓𝩔𝩕𝩖𝩗𝩘𝩙𝩚𝩛𝩜𝩝𝩞𝩟𝩠𝩡𝩢𝩣𝩤𝩥𝩦𝩧𝩨𝩩𝩪𝩫𝩬𝩵𝪄𝪛𝪜𝪝𝪞𝪟𝪡𝪢𝪣𝪤𝪥𝪦𝪧𝪨𝪩𝪪𝪫𝪬𝪭𝪮𝪯𞥊𞣐𞣑𞣒𞣓𞣔𞣕𞣖𞀀𞀁𞀂𞀃𞀄𞀅𞀆𞀈𞀉𞀊𞀋𞀌𞀍𞀎𞀏𞀐𞀑𞀒𞀓𞀔𞀕𞀖𞀗𞀘𞀛𞀜𞀝𞀞𞀟𞀠𞀡𞀣𞀤𞀦𞀧𞀨𞀩𞀪𞄰𞄱𞄲𞄳𞄴𞄵𞄶𞊮𞋬𞋭𞋮𞋯𞥄𞥅𞥆𞥇𞥈𞥉\U000e0001\U000e0020\U000e0021\U000e0022\U000e0023\U000e0024\U000e0025\U000e0026\U000e0027\U000e0028\U000e0029\U000e002a\U000e002b\U000e002c\U000e002d\U000e002e\U000e002f\U000e0030\U000e0031\U000e0032\U000e0033\U000e0034\U000e0035\U000e0036\U000e0037\U000e0038\U000e0039\U000e003a\U000e003b\U000e003c\U000e003d\U000e003e\U000e003f\U000e0040\U000e0041\U000e0042\U000e0043\U000e0044\U000e0045\U000e0046\U000e0047\U000e0048\U000e0049\U000e004a\U000e004b\U000e004c\U000e004d\U000e004e\U000e004f\U000e0050\U000e0051\U000e0052\U000e0053\U000e0054\U000e0055\U000e0056\U000e0057\U000e0058\U000e0059\U000e005a\U000e005b\U000e005c\U000e005d\U000e005e\U000e005f\U000e0060\U000e0061\U000e0062\U000e0063\U000e0064\U000e0065\U000e0066\U000e0067\U000e0068\U000e0069\U000e006a\U000e006b\U000e006c\U000e006d\U000e006e\U000e006f\U000e0070\U000e0071\U000e0072\U000e0073\U000e0074\U000e0075\U000e0076\U000e0077\U000e0078\U000e0079\U000e007a\U000e007b\U000e007c\U000e007d\U000e007e\U000e007f󠄀󠄁󠄂󠄃󠄄󠄅󠄆󠄇󠄈󠄉󠄊󠄋󠄌󠄍󠄎󠄏󠄐󠄑󠄒󠄓󠄔󠄕󠄖󠄗󠄘󠄙󠄚󠄛󠄜󠄝󠄞󠄟󠄠󠄡󠄢󠄣󠄤󠄥󠄦󠄧󠄨󠄩󠄪󠄫󠄬󠄭󠄮󠄯󠄰󠄱󠄲󠄳󠄴󠄵󠄶󠄷󠄸󠄹󠄺󠄻󠄼󠄽󠄾󠄿󠅀󠅁󠅂󠅃󠅄󠅅󠅆󠅇󠅈󠅉󠅊󠅋󠅌󠅍󠅎󠅏󠅐󠅑󠅒󠅓󠅔󠅕󠅖󠅗󠅘󠅙󠅚󠅛󠅜󠅝󠅞󠅟󠅠󠅡󠅢󠅣󠅤󠅥󠅦󠅧󠅨󠅩󠅪󠅫󠅬󠅭󠅮󠅯󠅰󠅱󠅲󠅳󠅴󠅵󠅶󠅷󠅸󠅹󠅺󠅻󠅼󠅽󠅾󠅿󠆀󠆁󠆂󠆃󠆄󠆅󠆆󠆇󠆈󠆉󠆊󠆋󠆌󠆍󠆎󠆏󠆐󠆑󠆒󠆓󠆔󠆕󠆖󠆗󠆘󠆙󠆚󠆛󠆜󠆝󠆞󠆟󠆠󠆡󠆢󠆣󠆤󠆥󠆦󠆧󠆨󠆩󠆪󠆫󠆬󠆭󠆮󠆯󠆰󠆱󠆲󠆳󠆴󠆵󠆶󠆷󠆸󠆹󠆺󠆻󠆼󠆽󠆾󠆿󠇀󠇁󠇂󠇃󠇄󠇅󠇆󠇇󠇈󠇉󠇊󠇋󠇌󠇍󠇎󠇏󠇐󠇑󠇒󠇓󠇔󠇕󠇖󠇗󠇘󠇙󠇚󠇛󠇜󠇝󠇞󠇟󠇠󠇡󠇢󠇣󠇤󠇥󠇦󠇧󠇨󠇩󠇪󠇫󠇬󠇭󠇮󠇯\' <> \'\' THEN\n        VALUE := TRANSLATE(VALUE, \'\t\n\x0b\x0c\n\x1c\x1d\x1e\x1fABCDEFGHIJKLMNOPQRSTUVWXYZ\x85\xa0ΜÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮİĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽSƁƂƄƆƇƉƊƋƎƏƐƑƓƔƖƗƘƜƝƟƠƢƤƦƧƩƬƮƯƱƲƳƵƷƸƼǄǄǇǇǊǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮJ̌ǱǱǴǶǷǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺȻȽȾɁɃɄɅɆɈɊɌɎΙͰͲͶͿΆΈΉΊΌΎΏΪ́ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩΪΫΫ́ΣϏΒΘΦΠϘϚϜϞϠϢϤϦϨϪϬϮΚΡϴΕϷϹϺϽϾϿЀЁЂЃЄЅІЇЈЉЊЋЌЍЎЏАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱԲԳԴԵԶԷԸԹԺԻԼԽԾԿՀՁՂՃՄՅՆՇՈՉՊՋՌՍՎՏՐՑՒՓՔՕՖةكىي٠١٢٣٤٥٦٧٨٩ۀ۰۱۲۳۴۵۶۷۸۹ႠႡႢႣႤႥႦႧႨႩႪႫႬႭႮႯႰႱႲႳႴႵႶႷႸႹႺႻႼႽႾႿჀჁჂჃჄჅჇჍᏰᏱᏲᏳᏴᏵ\u1680ВДОСТТЪѢꙊᲐᲑᲒᲓᲔᲕᲖᲗᲘᲙᲚᲛᲜᲝᲞᲟᲠᲡᲢᲣᲤᲥᲦᲧᲨᲩᲪᲫᲬᲭᲮᲯᲰᲱᲲᲳᲴᲵᲶᲷᲸᲹᲺᲽᲾᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔH̱T̈W̊Y̊ṠẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈἉἊἋἌἍἎἏἘἙἚἛἜἝἨἩἪἫἬἭἮἯἸἹἺἻἼἽἾἿὈὉὊὋὌὍΥ̓Υ̓̀Υ̓́Υ̓͂ὙὛὝὟὨὩὪὫὬὭὮὯΑ͂ᾸᾹᾺΆΙΗ͂ῈΈῊΉΪ̀Ϊ́Ι͂Ϊ͂ῘῙῚΊΫ̀Ϋ́Ρ̓Υ͂Ϋ͂ῨῩῪΎῬΩ͂ῸΌῺΏ\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u200c\u200d\u2028\u2029\u202f\u205fΩKÅℲⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫⅬⅭⅮⅯↃⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏⰀⰁⰂⰃⰄⰅⰆⰇⰈⰉⰊⰋⰌⰍⰎⰏⰐⰑⰒⰓⰔⰕⰖⰗⰘⰙⰚⰛⰜⰝⰞⰟⰠⰡⰢⰣⰤⰥⰦⰧⰨⰩⰪⰫⰬⰭⰮⰯⱠⱢⱣⱤⱧⱩⱫⱭⱮⱯⱰⱲⱵⱾⱿⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲ\u3000ꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪꞫꞬꞭꞮꞰꞱꞲꞳꞴꞶꞸꞺꞼꞾꟀꟂꟄꟅꟆꟇꟉꟐꟖꟘꟵᎠᎡᎢᎣᎤᎥᎦᎧᎨᎩᎪᎫᎬᎭᎮᎯᎰᎱᎲᎳᎴᎵᎶᎷᎸᎹᎺᎻᎼᎽᎾᎿᏀᏁᏂᏃᏄᏅᏆᏇᏈᏉᏊᏋᏌᏍᏎᏏᏐᏑᏒᏓᏔᏕᏖᏗᏘᏙᏚᏛᏜᏝᏞᏟᏠᏡᏢᏣᏤᏥᏦᏧᏨᏩᏪᏫᏬᏭᏮᏯＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ𐐀𐐁𐐂𐐃𐐄𐐅𐐆𐐇𐐈𐐉𐐊𐐋𐐌𐐍𐐎𐐏𐐐𐐑𐐒𐐓𐐔𐐕𐐖𐐗𐐘𐐙𐐚𐐛𐐜𐐝𐐞𐐟𐐠𐐡𐐢𐐣𐐤𐐥𐐦𐐧𐒰𐒱𐒲𐒳𐒴𐒵𐒶𐒷𐒸𐒹𐒺𐒻𐒼𐒽𐒾𐒿𐓀𐓁𐓂𐓃𐓄𐓅𐓆𐓇𐓈𐓉𐓊𐓋𐓌𐓍𐓎𐓏𐓐𐓑𐓒𐓓𐕰𐕱𐕲𐕳𐕴𐕵𐕶𐕷𐕸𐕹𐕺𐕼𐕽𐕾𐕿𐖀𐖁𐖂𐖃𐖄𐖅𐖆𐖇𐖈𐖉𐖊𐖌𐖍𐖎𐖏𐖐𐖑𐖒𐖔𐖕𐲀𐲁𐲂𐲃𐲄𐲅𐲆𐲇𐲈𐲉𐲊𐲋𐲌𐲍𐲎𐲏𐲐𐲑𐲒𐲓𐲔𐲕𐲖𐲗𐲘𐲙𐲚𐲛𐲜𐲝𐲞𐲟𐲠𐲡𐲢𐲣𐲤𐲥𐲦𐲧𐲨𐲩𐲪𐲫𐲬𐲭𐲮𐲯𐲰𐲱𐲲𑢠𑢡𑢢𑢣𑢤𑢥𑢦𑢧𑢨𑢩𑢪𑢫𑢬𑢭𑢮𑢯𑢰𑢱𑢲𑢳𑢴𑢵𑢶𑢷𑢸𑢹𑢺𑢻𑢼𑢽𑢾𑢿𖹀𖹁𖹂𖹃𖹄𖹅𖹆𖹇𖹈𖹉𖹊𖹋𖹌𖹍𖹎𖹏𖹐𖹑𖹒𖹓𖹔𖹕𖹖𖹗𖹘𖹙𖹚𖹛𖹜𖹝𖹞𖹟𞤀𞤁𞤂𞤃𞤄𞤅𞤆𞤇𞤈𞤉𞤊𞤋𞤌𞤍𞤎𞤏𞤐𞤑𞤒𞤓𞤔𞤕𞤖𞤗𞤘𞤙𞤚𞤛𞤜𞤝𞤞𞤟𞤠𞤡\xad̴̵̶̷̸̡̢̧̨̛̖̗̘̙̜̝̞̟̠̣̤̥̦̩̪̫̬̭̮̯̰̱̲̳̹̺̻̼͇͈͉͍͎̀́̂̃̄̅̆̇̈̉̊̋̌̍̎̏̐̑̒̓̔̽̾̿̀́͂̓̈́͆͊͋͌̕̚͏͓͔͕͖͙͚͐͑͒͗͛ͣͤͥͦͧͨͩͪͫͬͭͮͯ҃҄҅҆҇͘͜͟͢͝͞͠͡҈҉ְֱֲֳִֵֶַָׇֹֺֻּֽֿׁׂ֑֖֛֢֣֤֥֦֧֪ׅ֚֭֮֒֓֔֕֗֘֙֜֝֞֟֠֡֨֩֫֬֯ׄ\u0600\u0601\u0602\u0603\u0604\u0605ؘؙؚؐؑؒؓؔؕؖؗ\u061cـًٌٍَُِّْٰٕٖٜٟٓٔٗ٘ٙٚٛٝٞۖۗۘۙۚۛۜ\u06ddۣ۪ۭ۟۠ۡۢۤۧۨ۫۬\u070fܑܱܴܷܸܹܻܼܾ݂݄݆݈ܰܲܳܵܶܺܽܿ݀݁݃݅݇݉݊ަާިީުޫެޭޮޯް߲߽࡙࡚࡛߫߬߭߮߯߰߱߳ࠖࠗ࠘࠙ࠛࠜࠝࠞࠟࠠࠡࠢࠣࠥࠦࠧࠩࠪࠫࠬ࠭\u0890\u0891࢙࢚࢛࣏࣐࣑࣒࣓࢘࢜࢝࢞࢟࣊࣋࣌࣍࣎ࣔࣕࣖࣗࣘࣙࣚࣛࣜࣝࣞࣟ࣠࣡\u08e2ࣰࣱࣲࣣࣦࣩ࣭࣮࣯ࣶࣹࣺࣤࣥࣧࣨ࣪࣫࣬ࣳࣴࣵࣷࣸࣻࣼࣽࣾࣿऀँंऺ़ुूृॄॅॆेै्॒॑॓॔ॕॖॗॢॣঁ়ুূৃৄ্ৢৣ৾ਁਂ਼ੁੂੇੈੋੌ੍ੑੰੱੵઁં઼ુૂૃૄૅેૈ્ૢૣૺૻૼ૽૾૿ଁ଼ିୁୂୃୄ୍୕ୖୢୣஂீ்ఀఄ఼ాిీెేైొోౌ్ౕౖౢౣಁ಼ಿೆೌ್ೢೣഀഁ഻഼ുൂൃൄ്ൢൣඁ්ිීුූัิีึืฺุู็่้๊๋์ํ๎ັິີຶື຺ຸູົຼ່້໊໋໌ໍཱཱཱིིུུ༹༘༙༵༷ྲྀཷླྀཹེཻོཽཾ྄ཱྀྀྂྃ྆྇ྍྎྏྐྑྒྒྷྔྕྖྗྙྚྛྜྜྷྞྟྠྡྡྷྣྤྥྦྦྷྨྩྪྫྫྷྭྮྯྰྱྲླྴྵྶྷྸྐྵྺྻྼ࿆ိီုူဲဳဴဵံ့္်ွှၘၙၞၟၠၱၲၳၴႂႅႆႍႝ፝፞፟ᜒᜓ᜔ᜲᜳᝒᝓᝲᝳ឴឵ិីឹឺុូួំ៉៊់៌៍៎៏័៑្៓៝᠋᠌᠍\u180e᠏ᢅᢆᢩᤠᤡᤢᤧᤨᤲ᤻ᨘ᤹᤺ᨗᨛᩖᩘᩙᩚᩛᩜᩝᩞ᩠ᩢᩥᩦᩧᩨᩩᩪᩫᩬᩳᩴ᩿᪵᪶᪷᪸᪹᪺᪽᩵᩶᩷᩸᩹᩺᩻᩼᪰᪱᪲᪳᪴᪻᪼᪾ᪿᫀ᫃᫄᫊᫁᫂᫅᫆᫇᫈᫉᫋ᫌᫍᫎᬀᬁᬂᬃ᬴ᬶᬷᬸᬹᬺᬼᭂ᭬᭫᭭᭮᭯᭰᭱᭲᭳ᮀᮁᮢᮣᮤᮥᮨᮩ᮫ᮬᮭ᯦ᯨᯩᯭᯯᯰᯱᰬᰭᰮᰯᰰᰱᰲᰳᰶ᳔᳢᳣᳤᳥᳦᳧᳨᰷᷐᷎᷺᳕᳖᳗᳘᳙᳜᳝᳞᳟᳭᷂᷊᷏᷹᷽᷿᷷᷸᳐᳑᳒᳚᳛᳠᳴᳸᳹᷀᷁᷃᷄᷅᷆᷇᷈᷉᷋᷌᷑᷒ᷓᷔᷕᷖᷗᷘᷙᷚᷛᷜᷝᷞᷟᷠᷡᷢᷣᷤᷥᷦᷧᷨᷩᷪᷫᷬᷭᷮᷯᷰᷱᷲᷳᷴ᷵᷻᷾᷶᷼᷍\u200b\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2060\u2061\u2062\u2063\u2064\u2066\u2067\u2068\u2069\u206a\u206b\u206c\u206d\u206e\u206f⃒⃓⃘⃙⃚⃐⃑⃔⃕⃖⃗⃛⃜⃝⃞⃟⃠⃡⃢⃣⃤⃥⃦⃪⃫゙゚⵿〪⃨⃬⃭⃮⃯〭〫⃧⃩⃰⳯⳰⳱ⷠⷡⷢⷣⷤⷥⷦⷧⷨⷩⷪⷫⷬⷭⷮⷯⷰⷱⷲⷳⷴⷵⷶⷷⷸⷹⷺⷻⷼⷽⷾⷿ꙯〬꙰꙱꙲ꙴꙵꙶꙷꙸꙹꙺꙻ꙼꙽ꚞꚟ꛰꛱ꠂ꠆ꠋꠥꠦ꠬꣄ꣅ꣠꣡꣢꣣꣤꣥꣦꣧꣨꣩꣪꣫꣬꣭꣮꣯꣰꣱ꣿꤦꤧꤨꤩꤪ꤫꤬꤭ꥇꥈꥉꥊꥋꥌꥍꥎꥏꥐꥑꦀꦁꦂ꦳ꦶꦷꦸꦹꦼꦽꧥꨩꨪꨫꨬꨭꨮꨱꨲꨵꨶꩃꩌꩼꪴꪰꪲꪳꪷꪸꪾ꪿꫁ꫬꫭ꫶ꯥꯨ꯭ﬞ︀︁︂︃︄︅︆︇︈︉︊︋︌︍︎️︧︨︩︪︫︬︭︠︡︢︣︤︥︦︮︯\ufeff\ufff9\ufffa\ufffb𐇽𐋠𐍶𐍷𐍸𐍹𐍺𐨁𐨂𐨃𐨅𐨆𐨌𐨍𐨎𐨹𐨿𐨺𐫦𐽆𐽇𐽋𐽍𐽎𐽏𐽐𐾃𐾅𐨏𐨸𐫥𐴤𐴥𐴦𐴧𐺫𐺬𐽈𐽉𐽊𐽌𐾂𐾄𑀁𑀸𑀹𑀺𑀻𑀼𑀽𑀾𑀿𑁀𑁁𑁂𑁃𑁄𑁅𑁆𑁰𑁳𑁴𑁿𑂀𑂁𑂳𑂴𑂵𑂶𑂺𑂹\U000110bd𑃂\U000110cd𑄀𑄁𑄂𑄧𑄨𑄩𑄪𑄫𑄭𑄮𑄯𑄰𑄱𑄲𑅳𑄳𑄴𑆀𑆁𑆶𑆷𑆸𑆹𑆺𑆻𑆼𑆽𑆾𑇉𑇊𑇋𑇌𑇏𑈯𑈰𑈱𑈴𑈶𑈷𑈾𑋟𑋣𑋤𑋥𑋦𑋧𑋨𑋩𑋪𑌀𑌁𑌻𑌼𑍀𑍦𑍧𑍨𑍩𑍪𑍫𑍬𑍰𑍱𑍲𑍳𑍴𑐸𑐹𑐺𑐻𑐼𑐽𑐾𑐿𑑂𑑃𑑄𑑆𑑞𑒳𑒴𑒵𑒶𑒷𑒸𑒺𑒿𑓀𑓃𑓂𑖲𑖳𑖴𑖵𑖼𑖽𑗀𑖿𑗜𑗝𑘳𑘴𑘵𑘶𑘷𑘸𑘹𑘺𑘽𑘿𑙀𑚫𑚭𑚰𑚱𑚲𑚳𑚴𑚵𑚷𑜝𑜞𑜟𑜢𑜣𑜤𑜥𑜧𑜨𑜩𑜪𑜫𑠯𑠰𑠱𑠲𑠳𑠴𑠵𑠶𑠷𑠺𑠹𑤻𑤼𑥃𑤾𑧔𑧕𑧖𑧗𑧚𑧛𑧠𑨁𑨂𑨃𑨄𑨅𑨆𑨇𑨈𑨉𑨊𑨳𑨴𑨵𑨶𑨷𑨸𑨻𑨼𑨽𑨾𑩇𑩑𑩒𑩓𑩔𑩕𑩖𑩙𑩚𑩛𑪊𑪋𑪌𑪍𑪎𑪏𑪐𑪑𑪒𑪓𑪔𑪕𑪖𑪘𑪙𑰰𑰱𑰲𑰳𑰴𑰵𑰶𑰸𑰹𑰺𑰻𑰼𑰽𑰿𑲒𑲓𑲔𑲕𑲖𑲗𑲘𑲙𑲚𑲛𑲜𑲝𑲞𑲟𑲠𑲡𑲢𑲣𑲤𑲥𑲦𑲧𑲪𑲫𑲬𑲭𑲮𑲯𑲰𑲲𑲳𑲵𑲶𑴱𑴲𑴳𑴴𑴵𑴶𑴺𑴼𑴽𑴿𑵀𑵁𑵂𑵃𑵄𑵅𑵇𑶐𑶑𑶕𑶗𑻳𑻴\U00013430\U00013431\U00013432\U00013433\U00013434\U00013435\U00013436\U00013437\U00013438𖫰𖫱𖫲𖫳𖫴𖬰𖬱𖬲𖬳𖬴𖬵𖬶𖽏𖾏𖾐𖾑𖾒𖿤𛲝𛲞\U0001bca0\U0001bca1\U0001bca2\U0001bca3𜼀𜼁𜼂𜼃𜼄𜼅𜼆𜼇𜼈𜼉𜼊𜼋𜼌𜼍𜼎𜼏𜼐𜼑𜼒𜼓𜼔𜼕𜼖𜼗𜼘𜼙𜼚𜼛𜼜𜼝𜼞𜼟𜼠𜼡𜼢𜼣𜼤𜼥𜼦𜼧𜼨𜼩𜼪𜼫𜼬𜼭𜼰𜼱𜼲𜼳𜼴𜼵𜼶𜼷𜼸𜼹𜼺𜼻𜼼𜼽𜼾𜼿𜽀𜽁𜽂𜽃𜽄𜽅𜽆𝅧𝅨𝅩\U0001d173\U0001d174\U0001d175\U0001d176\U0001d177\U0001d178\U0001d179\U0001d17a𝅻𝅼𝅽𝅾𝅿𝆀𝆁𝆂𝆊𝆋𝆅𝆆𝆇𝆈𝆉𝆪𝆫𝆬𝆭𝉂𝉃𝉄𝨀𝨁𝨂𝨃𝨄𝨅𝨆𝨇𝨈𝨉𝨊𝨋𝨌𝨍𝨎𝨏𝨐𝨑𝨒𝨓𝨔𝨕𝨖𝨗𝨘𝨙𝨚𝨛𝨜𝨝𝨞𝨟𝨠𝨡𝨢𝨣𝨤𝨥𝨦𝨧𝨨𝨩𝨪𝨫𝨬𝨭𝨮𝨯𝨰𝨱𝨲𝨳𝨴𝨵𝨶𝨻𝨼𝨽𝨾𝨿𝩀𝩁𝩂𝩃𝩄𝩅𝩆𝩇𝩈𝩉𝩊𝩋𝩌𝩍𝩎𝩏𝩐𝩑𝩒𝩓𝩔𝩕𝩖𝩗𝩘𝩙𝩚𝩛𝩜𝩝𝩞𝩟𝩠𝩡𝩢𝩣𝩤𝩥𝩦𝩧𝩨𝩩𝩪𝩫𝩬𝩵𝪄𝪛𝪜𝪝𝪞𝪟𝪡𝪢𝪣𝪤𝪥𝪦𝪧𝪨𝪩𝪪𝪫𝪬𝪭𝪮𝪯𞥊𞣐𞣑𞣒𞣓𞣔𞣕𞣖𞀀𞀁𞀂𞀃𞀄𞀅𞀆𞀈𞀉𞀊𞀋𞀌𞀍𞀎𞀏𞀐𞀑𞀒𞀓𞀔𞀕𞀖𞀗𞀘𞀛𞀜𞀝𞀞𞀟𞀠𞀡𞀣𞀤𞀦𞀧𞀨𞀩𞀪𞄰𞄱𞄲𞄳𞄴𞄵𞄶𞊮𞋬𞋭𞋮𞋯𞥄𞥅𞥆𞥇𞥈𞥉\U000e0001\U000e0020\U000e0021\U000e0022\U000e0023\U000e0024\U000e0025\U000e0026\U000e0027\U000e0028\U000e0029\U000e002a\U000e002b\U000e002c\U000e002d\U000e002e\U000e002f\U000e0030\U000e0031\U000e0032\U000e0033\U000e0034\U000e0035\U000e0036\U000e0037\U000e0038\U000e0039\U000e003a\U000e003b\U000e003c\U000e003d\U000e003e\U000e003f\U000e0040\U000e0041\U000e0042\U000e0043\U000e0044\U000e0045\U000e0046\U000e0047\U000e0048\U000e0049\U000e004a\U000e004b\U000e004c\U000e004d\U000e004e\U000e004f\U000e0050\U000e0051\U000e0052\U000e0053\U000e0054\U000e0055\U000e0056\U000e0057\U000e0058\U000e0059\U000e005a\U000e005b\U000e005c\U000e005d\U000e005e\U000e005f\U000e0060\U000e0061\U000e0062\U000e0063\U000e0064\U000e0065\U000e0066\U000e0067\U000e0068\U000e0069\U000e006a\U000e006b\U000e006c\U000e006d\U000e006e\U000e006f\U000e0070\U000e0071\U000e0072\U000e0073\U000e0074\U000e0075\U000e0076\U000e0077\U000e0078\U000e0079\U000e007a\U000e007b\U000e007c\U000e007d\U000e007e\U000e007f󠄀󠄁󠄂󠄃󠄄󠄅󠄆󠄇󠄈󠄉󠄊󠄋󠄌󠄍󠄎󠄏󠄐󠄑󠄒󠄓󠄔󠄕󠄖󠄗󠄘󠄙󠄚󠄛󠄜󠄝󠄞󠄟󠄠󠄡󠄢󠄣󠄤󠄥󠄦󠄧󠄨󠄩󠄪󠄫󠄬󠄭󠄮󠄯󠄰󠄱󠄲󠄳󠄴󠄵󠄶󠄷󠄸󠄹󠄺󠄻󠄼󠄽󠄾󠄿󠅀󠅁󠅂󠅃󠅄󠅅󠅆󠅇󠅈󠅉󠅊󠅋󠅌󠅍󠅎󠅏󠅐󠅑󠅒󠅓󠅔󠅕󠅖󠅗󠅘󠅙󠅚󠅛󠅜󠅝󠅞󠅟󠅠󠅡󠅢󠅣󠅤󠅥󠅦󠅧󠅨󠅩󠅪󠅫󠅬󠅭󠅮󠅯󠅰󠅱󠅲󠅳󠅴󠅵󠅶󠅷󠅸󠅹󠅺󠅻󠅼󠅽󠅾󠅿󠆀󠆁󠆂󠆃󠆄󠆅󠆆󠆇󠆈󠆉󠆊󠆋󠆌󠆍󠆎󠆏󠆐󠆑󠆒󠆓󠆔󠆕󠆖󠆗󠆘󠆙󠆚󠆛󠆜󠆝󠆞󠆟󠆠󠆡󠆢󠆣󠆤󠆥󠆦󠆧󠆨󠆩󠆪󠆫󠆬󠆭󠆮󠆯󠆰󠆱󠆲󠆳󠆴󠆵󠆶󠆷󠆸󠆹󠆺󠆻󠆼󠆽󠆾󠆿󠇀󠇁󠇂󠇃󠇄󠇅󠇆󠇇󠇈󠇉󠇊󠇋󠇌󠇍󠇎󠇏󠇐󠇑󠇒󠇓󠇔󠇕󠇖󠇗󠇘󠇙󠇚󠇛󠇜󠇝󠇞󠇟󠇠󠇡󠇢󠇣󠇤󠇥󠇦󠇧󠇨󠇩󠇪󠇫󠇬󠇭󠇮󠇯\', \'         ABCDEFGHIJKLMNOPQRSTUVWXYZ  ΜÀÁÂÃÄÅÆÇÈÉÊËÌÍÎÏÐÑÒÓÔÕÖØÙÚÛÜÝÞĀĂĄĆĈĊČĎĐĒĔĖĘĚĜĞĠĢĤĦĨĪĬĮIĲĴĶĹĻĽĿŁŃŅŇŊŌŎŐŒŔŖŘŚŜŞŠŢŤŦŨŪŬŮŰŲŴŶŸŹŻŽSƁƂƄƆƇƉƊƋƎƏƐƑƓƔƖƗƘƜƝƟƠƢƤƦƧƩƬƮƯƱƲƳƵƷƸƼǄǄǇǇǊǊǍǏǑǓǕǗǙǛǞǠǢǤǦǨǪǬǮJǱǱǴǶǷǸǺǼǾȀȂȄȆȈȊȌȎȐȒȔȖȘȚȜȞȠȢȤȦȨȪȬȮȰȲȺȻȽȾɁɃɄɅɆɈɊɌɎΙͰͲͶͿΆΈΉΊΌΎΏΙΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩΪΫΥΣϏΒΘΦΠϘϚϜϞϠϢϤϦϨϪϬϮΚΡΘΕϷϹϺϽϾϿЀЁЂЃЄЅІЇЈЉЊЋЌЍЎЏАБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯѠѢѤѦѨѪѬѮѰѲѴѶѸѺѼѾҀҊҌҎҐҒҔҖҘҚҜҞҠҢҤҦҨҪҬҮҰҲҴҶҸҺҼҾӀӁӃӅӇӉӋӍӐӒӔӖӘӚӜӞӠӢӤӦӨӪӬӮӰӲӴӶӸӺӼӾԀԂԄԆԈԊԌԎԐԒԔԖԘԚԜԞԠԢԤԦԨԪԬԮԱԲԳԴԵԶԷԸԹԺԻԼԽԾԿՀՁՂՃՄՅՆՇՈՉՊՋՌՍՎՏՐՑՒՓՔՕՖهکیی0123456789ه0123456789ႠႡႢႣႤႥႦႧႨႩႪႫႬႭႮႯႰႱႲႳႴႵႶႷႸႹႺႻႼႽႾႿჀჁჂჃჄჅჇჍᏰᏱᏲᏳᏴᏵ ВДОСТТЪѢꙊᲐᲑᲒᲓᲔᲕᲖᲗᲘᲙᲚᲛᲜᲝᲞᲟᲠᲡᲢᲣᲤᲥᲦᲧᲨᲩᲪᲫᲬᲭᲮᲯᲰᲱᲲᲳᲴᲵᲶᲷᲸᲹᲺᲽᲾᲿḀḂḄḆḈḊḌḎḐḒḔḖḘḚḜḞḠḢḤḦḨḪḬḮḰḲḴḶḸḺḼḾṀṂṄṆṈṊṌṎṐṒṔṖṘṚṜṞṠṢṤṦṨṪṬṮṰṲṴṶṸṺṼṾẀẂẄẆẈẊẌẎẐẒẔHTWYṠẠẢẤẦẨẪẬẮẰẲẴẶẸẺẼẾỀỂỄỆỈỊỌỎỐỒỔỖỘỚỜỞỠỢỤỦỨỪỬỮỰỲỴỶỸỺỼỾἈἉἊἋἌἍἎἏἘἙἚἛἜἝἨἩἪἫἬἭἮἯἸἹἺἻἼἽἾἿὈὉὊὋὌὍΥΥΥΥὙὛὝὟὨὩὪὫὬὭὮὯΑᾸᾹᾺΆΙΗῈΈῊΉΙΙΙΙῘῙῚΊΥΥΡΥΥῨῩῪΎῬΩῸΌῺΏ                 ΩKÅℲⅠⅡⅢⅣⅤⅥⅦⅧⅨⅩⅪⅫⅬⅭⅮⅯↃⒶⒷⒸⒹⒺⒻⒼⒽⒾⒿⓀⓁⓂⓃⓄⓅⓆⓇⓈⓉⓊⓋⓌⓍⓎⓏⰀⰁⰂⰃⰄⰅⰆⰇⰈⰉⰊⰋⰌⰍⰎⰏⰐⰑⰒⰓⰔⰕⰖⰗⰘⰙⰚⰛⰜⰝⰞⰟⰠⰡⰢⰣⰤⰥⰦⰧⰨⰩⰪⰫⰬⰭⰮⰯⱠⱢⱣⱤⱧⱩⱫⱭⱮⱯⱰⱲⱵⱾⱿⲀⲂⲄⲆⲈⲊⲌⲎⲐⲒⲔⲖⲘⲚⲜⲞⲠⲢⲤⲦⲨⲪⲬⲮⲰⲲⲴⲶⲸⲺⲼⲾⳀⳂⳄⳆⳈⳊⳌⳎⳐⳒⳔⳖⳘⳚⳜⳞⳠⳢⳫⳭⳲ ꙀꙂꙄꙆꙈꙊꙌꙎꙐꙒꙔꙖꙘꙚꙜꙞꙠꙢꙤꙦꙨꙪꙬꚀꚂꚄꚆꚈꚊꚌꚎꚐꚒꚔꚖꚘꚚꜢꜤꜦꜨꜪꜬꜮꜲꜴꜶꜸꜺꜼꜾꝀꝂꝄꝆꝈꝊꝌꝎꝐꝒꝔꝖꝘꝚꝜꝞꝠꝢꝤꝦꝨꝪꝬꝮꝹꝻꝽꝾꞀꞂꞄꞆꞋꞍꞐꞒꞖꞘꞚꞜꞞꞠꞢꞤꞦꞨꞪꞫꞬꞭꞮꞰꞱꞲꞳꞴꞶꞸꞺꞼꞾꟀꟂꟄꟅꟆꟇꟉꟐꟖꟘꟵᎠᎡᎢᎣᎤᎥᎦᎧᎨᎩᎪᎫᎬᎭᎮᎯᎰᎱᎲᎳᎴᎵᎶᎷᎸᎹᎺᎻᎼᎽᎾᎿᏀᏁᏂᏃᏄᏅᏆᏇᏈᏉᏊᏋᏌᏍᏎᏏᏐᏑᏒᏓᏔᏕᏖᏗᏘᏙᏚᏛᏜᏝᏞᏟᏠᏡᏢᏣᏤᏥᏦᏧᏨᏩᏪᏫᏬᏭᏮᏯＡＢＣＤＥＦＧＨＩＪＫＬＭＮＯＰＱＲＳＴＵＶＷＸＹＺ𐐀𐐁𐐂𐐃𐐄𐐅𐐆𐐇𐐈𐐉𐐊𐐋𐐌𐐍𐐎𐐏𐐐𐐑𐐒𐐓𐐔𐐕𐐖𐐗𐐘𐐙𐐚𐐛𐐜𐐝𐐞𐐟𐐠𐐡𐐢𐐣𐐤𐐥𐐦𐐧𐒰𐒱𐒲𐒳𐒴𐒵𐒶𐒷𐒸𐒹𐒺𐒻𐒼𐒽𐒾𐒿𐓀𐓁𐓂𐓃𐓄𐓅𐓆𐓇𐓈𐓉𐓊𐓋𐓌𐓍𐓎𐓏𐓐𐓑𐓒𐓓𐕰𐕱𐕲𐕳𐕴𐕵𐕶𐕷𐕸𐕹𐕺𐕼𐕽𐕾𐕿𐖀𐖁𐖂𐖃𐖄𐖅𐖆𐖇𐖈𐖉𐖊𐖌𐖍𐖎𐖏𐖐𐖑𐖒𐖔𐖕𐲀𐲁𐲂𐲃𐲄𐲅𐲆𐲇𐲈𐲉𐲊𐲋𐲌𐲍𐲎𐲏𐲐𐲑𐲒𐲓𐲔𐲕𐲖𐲗𐲘𐲙𐲚𐲛𐲜𐲝𐲞𐲟𐲠𐲡𐲢𐲣𐲤𐲥𐲦𐲧𐲨𐲩𐲪𐲫𐲬𐲭𐲮𐲯𐲰𐲱𐲲𑢠𑢡𑢢𑢣𑢤𑢥𑢦𑢧𑢨𑢩𑢪𑢫𑢬𑢭𑢮𑢯𑢰𑢱𑢲𑢳𑢴𑢵𑢶𑢷𑢸𑢹𑢺𑢻𑢼𑢽𑢾𑢿𖹀𖹁𖹂𖹃𖹄𖹅𖹆𖹇𖹈𖹉𖹊𖹋𖹌𖹍𖹎𖹏𖹐𖹑𖹒𖹓𖹔𖹕𖹖𖹗𖹘𖹙𖹚𖹛𖹜𖹝𖹞𖹟𞤀𞤁𞤂𞤃𞤄𞤅𞤆𞤇𞤈𞤉𞤊𞤋𞤌𞤍𞤎𞤏𞤐𞤑𞤒𞤓𞤔𞤕𞤖𞤗𞤘𞤙𞤚𞤛𞤜𞤝𞤞𞤟𞤠𞤡\');\n    END IF;\n    VALUE := REPLACE(VALUE, \'SS\', \'SS\');\n    VALUE := REPLACE(VALUE, \'ʼN\', \'ʼN\');\n    VALUE := REPLACE(VALUE, \'ԵՒ\', \'ԵՒ\');\n    VALUE := REPLACE(VALUE, \'Aʾ\', \'Aʾ\');\n    VALUE := REPLACE(VALUE, \'ẞ\', \'SS\');\n    VALUE := REPLACE(VALUE, \'ἈΙ\', \'ἈΙ\');\n    VALUE := REPLACE(VALUE, \'ἉΙ\', \'ἉΙ\');\n    VALUE := REPLACE(VALUE, \'ἊΙ\', \'ἊΙ\');\n    VALUE := REPLACE(VALUE, \'ἋΙ\', \'ἋΙ\');\n    VALUE := REPLACE(VALUE, \'ἌΙ\', \'ἌΙ\');\n    VALUE := REPLACE(VALUE, \'ἍΙ\', \'ἍΙ\');\n    VALUE := REPLACE(VALUE, \'ἎΙ\', \'ἎΙ\');\n    VALUE := REPLACE(VALUE, \'ἏΙ\', \'ἏΙ\');\n    VALUE := REPLACE(VALUE, \'ἈΙ\', \'ἈΙ\');\n    VALUE := REPLACE(VALUE, \'ἉΙ\', \'ἉΙ\');\n    VALUE := REPLACE(VALUE, \'ἊΙ\', \'ἊΙ\');\n    VALUE := REPLACE(VALUE, \'ἋΙ\', \'ἋΙ\');\n    VALUE := REPLACE(VALUE, \'ἌΙ\', \'ἌΙ\');\n    VALUE := REPLACE(VALUE, \'ἍΙ\', \'ἍΙ\');\n    VALUE := REPLACE(VALUE, \'ἎΙ\', \'ἎΙ\');\n    VALUE := REPLACE(VALUE, \'ἏΙ\', \'ἏΙ\');\n    VALUE := REPLACE(VALUE, \'ἨΙ\', \'ἨΙ\');\n    VALUE := REPLACE(VALUE, \'ἩΙ\', \'ἩΙ\');\n    VALUE := REPLACE(VALUE, \'ἪΙ\', \'ἪΙ\');\n    VALUE := REPLACE(VALUE, \'ἫΙ\', \'ἫΙ\');\n    VALUE := REPLACE(VALUE, \'ἬΙ\', \'ἬΙ\');\n    VALUE := REPLACE(VALUE, \'ἭΙ\', \'ἭΙ\');\n    VALUE := REPLACE(VALUE, \'ἮΙ\', \'ἮΙ\');\n    VALUE := REPLACE(VALUE, \'ἯΙ\', \'ἯΙ\');\n    VALUE := REPLACE(VALUE, \'ἨΙ\', \'ἨΙ\');\n    VALUE := REPLACE(VALUE, \'ἩΙ\', \'ἩΙ\');\n    VALUE := REPLACE(VALUE, \'ἪΙ\', \'ἪΙ\');\n    VALUE := REPLACE(VALUE, \'ἫΙ\', \'ἫΙ\');\n    VALUE := REPLACE(VALUE, \'ἬΙ\', \'ἬΙ\');\n    VALUE := REPLACE(VALUE, \'ἭΙ\', \'ἭΙ\');\n    VALUE := REPLACE(VALUE, \'ἮΙ\', \'ἮΙ\');\n    VALUE := REPLACE(VALUE, \'ἯΙ\', \'ἯΙ\');\n    VALUE := REPLACE(VALUE, \'ὨΙ\', \'ὨΙ\');\n    VALUE := REPLACE(VALUE, \'ὩΙ\', \'ὩΙ\');\n    VALUE := REPLACE(VALUE, \'ὪΙ\', \'ὪΙ\');\n    VALUE := REPLACE(VALUE, \'ὫΙ\', \'ὫΙ\');\n    VALUE := REPLACE(VALUE, \'ὬΙ\', \'ὬΙ\');\n    VALUE := REPLACE(VALUE, \'ὭΙ\', \'ὭΙ\');\n    VALUE := REPLACE(VALUE, \'ὮΙ\', \'ὮΙ\');\n    VALUE := REPLACE(VALUE, \'ὯΙ\', \'ὯΙ\');\n    VALUE := REPLACE(VALUE, \'ὨΙ\', \'ὨΙ\');\n    VALUE := REPLACE(VALUE, \'ὩΙ\', \'ὩΙ\');\n    VALUE := REPLACE(VALUE, \'ὪΙ\', \'ὪΙ\');\n    VALUE := REPLACE(VALUE, \'ὫΙ\', \'ὫΙ\');\n    VALUE := REPLACE(VALUE, \'ὬΙ\', \'ὬΙ\');\n    VALUE := REPLACE(VALUE, \'ὭΙ\', \'ὭΙ\');\n    VALUE := REPLACE(VALUE, \'ὮΙ\', \'ὮΙ\');\n    VALUE := REPLACE(VALUE, \'ὯΙ\', \'ὯΙ\');\n    VALUE := REPLACE(VALUE, \'ᾺΙ\', \'ᾺΙ\');\n    VALUE := REPLACE(VALUE, \'ΑΙ\', \'ΑΙ\');\n    VALUE := REPLACE(VALUE, \'ΆΙ\', \'ΆΙ\');\n    VALUE := REPLACE(VALUE, \'Α͂Ι\', \'ΑΙ\');\n    VALUE := REPLACE(VALUE, \'ΑΙ\', \'ΑΙ\');\n    VALUE := REPLACE(VALUE, \'ῊΙ\', \'ῊΙ\');\n    VALUE := REPLACE(VALUE, \'ΗΙ\', \'ΗΙ\');\n    VALUE := REPLACE(VALUE, \'ΉΙ\', \'ΉΙ\');\n    VALUE := REPLACE(VALUE, \'Η͂Ι\', \'ΗΙ\');\n    VALUE := REPLACE(VALUE, \'ΗΙ\', \'ΗΙ\');\n    VALUE := REPLACE(VALUE, \'ῺΙ\', \'ῺΙ\');\n    VALUE := REPLACE(VALUE, \'ΩΙ\', \'ΩΙ\');\n    VALUE := REPLACE(VALUE, \'ΏΙ\', \'ΏΙ\');\n    VALUE := REPLACE(VALUE, \'Ω͂Ι\', \'ΩΙ\');\n    VALUE := REPLACE(VALUE, \'ΩΙ\', \'ΩΙ\');\n    VALUE := REPLACE(VALUE, \'FF\', \'FF\');\n    VALUE := REPLACE(VALUE, \'FI\', \'FI\');\n    VALUE := REPLACE(VALUE, \'FL\', \'FL\');\n    VALUE := REPLACE(VALUE, \'FFI\', \'FFI\');\n    VALUE := REPLACE(VALUE, \'FFL\', \'FFL\');\n    VALUE := REPLACE(VALUE, \'ST\', \'ST\');\n    VALUE := REPLACE(VALUE, \'ST\', \'ST\');\n    VALUE := REPLACE(VALUE, \'ՄՆ\', \'ՄՆ\');\n    VALUE := REPLACE(VALUE, \'ՄԵ\', \'ՄԵ\');\n    VALUE := REPLACE(VALUE, \'ՄԻ\', \'ՄԻ\');\n    VALUE := REPLACE(VALUE, \'ՎՆ\', \'ՎՆ\');\n    VALUE := REPLACE(VALUE, \'ՄԽ\', \'ՄԽ\');\n    VALUE := REGEXP_REPLACE(VALUE, \' +\', \' \', \'G\');\n    RETURN BTRIM(VALUE, \' \');\nEND $$;\n"""\n\nPROJECTION_FUNCTION = R"""\nCREATE OR REPLACE FUNCTION CATALOG_IRC_PROJECTION_SYNC() RETURNS TRIGGER\nLANGUAGE PLPGSQL AS $$\nDECLARE\n    V_NORMALIZED TEXT;\nBEGIN\n    V_NORMALIZED := CATALOG_IRC_NORMALIZE(NEW.IRC);\n    IF V_NORMALIZED IS NULL THEN\n        -- UNDECIDABLE INPUT (THE PRIVATE-USE SENTINEL RANGE): THE DATABASE CANNOT\n        -- DERIVE THE PROJECTION, SO IT REFUSES TO INVENT ONE AND REQUIRES THE WRITER\n        -- TO SUPPLY A NON-EMPTY VALUE FOR A NON-EMPTY IRC.\n        IF COALESCE(NEW.IRC, \'\') <> \'\' AND COALESCE(NEW.IRC_NORMALIZED, \'\') = \'\' THEN\n            RAISE EXCEPTION \'IRC % CARRIES NO NORMALIZED PROJECTION AND CANNOT BE DERIVED\', NEW.IRC\n                USING ERRCODE = \'23514\',\n                      CONSTRAINT = \'CATALOG_IRC_PROJECTION_REQUIRED\';\n        END IF;\n    ELSE\n        -- THE PROJECTION COLUMN IS VARCHAR(80). NFKC EXPANDS, SO A 40-CHARACTER\n        -- IRC OF U+FB03 WRITES 120 CHARACTERS: REFUSE IT WITH A NAMED CONSTRAINT\n        -- INSTEAD OF LETTING THE ASSIGNMENT RAISE A BARE TRUNCATION ERROR.\n        IF LENGTH(V_NORMALIZED) > 80 THEN\n            RAISE EXCEPTION \'IRC NORMALIZES TO % CHARACTERS, MORE THAN THE 80 THE PROJECTION COLUMN HOLDS\',\n                LENGTH(V_NORMALIZED)\n                USING ERRCODE = \'23514\',\n                      CONSTRAINT = \'CATALOG_IRC_PROJECTION_LENGTH\';\n        END IF;\n        NEW.IRC_NORMALIZED := V_NORMALIZED;\n    END IF;\n    RETURN NEW;\nEND $$;\n\nCREATE TRIGGER CATALOG_IRC_PROJECTION_SYNC_INSERT\n    BEFORE INSERT ON CATALOG_PRODUCTPRESENTATION\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRC_PROJECTION_SYNC();\n\nCREATE TRIGGER CATALOG_IRC_PROJECTION_SYNC_UPDATE\n    BEFORE UPDATE OF IRC, IRC_NORMALIZED ON CATALOG_PRODUCTPRESENTATION\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRC_PROJECTION_SYNC();\n\nCREATE TRIGGER CATALOG_IRC_PROJECTION_SYNC_PACKAGE_INSERT\n    BEFORE INSERT ON CATALOG_IDENTITYPACKAGEDRAFT\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRC_PROJECTION_SYNC();\n\nCREATE TRIGGER CATALOG_IRC_PROJECTION_SYNC_PACKAGE_UPDATE\n    BEFORE UPDATE OF IRC, IRC_NORMALIZED ON CATALOG_IDENTITYPACKAGEDRAFT\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRC_PROJECTION_SYNC();\n\nDROP TRIGGER IF EXISTS CATALOG_IRC_PROJECTION_REQUIRED_INSERT ON CATALOG_PRODUCTPRESENTATION;\nDROP TRIGGER IF EXISTS CATALOG_IRC_PROJECTION_REQUIRED_UPDATE ON CATALOG_PRODUCTPRESENTATION;\nDROP FUNCTION IF EXISTS CATALOG_IRC_PROJECTION_REQUIRED();\n\nDROP TRIGGER IF EXISTS CATALOG_IRCHOLDER_SYNC_INSERT ON CATALOG_PRODUCTPRESENTATION;\nDROP TRIGGER IF EXISTS CATALOG_IRCHOLDER_SYNC_UPDATE ON CATALOG_PRODUCTPRESENTATION;\nCREATE TRIGGER CATALOG_IRCHOLDER_SYNC_ANY\n    AFTER INSERT OR UPDATE ON CATALOG_PRODUCTPRESENTATION\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRCHOLDER_SYNC();\n"""\n\nPROJECTION_REVERSE = R"""\nDROP TRIGGER IF EXISTS CATALOG_IRCHOLDER_SYNC_ANY ON CATALOG_PRODUCTPRESENTATION;\nCREATE TRIGGER CATALOG_IRCHOLDER_SYNC_INSERT\n    AFTER INSERT ON CATALOG_PRODUCTPRESENTATION\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRCHOLDER_SYNC();\nCREATE TRIGGER CATALOG_IRCHOLDER_SYNC_UPDATE\n    AFTER UPDATE OF IRC_NORMALIZED ON CATALOG_PRODUCTPRESENTATION\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRCHOLDER_SYNC();\n\nDROP TRIGGER IF EXISTS CATALOG_IRC_PROJECTION_SYNC_PACKAGE_UPDATE ON CATALOG_IDENTITYPACKAGEDRAFT;\nDROP TRIGGER IF EXISTS CATALOG_IRC_PROJECTION_SYNC_PACKAGE_INSERT ON CATALOG_IDENTITYPACKAGEDRAFT;\nDROP TRIGGER IF EXISTS CATALOG_IRC_PROJECTION_SYNC_UPDATE ON CATALOG_PRODUCTPRESENTATION;\nDROP TRIGGER IF EXISTS CATALOG_IRC_PROJECTION_SYNC_INSERT ON CATALOG_PRODUCTPRESENTATION;\nDROP FUNCTION IF EXISTS CATALOG_IRC_PROJECTION_SYNC();\n\nCREATE OR REPLACE FUNCTION CATALOG_IRC_PROJECTION_REQUIRED() RETURNS TRIGGER\nLANGUAGE PLPGSQL AS $$\nBEGIN\n    IF NEW.IRC ~ \'[[:ALPHA:][:DIGIT:]]\' AND COALESCE(NEW.IRC_NORMALIZED, \'\') = \'\' THEN\n        RAISE EXCEPTION \'IRC % CARRIES NO NORMALIZED PROJECTION\', NEW.IRC\n            USING ERRCODE = \'23514\',\n                  CONSTRAINT = \'CATALOG_IRC_PROJECTION_REQUIRED\';\n    END IF;\n    RETURN NEW;\nEND $$;\n\nCREATE TRIGGER CATALOG_IRC_PROJECTION_REQUIRED_INSERT\n    BEFORE INSERT ON CATALOG_PRODUCTPRESENTATION\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRC_PROJECTION_REQUIRED();\nCREATE TRIGGER CATALOG_IRC_PROJECTION_REQUIRED_UPDATE\n    BEFORE UPDATE OF IRC, IRC_NORMALIZED ON CATALOG_PRODUCTPRESENTATION\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRC_PROJECTION_REQUIRED();\n\nDROP FUNCTION IF EXISTS CATALOG_IRC_NORMALIZE(TEXT);\n"""\n\n\nCLASS MIGRATION(MIGRATIONS.MIGRATION):\n    DEPENDENCIES = [(\'CATALOG\', \'0011_IRC_ACKNOWLEDGEMENT_REGISTRY\')]\n\n    OPERATIONS = [\n        MIGRATIONS.RUNSQL(SQL=NORMALIZE_FUNCTION, REVERSE_SQL=MIGRATIONS.RUNSQL.NOOP),\n        MIGRATIONS.RUNSQL(SQL=PROJECTION_FUNCTION, REVERSE_SQL=PROJECTION_REVERSE),\n    ]\n' : catalog/migrations/0012_irc_projection_derived.py began creating CREATE TRIGGER
+
+======================================================================
+FAIL: test_nothing_on_the_database_side_objects (daroobank.test_data_governance_plan.DataGovernancePlanTests.test_nothing_on_the_database_side_objects) (migration='catalog/migrations/0013_synonym_length_and_package_census.py', statement='CREATE TRIGGER')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_data_governance_plan.py", line 795, in test_nothing_on_the_database_side_objects
+    self.assertNotIn(statement, text.upper(),
+AssertionError: 'CREATE TRIGGER' unexpectedly found in '"""N-3 AND W14/W15: ENFORCE THE SYNONYM BOUND AND MAKE PACKAGE DUPLICATES VISIBLE.\n\n**N-3 — THE NORMALIZED SYNONYM BOUND.** ``TERM_NORMALIZED`` IS ``VARCHAR(200)`` AND\nNFKC EXPANDS (12 X U+FDFA IS 12 CHARACTERS IN, 216 OUT). THE SERVICE VALIDATED IT;\nA DIRECT MODEL SAVE, A ``BULK_CREATE`` OR RAW SQL DID NOT. THE ``BEFORE`` TRIGGER BELOW\nDERIVES ``TERM_NORMALIZED`` WITH THE SAME SQL NORMALIZER THE IRC PROJECTION USES, SO A\nWRITER CANNOT STORE A STALE OR INVENTED VALUE, AND RAISES A *NAMED* CONSTRAINT ERROR\n(``CATALOG_SYNONYM_NORMALIZED_LENGTH``) INSTEAD OF LETTING THE COLUMN OVERFLOW PRODUCE A\nBARE ``DATAERROR``. ``PRESENTATIONSYNONYM.CLEAN()`` RAISES THE SAME RULE AS A\n``VALIDATIONERROR`` BEFORE ANY SQL IS SENT.\n\n**W14/W15 — PACKAGE IDENTITY.** ``CATALOG_IDENTITYPACKAGEDRAFT`` IS A *PRIVATE ASSERTION*\nOF A PACKAGE IDENTITY, AND A PACKAGE REVISION DELIBERATELY REPEATS ITS PARENT\'S IRC. A\nUNIQUENESS RULE THERE WOULD INVALIDATE LEGITIMATE REVISION HISTORY, SO THERE IS NONE.\nWHAT WAS MISSING IS *VISIBILITY*: NOTHING COULD ANSWER "HOW MANY DRAFTS ASSERT THIS IRC,\nAND WHICH OF THEM ARE LINKED AS A REVISION OF ANOTHER DRAFT?" THE CENSUS VIEW BELOW IS\nREAD-ONLY, IS NOT A CONSTRAINT, AND IS WHAT THE SERVICE AND THE MANAGEMENT COMMAND REPORT\nFROM. THE PROJECTION TRIGGER FROM ``0012`` ALREADY KEEPS THE DRAFTS\' ``IRC_NORMALIZED``\nHONEST, SO THE CENSUS CANNOT BE BLINDED BY A BLANK PROJECTION.\n"""\nFROM DJANGO.DB IMPORT MIGRATIONS\n\nSYNONYM_GUARD = R"""\nCREATE OR REPLACE FUNCTION CATALOG_SYNONYM_PROJECTION_SYNC() RETURNS TRIGGER\nLANGUAGE PLPGSQL AS $$\nDECLARE\n    V_NORMALIZED TEXT;\nBEGIN\n    V_NORMALIZED := CATALOG_IRC_NORMALIZE(NEW.TERM);\n    IF V_NORMALIZED IS NULL THEN\n        -- UNDECIDABLE INPUT: KEEP THE WRITER\'S VALUE BUT NEVER LET IT BE STALE FOR\n        -- THE INPUTS THE DATABASE CAN DECIDE.\n        IF COALESCE(NEW.TERM_NORMALIZED, \'\') = \'\' THEN\n            RAISE EXCEPTION \'SYNONYM % CARRIES NO NORMALIZED PROJECTION\', NEW.TERM\n                USING ERRCODE = \'23514\',\n                      CONSTRAINT = \'CATALOG_SYNONYM_PROJECTION_REQUIRED\';\n        END IF;\n    ELSE\n        -- THE LENGTH MUST BE REFUSED *BEFORE* THE ASSIGNMENT: THE COLUMN IS\n        -- VARCHAR(200), SO ASSIGNING FIRST WOULD RAISE A BARE DATAERROR.\n        IF LENGTH(V_NORMALIZED) > 200 THEN\n            RAISE EXCEPTION \'SYNONYM NORMALIZES TO % CHARACTERS, MORE THAN THE 200 THE COLUMN HOLDS\',\n                LENGTH(V_NORMALIZED)\n                USING ERRCODE = \'23514\',\n                      CONSTRAINT = \'CATALOG_SYNONYM_NORMALIZED_LENGTH\';\n        END IF;\n        NEW.TERM_NORMALIZED := V_NORMALIZED;\n    END IF;\n    RETURN NEW;\nEND $$;\n\nCREATE TRIGGER CATALOG_SYNONYM_PROJECTION_SYNC_INSERT\n    BEFORE INSERT ON CATALOG_PRESENTATIONSYNONYM\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_SYNONYM_PROJECTION_SYNC();\n\nCREATE TRIGGER CATALOG_SYNONYM_PROJECTION_SYNC_UPDATE\n    BEFORE UPDATE OF TERM, TERM_NORMALIZED ON CATALOG_PRESENTATIONSYNONYM\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_SYNONYM_PROJECTION_SYNC();\n"""\n\nSYNONYM_GUARD_REVERSE = R"""\nDROP TRIGGER IF EXISTS CATALOG_SYNONYM_PROJECTION_SYNC_UPDATE ON CATALOG_PRESENTATIONSYNONYM;\nDROP TRIGGER IF EXISTS CATALOG_SYNONYM_PROJECTION_SYNC_INSERT ON CATALOG_PRESENTATIONSYNONYM;\nDROP FUNCTION IF EXISTS CATALOG_SYNONYM_PROJECTION_SYNC();\n"""\n\nPACKAGE_CENSUS = R"""\nCREATE OR REPLACE VIEW CATALOG_IDENTITYPACKAGE_IRC_CENSUS AS\nSELECT D.IRC_NORMALIZED,\n       COUNT(DISTINCT D.ID)                AS DRAFT_COUNT,\n       COUNT(DISTINCT D.RECORDED_BY_ID)    AS ASSERTING_EDITORS,\n       COUNT(DISTINCT R.ID)                AS REVISION_LINKS,\n       MIN(D.ID)                           AS LOWEST_DRAFT_ID,\n       MAX(D.CREATED_AT)                   AS LAST_ASSERTED_AT\n  FROM CATALOG_IDENTITYPACKAGEDRAFT D\n  LEFT JOIN CATALOG_IDENTITYPACKAGEREVISION R ON R.CHILD_ID = D.ID\n WHERE D.IRC_NORMALIZED <> \'\'\n GROUP BY D.IRC_NORMALIZED;\n"""\n\nPACKAGE_CENSUS_REVERSE = "DROP VIEW IF EXISTS CATALOG_IDENTITYPACKAGE_IRC_CENSUS;"\n\n\nCLASS MIGRATION(MIGRATIONS.MIGRATION):\n    DEPENDENCIES = [(\'CATALOG\', \'0012_IRC_PROJECTION_DERIVED\')]\n\n    OPERATIONS = [\n        MIGRATIONS.RUNSQL(SQL=SYNONYM_GUARD, REVERSE_SQL=SYNONYM_GUARD_REVERSE),\n        MIGRATIONS.RUNSQL(SQL=PACKAGE_CENSUS, REVERSE_SQL=PACKAGE_CENSUS_REVERSE),\n    ]\n' : catalog/migrations/0013_synonym_length_and_package_census.py began creating CREATE TRIGGER
+
+======================================================================
+FAIL: test_nothing_on_the_database_side_objects (daroobank.test_data_governance_plan.DataGovernancePlanTests.test_nothing_on_the_database_side_objects) (migration='catalog/migrations/0014_irc_legacy_projection_backfill.py', statement='CREATE TRIGGER')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_data_governance_plan.py", line 795, in test_nothing_on_the_database_side_objects
+    self.assertNotIn(statement, text.upper(),
+AssertionError: 'CREATE TRIGGER' unexpectedly found in '"""N-2: BRING ROWS THAT PREDATE THE GUARDS ONTO THE DERIVED PROJECTION.\n\n``0011`` REGISTERED EVERY ROW WHOSE *STORED* PROJECTION WAS NON-EMPTY, AND ``0012``\nDERIVES THE PROJECTION FROM THE IRC ON EVERY WRITE. NEITHER TOUCHES A ROW THAT WAS\nWRITTEN BEFORE THEM, SO ON A REAL DATABASE THE LEGACY ROWS KEEP WHATEVER PROJECTION\nTHEY HAD — BLANK IF THEY WERE IMPORTED BY A BULK LOADER, STALE IF THE IRC WAS EDITED\nBY RAW SQL. THOSE ROWS ARE INVISIBLE TO DUPLICATE DETECTION (A BLANK PROJECTION IS\n"UNKNOWN IDENTITY", SO THE REGISTRY NEVER CLAIMED IT) AND THE REPAIR TOOL\'S WRITE IS\nTHE ONLY THING THAT WOULD HAVE FIXED THEM, ONE ROW AT A TIME, FROM A MANAGEMENT\nCOMMAND. THAT IS THE HOLE THIS MIGRATION CLOSES.\n\nTHE BACKFILL IS DELIBERATELY WRITTEN AS A *SINGLE* SET-BASED STATEMENT SO THAT THE\nREGISTRY TRIGGER FROM ``0012`` SEES EVERY CHANGED ROW AND REBUILDS THE CLAIMS ITSELF:\n\n* ``CATALOG_IRC_NORMALIZE`` DECIDES THE PROJECTION, SO THE VALUE WRITTEN IS THE SAME\n  ONE A FRESH WRITE WOULD DERIVE (THE SQL TWIN IS PINNED BY ``TABLES_DIGEST``).\n* ROWS THE DATABASE CANNOT DECIDE (THE PRIVATE-USE SENTINEL RANGE) ARE LEFT EXACTLY AS\n  THE WRITER STORED THEM: THE DATABASE DOES NOT INVENT AN IDENTITY.\n* THE TRANSACTION-LOCAL ACKNOWLEDGEMENT IS SET FOR THE DURATION OF THE BACKFILL, SO A\n  GROUP OF LEGACY ROWS THAT SHARE AN IRC CANNOT ABORT THE MIGRATION. THE TOKEN IS\n  RECORDED IN ``CATALOG_IRCACKNOWLEDGEMENT`` FOR EVERY ROW THAT BECOMES A DUPLICATE,\n  WHICH IS WHAT THE OWNER REVIEWS — THE MIGRATION NEVER DELETES ONE OF THE TWO ROWS,\n  AND NEVER SILENTLY PICKS A WINNER BEYOND "THE FIRST ROW THE TRIGGER SEES KEEPS THE\n  UNACKNOWLEDGED CLAIM".\n* ``CATALOG_IRCACKNOWLEDGEMENT`` GAINS THE SAME NO-DELETE TRIGGER IT ALREADY HAD FOR\n  UPDATE: "APPEND-ONLY" HAS TO MEAN APPEND-ONLY FOR THE MECHANISM TO BE WORTH ANYTHING\n  WITHIN THE TRUST BOUNDARY DOCUMENTED IN THE ARCHITECTURE NOTE.\n\nRE-RUNNING IS A NO-OP: THE ``IS DISTINCT FROM`` PREDICATE MATCHES NOTHING THE SECOND\nTIME. THE REVERSE IS A NO-OP TOO — A DATA REPAIR HAS NO INVERSE, AND PRETENDING IT DOES\nWOULD DELETE EVIDENCE.\n"""\nFROM DJANGO.DB IMPORT MIGRATIONS\n\nBACKFILL = R"""\nSELECT SET_CONFIG(\'DAROOBANK.IRC_ACK\', \'MIGRATION:LEGACY-PROJECTION-BACKFILL\', TRUE);\n\n-- ONLY PROJECTIONS THAT FIT THE COLUMN ARE WRITTEN. POSTGRESQL COERCES THE TARGET\n-- COLUMN *BEFORE* A BEFORE-ROW TRIGGER RUNS, SO AN OVER-LONG DERIVED VALUE WOULD\n-- ABORT THE MIGRATION WITH A TRUNCATION ERROR INSTEAD OF THE TRIGGER\'S NAMED ONE;\n-- SUCH A ROW KEEPS THE PROJECTION ITS WRITER STORED (0002 STORED \'\' FOR EXACTLY THIS\n-- CASE) AND THE QUALITY INSPECTOR REPORTS IT AS AN OVERSIZED/IRC_PROJECTION ROW.\nUPDATE CATALOG_PRODUCTPRESENTATION AS P\n   SET IRC_NORMALIZED = DERIVED.VALUE\n  FROM (SELECT ID, CATALOG_IRC_NORMALIZE(IRC) AS VALUE FROM CATALOG_PRODUCTPRESENTATION) AS DERIVED\n WHERE DERIVED.ID = P.ID\n   AND DERIVED.VALUE IS NOT NULL\n   AND LENGTH(DERIVED.VALUE) <= 80\n   AND P.IRC_NORMALIZED IS DISTINCT FROM DERIVED.VALUE;\n\nSELECT SET_CONFIG(\'DAROOBANK.IRC_ACK\', \'\', TRUE);\n"""\n\nEVIDENCE_DELETE_GUARD = R"""\n-- 0011 REFUSED UPDATE WITH A BARE ``RAISE EXCEPTION`` (SQLSTATE P0001). A CALLER\n-- CANNOT TELL THAT APART FROM AN UNRELATED PLPGSQL ERROR, AND DJANGO CANNOT MAP IT TO\n-- ``INTEGRITYERROR``. RE-STATE THE SAME REFUSAL AS A NAMED CHECK VIOLATION, NEXT TO\n-- THE NEW DELETE GUARD, WITHOUT TOUCHING THE VERIFIED 0011 PATCH TEXT.\nCREATE OR REPLACE FUNCTION CATALOG_IRCACKNOWLEDGEMENT_NO_UPDATE() RETURNS TRIGGER\nLANGUAGE PLPGSQL AS $$\nBEGIN\n    RAISE EXCEPTION \'ACKNOWLEDGEMENT EVIDENCE CANNOT BE MODIFIED\'\n        USING ERRCODE = \'23514\',\n              CONSTRAINT = \'CATALOG_IRCACKNOWLEDGEMENT_IMMUTABLE\';\nEND $$;\n\nCREATE OR REPLACE FUNCTION CATALOG_IRCACKNOWLEDGEMENT_NO_DELETE() RETURNS TRIGGER\nLANGUAGE PLPGSQL AS $$\nBEGIN\n    -- APPEND-ONLY EVIDENCE: A ROW THAT COULD BE DELETED COULD NOT BE CITED LATER.\n    -- THIS DOES NOT STOP A SUPERUSER FROM DISABLING THE TRIGGER OR TRUNCATING THE\n    -- TABLE; THAT RESIDUAL BOUNDARY IS DOCUMENTED, NOT CLAIMED AWAY.\n    RAISE EXCEPTION \'ACKNOWLEDGEMENT EVIDENCE CANNOT BE DELETED\'\n        USING ERRCODE = \'23514\',\n              CONSTRAINT = \'CATALOG_IRCACKNOWLEDGEMENT_IMMUTABLE\';\nEND $$;\n\nCREATE TRIGGER CATALOG_IRCACKNOWLEDGEMENT_IMMUTABLE_DELETE\n    BEFORE DELETE ON CATALOG_IRCACKNOWLEDGEMENT\n    FOR EACH ROW EXECUTE FUNCTION CATALOG_IRCACKNOWLEDGEMENT_NO_DELETE();\n"""\n\nEVIDENCE_DELETE_GUARD_REVERSE = R"""\nDROP TRIGGER IF EXISTS CATALOG_IRCACKNOWLEDGEMENT_IMMUTABLE_DELETE ON CATALOG_IRCACKNOWLEDGEMENT;\nDROP FUNCTION IF EXISTS CATALOG_IRCACKNOWLEDGEMENT_NO_DELETE();\n-- 0011\'S TRIGGER STILL DEPENDS ON THIS FUNCTION: RESTORE ITS ORIGINAL BODY RATHER\n-- THAN DROPPING IT, OR REVERSING 0014 WOULD FAIL ON THE DEPENDENCY.\nCREATE OR REPLACE FUNCTION CATALOG_IRCACKNOWLEDGEMENT_NO_UPDATE() RETURNS TRIGGER\nLANGUAGE PLPGSQL AS $$\nBEGIN\n    RAISE EXCEPTION \'ACKNOWLEDGEMENT EVIDENCE CANNOT BE MODIFIED\';\nEND $$;\n"""\n\n\nCLASS MIGRATION(MIGRATIONS.MIGRATION):\n    DEPENDENCIES = [(\'CATALOG\', \'0013_SYNONYM_LENGTH_AND_PACKAGE_CENSUS\')]\n\n    OPERATIONS = [\n        MIGRATIONS.RUNSQL(SQL=BACKFILL, REVERSE_SQL=MIGRATIONS.RUNSQL.NOOP),\n        MIGRATIONS.RUNSQL(SQL=EVIDENCE_DELETE_GUARD, REVERSE_SQL=EVIDENCE_DELETE_GUARD_REVERSE),\n    ]\n' : catalog/migrations/0014_irc_legacy_projection_backfill.py began creating CREATE TRIGGER
+
+======================================================================
+FAIL: test_nothing_this_plan_prices_exists (daroobank.test_data_governance_plan.DataGovernancePlanTests.test_nothing_this_plan_prices_exists)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_data_governance_plan.py", line 1175, in test_nothing_this_plan_prices_exists
+    self.assertEqual(len(models), PROJECT_MODEL_COUNT,
+AssertionError: 33 != 31 : the project model count moved; its owner is test_backup_recovery_plan.py
+
+======================================================================
+FAIL: test_the_role_is_a_superuser_and_the_cluster_has_no_replica (daroobank.test_database_connection_plan.CatalogShapeTests.test_the_role_is_a_superuser_and_the_cluster_has_no_replica)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_database_connection_plan.py", line 782, in test_the_role_is_a_superuser_and_the_cluster_has_no_replica
+    self.assertEqual(one("select count(*) from pg_constraint where contype = 'f'"), FOREIGN_KEYS,
+AssertionError: 69 != 67 : the foreign-key count the plan prices moved
+
+======================================================================
+FAIL: test_no_new_command_model_or_dependency_exists (daroobank.test_database_connection_plan.MeasuredNumberTests.test_no_new_command_model_or_dependency_exists)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_database_connection_plan.py", line 593, in test_no_new_command_model_or_dependency_exists
+    self.assertEqual(len(models), pin(read(BACKUP_SUITE), 'PROJECT_MODEL_COUNT'),
+AssertionError: 33 != 31 : a model appeared, which no connection option may do silently
+
+======================================================================
+FAIL: test_the_timeout_inventory_is_the_measured_one (daroobank.test_database_connection_plan.MeasuredNumberTests.test_the_timeout_inventory_is_the_measured_one)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_database_connection_plan.py", line 535, in test_the_timeout_inventory_is_the_measured_one
+    self.assertEqual(len(modules), PROJECT_MODULE_COUNT,
+AssertionError: 134 != 131 : the project module set the plan counts over moved
+
+======================================================================
+FAIL: test_the_tree_still_contains_no_pooler (daroobank.test_database_connection_plan.MeasuredNumberTests.test_the_tree_still_contains_no_pooler)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_database_connection_plan.py", line 519, in test_the_tree_still_contains_no_pooler
+    self.assertEqual(len(found), TREE_FILE_COUNT,
+AssertionError: 836 != 828 : the tree the plan counts over moved; recount it from the tree
+
+======================================================================
+FAIL: test_a_django_app_rollback_is_not_confined_to_django (daroobank.test_database_migration_plan.DerivedCascadeTests.test_a_django_app_rollback_is_not_confined_to_django)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_database_migration_plan.py", line 701, in test_a_django_app_rollback_is_not_confined_to_django
+    self.assertEqual(per_app, dict(CATALOG_CASCADE),
+AssertionError: {'pricing': 3, 'ingestion': 1, 'catalog': 14} != {'catalog': 10, 'pricing': 3, 'ingestion': 1}
+- {'catalog': 14, 'ingestion': 1, 'pricing': 3}
+?              ^
+
++ {'catalog': 10, 'ingestion': 1, 'pricing': 3}
+?              ^
+ : the single-app cascade the plan and the reversibility suite pin moved
+
+======================================================================
+FAIL: test_the_validated_constraint_migration_refuses_one_row_without_being_recorded (daroobank.test_database_migration_plan.DerivedCascadeTests.test_the_validated_constraint_migration_refuses_one_row_without_being_recorded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_database_migration_plan.py", line 767, in test_the_validated_constraint_migration_refuses_one_row_without_being_recorded
+    self.assertEqual(len(applied(alias)), 35)
+AssertionError: 39 != 35
+
+======================================================================
+FAIL: test_a_blocked_rollback_is_invisible_to_three_commands_and_visible_to_two (daroobank.test_database_migration_plan.HalfUndoneDetectionTests.test_a_blocked_rollback_is_invisible_to_three_commands_and_visible_to_two)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_database_migration_plan.py", line 783, in test_a_blocked_rollback_is_invisible_to_three_commands_and_visible_to_two
+    self.assertEqual(rows_before, sum(POPULATED.values()))
+AssertionError: 40 != 38
+
+======================================================================
+FAIL: test_the_three_data_operations_reverse_to_noops (daroobank.test_database_migration_plan.MigrationInventoryTests.test_the_three_data_operations_reverse_to_noops)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_database_migration_plan.py", line 490, in test_the_three_data_operations_reverse_to_noops
+    self.assertIn('migrations.RunPython.noop', text,
+AssertionError: 'migrations.RunPython.noop' not found in '"""IRC identity registry: acknowledgement-preserving universal duplicate guard.\n\nThree objects, one invariant:\n\n* ``catalog_ircholder`` — one row per presentation that claims an IRC identity,\n  with a partial unique index on ``irc_normalized`` where ``ack_token IS NULL``.\n  At most **one** presentation may hold an IRC without an acknowledgement token;\n  any number of acknowledged duplicates may sit beside it.\n* ``catalog_ircacknowledgement`` — append-only evidence written by the same\n  trigger, in the same transaction, whenever a duplicate is admitted.\n* a trigger on ``catalog_productpresentation`` that maintains both, for inserts\n  and for updates of ``irc_normalized``, whatever the writer is (ORM, bulk,\n  raw SQL, management command).\n\nThe invariant is enforced by a real unique index, so it holds under concurrency\nwithout any application lock: two sessions racing to insert the same IRC both\nwrite a row into the holder table, and PostgreSQL makes one of them fail.\n"""\nfrom django.db import migrations, models\nimport django.db.models.deletion\n\nGUARD_FUNCTION = """\nCREATE OR REPLACE FUNCTION catalog_ircholder_sync() RETURNS trigger\nLANGUAGE plpgsql AS $$\nDECLARE\n    v_token text;\n    v_other bigint;\nBEGIN\n    IF TG_OP = \'UPDATE\' THEN\n        IF NEW.irc_normalized IS NOT DISTINCT FROM OLD.irc_normalized THEN\n            RETURN NEW;\n        END IF;\n        DELETE FROM catalog_ircholder WHERE presentation_id = NEW.id;\n    END IF;\n    IF NEW.irc_normalized IS NULL OR NEW.irc_normalized = \'\' THEN\n        -- A blank IRC is not an identity: the product treats it as "unknown".\n        RETURN NEW;\n    END IF;\n    v_token := NULLIF(current_setting(\'daroobank.irc_ack\', true), \'\');\n    SELECT h.presentation_id INTO v_other\n      FROM catalog_ircholder h\n     WHERE h.irc_normalized = NEW.irc_normalized\n       AND h.presentation_id <> NEW.id\n     ORDER BY h.presentation_id\n     LIMIT 1;\n    IF v_other IS NOT NULL AND v_token IS NULL THEN\n        RAISE EXCEPTION \'IRC identity % is already held by presentation %; an acknowledgement is required\',\n            NEW.irc_normalized, v_other\n            USING ERRCODE = \'23505\',\n                  CONSTRAINT = \'catalog_ircholder_single_unacknowledged\',\n                  DETAIL = json_build_object(\'irc_normalized\', NEW.irc_normalized,\n                                             \'presentation_id\', v_other)::text;\n    END IF;\n    INSERT INTO catalog_ircholder (irc_normalized, presentation_id, ack_token, created_at)\n    VALUES (NEW.irc_normalized, NEW.id, CASE WHEN v_other IS NOT NULL THEN v_token END, now());\n    IF v_other IS NOT NULL THEN\n        INSERT INTO catalog_ircacknowledgement\n            (presentation_id, irc_normalized, token, actor, txid, duplicate_of, recorded_at)\n        VALUES (NEW.id, NEW.irc_normalized, v_token, session_user,\n                pg_current_xact_id()::text, v_other, now());\n    END IF;\n    RETURN NEW;\nEND $$;\n\nCREATE TRIGGER catalog_ircholder_sync_insert\n    AFTER INSERT ON catalog_productpresentation\n    FOR EACH ROW EXECUTE FUNCTION catalog_ircholder_sync();\n\nCREATE TRIGGER catalog_ircholder_sync_update\n    AFTER UPDATE OF irc_normalized ON catalog_productpresentation\n    FOR EACH ROW EXECUTE FUNCTION catalog_ircholder_sync();\n\nCREATE OR REPLACE FUNCTION catalog_irc_projection_required() RETURNS trigger\nLANGUAGE plpgsql AS $$\nBEGIN\n    -- A raw IRC that contains a letter or a digit must have a normalized\n    -- projection: normalization never deletes those, so an empty projection\n    -- means the writer bypassed the model\'s save() and would make the record\n    -- invisible to duplicate detection and to search.\n    IF NEW.irc ~ \'[[:alpha:][:digit:]]\' AND coalesce(NEW.irc_normalized, \'\') = \'\' THEN\n        RAISE EXCEPTION \'IRC % carries no normalized projection\', NEW.irc\n            USING ERRCODE = \'23514\',\n                  CONSTRAINT = \'catalog_irc_projection_required\';\n    END IF;\n    RETURN NEW;\nEND $$;\n\nCREATE TRIGGER catalog_irc_projection_required_insert\n    BEFORE INSERT ON catalog_productpresentation\n    FOR EACH ROW EXECUTE FUNCTION catalog_irc_projection_required();\n\nCREATE TRIGGER catalog_irc_projection_required_update\n    BEFORE UPDATE OF irc, irc_normalized ON catalog_productpresentation\n    FOR EACH ROW EXECUTE FUNCTION catalog_irc_projection_required();\n\nCREATE OR REPLACE FUNCTION catalog_ircacknowledgement_no_update() RETURNS trigger\nLANGUAGE plpgsql AS $$\nBEGIN\n    RAISE EXCEPTION \'acknowledgement evidence cannot be modified\';\nEND $$;\n\nCREATE TRIGGER catalog_ircacknowledgement_immutable\n    BEFORE UPDATE ON catalog_ircacknowledgement\n    FOR EACH ROW EXECUTE FUNCTION catalog_ircacknowledgement_no_update();\n"""\n\nGUARD_REVERSE = """\nDROP TRIGGER IF EXISTS catalog_irc_projection_required_update ON catalog_productpresentation;\nDROP TRIGGER IF EXISTS catalog_irc_projection_required_insert ON catalog_productpresentation;\nDROP FUNCTION IF EXISTS catalog_irc_projection_required();\nDROP TRIGGER IF EXISTS catalog_ircacknowledgement_immutable ON catalog_ircacknowledgement;\nDROP TRIGGER IF EXISTS catalog_ircholder_sync_update ON catalog_productpresentation;\nDROP TRIGGER IF EXISTS catalog_ircholder_sync_insert ON catalog_productpresentation;\nDROP FUNCTION IF EXISTS catalog_ircacknowledgement_no_update();\nDROP FUNCTION IF EXISTS catalog_ircholder_sync();\n"""\n\nBACKFILL = """\nINSERT INTO catalog_ircholder (irc_normalized, presentation_id, ack_token, created_at)\nSELECT irc_normalized, id,\n       CASE WHEN rn = 1 THEN NULL ELSE \'migration:pre-existing-duplicate\' END,\n       now()\n  FROM (SELECT irc_normalized, id,\n               row_number() OVER (PARTITION BY irc_normalized ORDER BY id) AS rn\n          FROM catalog_productpresentation\n         WHERE irc_normalized <> \'\') ranked;\n\nINSERT INTO catalog_ircacknowledgement\n    (presentation_id, irc_normalized, token, actor, txid, duplicate_of, recorded_at)\nSELECT id, irc_normalized, \'migration:pre-existing-duplicate\', \'migration\', \'\', NULL, now()\n  FROM (SELECT irc_normalized, id,\n               row_number() OVER (PARTITION BY irc_normalized ORDER BY id) AS rn\n          FROM catalog_productpresentation\n         WHERE irc_normalized <> \'\') ranked\n WHERE rn > 1;\n"""\n\n\nclass Migration(migrations.Migration):\n\n    dependencies = [\n        (\'catalog\', \'0010_identitypackage_irc_normalized\'),\n    ]\n\n    operations = [\n        migrations.CreateModel(\n            name=\'IrcAcknowledgement\',\n            fields=[\n                (\'id\', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name=\'ID\')),\n                (\'irc_normalized\', models.CharField(max_length=80)),\n                (\'token\', models.CharField(max_length=200)),\n                (\'actor\', models.CharField(max_length=100)),\n                (\'txid\', models.CharField(max_length=32)),\n                (\'duplicate_of\', models.BigIntegerField(blank=True, null=True)),\n                (\'recorded_at\', models.DateTimeField(auto_now_add=True)),\n                (\'presentation\', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name=\'irc_acknowledgements\', to=\'catalog.productpresentation\')),\n            ],\n            options={\n                \'db_table\': \'catalog_ircacknowledgement\',\n                \'ordering\': [\'-pk\'],\n            },\n        ),\n        migrations.CreateModel(\n            name=\'IrcHolder\',\n            fields=[\n                (\'id\', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name=\'ID\')),\n                (\'irc_normalized\', models.CharField(max_length=80)),\n                (\'ack_token\', models.CharField(blank=True, max_length=200, null=True)),\n                (\'created_at\', models.DateTimeField(auto_now_add=True)),\n                (\'presentation\', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name=\'irc_claim\', to=\'catalog.productpresentation\')),\n            ],\n            options={\n                \'db_table\': \'catalog_ircholder\',\n                \'constraints\': [models.UniqueConstraint(condition=models.Q((\'ack_token__isnull\', True)), fields=(\'irc_normalized\',), name=\'catalog_ircholder_single_unacknowledged\')],\n            },\n        ),\n        migrations.RunSQL(sql=BACKFILL, reverse_sql=migrations.RunSQL.noop),\n        migrations.RunSQL(sql=GUARD_FUNCTION, reverse_sql=GUARD_REVERSE),\n    ]\n' : a data operation lost its explicit no-op reverse
+
+======================================================================
+FAIL: test_the_tree_has_twentyone_atomic_project_migration_modules (daroobank.test_database_migration_plan.MigrationInventoryTests.test_the_tree_has_twentyone_atomic_project_migration_modules)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_database_migration_plan.py", line 468, in test_the_tree_has_twentyone_atomic_project_migration_modules
+    self.assertEqual(counts, dict(MIGRATION_COUNTS),
+AssertionError: {'catalog': 14, 'clinical': 3, 'ingestion': 2, 'pricin[36 chars]': 2} != {'catalog': 10, 'clinical': 3, 'ingestion': 2, 'pricin[36 chars]': 2}
+- {'catalog': 14,
+?              ^
+
++ {'catalog': 10,
+?              ^
+
+   'clinical': 3,
+   'ingestion': 2,
+   'pricing': 3,
+   'sources': 1,
+   'staff_security': 2} : the per-app migration counts the plan quotes moved
+
+======================================================================
+FAIL: test_nothing_this_plan_prices_exists (daroobank.test_database_migration_plan.NothingImplementedTests.test_nothing_this_plan_prices_exists)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_database_migration_plan.py", line 668, in test_nothing_this_plan_prices_exists
+    self.assertEqual(len(migration_modules()['catalog']), MIGRATION_COUNTS['catalog'],
+AssertionError: 14 != 10 : a migration appeared
+
+======================================================================
+FAIL: test_the_pins_that_count_the_tree_moved_with_this_plan (daroobank.test_database_migration_plan.PinnedInventoryTests.test_the_pins_that_count_the_tree_moved_with_this_plan)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_database_migration_plan.py", line 595, in test_the_pins_that_count_the_tree_moved_with_this_plan
+    self.assertEqual(len([path for path in python_modules() if is_test_module(path)]),
+AssertionError: 257 != 256 : the test module count this suite pins moved
+
+======================================================================
+FAIL: test_pending_migrations_fail_the_report (daroobank.test_deployment_readiness.DeploymentReadinessTests.test_pending_migrations_fail_the_report)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_deployment_readiness.py", line 140, in test_pending_migrations_fail_the_report
+    self.assertIn('36 migrations are not applied', detail)
+AssertionError: '36 migrations are not applied' not found in '40 migrations are not applied: auth.0001_initial, auth.0002_alter_permission_name_max_length, auth.0003_alter_user_email_max_length, auth.0004_alter_user_username_opts, auth.0005_alter_user_last_login_null'
+
+======================================================================
+FAIL: test_no_cryptographic_primitive_is_available_for_a_secret_at_rest (daroobank.test_mfa_implementation_plan.MeasuredAuthenticationSurfaceTests.test_no_cryptographic_primitive_is_available_for_a_secret_at_rest) (pattern='^\\s*import hashlib\\b')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_mfa_implementation_plan.py", line 418, in test_no_cryptographic_primitive_is_available_for_a_secret_at_rest
+    self.assertEqual(len(modules_matching(pattern, project)), expected,
+AssertionError: 12 != 10 : the keyed-digest surface the plan counts moved
+
+======================================================================
+FAIL: test_the_account_model_is_stock_django_and_nineteen_models_point_at_it (daroobank.test_mfa_implementation_plan.MeasuredAuthenticationSurfaceTests.test_the_account_model_is_stock_django_and_nineteen_models_point_at_it)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_mfa_implementation_plan.py", line 327, in test_the_account_model_is_stock_django_and_nineteen_models_point_at_it
+    self.assertEqual(len(project_models), 31, 'the project model count the plan quotes moved')
+AssertionError: 33 != 31 : the project model count the plan quotes moved
+
+======================================================================
+FAIL: test_the_schema_and_migration_prices_are_the_measured_ones (daroobank.test_mfa_implementation_plan.MeasuredAuthenticationSurfaceTests.test_the_schema_and_migration_prices_are_the_measured_ones)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_mfa_implementation_plan.py", line 467, in test_the_schema_and_migration_prices_are_the_measured_ones
+    self.assertEqual(counts, MIGRATION_COUNTS, 'the migration inventory changed')
+AssertionError: {'catalog': 14, 'clinical': 3, 'ingestion': 2, 'pricin[36 chars]': 2} != {'catalog': 10, 'clinical': 3, 'ingestion': 2, 'pricin[36 chars]': 2}
+- {'catalog': 14,
+?              ^
+
++ {'catalog': 10,
+?              ^
+
+   'clinical': 3,
+   'ingestion': 2,
+   'pricing': 3,
+   'sources': 1,
+   'staff_security': 2} : the migration inventory changed
+
+======================================================================
+FAIL: test_there_is_one_login_entry_point_rendering_two_credential_fields (daroobank.test_mfa_implementation_plan.MeasuredAuthenticationSurfaceTests.test_there_is_one_login_entry_point_rendering_two_credential_fields)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_mfa_implementation_plan.py", line 276, in test_there_is_one_login_entry_point_rendering_two_credential_fields
+    self.assertEqual(len(project), PROJECT_MODULE_COUNT,
+AssertionError: 143 != 140 : the non-test module count the plan quotes moved
+
+======================================================================
+FAIL: test_a_freshly_migrated_database_matches_the_model_expectations (daroobank.test_migration_reversibility.MigrationReversibilityTests.test_a_freshly_migrated_database_matches_the_model_expectations)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_migration_reversibility.py", line 192, in test_a_freshly_migrated_database_matches_the_model_expectations
+    self.assertEqual({app: len(names) for app, names in per_app.items()},
+AssertionError: {'catalog': 18, 'clinical': 6, 'ingestion': 2, 'pricin[36 chars]': 2} != {'catalog': 15, 'clinical': 6, 'ingestion': 2, 'pricin[36 chars]': 2}
+- {'catalog': 18,
+?              ^
+
++ {'catalog': 15,
+?              ^
+
+   'clinical': 6,
+   'ingestion': 2,
+   'pricing': 4,
+   'sources': 2,
+   'staff_security': 2}
+
+======================================================================
+FAIL: test_each_project_app_has_one_linear_migration_chain (daroobank.test_migration_reversibility.MigrationReversibilityTests.test_each_project_app_has_one_linear_migration_chain) (app='catalog')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_migration_reversibility.py", line 150, in test_each_project_app_has_one_linear_migration_chain
+    self.assertEqual(len(names), MIGRATION_COUNTS[app], 'the migration inventory changed')
+AssertionError: 14 != 10 : the migration inventory changed
+
+======================================================================
+FAIL: test_each_project_app_has_one_linear_migration_chain (daroobank.test_migration_reversibility.MigrationReversibilityTests.test_each_project_app_has_one_linear_migration_chain)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_migration_reversibility.py", line 157, in test_each_project_app_has_one_linear_migration_chain
+    self.assertEqual(sum(MIGRATION_COUNTS.values()),
+AssertionError: 21 != 25
+
+======================================================================
+FAIL: test_every_data_operation_declares_an_explicit_reverse (daroobank.test_migration_reversibility.MigrationReversibilityTests.test_every_data_operation_declares_an_explicit_reverse)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_migration_reversibility.py", line 180, in test_every_data_operation_declares_an_explicit_reverse
+    self.assertEqual(data_operations, 3, 'a data operation appeared or disappeared')
+AssertionError: 11 != 3 : a data operation appeared or disappeared
+
+======================================================================
+FAIL: test_rolling_back_one_app_cascades_to_exactly_its_dependents (daroobank.test_migration_reversibility.MigrationReversibilityTests.test_rolling_back_one_app_cascades_to_exactly_its_dependents)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_migration_reversibility.py", line 216, in test_rolling_back_one_app_cascades_to_exactly_its_dependents
+    self.assertEqual({app: len([key for key in expected if key[0] == app])
+AssertionError: {'catalog': 14, 'ingestion': 1, 'pricing': 3} != {'catalog': 10, 'pricing': 3, 'ingestion': 1}
+- {'catalog': 14, 'ingestion': 1, 'pricing': 3}
+?              ^
+
++ {'catalog': 10, 'ingestion': 1, 'pricing': 3}
+?              ^
+
+
+======================================================================
+FAIL: test_no_project_module_imports_logging_or_calls_an_emitter (daroobank.test_monitoring_response_plan.AbsenceOfLoggingTests.test_no_project_module_imports_logging_or_calls_an_emitter)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_monitoring_response_plan.py", line 791, in test_no_project_module_imports_logging_or_calls_an_emitter
+    self.assertEqual(len(modules), PROJECT_MODULE_COUNT,
+AssertionError: 134 != 131 : the non-test module count the plan quotes moved
+
+======================================================================
+FAIL: test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures (daroobank.test_monitoring_response_plan.RequestFootprintTests.test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures) (sweep='anonymous')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_monitoring_response_plan.py", line 1218, in test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures
+    self.assertEqual(result['tables'], SWEEP_TABLES,
+AssertionError: 42 != 40 : the table count the plan quotes moved
+
+======================================================================
+FAIL: test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures (daroobank.test_monitoring_response_plan.RequestFootprintTests.test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures) (sweep='authenticated')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_monitoring_response_plan.py", line 1218, in test_two_sweeps_of_all_55_routes_move_nothing_and_record_only_failures
+    self.assertEqual(result['tables'], SWEEP_TABLES,
+AssertionError: 42 != 40 : the table count the plan quotes moved
+
+======================================================================
+FAIL: test_a_blocked_rollback_leaves_the_database_half_undone (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_a_blocked_rollback_leaves_the_database_half_undone)
+One locked row stops the plan, and whatever it already undid stays undone.
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_populated_rollback_drill.py", line 411, in test_a_blocked_rollback_leaves_the_database_half_undone
+    self.assertEqual(len(plan), 14, 'the cascade ADR 0216 measured changed length')
+AssertionError: 18 != 14 : the cascade ADR 0216 measured changed length
+
+======================================================================
+FAIL: test_a_full_rollback_destroys_every_project_row_and_keeps_the_account (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_a_full_rollback_destroys_every_project_row_and_keeps_the_account)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_populated_rollback_drill.py", line 323, in test_a_full_rollback_destroys_every_project_row_and_keeps_the_account
+    self.assertEqual(before, sum(POPULATED.values()))
+AssertionError: 40 != 38
+
+======================================================================
+FAIL: test_migrating_forward_repairs_the_schema_and_not_the_rows (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_migrating_forward_repairs_the_schema_and_not_the_rows)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_populated_rollback_drill.py", line 493, in test_migrating_forward_repairs_the_schema_and_not_the_rows
+    self.assertEqual(len(applied(alias)), 36)
+AssertionError: 40 != 36
+
+======================================================================
+FAIL: test_reapplying_returns_the_schema_and_no_rows (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_reapplying_returns_the_schema_and_no_rows)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_populated_rollback_drill.py", line 348, in test_reapplying_returns_the_schema_and_no_rows
+    self.assertEqual(row_counts(alias), {table: 0 for table in POPULATED},
+AssertionError: {'cat[115 chars]ckage_irc_census': 0, 'catalog_identitypackage[991 chars]': 0} != {'cat[115 chars]ckagedraft': 0, 'catalog_identitypackagereview[893 chars]': 0}
+Diff is 1264 characters long. Set self.maxDiff to None to see it. : a table came back with rows in it
+
+======================================================================
+FAIL: test_rolling_one_app_back_destroys_rows_and_orphans_a_receipt (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_rolling_one_app_back_destroys_rows_and_orphans_a_receipt)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_populated_rollback_drill.py", line 293, in test_rolling_one_app_back_destroys_rows_and_orphans_a_receipt
+    self.assertEqual(len(applied(alias)), 36)
+AssertionError: 40 != 36
+
+======================================================================
+FAIL: test_the_drill_populates_every_project_table (daroobank.test_populated_rollback_drill.PopulatedRollbackDrillTests.test_the_drill_populates_every_project_table)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_populated_rollback_drill.py", line 280, in test_the_drill_populates_every_project_table
+    self.assertEqual(counts, POPULATED, 'the drill fixture no longer fills the schema it measures')
+AssertionError: {'cat[115 chars]ckage_irc_census': 0, 'catalog_identitypackage[991 chars]': 1} != {'cat[115 chars]ckagedraft': 2, 'catalog_identitypackagereview[893 chars]': 1}
+Diff is 1264 characters long. Set self.maxDiff to None to see it. : the drill fixture no longer fills the schema it measures
+
+======================================================================
+FAIL: test_unsupported_model_unique_declarations_require_attention (daroobank.test_postgresql_inspection.PostgreSQLSchemaInspectionTests.test_unsupported_model_unique_declarations_require_attention) (name='synthetic_partial_unique')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_postgresql_inspection.py", line 200, in test_unsupported_model_unique_declarations_require_attention
+    self.assertEqual(report['unsupported_unique_constraints'], 1)
+AssertionError: 0 != 1
+
+======================================================================
+FAIL: test_no_read_audit_exists_while_the_plan_says_so (daroobank.test_read_audit_plan.NothingImplementedTests.test_no_read_audit_exists_while_the_plan_says_so)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_read_audit_plan.py", line 168, in test_no_read_audit_exists_while_the_plan_says_so
+    self.assertEqual(len(project_models), 31, 'the project model count changed')
+AssertionError: 33 != 31 : the project model count changed
+
+======================================================================
+FAIL: test_nine_keyed_digests_use_nine_salts_and_none_passes_its_own_secret (daroobank.test_secret_rotation_plan.MeasuredKeySurfaceTests.test_nine_keyed_digests_use_nine_salts_and_none_passes_its_own_secret)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_secret_rotation_plan.py", line 368, in test_nine_keyed_digests_use_nine_salts_and_none_passes_its_own_secret
+    self.assertEqual(len(project), PROJECT_MODULE_COUNT,
+AssertionError: 143 != 140 : the non-test module count the plan quotes moved
+
+======================================================================
+FAIL: test_every_module_document_and_record_the_plan_names_exists (daroobank.test_secret_rotation_plan.PlanDocumentTests.test_every_module_document_and_record_the_plan_names_exists) (site='catalog/projection_repair.py:63')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_secret_rotation_plan.py", line 328, in test_every_module_document_and_record_the_plan_names_exists
+    self.assertIn(site, keyed_sites(), 'the plan names a keyed site that is not one')
+AssertionError: 'catalog/projection_repair.py:63' not found in ['catalog/identity_lineage.py:48', 'catalog/projection_repair.py:75', 'catalog/quality_irc.py:45', 'catalog/services.py:36', 'clinical/lineage.py:35', 'daroobank/session_guard.py:66', 'staff_security/management/commands/list_staff_sessions.py:32', 'staff_security/read_limit.py:42', 'staff_security/throttle.py:25'] : the plan names a keyed site that is not one
+
+======================================================================
+FAIL: test_no_migration_statement_requires_a_superuser (daroobank.test_secrets_access_plan.LeastPrivilegeTests.test_no_migration_statement_requires_a_superuser)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_secrets_access_plan.py", line 941, in test_no_migration_statement_requires_a_superuser
+    self.assertEqual(len(migrations), backup.MIGRATION_MODULES,
+AssertionError: 25 != 21 : the plan quotes the migration count another suite pins
+
+======================================================================
+FAIL: test_the_counts_the_pins_state_are_the_counts_the_tree_has (daroobank.test_secrets_access_plan.NeighbourTests.test_the_counts_the_pins_state_are_the_counts_the_tree_has)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/sa/stageA-d/daroobank/test_secrets_access_plan.py", line 1151, in test_the_counts_the_pins_state_are_the_counts_the_tree_has
+    self.assertEqual(counts, pins,
+AssertionError: Tuples differ: (287, 244, 1526, 836, 257) != (287, 244, 1526, 828, 256)
+
+First differing element 3:
+836
+828
+
+- (287, 244, 1526, 836, 257)
+?                   ^^    ^
+
++ (287, 244, 1526, 828, 256)
+?                   ^^    ^
+ : a counting pin this delivery moves is not the count of the thing it counts
+
+----------------------------------------------------------------------
+Ran 2255 tests in 1226.036s
+
+FAILED (failures=66, errors=12, skipped=10)
+Destroying test database for alias 'default'...
+Found 2255 test(s).
+System check identified no issues (0 silenced).
+suite exit 1 2026-12-28T20:52:16Z

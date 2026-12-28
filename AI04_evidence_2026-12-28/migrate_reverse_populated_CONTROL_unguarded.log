@@ -1,0 +1,5 @@
+Operations to perform:
+  Target specific migration: 0001_initial, from sources
+Running migrations:
+  Rendering model states... DONE
+  Unapplying sources.0002_source_intelligence... OK

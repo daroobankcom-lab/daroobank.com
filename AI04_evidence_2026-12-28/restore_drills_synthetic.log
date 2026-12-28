@@ -1,0 +1,69 @@
+Creating test database for alias 'default' ('test_daroobank_restore_7aa970b465f0462ca5fac2923ed65ea0')...
+Found 16 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: daroobank, staticfiles
+  Apply all migrations: auth, catalog, clinical, contenttypes, ingestion, pricing, sessions, sources, staff_security
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying catalog.0001_initial... OK
+  Applying catalog.0002_productpresentation_irc_normalized... OK
+  Applying catalog.0003_productcandidate_productcandidatereview_and_more... OK
+  Applying catalog.0004_productcandidate_irc_normalized... OK
+  Applying catalog.0005_formulationdraft_identityproductdraft_and_more... OK
+  Applying catalog.0006_identitypackagerevision... OK
+  Applying catalog.0007_formulationrevision_ingredientrevision_and_more... OK
+  Applying catalog.0008_presentation_published_date_constraint... OK
+  Applying clinical.0001_initial... OK
+  Applying clinical.0002_clinicalreferenceassertion... OK
+  Applying clinical.0003_editorial_publication_lifecycle... OK
+  Applying pricing.0001_initial... OK
+  Applying pricing.0002_alter_pricecandidate_options_and_more... OK
+  Applying ingestion.0001_initial... OK
+  Applying ingestion.0002_importreceiptitem_importreceipt_manifest_version_and_more... OK
+  Applying pricing.0003_priceobservation_priceobservationdecision_and_more... OK
+  Applying sessions.0001_initial... OK
+  Applying sources.0001_initial... OK
+  Applying sources.0002_source_intelligence... OK
+  Applying sources.0003_refuse_source_intelligence_data_loss... OK
+  Applying staff_security.0001_initial... OK
+  Applying staff_security.0002_publicreadwindow...test_created_target_is_removed_when_dump_fails (daroobank.test_synthetic_restore.SyntheticRestoreDrill.test_created_target_is_removed_when_dump_fails) ... ok
+test_cross_domain_verifier_detects_selected_corruption (daroobank.test_synthetic_restore.SyntheticRestoreDrill.test_cross_domain_verifier_detects_selected_corruption) ... ok
+test_dump_and_restore_into_new_database (daroobank.test_synthetic_restore.SyntheticRestoreDrill.test_dump_and_restore_into_new_database) ... ok
+test_optimized_verifier_rejects_selected_corruption (daroobank.test_synthetic_restore.SyntheticRestoreDrill.test_optimized_verifier_rejects_selected_corruption) ... ok
+test_target_name_collision_is_not_dropped (daroobank.test_synthetic_restore.SyntheticRestoreDrill.test_target_name_collision_is_not_dropped) ... ok
+test_authenticated_envelope_then_restore_and_selected_negative_controls (daroobank.test_synthetic_encrypted_restore.SyntheticEncryptedRestoreTests.test_authenticated_envelope_then_restore_and_selected_negative_controls) ... ok
+test_replacement_table_cleanup_after_synthetic_dump_failure (daroobank.test_synthetic_encrypted_restore.SyntheticEncryptedRestoreTests.test_replacement_table_cleanup_after_synthetic_dump_failure) ... ok
+test_cli_abbreviations_are_rejected_before_test_database_setup (daroobank.test_synthetic_restore_guard.RestoreDrillGuardTests.test_cli_abbreviations_are_rejected_before_test_database_setup) ... ok
+test_cross_domain_fixture_guards_run_before_writes (daroobank.test_synthetic_restore_guard.RestoreDrillGuardTests.test_cross_domain_fixture_guards_run_before_writes) ... ok
+test_encrypted_drill_rejects_unmarked_or_wrong_source_before_database_access (daroobank.test_synthetic_restore_guard.RestoreDrillGuardTests.test_encrypted_drill_rejects_unmarked_or_wrong_source_before_database_access) ... ok
+test_general_synthetic_settings_make_new_scoped_names (daroobank.test_synthetic_restore_guard.RestoreDrillGuardTests.test_general_synthetic_settings_make_new_scoped_names) ... ok
+test_isolated_runner_rejects_parsed_reuse_and_parallel_options (daroobank.test_synthetic_restore_guard.RestoreDrillGuardTests.test_isolated_runner_rejects_parsed_reuse_and_parallel_options) ... ok
+test_restore_settings_make_new_scoped_names (daroobank.test_synthetic_restore_guard.RestoreDrillGuardTests.test_restore_settings_make_new_scoped_names) ... ok
+test_settings_use_isolated_runner_and_leave_base_database_unmodified (daroobank.test_synthetic_restore_guard.RestoreDrillGuardTests.test_settings_use_isolated_runner_and_leave_base_database_unmodified) ... ok
+test_unmarked_settings_fail_before_database_access (daroobank.test_synthetic_restore_guard.RestoreDrillGuardTests.test_unmarked_settings_fail_before_database_access) ... ok
+test_wrong_source_name_fails_before_database_access (daroobank.test_synthetic_restore_guard.RestoreDrillGuardTests.test_wrong_source_name_fails_before_database_access) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 25.679s
+
+OK
+Destroying test database for alias 'default' ('test_daroobank_restore_7aa970b465f0462ca5fac2923ed65ea0')...
+ OK
+System check identified no issues (0 silenced).
+EXIT=0

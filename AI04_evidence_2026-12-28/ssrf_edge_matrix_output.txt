@@ -1,0 +1,49 @@
+OK       expected=True  got=True  8.8.8.8                                    public unicast
+OK       expected=True  got=True  1.1.1.1                                    public unicast
+OK       expected=False got=False 0.0.0.0                                    this-network
+OK       expected=False got=False 10.0.0.1                                   RFC1918
+OK       expected=False got=False 172.16.0.1                                 RFC1918
+OK       expected=False got=False 172.31.255.255                             RFC1918 top
+OK       expected=False got=False 192.168.1.1                                RFC1918
+OK       expected=False got=False 100.64.0.1                                 CGNAT 100.64/10
+OK       expected=False got=False 127.0.0.1                                  loopback
+OK       expected=False got=False 169.254.169.254                            link-local / cloud metadata
+OK       expected=False got=False 192.0.0.1                                  IETF protocol assignments
+OK       expected=False got=False 192.0.2.1                                  TEST-NET-1
+OK       expected=False got=False 198.18.0.1                                 benchmarking 198.18/15
+OK       expected=False got=False 198.51.100.1                               TEST-NET-2
+OK       expected=False got=False 203.0.113.1                                TEST-NET-3
+OK       expected=False got=False 224.0.0.1                                  multicast
+OK       expected=False got=False 239.255.255.255                            multicast top
+OK       expected=False got=False 240.0.0.1                                  reserved 240/4
+OK       expected=False got=False 255.255.255.255                            broadcast
+OK       expected=True  got=True  2606:4700:4700::1111                       public IPv6 unicast
+OK       expected=True  got=True  2001:4860:4860::8888                       public IPv6 unicast
+OK       expected=False got=False ::                                         unspecified
+OK       expected=False got=False ::1                                        loopback
+OK       expected=False got=False fe80::1                                    link-local
+OK       expected=False got=False fc00::1                                    ULA
+OK       expected=False got=False fd12:3456::1                               ULA
+OK       expected=False got=False ff02::1                                    multicast link-local
+OK       expected=False got=False ff0e::1                                    multicast global scope
+OK       expected=False got=False fec0::1                                    deprecated site-local
+OK       expected=False got=False 2001:db8::1                                documentation
+OK       expected=False got=False 3fff::1                                    v3: documentation RFC9637
+OK       expected=False got=False 5f00::1                                    v3: SRv6 SID space
+OK       expected=False got=False 2001:20::1                                 v3: ORCHIDv2
+OK       expected=False got=False ::ffff:127.0.0.1                           mapped loopback
+OK       expected=False got=False ::ffff:10.1.2.3                            mapped RFC1918
+OK       expected=True  got=True  ::ffff:8.8.8.8                             mapped public
+OK       expected=False got=False ::ffff:169.254.169.254                     mapped metadata
+OK       expected=False got=False 64:ff9b::7f00:1                            NAT64 WKP to loopback
+OK       expected=False got=False 64:ff9b::a00:1                             NAT64 WKP to RFC1918
+OK       expected=True  got=True  64:ff9b::808:808                           NAT64 WKP to public
+n/a      expected=None  got=False 64:ff9b:1::a00:1                           NAT64 local-use 64:ff9b:1::/48 (RFC8215): probe only
+OK       expected=False got=False ::7f00:1                                   IPv4-compatible loopback
+OK       expected=False got=False ::a00:1                                    IPv4-compatible RFC1918
+OK       expected=False got=False ::ffff:0:10.0.0.1                          SIIT translated RFC1918
+OK       expected=True  got=True  ::ffff:0:8.8.8.8                           SIIT translated public
+OK       expected=False got=False 2002:7f00:1::                              6to4 embedding loopback
+MISMATCH expected=True  got=False 2002:808:808::                             6to4 embedding public
+n/a      expected=None  got=False 2001:0:4136:e378:8000:63bf:3fff:fdd2       Teredo: probe only
+TOTAL 48 MISMATCH 1 ['2002:808:808::']

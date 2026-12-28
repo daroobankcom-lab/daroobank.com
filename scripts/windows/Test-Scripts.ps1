@@ -169,7 +169,8 @@ try {
     Assert ((Run 'Start' @{SkipBuild = $true; Demo = $true}) -eq 0) 'the demo switch works on that .env'
     $bomText = [IO.File]::ReadAllText($envPath)
     Assert (@([regex]::Matches($bomText, '(?m)^POSTGRES_DB=')).Count -eq 1) 'the first name is read, so no duplicate is appended'
-    Assert ($bomText -match '(?m)^POSTGRES_DB=daroobank_demo$') 'the demo name replaced the first line of that .env'
+    # CRLF: in .NET, $ does not match before a carriage return, so an optional \r is required.
+    Assert ($bomText -match '(?m)^POSTGRES_DB=daroobank_demo\r?$') 'the demo name replaced the first line of that .env'
 
     # An existing database with another encoding cannot hold Persian text. The start must say so
     # before anything writes to it, and must not touch the volume.

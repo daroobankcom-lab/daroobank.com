@@ -168,6 +168,19 @@ function Assert-DatabaseEncoding([string]$Database, [switch]$WillCreate) {
     Stop-WithLogs ("The database `"" + $Database + "`" was created with the text encoding " + $encoding + ", and DarooBank needs UTF-8 for Persian text: names and search terms cannot be stored in it. Nothing was deleted. If this database is empty and you do not need it, its volume can be recreated deliberately, which deletes it; docs/LOCAL_REVIEW.md names that one command and the copy-first steps for a database you need.")
 }
 
+# Compose reads a duplicated name as its last line while a person reads the first, so a hand-edited
+# .env can mean two things at once. Rather than pick a side, the names are listed and the start stops.
+function Assert-EnvFileIsUnambiguous([string]$Text) {
+    $names = 'POSTGRES_DB', 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'DAROOBANK_DEMO_DATA', 'DAROOBANK_SECRET_KEY'
+    $repeated = @()
+    foreach ($name in $names) {
+        if ([regex]::Matches($Text, "(?m)^[ \t]*(?:export[ \t]+)?$name=").Count -gt 1) { $repeated += $name }
+    }
+    if ($repeated.Count -gt 0) {
+        Stop-WithMessage ("The .env file sets " + ($repeated -join ', ') + " more than once. Keep one line for each name, then start again.")
+    }
+}
+
 function Stop-WithLogs([string]$Message) {
     & docker compose ps --all
     & docker compose logs --no-color --tail 40

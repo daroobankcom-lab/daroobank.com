@@ -452,7 +452,7 @@ index 1c8002a..c3eea21 100644
      $demoAgain = $cleared.Replace('POSTGRES_DB=daroobank_dev', 'POSTGRES_DB=daroobank_demo')
      [IO.File]::WriteAllText($envPath, $demoAgain, (New-Object Text.UTF8Encoding $false))
 diff --git a/scripts/windows/check_stack.sh b/scripts/windows/check_stack.sh
-index 147dabf..2c5c87d 100644
+index 147dabf..9bee3b3 100644
 --- a/scripts/windows/check_stack.sh
 +++ b/scripts/windows/check_stack.sh
 @@ -48,6 +48,25 @@ script Start
@@ -476,7 +476,7 @@ index 147dabf..2c5c87d 100644
 +mv .env.before-encoding .env
 +[ "$(sql "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'" encoding_probe)" = 0 ]
 +sql 'DROP DATABASE encoding_probe' postgres
-+[ "$(sql 'SELECT count(*) FROM pg_database WHERE datname = ''encoding_probe''' postgres)" = 0 ]
++[ "$(sql "SELECT count(*) FROM pg_database WHERE datname = 'encoding_probe'" postgres)" = 0 ]
 +
  begin 'no secret is printed or copied into the image'
  for name in DAROOBANK_SECRET_KEY POSTGRES_PASSWORD; do

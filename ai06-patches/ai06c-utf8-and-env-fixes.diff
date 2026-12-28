@@ -375,29 +375,32 @@ index d3b85c8..391c2ac 100644
      & docker compose logs --no-color --tail $Lines
      Write-Host ''
 diff --git a/scripts/windows/Test-Scripts.ps1 b/scripts/windows/Test-Scripts.ps1
-index 1c8002a..7dbe1f1 100644
+index 1c8002a..d28f1d9 100644
 --- a/scripts/windows/Test-Scripts.ps1
 +++ b/scripts/windows/Test-Scripts.ps1
-@@ -11,6 +11,7 @@ $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+@@ -11,6 +11,8 @@ $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
  $envPath = Join-Path $root '.env'
  if (Test-Path -LiteralPath $envPath) { throw 'There is already a .env here; this check is for a throwaway checkout.' }
  $global:os = 'linux'; $global:volume = $false; $global:web = $null
 +$global:encoding = 'UTF8'; $global:dbStarts = $true
++$global:databases = @('postgres', 'daroobank_dev')
  
  $global:record = [IO.Path]::GetTempFileName()
  $global:recorder = [IO.Path]::GetTempFileName()
-@@ -52,7 +53,10 @@ function global:docker {
+@@ -52,7 +54,11 @@ function global:docker {
      if ($line -like '*config --format json*') { return '{"name": "daroobankcom"}' }
      if ($line -like 'volume inspect*') { if (-not $global:volume) { $global:LASTEXITCODE = 1 }; return }
      if ($line -like '*ps --status running*') { if ($global:web) { return 'abc' }; return }
+-    if ($line -like '*pg_database*') { return 'postgres', 'daroobank_dev' }
 +    if ($line -like '*pg_encoding_to_char*') { if ($global:encoding) { return $global:encoding }; $global:LASTEXITCODE = 1; return }
 +    if ($line -like '*SHOW server_encoding*') { if ($global:encoding) { return $global:encoding }; $global:LASTEXITCODE = 1; return }
-     if ($line -like '*pg_database*') { return 'postgres', 'daroobank_dev' }
++    if ($line -like '*createdb*') { $global:databases += 'daroobank_demo'; return }
++    if ($line -like '*pg_database*') { return $global:databases }
 +    if ($line -like 'compose up* db' -and -not $global:dbStarts) { $global:LASTEXITCODE = 1; return }
      if ($line -like 'compose up*web') {
          if (-not $global:web) {
              $folder = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
-@@ -121,6 +125,81 @@ try {
+@@ -121,6 +127,81 @@ try {
      Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0 -and -not ($output -match 'Turned demo data off')) 'a second start has nothing to clear'
      Assert ([IO.File]::ReadAllText($envPath) -ceq $cleared) 'the second start leaves .env alone'
  

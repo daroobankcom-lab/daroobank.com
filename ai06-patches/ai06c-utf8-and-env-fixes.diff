@@ -223,7 +223,7 @@ index 384a979..16fc519 100644
  | The build failed without an internet connection | Add `-SkipBuild` to start the version built last time |
  | An unknown address shows an English "Page not found" page | Expected: debug mode uses Django's own page |
 diff --git a/scripts/windows/Start-DarooBank.ps1 b/scripts/windows/Start-DarooBank.ps1
-index c188301..d391ede 100644
+index c188301..8096714 100644
 --- a/scripts/windows/Start-DarooBank.ps1
 +++ b/scripts/windows/Start-DarooBank.ps1
 @@ -19,13 +19,24 @@ function New-Secret([int]$Bytes) {
@@ -274,7 +274,7 @@ index c188301..d391ede 100644
      if ((Get-EnvValue $Text 'DAROOBANK_DEMO_DATA') -ne '1') { return $Text }
      $Text = Set-EnvValue $Text 'DAROOBANK_DEMO_DATA' '0'
      Save-EnvFile $Text
-@@ -112,6 +125,44 @@ function Clear-DemoFlag([string]$Text) {
+@@ -112,6 +125,49 @@ function Clear-DemoFlag([string]$Text) {
      return $Text
  }
  
@@ -289,37 +289,42 @@ index c188301..d391ede 100644
 +
 +# Reading the encoding is safe at any time. Refusing here means the owner reads one clear sentence
 +# instead of a Persian-page error later, and it happens before anything writes to the database.
-+function Assert-DatabaseEncoding {
-+    $query = 'psql -U $POSTGRES_USER -d $POSTGRES_DB -Atc ''SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname = current_database()'''
++# The database this .env names may not exist yet: a new volume creates only POSTGRES_DB, and the demo
++# database is created below this check. Absence is therefore reported as itself, and the image's own
++# gate checks the encoding again when the application starts.
++function Assert-DatabaseEncoding([string]$Database, [switch]$WillCreate) {
++    if ($Database -notmatch '^[A-Za-z0-9_]+$') {
++        Stop-WithMessage "POSTGRES_DB is `"$Database`", which DarooBank cannot use as a database name. Letters, digits and underscores only."
++    }
++    $query = 'psql -U $POSTGRES_USER -d postgres -Atc ''SELECT datname FROM pg_database'''
++    $databases = @(Get-DockerOutput compose exec -T db sh -c $query | Where-Object { "$_".Trim() -ne '' })
++    if ($LASTEXITCODE -ne 0) {
++        Stop-WithLogs 'The database answered, but it could not be asked which databases it holds.'
++    }
++    if ($databases -notcontains $Database) {
++        if ($WillCreate) {
++            Write-Host "The database $Database does not exist yet; it is created below."
++            return
++        }
++        Stop-WithMessage ("POSTGRES_DB names `"" + $Database + "`", which this volume does not hold. It holds: " + ($databases -join ', ') + ". The first start of a new volume creates POSTGRES_DB; an existing volume keeps the databases it was created with. Set POSTGRES_DB to one of those names, or start with -Demo for the demo database.")
++    }
++    $query = 'psql -U $POSTGRES_USER -d ' + $Database + ' -Atc ''SHOW server_encoding'''
 +    $lines = @(Get-DockerOutput compose exec -T db sh -c $query | Where-Object { "$_".Trim() -ne '' })
 +    if ($LASTEXITCODE -ne 0 -or $lines.Count -eq 0) {
-+        Stop-WithLogs 'The database answered, but its text encoding could not be read.'
++        Stop-WithLogs ("The database `"" + $Database + "`" could not be asked for its text encoding; the message above says why.")
 +    }
 +    $encoding = "$($lines[$lines.Count - 1])".Trim()
 +    if ($encoding -eq 'UTF8') {
-+        Write-Host 'The database stores text as UTF-8.'
++        Write-Host "The database stores text as UTF-8 ($Database)."
 +        return
 +    }
-+    Stop-WithLogs ("The database was created with the text encoding " + $encoding + ", and DarooBank needs UTF-8 for Persian text: names and search terms cannot be stored in it. Nothing was deleted. If this database is empty and you do not need it, its volume can be recreated deliberately, which deletes it; docs/LOCAL_REVIEW.md names that one command and the copy-first steps for a database you need.")
-+}
-+
-+# Compose reads a duplicated name as its last line while a person reads the first, so a hand-edited
-+# .env can mean two things at once. Rather than pick a side, the names are listed and the start stops.
-+function Assert-EnvFileIsUnambiguous([string]$Text) {
-+    $names = 'POSTGRES_DB', 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'DAROOBANK_DEMO_DATA', 'DAROOBANK_SECRET_KEY'
-+    $repeated = @()
-+    foreach ($name in $names) {
-+        if ([regex]::Matches($Text, "(?m)^[ \t]*(?:export[ \t]+)?$name=").Count -gt 1) { $repeated += $name }
-+    }
-+    if ($repeated.Count -gt 0) {
-+        Stop-WithMessage ("The .env file sets " + ($repeated -join ', ') + " more than once. Keep one line for each name, then start again.")
-+    }
++    Stop-WithLogs ("The database `"" + $Database + "`" was created with the text encoding " + $encoding + ", and DarooBank needs UTF-8 for Persian text: names and search terms cannot be stored in it. Nothing was deleted. If this database is empty and you do not need it, its volume can be recreated deliberately, which deletes it; docs/LOCAL_REVIEW.md names that one command and the copy-first steps for a database you need.")
 +}
 +
  function Stop-WithLogs([string]$Message) {
      & docker compose ps --all
      & docker compose logs --no-color --tail 40
-@@ -122,6 +173,8 @@ Push-Location $Root
+@@ -122,6 +178,8 @@ Push-Location $Root
  try {
      Assert-Docker
      $settings = Initialize-EnvFile
@@ -328,11 +333,11 @@ index c188301..d391ede 100644
      if ($Demo) { $settings = Select-DemoDatabase $settings } else { $settings = Clear-DemoFlag $settings }
  
      & docker compose config --quiet
-@@ -141,6 +194,7 @@ try {
+@@ -141,6 +199,7 @@ try {
  
      & docker compose up -d --no-build --wait --wait-timeout 180 db
      if ($LASTEXITCODE -ne 0) { Stop-WithLogs 'PostgreSQL did not start. If the message above says that its port is not available, change POSTGRES_PORT in .env.' }
-+    Assert-DatabaseEncoding
++    Assert-DatabaseEncoding (Get-EnvValue $settings 'POSTGRES_DB') -WillCreate:$Demo
      if ($Demo) {
          # A volume made earlier holds only the database that was named then.
          # No double quotes here: Windows PowerShell 5.1 drops them from arguments.
@@ -357,7 +362,7 @@ index d3b85c8..391c2ac 100644
      & docker compose logs --no-color --tail $Lines
      Write-Host ''
 diff --git a/scripts/windows/Test-Scripts.ps1 b/scripts/windows/Test-Scripts.ps1
-index 1c8002a..c3eea21 100644
+index 1c8002a..7dbe1f1 100644
 --- a/scripts/windows/Test-Scripts.ps1
 +++ b/scripts/windows/Test-Scripts.ps1
 @@ -11,6 +11,7 @@ $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -368,17 +373,18 @@ index 1c8002a..c3eea21 100644
  
  $global:record = [IO.Path]::GetTempFileName()
  $global:recorder = [IO.Path]::GetTempFileName()
-@@ -52,7 +53,9 @@ function global:docker {
+@@ -52,7 +53,10 @@ function global:docker {
      if ($line -like '*config --format json*') { return '{"name": "daroobankcom"}' }
      if ($line -like 'volume inspect*') { if (-not $global:volume) { $global:LASTEXITCODE = 1 }; return }
      if ($line -like '*ps --status running*') { if ($global:web) { return 'abc' }; return }
 +    if ($line -like '*pg_encoding_to_char*') { if ($global:encoding) { return $global:encoding }; $global:LASTEXITCODE = 1; return }
++    if ($line -like '*SHOW server_encoding*') { if ($global:encoding) { return $global:encoding }; $global:LASTEXITCODE = 1; return }
      if ($line -like '*pg_database*') { return 'postgres', 'daroobank_dev' }
 +    if ($line -like 'compose up* db' -and -not $global:dbStarts) { $global:LASTEXITCODE = 1; return }
      if ($line -like 'compose up*web') {
          if (-not $global:web) {
              $folder = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
-@@ -121,6 +124,72 @@ try {
+@@ -121,6 +125,81 @@ try {
      Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0 -and -not ($output -match 'Turned demo data off')) 'a second start has nothing to clear'
      Assert ([IO.File]::ReadAllText($envPath) -ceq $cleared) 'the second start leaves .env alone'
  
@@ -429,6 +435,15 @@ index 1c8002a..c3eea21 100644
 +    Assert (@([regex]::Matches($bomText, '(?m)^POSTGRES_DB=')).Count -eq 1) 'the first name is read, so no duplicate is appended'
 +    # CRLF: in .NET, $ does not match before a carriage return, so an optional \r is required.
 +    Assert ($bomText -match '(?m)^POSTGRES_DB=daroobank_demo\r?$') 'the demo name replaced the first line of that .env'
++
++    # A name the volume does not hold is its own message: a renamed POSTGRES_DB, or a volume made
++    # before the name was chosen. The message lists what the volume does hold.
++    $lost = $cleared.Replace('POSTGRES_DB=daroobank_dev', 'POSTGRES_DB=not_in_this_volume')
++    [IO.File]::WriteAllText($envPath, $lost, (New-Object Text.UTF8Encoding $false))
++    Clear-Calls
++    Assert ((Run 'Start') -eq 1 -and $output -match 'does not hold' -and $output -match 'daroobank_dev') 'a database the volume does not hold is refused and the list is shown'
++    Assert ([IO.File]::ReadAllText($envPath) -ceq $lost) 'the unknown name leaves .env alone'
++    [IO.File]::WriteAllText($envPath, $cleared, (New-Object Text.UTF8Encoding $false))
 +
 +    # An existing database with another encoding cannot hold Persian text. The start must say so
 +    # before anything writes to it, and must not touch the volume.

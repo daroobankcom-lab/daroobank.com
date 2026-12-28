@@ -12,6 +12,7 @@ $envPath = Join-Path $root '.env'
 if (Test-Path -LiteralPath $envPath) { throw 'There is already a .env here; this check is for a throwaway checkout.' }
 $global:os = 'linux'; $global:volume = $false; $global:web = $null
 $global:encoding = 'UTF8'; $global:dbStarts = $true
+$global:databases = @('postgres', 'daroobank_dev')
 
 $global:record = [IO.Path]::GetTempFileName()
 $global:recorder = [IO.Path]::GetTempFileName()
@@ -55,7 +56,8 @@ function global:docker {
     if ($line -like '*ps --status running*') { if ($global:web) { return 'abc' }; return }
     if ($line -like '*pg_encoding_to_char*') { if ($global:encoding) { return $global:encoding }; $global:LASTEXITCODE = 1; return }
     if ($line -like '*SHOW server_encoding*') { if ($global:encoding) { return $global:encoding }; $global:LASTEXITCODE = 1; return }
-    if ($line -like '*pg_database*') { return 'postgres', 'daroobank_dev' }
+    if ($line -like '*createdb*') { $global:databases += 'daroobank_demo'; return }
+    if ($line -like '*pg_database*') { return $global:databases }
     if ($line -like 'compose up* db' -and -not $global:dbStarts) { $global:LASTEXITCODE = 1; return }
     if ($line -like 'compose up*web') {
         if (-not $global:web) {

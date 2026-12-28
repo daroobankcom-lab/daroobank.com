@@ -223,7 +223,7 @@ index 384a979..16fc519 100644
  | The build failed without an internet connection | Add `-SkipBuild` to start the version built last time |
  | An unknown address shows an English "Page not found" page | Expected: debug mode uses Django's own page |
 diff --git a/scripts/windows/Start-DarooBank.ps1 b/scripts/windows/Start-DarooBank.ps1
-index c188301..8096714 100644
+index c188301..855b823 100644
 --- a/scripts/windows/Start-DarooBank.ps1
 +++ b/scripts/windows/Start-DarooBank.ps1
 @@ -19,13 +19,24 @@ function New-Secret([int]$Bytes) {
@@ -274,7 +274,7 @@ index c188301..8096714 100644
      if ((Get-EnvValue $Text 'DAROOBANK_DEMO_DATA') -ne '1') { return $Text }
      $Text = Set-EnvValue $Text 'DAROOBANK_DEMO_DATA' '0'
      Save-EnvFile $Text
-@@ -112,6 +125,49 @@ function Clear-DemoFlag([string]$Text) {
+@@ -112,6 +125,62 @@ function Clear-DemoFlag([string]$Text) {
      return $Text
  }
  
@@ -321,10 +321,23 @@ index c188301..8096714 100644
 +    Stop-WithLogs ("The database `"" + $Database + "`" was created with the text encoding " + $encoding + ", and DarooBank needs UTF-8 for Persian text: names and search terms cannot be stored in it. Nothing was deleted. If this database is empty and you do not need it, its volume can be recreated deliberately, which deletes it; docs/LOCAL_REVIEW.md names that one command and the copy-first steps for a database you need.")
 +}
 +
++# Compose reads a duplicated name as its last line while a person reads the first, so a hand-edited
++# .env can mean two things at once. Rather than pick a side, the names are listed and the start stops.
++function Assert-EnvFileIsUnambiguous([string]$Text) {
++    $names = 'POSTGRES_DB', 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'DAROOBANK_DEMO_DATA', 'DAROOBANK_SECRET_KEY'
++    $repeated = @()
++    foreach ($name in $names) {
++        if ([regex]::Matches($Text, "(?m)^[ \t]*(?:export[ \t]+)?$name=").Count -gt 1) { $repeated += $name }
++    }
++    if ($repeated.Count -gt 0) {
++        Stop-WithMessage ("The .env file sets " + ($repeated -join ', ') + " more than once. Keep one line for each name, then start again.")
++    }
++}
++
  function Stop-WithLogs([string]$Message) {
      & docker compose ps --all
      & docker compose logs --no-color --tail 40
-@@ -122,6 +178,8 @@ Push-Location $Root
+@@ -122,6 +191,8 @@ Push-Location $Root
  try {
      Assert-Docker
      $settings = Initialize-EnvFile
@@ -333,7 +346,7 @@ index c188301..8096714 100644
      if ($Demo) { $settings = Select-DemoDatabase $settings } else { $settings = Clear-DemoFlag $settings }
  
      & docker compose config --quiet
-@@ -141,6 +199,7 @@ try {
+@@ -141,6 +212,7 @@ try {
  
      & docker compose up -d --no-build --wait --wait-timeout 180 db
      if ($LASTEXITCODE -ne 0) { Stop-WithLogs 'PostgreSQL did not start. If the message above says that its port is not available, change POSTGRES_PORT in .env.' }

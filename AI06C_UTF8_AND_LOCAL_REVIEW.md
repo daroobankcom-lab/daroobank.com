@@ -101,8 +101,10 @@ tested twice — by a Python port of the changed functions, and by the PowerShel
 ### 3.1 The port, run against 24 shapes
 
 `/tmp/ai06c-helpers/env_shapes.py` reproduces `Get-EnvValue`, `Set-EnvValue`, `Clear-DemoFlag`,
-`Assert-DemoNameSupported` and the psql answer parsing exactly, and puts them beside an **independent**
-implementation of Compose's dotenv rules. Result: **44 checks passed, 1 divergence found** — and that one
+`Assert-DemoNameSupported`, `Assert-EnvFileIsUnambiguous` and the psql answer parsing exactly, and puts
+them beside an **independent** implementation of Compose's dotenv rules. The 24 shapes are asked 49
+questions, because a name can be checked for reading, for writing and for being repeated. Result:
+**48 checks passed, 1 divergence found** — and that one
 divergence is what the new refusal exists for:
 
 | Shape | The scripts read | Compose reads | Outcome |
@@ -198,7 +200,7 @@ public site.
 | `pip-audit` on `requirements.txt`, `-production.txt`, `-build.txt` | no known vulnerabilities in any of the three |
 | Persian round trip on a fresh UTF-8 cluster | identical, 36 characters / 68 bytes |
 | The gate on a hand-made `SQL_ASCII` database | exit 1 with the explanation |
-| `.env` shapes | 44 checks, one divergence, now refused explicitly |
+| `.env` shapes | 49 checks over 24 shapes, one divergence, now refused explicitly |
 | Browser, demo and empty databases, two widths | 44 + 30 checks |
 | Database outage and recovery | 500 → 200 without a restart |
 | Healthcheck with the probes off and on | exit 0 in both; `/health/live/` answers 404 then 200 |

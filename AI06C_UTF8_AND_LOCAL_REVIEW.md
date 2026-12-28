@@ -21,7 +21,7 @@ to this branch so that CI exercises it.
 | `tools/wait_for_database.py` | the image's own startup gate now reads `pg_encoding_to_char(encoding)` after readiness and, on anything but `UTF8`, prints what it found and two safe ways forward and exits 1 — before migrations run |
 | `scripts/windows/Start-DarooBank.ps1` | reads `.env` the way Compose does (`export ` prefix, surrounding quotes, byte order mark), refuses a name that only looks like a demo name, refuses a `.env` that sets a name twice, and refuses a database whose encoding is not UTF-8 **before** the application starts |
 | `scripts/windows/Status-DarooBank.ps1` | prints `Database text encoding:` on every run; warns when it is not UTF-8 |
-| `scripts/windows/Test-Scripts.ps1` | 43 → 66 assertions: export/quotes, byte order mark with CRLF, upper-case demo name, a duplicated name, a non-UTF-8 database, the status line, an interrupted start |
+| `scripts/windows/Test-Scripts.ps1` | 43 → 68 assertions: export/quotes, byte order mark with CRLF, upper-case demo name, a duplicated name, a non-UTF-8 database, the status line, an interrupted start |
 | `scripts/windows/check_stack.sh` | 15 → 16 steps: a real container run that asserts `SHOW server_encoding` is `UTF8`, that the image's gate reports it, that a hand-made `SQL_ASCII` database is refused by both the gate and the script, and that it is dropped again |
 | `docs/LOCAL_REVIEW.md` | safe commands against data-removing commands, a section named exactly as the refusal names it, two troubleshooting rows, and the `.env` spellings now accepted |
 | `docs/DEPLOYMENT.md` | the encoding requirement, the two checks, and what remains unowned |
@@ -125,7 +125,7 @@ picking a side.
 
 ### 3.2 The PowerShell harness
 
-`Test-Scripts.ps1` grew from 43 to 66 assertions, and the stand-in for Docker now answers the encoding
+`Test-Scripts.ps1` grew from 43 to 68 assertions, and the stand-in for Docker now answers the encoding
 query first (the real query contains `pg_database`, so the old stand-in would have answered it with a
 database list). The new cases, which run in Windows PowerShell 5.1 on the runner:
 

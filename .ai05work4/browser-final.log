@@ -1,0 +1,76 @@
+Creating test database for alias 'default' ('test_daroobank_browser_d8463444e6f24078ae6624072c6f6d53')...
+Found 10 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: daroobank, staticfiles
+  Apply all migrations: auth, catalog, clinical, contenttypes, ingestion, pricing, sessions, sources, staff_security
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0001_initial... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying catalog.0001_initial... OK
+  Applying catalog.0002_productpresentation_irc_normalized... OK
+  Applying catalog.0003_productcandidate_productcandidatereview_and_more... OK
+  Applying catalog.0004_productcandidate_irc_normalized... OK
+  Applying catalog.0005_formulationdraft_identityproductdraft_and_more... OK
+  Applying catalog.0006_identitypackagerevision... OK
+  Applying catalog.0007_formulationrevision_ingredientrevision_and_more... OK
+  Applying catalog.0008_presentation_published_date_constraint... OK
+  Applying catalog.0009_manual_entry... OK
+  Applying catalog.0010_identitypackage_irc_normalized... OK
+  Applying clinical.0001_initial... OK
+  Applying clinical.0002_clinicalreferenceassertion... OK
+  Applying clinical.0003_editorial_publication_lifecycle... OK
+  Applying pricing.0001_initial... OK
+  Applying pricing.0002_alter_pricecandidate_options_and_more... OK
+  Applying ingestion.0001_initial... OK
+  Applying ingestion.0002_importreceiptitem_importreceipt_manifest_version_and_more... OK
+  Applying pricing.0003_priceobservation_priceobservationdecision_and_more... OK
+  Applying pricing.0004_price_observation_anomaly_reasons_archive... OK
+  Applying pricing.0005_price_observation_anomaly_reasons... OK
+  Applying pricing.0006_alter_priceobservation_status_and_more... OK
+  Applying sessions.0001_initial... OK
+  Applying sources.0001_initial... OK
+  Applying staff_security.0001_initial... OK
+  Applying staff_security.0002_publicreadwindow...test_public_and_private_synthetic_workflows_in_chromium (daroobank.test_browser.SyntheticBrowserTests.test_public_and_private_synthetic_workflows_in_chromium) ... ERROR
+test_assertion_uses_only_fixed_category_exit_and_stack_line (daroobank.test_browser_diagnostics.BrowserFailureAnnotationTests.test_assertion_uses_only_fixed_category_exit_and_stack_line) ... ok
+test_browser_closed_and_windows_stack (daroobank.test_browser_diagnostics.BrowserFailureAnnotationTests.test_browser_closed_and_windows_stack) ... ok
+test_focus_annotation_only_uses_known_labels_and_reasons (daroobank.test_browser_diagnostics.BrowserFailureAnnotationTests.test_focus_annotation_only_uses_known_labels_and_reasons) ... ok
+test_no_untrusted_output_in_annotation_and_unknown_failures (daroobank.test_browser_diagnostics.BrowserFailureAnnotationTests.test_no_untrusted_output_in_annotation_and_unknown_failures) ... ok
+test_skip_summary_accepts_only_fixed_page_width_and_phase (daroobank.test_browser_diagnostics.BrowserFailureAnnotationTests.test_skip_summary_accepts_only_fixed_page_width_and_phase) ... ok
+test_skip_visibility_geometry_is_summarized_without_copying_values (daroobank.test_browser_diagnostics.BrowserFailureAnnotationTests.test_skip_visibility_geometry_is_summarized_without_copying_values) ... ok
+test_stack_summary_includes_bounded_caller_lines_not_paths (daroobank.test_browser_diagnostics.BrowserFailureAnnotationTests.test_stack_summary_includes_bounded_caller_lines_not_paths) ... ok
+test_timeout_and_playwright_timeout (daroobank.test_browser_diagnostics.BrowserFailureAnnotationTests.test_timeout_and_playwright_timeout) ... ok
+test_unknown_or_injected_focus_messages_are_not_echoed (daroobank.test_browser_diagnostics.BrowserFailureAnnotationTests.test_unknown_or_injected_focus_messages_are_not_echoed) ... ok
+
+======================================================================
+ERROR: test_public_and_private_synthetic_workflows_in_chromium (daroobank.test_browser.SyntheticBrowserTests.test_public_and_private_synthetic_workflows_in_chromium)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/tmp/wt-cand/daroobank/test_browser.py", line 241, in test_public_and_private_synthetic_workflows_in_chromium
+    publish(public_price, actor=reviewer)
+  File "/tmp/wt-cand/pricing/approvals.py", line 367, in publish
+    raise ObservationConflict('تغییر آستانه‌ای علامت‌خورده برای انتشار به دلیل نیاز دارد.')
+pricing.approvals.ObservationConflict: تغییر آستانه‌ای علامت‌خورده برای انتشار به دلیل نیاز دارد.
+
+----------------------------------------------------------------------
+Ran 10 tests in 3.011s
+
+FAILED (errors=1)
+Destroying test database for alias 'default' ('test_daroobank_browser_d8463444e6f24078ae6624072c6f6d53')...
+ OK
+System check identified no issues (0 silenced).
+EXIT=1

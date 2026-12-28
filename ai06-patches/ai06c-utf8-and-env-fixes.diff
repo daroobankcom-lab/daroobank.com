@@ -357,7 +357,7 @@ index d3b85c8..391c2ac 100644
      & docker compose logs --no-color --tail $Lines
      Write-Host ''
 diff --git a/scripts/windows/Test-Scripts.ps1 b/scripts/windows/Test-Scripts.ps1
-index 1c8002a..d4a5520 100644
+index 1c8002a..c3eea21 100644
 --- a/scripts/windows/Test-Scripts.ps1
 +++ b/scripts/windows/Test-Scripts.ps1
 @@ -11,6 +11,7 @@ $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
@@ -378,7 +378,7 @@ index 1c8002a..d4a5520 100644
      if ($line -like 'compose up*web') {
          if (-not $global:web) {
              $folder = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
-@@ -121,6 +124,71 @@ try {
+@@ -121,6 +124,72 @@ try {
      Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0 -and -not ($output -match 'Turned demo data off')) 'a second start has nothing to clear'
      Assert ([IO.File]::ReadAllText($envPath) -ceq $cleared) 'the second start leaves .env alone'
  
@@ -427,7 +427,8 @@ index 1c8002a..d4a5520 100644
 +    Assert ((Run 'Start' @{SkipBuild = $true; Demo = $true}) -eq 0) 'the demo switch works on that .env'
 +    $bomText = [IO.File]::ReadAllText($envPath)
 +    Assert (@([regex]::Matches($bomText, '(?m)^POSTGRES_DB=')).Count -eq 1) 'the first name is read, so no duplicate is appended'
-+    Assert ($bomText -match '(?m)^POSTGRES_DB=daroobank_demo$') 'the demo name replaced the first line of that .env'
++    # CRLF: in .NET, $ does not match before a carriage return, so an optional \r is required.
++    Assert ($bomText -match '(?m)^POSTGRES_DB=daroobank_demo\r?$') 'the demo name replaced the first line of that .env'
 +
 +    # An existing database with another encoding cannot hold Persian text. The start must say so
 +    # before anything writes to it, and must not touch the volume.

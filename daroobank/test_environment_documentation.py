@@ -87,7 +87,12 @@ PRODUCTION = frozenset(READS) - DEVELOPMENT_ONLY
 COMPOSE_SETS = frozenset({'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_DEMO_DATA', 'DAROOBANK_HEALTH_PROBES_ENABLED',
                           'DAROOBANK_PUBLIC_READ_LIMIT', 'DAROOBANK_SECRET_KEY',
                           'DAROOBANK_STAFF_LOGIN_THROTTLE', 'POSTGRES_CONN_MAX_AGE', 'POSTGRES_DB',
-                          'POSTGRES_HOST', 'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_USER'})
+                          'POSTGRES_HOST', 'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_USER',
+                          'POSTGRES_INITDB_ARGS'})
+# Read by the PostgreSQL image, not by this application: it decides the encoding of a new volume.
+# The variables below are the ones the code reads, so this one is named separately rather than
+# pretending a Python module reads it.
+IMAGE_READ = frozenset({'POSTGRES_INITDB_ARGS'})
 # Required variables, and how many Compose services set them: the database service needs the
 # three connection settings too, while only the application service reads the secret key.
 COMPOSE_REQUIRED = {'DAROOBANK_SECRET_KEY': 1, 'POSTGRES_DB': 2, 'POSTGRES_PASSWORD': 2,
@@ -200,8 +205,9 @@ class EnvironmentInventoryTests(SimpleTestCase):
     def test_compose_sets_only_variables_the_code_reads(self):
         entries = compose_environment()
         self.assertEqual({name for name, _value in entries}, COMPOSE_SETS)
-        self.assertLessEqual({name for name, _value in entries}, set(READS),
-                             'the Compose stack sets a variable the application never reads')
+        self.assertLessEqual({name for name, _value in entries}, set(READS) | IMAGE_READ,
+                             'the Compose stack sets a variable that neither the application nor its '
+                             'database image reads')
         for variable, occurrences in sorted(COMPOSE_REQUIRED.items()):
             values = [value for name, value in entries if name == variable]
             with self.subTest(variable=variable):
@@ -212,7 +218,7 @@ class EnvironmentInventoryTests(SimpleTestCase):
                                   'a required variable should make Compose refuse to start without it')
 
     def test_no_document_names_a_variable_the_code_does_not_read(self):
-        known = set(READS) | set(DEFAULTS) | set(TEST_SWITCHES)
+        known = set(READS) | set(DEFAULTS) | set(TEST_SWITCHES) | IMAGE_READ
         for relative in DOCUMENTS:
             text = (ROOT / relative).read_text(encoding='utf-8')
             for variable in sorted(set(VARIABLE.findall(text))):

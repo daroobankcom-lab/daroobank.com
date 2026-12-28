@@ -297,8 +297,10 @@ RUNBOOK_LINES = 38
 RUNBOOK_RESTORE_SECTION_LINE = 15
 RUNBOOK_OBJECTIVE_LINE = 17
 RUNBOOK_DRILL_SECTION_LINE = 36
-DEPLOYMENT_LINES = 81
-DEPLOYMENT_GATE_LINE = 71
+# 89: the deployment guide gained the database text encoding section.
+DEPLOYMENT_LINES = 89
+# 79: the database text encoding section moved the release gates down by eight lines.
+DEPLOYMENT_GATE_LINE = 79
 SECURITY_LINES = 149
 SECURITY_ROLE_LINE = 12
 EVIDENCE_LINES = 27

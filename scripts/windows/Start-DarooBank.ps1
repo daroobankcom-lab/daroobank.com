@@ -19,13 +19,24 @@ function New-Secret([int]$Bytes) {
     -join ($buffer | ForEach-Object { $_.ToString('x2') })
 }
 
+# Reads a value the way Compose's dotenv parser does: an optional `export ` prefix, surrounding
+# single or double quotes around the whole value, and trailing whitespace are all accepted.
 function Get-EnvValue([string]$Text, [string]$Name) {
-    $match = [regex]::Match($Text, "(?m)^$Name=(.*?)\r?$")
-    if ($match.Success) { $match.Groups[1].Value.Trim() } else { '' }
+    $match = [regex]::Match($Text, "(?m)^[ \t]*(?:export[ \t]+)?$Name=(.*?)\r?$")
+    if (-not $match.Success) { return '' }
+    $value = $match.Groups[1].Value.Trim()
+    if ($value.Length -ge 2) {
+        $first = $value.Substring(0, 1)
+        $last = $value.Substring($value.Length - 1, 1)
+        if (($first -eq '"' -and $last -eq '"') -or ($first -eq "'" -and $last -eq "'")) {
+            $value = $value.Substring(1, $value.Length - 2)
+        }
+    }
+    $value
 }
 
 function Set-EnvValue([string]$Text, [string]$Name, [string]$Value) {
-    $line = [regex]"(?m)^$Name=[^\r\n]*"
+    $line = [regex]"(?m)^[ \t]*(?:export[ \t]+)?$Name=[^\r\n]*"
     if ($line.IsMatch($Text)) { return $line.Replace($Text, "$Name=$Value", 1) }
     return $Text.TrimEnd() + "`n$Name=$Value`n"
 }
@@ -63,7 +74,9 @@ function Get-ProjectName {
 
 function Initialize-EnvFile {
     if (Test-Path -LiteralPath $EnvFile) {
-        $text = [IO.File]::ReadAllText($EnvFile)
+        # A .env saved by a Windows editor can begin with a byte order mark; without this, the
+        # first name would be read as a name with an invisible character in front of it.
+        $text = [IO.File]::ReadAllText($EnvFile).TrimStart([char]0xFEFF)
         if ($text -match '(?m)^[A-Z_]+=replace-with-') {
             Stop-WithMessage '.env still contains "replace-with-" placeholders. If DarooBank never ran with it, delete .env and start again.'
         }
@@ -104,12 +117,50 @@ function Select-DemoDatabase([string]$Text) {
 # A .env that names a normal database must not keep asking for demo data: the seed is refused
 # after the site is already up, which reads like a broken start. Only that one line changes.
 function Clear-DemoFlag([string]$Text) {
-    if ((Get-EnvValue $Text 'POSTGRES_DB') -like '*_demo') { return $Text }
+    if ((Get-EnvValue $Text 'POSTGRES_DB') -clike '*_demo') { return $Text }
     if ((Get-EnvValue $Text 'DAROOBANK_DEMO_DATA') -ne '1') { return $Text }
     $Text = Set-EnvValue $Text 'DAROOBANK_DEMO_DATA' '0'
     Save-EnvFile $Text
     Write-Host 'Turned demo data off: this .env names a database that is not a demo one.'
     return $Text
+}
+
+# The demo rule is the application's own: a database name ends in lower-case "_demo". PowerShell's
+# -like and -eq ignore case, so a name like "SHOP_DEMO" would look like a demo name to the script
+# and like a normal one to Django, and the start would end with a refused seed.
+function Assert-DemoNameSupported([string]$Name) {
+    if ($Name -ne '' -and $Name -like '*_demo' -and $Name -cnotlike '*_demo') {
+        Stop-WithMessage "POSTGRES_DB is `"$Name`", which is not the demo spelling: the demo rule is lower case and the name must end in `"_demo`". Write it in lower case, or choose another name."
+    }
+}
+
+# Reading the encoding is safe at any time. Refusing here means the owner reads one clear sentence
+# instead of a Persian-page error later, and it happens before anything writes to the database.
+function Assert-DatabaseEncoding {
+    $query = 'psql -U $POSTGRES_USER -d $POSTGRES_DB -Atc ''SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname = current_database()'''
+    $lines = @(Get-DockerOutput compose exec -T db sh -c $query | Where-Object { "$_".Trim() -ne '' })
+    if ($LASTEXITCODE -ne 0 -or $lines.Count -eq 0) {
+        Stop-WithLogs 'The database answered, but its text encoding could not be read.'
+    }
+    $encoding = "$($lines[$lines.Count - 1])".Trim()
+    if ($encoding -eq 'UTF8') {
+        Write-Host 'The database stores text as UTF-8.'
+        return
+    }
+    Stop-WithLogs ("The database was created with the text encoding " + $encoding + ", and DarooBank needs UTF-8 for Persian text: names and search terms cannot be stored in it. Nothing was deleted. If this database is empty and you do not need it, its volume can be recreated deliberately, which deletes it; docs/LOCAL_REVIEW.md names that one command and the copy-first steps for a database you need.")
+}
+
+# Compose reads a duplicated name as its last line while a person reads the first, so a hand-edited
+# .env can mean two things at once. Rather than pick a side, the names are listed and the start stops.
+function Assert-EnvFileIsUnambiguous([string]$Text) {
+    $names = 'POSTGRES_DB', 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'DAROOBANK_DEMO_DATA', 'DAROOBANK_SECRET_KEY'
+    $repeated = @()
+    foreach ($name in $names) {
+        if ([regex]::Matches($Text, "(?m)^[ \t]*(?:export[ \t]+)?$name=").Count -gt 1) { $repeated += $name }
+    }
+    if ($repeated.Count -gt 0) {
+        Stop-WithMessage ("The .env file sets " + ($repeated -join ', ') + " more than once. Keep one line for each name, then start again.")
+    }
 }
 
 function Stop-WithLogs([string]$Message) {
@@ -122,6 +173,8 @@ Push-Location $Root
 try {
     Assert-Docker
     $settings = Initialize-EnvFile
+    Assert-EnvFileIsUnambiguous $settings
+    Assert-DemoNameSupported (Get-EnvValue $settings 'POSTGRES_DB')
     if ($Demo) { $settings = Select-DemoDatabase $settings } else { $settings = Clear-DemoFlag $settings }
 
     & docker compose config --quiet
@@ -141,6 +194,7 @@ try {
 
     & docker compose up -d --no-build --wait --wait-timeout 180 db
     if ($LASTEXITCODE -ne 0) { Stop-WithLogs 'PostgreSQL did not start. If the message above says that its port is not available, change POSTGRES_PORT in .env.' }
+    Assert-DatabaseEncoding
     if ($Demo) {
         # A volume made earlier holds only the database that was named then.
         # No double quotes here: Windows PowerShell 5.1 drops them from arguments.

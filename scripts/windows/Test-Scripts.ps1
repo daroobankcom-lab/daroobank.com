@@ -11,6 +11,7 @@ $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $envPath = Join-Path $root '.env'
 if (Test-Path -LiteralPath $envPath) { throw 'There is already a .env here; this check is for a throwaway checkout.' }
 $global:os = 'linux'; $global:volume = $false; $global:web = $null
+$global:encoding = 'UTF8'; $global:dbStarts = $true
 
 $global:record = [IO.Path]::GetTempFileName()
 $global:recorder = [IO.Path]::GetTempFileName()
@@ -52,7 +53,9 @@ function global:docker {
     if ($line -like '*config --format json*') { return '{"name": "daroobankcom"}' }
     if ($line -like 'volume inspect*') { if (-not $global:volume) { $global:LASTEXITCODE = 1 }; return }
     if ($line -like '*ps --status running*') { if ($global:web) { return 'abc' }; return }
+    if ($line -like '*pg_encoding_to_char*') { if ($global:encoding) { return $global:encoding }; $global:LASTEXITCODE = 1; return }
     if ($line -like '*pg_database*') { return 'postgres', 'daroobank_dev' }
+    if ($line -like 'compose up* db' -and -not $global:dbStarts) { $global:LASTEXITCODE = 1; return }
     if ($line -like 'compose up*web') {
         if (-not $global:web) {
             $folder = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
@@ -120,6 +123,71 @@ try {
     Clear-Calls
     Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0 -and -not ($output -match 'Turned demo data off')) 'a second start has nothing to clear'
     Assert ([IO.File]::ReadAllText($envPath) -ceq $cleared) 'the second start leaves .env alone'
+
+    # Compose accepts `export NAME=value` and quoted values, so the scripts must read them the same
+    # way; otherwise the site comes up with demo data off while the file says it is on.
+    $exported = $cleared.Replace('DAROOBANK_DEMO_DATA=0', 'export DAROOBANK_DEMO_DATA="0"')
+    [IO.File]::WriteAllText($envPath, $exported, (New-Object Text.UTF8Encoding $false))
+    Clear-Calls
+    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0) 'an export-prefixed, quoted flag is accepted'
+    Assert ([IO.File]::ReadAllText($envPath) -ceq $exported) 'a value that already means off is not rewritten'
+    $exportedOn = $exported.Replace('DAROOBANK_DEMO_DATA="0"', 'DAROOBANK_DEMO_DATA="1"')
+    [IO.File]::WriteAllText($envPath, $exportedOn, (New-Object Text.UTF8Encoding $false))
+    Clear-Calls
+    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0) 'a quoted demo flag on a normal database still starts'
+    Assert ([IO.File]::ReadAllText($envPath) -match '(?m)^DAROOBANK_DEMO_DATA=0$') 'the quoted stale flag is cleared'
+    Assert ($output -match 'Turned demo data off') 'the quoted flag is explained'
+    Assert (-not @(Get-Calls | Where-Object { $_ -match 'seed_demo_data' })) 'nothing is seeded after a quoted flag'
+    $quotedExportDb = $cleared.Replace('POSTGRES_DB=daroobank_dev', 'export POSTGRES_DB="daroobank_dev"')
+    [IO.File]::WriteAllText($envPath, $quotedExportDb, (New-Object Text.UTF8Encoding $false))
+    Clear-Calls
+    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0 -and [IO.File]::ReadAllText($envPath) -ceq $quotedExportDb) 'an export-prefixed database name is read and kept'
+
+    # The same name twice means two things: Compose takes the last line, a person reads the first.
+    $twice = $cleared + 'DAROOBANK_DEMO_DATA=1' + "`n"
+    [IO.File]::WriteAllText($envPath, $twice, (New-Object Text.UTF8Encoding $false))
+    Clear-Calls
+    Assert ((Run 'Start') -eq 1 -and $output -match 'more than once' -and $output -match 'DAROOBANK_DEMO_DATA') 'a name set twice is refused and named'
+    Assert ([IO.File]::ReadAllText($envPath) -ceq $twice) 'the duplicated .env is left alone'
+    Assert (-not @(Get-Calls | Where-Object { $_ -match 'seed_demo_data' })) 'nothing is seeded from an ambiguous .env'
+    [IO.File]::WriteAllText($envPath, $cleared, (New-Object Text.UTF8Encoding $false))
+
+    # A name that only looks like a demo name is refused with the rule in the message: PowerShell's
+    # -like ignores case, Django's rule does not, and a silent difference would refuse the seed later.
+    $upper = $cleared.Replace('POSTGRES_DB=daroobank_dev', 'POSTGRES_DB=DAROOBANK_DEMO')
+    [IO.File]::WriteAllText($envPath, $upper, (New-Object Text.UTF8Encoding $false))
+    Clear-Calls
+    Assert ((Run 'Start') -eq 1 -and $output -match 'lower case' -and $output -match 'DAROOBANK_DEMO') 'an upper-case demo name is refused and explained'
+    Assert ([IO.File]::ReadAllText($envPath) -ceq $upper) 'the refused name leaves .env alone'
+
+    # A .env saved by a Windows editor begins with a byte order mark and uses CRLF. The first name
+    # must still be read, or the start would append a second copy of it.
+    $bom = $cleared.Replace("`n", "`r`n")
+    [IO.File]::WriteAllText($envPath, $bom, (New-Object Text.UTF8Encoding $true))
+    Clear-Calls
+    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0) 'a .env with a byte order mark and CRLF starts'
+    Assert ((Run 'Start' @{SkipBuild = $true; Demo = $true}) -eq 0) 'the demo switch works on that .env'
+    $bomText = [IO.File]::ReadAllText($envPath)
+    Assert (@([regex]::Matches($bomText, '(?m)^POSTGRES_DB=')).Count -eq 1) 'the first name is read, so no duplicate is appended'
+    Assert ($bomText -match '(?m)^POSTGRES_DB=daroobank_demo$') 'the demo name replaced the first line of that .env'
+
+    # An existing database with another encoding cannot hold Persian text. The start must say so
+    # before anything writes to it, and must not touch the volume.
+    [IO.File]::WriteAllText($envPath, $cleared, (New-Object Text.UTF8Encoding $false))
+    $global:encoding = 'SQL_ASCII'
+    Clear-Calls
+    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 1 -and $output -match 'UTF-8' -and $output -match 'SQL_ASCII') 'a database that is not UTF-8 is refused and explained'
+    Assert ([IO.File]::ReadAllText($envPath) -ceq $cleared) 'the refusal leaves .env alone'
+    Assert (-not @(Get-Calls | Where-Object { $_ -match ' down|-v' })) 'the refusal removes no volume'
+    Assert (-not @(Get-Calls | Where-Object { $_ -match 'seed_demo_data' })) 'nothing is seeded into a database with the wrong encoding'
+    $global:encoding = 'UTF8'
+    Assert ((Run 'Status') -eq 0 -and $output -match 'Database text encoding: UTF8') 'status names the database encoding'
+
+    # An interrupted start (the database never comes up) must not lose the secrets in .env.
+    $global:dbStarts = $false
+    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 1 -and $output -match 'PostgreSQL did not start') 'a database that does not start is reported'
+    $global:dbStarts = $true
+    Assert ([IO.File]::ReadAllText($envPath) -ceq $cleared) 'the interrupted start leaves .env alone'
 
     # A demo database keeps its own .env: only a database that is not a demo one loses the flag.
     $demoAgain = $cleared.Replace('POSTGRES_DB=daroobank_dev', 'POSTGRES_DB=daroobank_demo')

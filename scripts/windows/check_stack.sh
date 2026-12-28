@@ -48,6 +48,25 @@ script Start
 before="$(sha256sum .env)"
 sql 'CREATE TABLE owner_probe (value integer); INSERT INTO owner_probe VALUES (42);' daroobank_dev >>"$log"
 
+begin 'the database stores text as UTF-8, and a database without it is refused'
+[ "$(sql 'SHOW server_encoding' daroobank_dev)" = UTF8 ]
+docker compose exec -T web python -m tools.wait_for_database >>"$log" 2>&1
+grep -qF 'Database encoding: UTF8.' "$log"
+# A database created by hand with another encoding: nothing may be written to it, and the owner
+# must read why. This probe is created empty and dropped in the same step.
+sql "CREATE DATABASE encoding_probe TEMPLATE template0 ENCODING 'SQL_ASCII' LC_COLLATE 'C' LC_CTYPE 'C'" postgres
+if docker compose exec -T -e POSTGRES_DB=encoding_probe web python -m tools.wait_for_database >>"$log" 2>&1; then
+  echo 'A database with the wrong encoding was accepted' >>"$log"; false
+fi
+grep -qF 'needs UTF-8' "$log"
+cp .env .env.before-encoding
+sed -i 's/^POSTGRES_DB=.*/POSTGRES_DB=encoding_probe/' .env
+refused 'needs UTF-8' Start -SkipBuild
+mv .env.before-encoding .env
+[ "$(sql "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'" encoding_probe)" = 0 ]
+sql 'DROP DATABASE encoding_probe' postgres
+[ "$(sql 'SELECT count(*) FROM pg_database WHERE datname = ''encoding_probe''' postgres)" = 0 ]
+
 begin 'no secret is printed or copied into the image'
 for name in DAROOBANK_SECRET_KEY POSTGRES_PASSWORD; do
   [ "$(value $name | wc -c)" -ge 48 ]

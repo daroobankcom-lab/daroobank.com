@@ -197,7 +197,7 @@ staff account.
   active superusers bypass all 52 matrix permissions (`0` explicit grants required), users or
   `Group` grants can accumulate all 19 permissions, `0` of 58 PostgreSQL `CHECK` constraints
   enforce actor separation, cross-revision self-review succeeds in `clinical/services.py` and
-  `catalog/identity.py`, 21 of 22 `recheck_actor` sites run `lock=False`, ADR 0191 residual blockers
+  `catalog/identity.py`, 22 of 23 `recheck_actor` sites run `lock=False`, ADR 0191 residual blockers
   and session inventory/revocation commands stop at 5,000 rows, `4` signed cursors exist alongside
   `0` API tokens, `0` non-test `HTTP_X_FORWARDED_FOR` readers exist (proxy trust belongs to
   [NETWORK_TLS_PLAN.md](NETWORK_TLS_PLAN.md)), 6 management commands run under `DEBUG=False`,

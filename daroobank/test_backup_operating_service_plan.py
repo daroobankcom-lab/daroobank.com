@@ -89,7 +89,7 @@ GOVERNANCE_OWN_DOCUMENTS = ('docs/DATA_GOVERNANCE_PLAN.md',
                             'docs/PHASE1_RELEASE_EVIDENCE.md',
                             'docs/CHANGELOG.md',
                             'docs/TESTING_STRATEGY.md')
-GOVERNANCE_RETENTION_LINES = 178
+GOVERNANCE_RETENTION_LINES = 177
 HOSTING_SUITE = 'daroobank/test_architecture_hosting_plan.py'
 THIS_SUITE = Path(__file__).resolve().relative_to(ROOT).as_posix()
 
@@ -199,19 +199,19 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 825
+TRACKED_FILES = 831
 DOCUMENT_TOTAL_AT_MEASUREMENT = 285
-DOCUMENT_TOTAL = 288
-NON_DOCUMENT_TOTAL = 537
-DOCUMENT_POPULATION = 272
+DOCUMENT_TOTAL = 292
+NON_DOCUMENT_TOTAL = 539
+DOCUMENT_POPULATION = 276
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
 NON_TEST_CODE_FILES = 224
 NON_TEST_PYTHON_MODULES = 140
-DOCUMENTS_WITH_A_BACKUP_TERM = 90
-DOCUMENTS_WITH_A_RETENTION_WORD = 81
-DOCUMENTS_WITH_AN_OWNER_WORD = 48
+DOCUMENTS_WITH_A_BACKUP_TERM = 93
+DOCUMENTS_WITH_A_RETENTION_WORD = 83
+DOCUMENTS_WITH_AN_OWNER_WORD = 51
 DOCUMENTS_WITH_A_CUSTODY_WORD = 7
 DOCUMENTS_WITH_A_SCHEDULER_WORD = 2
 RETENTION_AND_ARCHIVE = (10, 11)
@@ -506,6 +506,10 @@ def paired(population, left, right, width=90):
     found = []
     lines = 0
     for path in population:
+        # Root AI00_* files are Stage-A handoff evidence, not operational backup records.
+        # Excluding them keeps quoted failure prose from moving these absence/pair pins.
+        if path.startswith('AI00_'):
+            continue
         hits = [line for line in text_of(path).splitlines() if pattern.search(line)]
         if hits:
             found.append(path)
@@ -1447,9 +1451,9 @@ class PinRecountTests(SimpleTestCase):
     """The pins this delivery moves, asserted as relations to their owners."""
 
     def test_the_document_and_record_totals_are_recounted(self):
-        self.assertEqual(DOCUMENT_COUNT + 1, DOCUMENT_TOTAL,
+        self.assertEqual(DOCUMENT_COUNT + 5, DOCUMENT_TOTAL,
                          'the document-link total plus the root report moved and its owner pin was not updated')
-        self.assertEqual(DOCS_MARKDOWN_COUNT, DOCUMENT_TOTAL - 2,
+        self.assertEqual(DOCS_MARKDOWN_COUNT, DOCUMENT_TOTAL - 6,
                          'the migration suite and the link suite disagree about the markdown total')
         self.assertEqual(BACKUP_DOCS_MARKDOWN_COUNT, DOCS_MARKDOWN_COUNT,
                          'the backup suite and the migration suite disagree about the markdown '
@@ -1493,7 +1497,7 @@ class PinRecountTests(SimpleTestCase):
     def test_the_neighbouring_tree_pins_are_recounted(self):
         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
                          'the hosting suite still pins the tracked total from before this delivery')
-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 535,
+        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 537,
                          'the non-document population this suite joins was not recounted')
         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),
@@ -1571,7 +1575,9 @@ class PinRecountTests(SimpleTestCase):
         duration = re.compile(r'\b\d+\s*(?:day|week|month|year|hour|minute)s?\b', re.I)
         lines = []
         for relative in documents(include_own=True):
-            if relative in excluded:
+            if relative in excluded or relative.startswith('AI00_'):
+                # The handoff quotes retention failures; it is not an operational governance
+                # record and must not make this neighbouring measurement self-referential.
                 continue
             for number, line in enumerate(text_of(relative).splitlines(), start=1):
                 if retention.search(line):

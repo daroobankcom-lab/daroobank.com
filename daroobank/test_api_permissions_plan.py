@@ -24,7 +24,7 @@ tests pinning the plan to the live tree:
   `4,300`/`4,301`-digit JSON/HTML split);
 * active superusers bypassing 52/52 routes, sequential `Group` equivalence with no exclusivity or
   lock protection, 19-permission accumulation, 0 of 58 `CHECK` constraints enforcing SoD,
-  cross-revision self-review in `clinical` and `catalog.identity`, 21 of 22 `lock=False`
+  cross-revision self-review in `clinical` and `catalog.identity`, 22 of 23 `lock=False`
   `recheck_actor` calls (`sources.review_claim` committing after deactivation + password rotation),
   ADR 0191 residual blockers and `5,000`-row session caps, `0` non-test `HTTP_X_FORWARDED_FOR`
   readers referencing lane 2 (`docs/NETWORK_TLS_PLAN.md`), 6 of 13 non-debug CLI commands and
@@ -300,7 +300,7 @@ class PlanStructureTests(SimpleTestCase):
         for token in ('69 named routes', '54 `staff_*` routes', '15 non-staff routes',
                       '47 staff routes require `all of`', '4 routes require `any of`',
                       '19 permissions', '80 rows', '61 rows',
-                      '52/52', '58 `CHECK` constraints', '21 of 22 `recheck_actor` sites',
+                      '52/52', '58 `CHECK` constraints', '22 of 23 `recheck_actor` sites',
                       '5,000', '6 of 13 management commands', '120', '4,300', '4,301',
                       '3,258', '28,919', '3,174', 'Retry-After: 60', 'LOGGING == {}',
                       '`29` `OBJECT_ROUTES`', '`1,512` responses', 'HTTP_X_FORWARDED_FOR'):
@@ -512,7 +512,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
                     lock_val = any(kw.arg == 'lock' and isinstance(kw.value, ast.Constant) and kw.value.value is True
                                    for kw in node.keywords)
                     recheck_sites.append((rel, node.lineno, lock_val))
-        self.assertEqual(len(recheck_sites), 22)
+        self.assertEqual(len(recheck_sites), 23)
         self.assertEqual(sum(1 for _f, _l, lock in recheck_sites if lock), 1)
         self.assertEqual([(f, l) for f, l, lock in recheck_sites if lock], [('sources/services.py', 113)])
         self.assertEqual(logging_imports, ['daroobank/log_format.py'])

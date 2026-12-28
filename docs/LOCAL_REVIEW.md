@@ -24,7 +24,7 @@ Then open <http://127.0.0.1:8000>. The first start takes several minutes; later 
 
 The script checks Docker, creates `.env` with random secrets if there is none, validates the Compose settings, builds the image, starts PostgreSQL and the application, and waits until a page that reads the database answers. It never prints a secret, and Git ignores `.env`.
 
-`-Demo` uses a separate database, `daroobank_demo`, filled with 36 fabricated products. Without it the site starts with the empty `daroobank_dev` database. The choice is stored in `.env`, so later starts do not need `-Demo`. To go back, set `POSTGRES_DB=daroobank_dev` and `DAROOBANK_DEMO_DATA=0` in `.env` and start again; both databases keep their data.
+`-Demo` uses a separate database, `daroobank_demo`, filled with 36 fabricated products. Without it the site starts with the empty `daroobank_dev` database. The choice is stored in `.env`, so later starts do not need `-Demo`. To go back, set `POSTGRES_DB=daroobank_dev` in `.env` and start again: the script turns the demo flag off by itself and says so, because demo data is never written into a database that is not a demo one. Both databases keep their data.
 
 ## Status, logs and stop
 

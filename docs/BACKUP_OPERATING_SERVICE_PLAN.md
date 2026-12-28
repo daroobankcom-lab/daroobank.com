@@ -57,18 +57,20 @@ Every number in this section came from one of three places, and each is named so
 tell a repository fact from a machine fact.
 
 * **The tree.** Counts of files, lines, records, tests and words are over `git ls-files` on 2026-12-22:
-  825 tracked paths (778 tracked paths after ADRs 0242–0243), of which 288 end in `.md` and 537
-  do not. Of those 537, 224 are
+  831 tracked paths (778 tracked paths after ADRs 0242–0243), of which 292 end in `.md` and 539
+  do not. Of those 539, 224 are
   non-test code, configuration or template files (`.py`, `.cjs`, `.js`, `.yaml`, `.yml`, `.toml`,
   `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration; 193 at ADR 0241 measurement), and 136 are
   non-test Python modules (140 at ADR 0241 measurement); adding only a test module leaves both populations unchanged.
-  Every count phrased as *"N documents"* runs over 272 documents — the 288 tracked ones minus the
+  Every count phrased as *"N documents"* runs over 276 documents — the 292 tracked ones minus the
   twelve this delivery writes or edits: this plan, its record, the record index, the release-evidence
   table, the changelog and the testing strategy, plus the six neighbours that gain one line each —
   [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md),
   [ADR 0232](ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md), `docs/OPERATIONS_RUNBOOK.md`,
   `docs/DEPLOYMENT.md`, `docs/SECURITY.md` and `docs/DEVELOPMENT_GUIDE.md`. A sentence added here
-  cannot move a number that was measured before this delivery landed.
+  cannot move a number that was measured before this delivery landed. Root AI00_* Stage-A handoff
+  reports remain in the file inventory, but are excluded from the operational retention/archive
+  pair measurements so quoted failure prose cannot move those pins.
 * **A synthetic PostgreSQL server.** The database experiments ran against PostgreSQL 16.2 from
   `pgserver==0.1.4`, listening on `127.0.0.1:5433` inside a private virtual environment, with
   `fsync`, `synchronous_commit` and `full_page_writes` off, `listen_addresses='*'`, trust
@@ -131,7 +133,7 @@ The gate asks for *"scheduled isolated restore drills"*. Nothing in this reposit
   prefix `daroobank-synthetic-restore-`, assert its mode is `0o700`, create the archive with
   `os.open(..., os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)` and assert the resulting mode is
   `0o600`; the directory and everything in it are gone when the test ends. Nothing ages an archive
-  because nothing keeps one. Retention language is abundant — 81 of the 272 documents use a retention
+  because nothing keeps one. Retention language is abundant — 83 of the 276 documents use a retention
   word, and 10 of those pair one with an archive word inside a single line, 11 lines in all — and
   every one of those lines asks a human to decide something. Retention that is implemented in code exists for application data:
   `staff_security/management/commands/cleanup_staff_login_windows.py` is a cleanup command, and
@@ -442,9 +444,10 @@ no price includes a provider, a licence or a person.
   80, and four literals that said this record was the newest: the record total the plan quotes, the two
   status-line counts, the claim that 0240 is the last record and the count of records naming a suite),
   `test_backup_recovery_plan.py` (`DOCS_MARKDOWN_COUNT` 278 to 280) and
-  `test_data_governance_plan.py` (`RETENTION_DOCUMENT_LINES` 175 to 178, because two appended clauses
-  use the word *"retention"* to say that no retention rule exists, while its `RETENTION_DURATION_LINES`
-  stays 2 and its `RETENTION_PERIODS_STATED` stays 0). Two suites keep a pin where it is on purpose:
+  `test_data_governance_plan.py` (`RETENTION_DOCUMENT_LINES` 175 to 177 in the operational document
+  tree; root AI00_* Stage-A handoff reports are excluded from this one absence count so quoting a
+  failure cannot move the pin, while its `RETENTION_DURATION_LINES` stays 2 and its
+  `RETENTION_PERIODS_STATED` stays 0). Two suites keep a pin where it is on purpose:
   `test_mfa_implementation_plan.py` counts the test modules whose text names the login route, so this
   suite finds the one cleanup command by glob instead of by filename, and
   `test_secrets_access_plan.py` counts the five document lines that pair a word for how often with a

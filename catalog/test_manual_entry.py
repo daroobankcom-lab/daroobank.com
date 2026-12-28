@@ -95,6 +95,18 @@ class ManualEntryTests(TestCase):
         with self.assertRaises(ManualEntryError):
             create_presentation(actor=self.owner, data={**DATA, 'published': True}, reason=REASON)
 
+    def test_add_only_staff_cannot_assert_verification_or_publish(self):
+        add_only = make_user('add-only', 'view_productpresentation', 'add_productpresentation')
+        for data in ({**DATA, 'verified_at': timezone.now()},
+                     {**DATA, 'verified_at': timezone.now(), 'published': True}):
+            with self.subTest(published=data['published']):
+                with self.assertRaises(PermissionDenied):
+                    create_presentation(actor=add_only, data=data, reason=REASON)
+        self.assertEqual(ProductPresentation.objects.count(), 0)
+        draft = create_presentation(actor=add_only, data=DATA, reason=REASON)
+        self.assertFalse(draft.published)
+        self.assertIsNone(draft.verified_at)
+
     def test_permissions_enforced(self):
         with self.assertRaises(PermissionDenied):
             create_presentation(actor=self.viewer, data=DATA, reason=REASON)

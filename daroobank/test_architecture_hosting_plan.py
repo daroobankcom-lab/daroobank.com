@@ -1336,7 +1336,7 @@ class RelationTests(SimpleTestCase):
                          TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7 + 9 + 2 + 14,
                          'the tree moved: the last terms are the fourteen files the AI-01/AI-02 acceptance adds, the nine files the Stage-A-D delivery '
                          'adds plus the two files of the final manual catalogue UI delivery')
-        self.assertEqual(PROJECT_MODEL_COUNT, 33, 'the model count moved')
+        self.assertEqual(PROJECT_MODEL_COUNT, 34, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.
         self.assertEqual(COMMAND_COUNT, 13, 'the command count moved')

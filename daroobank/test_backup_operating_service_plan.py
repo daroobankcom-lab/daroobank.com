@@ -128,7 +128,6 @@ WRITTEN_FILES = NEW_FILES + tuple(path.relative_to(ROOT).as_posix()
 DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
-    'docs/ARCHITECTURE_DECISIONS/0245-price-update-pipeline.md',
 )
 # Later documents that are not decision records, kept apart because the tuple above counts records.
 PLANS_ADDED_SINCE_MEASUREMENT = ('docs/LOCAL_REVIEW.md', 'docs/PRODUCTION_DEPLOYMENT_PLAN.md')
@@ -1460,7 +1459,7 @@ class PinRecountTests(SimpleTestCase):
                          'the backup suite and the migration suite disagree about the markdown '
                          'total')
         self.assertEqual(ADR_COUNT, RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT))
-        self.assertEqual(SUITE_LINE_COUNT, 32 + len(DOCS_ADDED_SINCE_MEASUREMENT),
+        self.assertEqual(SUITE_LINE_COUNT, 33 + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the number of records naming a suite moved and its owner pin was not '
                          'updated')
         # The price observation slice added 17 links, clinical editorial publication added 24,

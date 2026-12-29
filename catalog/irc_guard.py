@@ -86,3 +86,37 @@ def is_duplicate_violation(exc):
     if cause is not None:
         text += ' ' + str(cause)
     return DUPLICATE_CONSTRAINT in text
+
+
+SYNONYM_LENGTH_CONSTRAINT = 'catalog_synonym_normalized_length'
+
+
+def is_synonym_length_violation(exc):
+    """True when the database refused an over-long normalized synonym (N-3)."""
+    if not isinstance(exc, IntegrityError):
+        return False
+    cause = getattr(exc, '__cause__', None)
+    diag = getattr(cause, 'diag', None)
+    if getattr(diag, 'constraint_name', None) == SYNONYM_LENGTH_CONSTRAINT:
+        return True
+    text = ' '.join(str(part) for part in getattr(exc, 'args', ()))
+    if cause is not None:
+        text += ' ' + str(cause)
+    return SYNONYM_LENGTH_CONSTRAINT in text
+
+
+PROJECTION_LENGTH_CONSTRAINT = 'catalog_irc_projection_length'
+
+
+def is_projection_length_violation(exc):
+    """True when the database refused an IRC whose projection cannot fit (N-3 analogue)."""
+    if not isinstance(exc, IntegrityError):
+        return False
+    cause = getattr(exc, '__cause__', None)
+    diag = getattr(cause, 'diag', None)
+    if getattr(diag, 'constraint_name', None) == PROJECTION_LENGTH_CONSTRAINT:
+        return True
+    text = ' '.join(str(part) for part in getattr(exc, 'args', ()))
+    if cause is not None:
+        text += ' ' + str(cause)
+    return PROJECTION_LENGTH_CONSTRAINT in text

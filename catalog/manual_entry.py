@@ -11,14 +11,15 @@ import unicodedata
 from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 
 from daroobank.actor_recheck import recheck_actor
 from daroobank.validation import valid_private_source_url
 
 from .duplicates import blocking_duplicates, find_duplicates
 from .irc_guard import (acknowledging_duplicates, clearing_acknowledgement,
-                        is_duplicate_violation)
+                        is_duplicate_violation, is_projection_length_violation,
+                        is_synonym_length_violation)
 from .intake import require_staff
 from .models import PRESENTATION_EDITABLE_FIELDS, PresentationRevision, PresentationSynonym, ProductPresentation
 from .normalization import normalize_search
@@ -154,6 +155,9 @@ def _save_guarded(presentation, *, actor, reason, duplicates, acknowledge, **kwa
                 _save_presentation(presentation, **kwargs)
                 return
         except IntegrityError as exc:
+            if is_projection_length_violation(exc):
+                raise ManualEntryError(
+                    'کد IRC پس از نرمال‌سازی بیش از ۸۰ نویسه می‌شود؛ کد کوتاه‌تری وارد کنید.') from exc
             if not is_duplicate_violation(exc):
                 raise
     # The guard fired: either the pre-check was raced, or an acknowledged write
@@ -171,6 +175,9 @@ def _save_guarded(presentation, *, actor, reason, duplicates, acknowledge, **kwa
                     _save_presentation(presentation, **kwargs)
                     return
             except IntegrityError as exc:
+                if is_projection_length_violation(exc):
+                    raise ManualEntryError(
+                        'کد IRC پس از نرمال‌سازی بیش از ۸۰ نویسه می‌شود؛ کد کوتاه‌تری وارد کنید.') from exc
                 if not is_duplicate_violation(exc):
                     raise
     if fresh:
@@ -184,9 +191,23 @@ def _display(value):
 
 def _replace_synonyms(presentation, synonyms):
     presentation.synonyms.all().delete()
-    PresentationSynonym.objects.bulk_create(
-        [PresentationSynonym(presentation=presentation, term=term, term_normalized=normalize_search(term))
-         for term in synonyms])
+    # The model bound runs in ``save()``; this path uses ``bulk_create``, so the
+    # service checks the same rule before any SQL is sent and keeps the refusal a
+    # field error even when the value cannot fit the column.
+    for term in synonyms:
+        if len(normalize_search(term)) > 200:
+            raise ManualEntryError('مترادف پس از نرمال‌سازی بیش از ۲۰۰ نویسه می‌شود.')
+    try:
+        # bulk_create skips PresentationSynonym.save(), so the model's 200-character
+        # bound is not in this path: the database trigger and the service's own
+        # validation are. Keep the refusal a field error for the editor.
+        PresentationSynonym.objects.bulk_create(
+            [PresentationSynonym(presentation=presentation, term=term, term_normalized=normalize_search(term))
+             for term in synonyms])
+    except IntegrityError as exc:
+        if is_synonym_length_violation(exc):
+            raise ManualEntryError('مترادف پس از نرمال‌سازی بیش از ۲۰۰ نویسه می‌شود.') from exc
+        raise
     presentation.synonyms_text = ' '.join(synonyms)
 
 
@@ -266,6 +287,61 @@ def update_presentation(*, actor, presentation, data, synonyms=None, reason, ack
             _save_presentation(locked, update_fields=['search_text', 'irc_normalized', 'synonyms_text'])
     _record(actor, locked, PresentationRevision.UPDATE, changes, reason)
     return locked
+
+
+@transaction.atomic
+def swap_irc(*, actor, first, second, reason, session_auth_hash=None):
+    """Exchange the IRC of two presentations as one acknowledged, audited edit (N-4).
+
+    Swapping two codes is the one legitimate write where the target IRC is *already
+    held*: without an acknowledgement the registry would refuse it, and refusing it
+    is correct for every other caller. The swap therefore acknowledges itself with a
+    reason that names both records, so the evidence row explains why two rows
+    momentarily claimed the same identity.
+
+    Two details make the operation honest rather than merely permitted:
+
+    * both rows are locked in primary-key order before anything is written, so two
+      concurrent swaps cannot interleave into a half-swapped pair;
+    * the acknowledgement is *not* left behind. It is a property of this one write,
+      and a permanent token on either claim would exempt that row from the partial
+      unique index for ever. The claims are reset to "unacknowledged" at the end,
+      which restores the invariant for every later writer — the test suite checks
+      that a later unacknowledged duplicate is refused again.
+
+    Both edits record a revision row, so the audit trail names the actor, the reason
+    and the exchanged values; the acknowledgement evidence names the transaction.
+    """
+    require_staff(actor, VIEW, CHANGE)
+    recheck_actor(actor, (VIEW, CHANGE), session_auth_hash=session_auth_hash)
+    reason = _valid_reason(reason)
+    pks = sorted({item.pk for item in (first, second)})
+    if len(pks) != 2:
+        raise ManualEntryError('جابه‌جایی به دو رکورد متفاوت نیاز دارد.')
+    locked = list(ProductPresentation.objects.select_for_update().filter(pk__in=pks).order_by('pk'))
+    if len(locked) != 2:
+        raise ManualEntryError('رکورد مورد نظر در دسترس نیست.')
+    left, right = locked
+    left_irc, right_irc = left.irc, right.irc
+    if left_irc == right_irc:
+        raise ManualEntryError('کدهای IRC این دو رکورد یکسان است.')
+    swap_reason = f'{reason} (swap {left.pk}<->{right.pk})'
+    with acknowledging_duplicates(actor=actor, reason=swap_reason,
+                                  irc_normalized=normalize_search(right_irc),
+                                  duplicate_pks=[left.pk, right.pk]):
+        for row, new_irc in ((left, right_irc), (right, left_irc)):
+            changes = {'irc': {'old': _display(row.irc), 'new': _display(new_irc)}}
+            row.irc = new_irc
+            # The model recomputes search_text and the IRC projection; the database
+            # then re-derives irc_normalized and moves the registry claim itself.
+            _save_presentation(row)
+            _record(actor, row, PresentationRevision.UPDATE, changes, reason)
+    # The acknowledgement covered this transaction only. Clear the token so the
+    # partial unique index protects both IRCs again from the next writer.
+    with clearing_acknowledgement(), connection.cursor() as cursor:
+        cursor.execute('UPDATE catalog_ircholder SET ack_token = NULL WHERE presentation_id = ANY(%s)',
+                       [pks])
+    return {'first': left.pk, 'second': right.pk, 'irc': {left.pk: right_irc, right.pk: left_irc}}
 
 
 # One transaction per import: an unexpected failure mid-batch must not leave a

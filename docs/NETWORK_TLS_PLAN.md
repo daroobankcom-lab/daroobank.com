@@ -161,7 +161,7 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ### Templates, stylesheets and the workflow
 
-* **75 HTML templates:** 12 in `templates/`, 60 under `templates/staff/` and 3 in
+* **77 HTML templates:** 12 in `templates/`, 62 under `templates/staff/` and 3 in
   `templates/partials/`.
 * **Two stylesheets:** `static/css/site.css` is 27,970 bytes and `static/css/staff.css` is 10,705
   bytes. `docs/DESIGN_SYSTEM.md` says *"The shared stylesheet `static/css/site.css` is used by

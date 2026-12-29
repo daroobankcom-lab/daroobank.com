@@ -401,7 +401,7 @@ about 2 ms against a query cost of about 0.1 ms, one bound on the whole connecti
 (`connect_timeout` at 5 s), no bound on any statement, lock wait or idle transaction except the seven
 `SET LOCAL` statements four modules remember to issue, a ceiling of 100 connections with no pooler in
 front of it, a single superuser role that owns the schema and can read every credential hash in the
-cluster, no index gap in the 69 foreign keys that exist, and neither a standby nor an archive. Every
+cluster, no index gap in the 70 foreign keys that exist, and neither a standby nor an archive. Every
 option below is contingent on the decisions it names, and none of them is answered here.
 
 1. **Which role connects, and who owns the schema?** One superuser role owns all 40 tables (33 in the 2026-11-28 measurement) and can

@@ -324,7 +324,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         staff_names = {name for name in names if name.startswith('staff_')}
         public_names = {name for name in names if not name.startswith('staff_')}
         self.assertEqual(len(entries), 74)
-        self.assertEqual(len(staff_names), 55)
+        self.assertEqual(len(staff_names), 59)
         self.assertEqual(len(public_names), 15)
         self.assertEqual(len(ROUTES), 53)
         self.assertEqual(len(ALL_PERMISSIONS), 19)
@@ -432,7 +432,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
     def test_denial_parity_csrf_method_sweep_and_header_inventory_shapes(self):
         self.assertEqual(len(OBJECT_ROUTES), 32)
         self.assertEqual(len(ID_DUAL_ROUTES), 5)
-        self.assertEqual(len(OBJECT_ROUTES) - len(ID_DUAL_ROUTES), 24)
+        self.assertEqual(len(OBJECT_ROUTES) - len(ID_DUAL_ROUTES), 27)
         self.assertEqual((len(RESOLVING), len(NON_MATCHING)), (4, 9))
         self.assertEqual(len(QUERY_VARIANTS), 9)
         self.assertEqual(KIND_FILTER_ROUTE, 'staff_import_receipts')
@@ -548,7 +548,7 @@ class NothingImplementedTests(SimpleTestCase):
         self.assertEqual(len(models), 34)
         self.assertEqual([m.__name__ for m in models
                           if re.search(r'(?i)(ApiToken|ApiKey|RoleAssignment|PermissionAudit)', m.__name__)], [])
-        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 26)
+        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 29)
         self.assertNotIn('AUTHENTICATION_BACKENDS', read(SETTINGS))
         self.assertEqual(settings.SECRET_KEY_FALLBACKS, [])
 

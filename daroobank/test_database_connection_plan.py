@@ -224,7 +224,7 @@ MEASURED = [
     '(7 tests)', '**145,667** bytes', '<insufficient privilege>', 'pg_signal_backend',
     '9,312 kB', '9,320 kB', '4,664 kB', '**25 ms**', '**48 ms**', '400–440 ms', '13–14 ms',
     '**65 s**', '10,050 dead tuples', '`vacuum_threshold` 50 + `vacuum_scale_factor` 0.2 × 50,000',
-    '**0** unindexed foreign keys', 'all **69** of them', 'Execution Time 2.666 ms',
+    '**0** unindexed foreign keys', 'all **70** of them', 'Execution Time 2.666 ms',
     'shared hit=319', 'Rows Removed by Filter: 49990', 'wall 3.14 ms', 'Execution Time 0.068 ms',
     'shared hit=13 read=2', 'wall 0.48 ms', '**3.51 ms**', '**0.77 ms**', '**17–18 ms**',
     '**480 kB**', '39× on execution time', '4.6× for one cascading delete', '2,619,752 bytes',

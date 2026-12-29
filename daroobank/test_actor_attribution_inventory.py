@@ -106,6 +106,7 @@ CREATED = {
 UNATTRIBUTED = {
     'catalog.ProductPresentation': 'the published catalog record; manual entry is attributed through PresentationRevision',
     'catalog.PresentationSynonym': 'a child of ProductPresentation, attributed through its parent',
+    'pricing.PriceObservationAnomalyReasonsSnapshot': 'a snapshot written by the anomaly-reasons archive migration, attributed through the observation it snapshots',
     'catalog.FormulationComponent': 'a child of FormulationDraft, attributed through its parent',
     'ingestion.ImportReceiptItem': 'a child of ImportReceipt, attributed through its parent',
     'staff_security.StaffLoginWindow': 'a synthetic throttle row keyed by an address digest',

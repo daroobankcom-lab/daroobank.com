@@ -76,7 +76,7 @@ APPROVAL_ROUTES = 0
 PUBLICATION_ROUTES = 1
 RE_REVIEW_ROUTES = 1
 WITHDRAW_ROUTES = 1
-STAFF_ROUTES = 55
+STAFF_ROUTES = 59
 QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profession', 'licence',
                             'license', 'credential', 'certif')
 QUALIFICATION_LINES = 30
@@ -111,7 +111,7 @@ DATABASE_NON_OWNER_GRANTS = 0
 # The record states the count it measured on 2026-11-28; the plan states today's, which the
 # API and permissions suite measures live and owns.
 CHECK_CONSTRAINTS_AT_MEASUREMENT = 37
-DEFERRABLE_FOREIGN_KEYS = 69
+DEFERRABLE_FOREIGN_KEYS = 70
 ON_DELETE_ACTIONS = 0
 DIGEST_FIELDS = 31
 DIGEST_COMPARISONS = 15

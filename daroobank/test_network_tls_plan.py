@@ -300,7 +300,7 @@ class MeasuredTreeTests(TestCase):
         templates = list((ROOT / 'templates').rglob('*.html'))
         self.assertEqual(len(templates), 77, 'the template count moved')
         self.assertEqual(len(list((ROOT / 'templates').glob('*.html'))), 12)
-        self.assertEqual(len(list((ROOT / 'templates' / 'staff').rglob('*.html'))), 60)
+        self.assertEqual(len(list((ROOT / 'templates' / 'staff').rglob('*.html'))), 62)
         self.assertEqual(len(list((ROOT / 'templates' / 'partials').glob('*.html'))), 3)
         self.assertEqual((ROOT / 'static' / 'css' / 'site.css').stat().st_size, 27970,
                          'site.css byte count moved')

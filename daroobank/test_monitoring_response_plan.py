@@ -311,13 +311,13 @@ STAFF_ROUTE_COUNT = 59
 HEALTH_ROUTE_COUNT = 2
 API_ROUTE_COUNT = 5
 PUBLIC_ROUTE_COUNT = 8
-URLS_LINES = 86
+URLS_LINES = 90
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
 PROJECT_MODULE_COUNT = 136
 MIDDLEWARE_COUNT = 13
 PROJECT_MIDDLEWARE_COUNT = 8
-PROJECT_MODEL_COUNT = 33
+PROJECT_MODEL_COUNT = 34
 RECORD_LIKE_TOKENS = ['audit', 'access', 'request', 'event', 'metric', 'session', 'record', 'track',
                       'visit']
 COUNTER_MODELS = ['PublicReadWindow', 'StaffLoginWindow']
@@ -365,7 +365,7 @@ DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && py
 # The census `catalog` 0013 adds is a view rather than a table: it has no row count of its
 # own to move, so the sweep walks the table inventory minus that one relation.
 SWEEP_VIEWS = 1
-SWEEP_TABLES = 42
+SWEEP_TABLES = 43
 ANONYMOUS_STATUSES = {200: 10, 302: 53, 404: 6, 405: 1}
 AUTHENTICATED_STATUSES = {200: 33, 404: 27, 405: 10}
 ANONYMOUS_RECORDS = 7

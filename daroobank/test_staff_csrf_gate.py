@@ -36,7 +36,8 @@ from .test_staff_denial_parity import comparable
 POST_ONLY_ROUTES = frozenset({'staff_source_review', 'staff_product_review', 'staff_price_review',
                               'staff_clinical_review', 'staff_clinical_publish',
                               'staff_clinical_publication_rereview', 'staff_clinical_publication_withdraw',
-                              'staff_identity_review', 'staff_catalog_manual_import_cancel'})
+                              'staff_identity_review', 'staff_catalog_manual_import_cancel',
+                              'staff_price_observation_action', 'staff_price_promote'})
 DUAL_METHOD_ROUTES = frozenset({'staff_source_create', 'staff_product_upload', 'staff_price_upload',
                                 'staff_clinical_create', 'staff_clinical_revise',
                                 'staff_clinical_reference_create', 'staff_identity_create',
@@ -132,10 +133,10 @@ class StaffCsrfGateTests(TestCase):
                           'staff_catalog_manual_edit', 'staff_catalog_manual_import',
                           'staff_catalog_manual_import_cancel', 'staff_catalog_manual_swap',
                           'staff_login', 'staff_logout'})
-        self.assertEqual(len(POST_ONLY_ROUTES), 9)
+        self.assertEqual(len(POST_ONLY_ROUTES), 11)
         self.assertEqual(len(DUAL_METHOD_ROUTES), 13)
         self.assertEqual(POST_ONLY_ROUTES & DUAL_METHOD_ROUTES, frozenset())
-        self.assertEqual(len(names - POST_ONLY_ROUTES - DUAL_METHOD_ROUTES - AUTH_ROUTES), 31)
+        self.assertEqual(len(names - POST_ONLY_ROUTES - DUAL_METHOD_ROUTES - AUTH_ROUTES), 33)
         self.assertTrue(POST_ONLY_ROUTES <= names and DUAL_METHOD_ROUTES <= names)
         # The POST-only routes are exactly the review/publish/withdraw routes the matrix marks POST.
         self.assertEqual(POST_ONLY_ROUTES, {name for name, _kwargs, method, _requirement in ROUTES

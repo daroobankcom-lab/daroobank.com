@@ -256,7 +256,7 @@ UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynon
                        'staff_security.StaffLoginWindow', 'staff_security.PublicReadWindow',
                        'catalog.IrcHolder', 'catalog.IrcAcknowledgement')
 PROJECT_MODEL_COUNT = 34
-ATTRIBUTED_MODEL_COUNT = 26
+ATTRIBUTED_MODEL_COUNT = 25
 POPULATED_TABLES = 34
 POPULATED_ROWS = 45
 MIGRATION_MODULES = 25

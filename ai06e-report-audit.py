@@ -172,6 +172,27 @@ check('the addendum report keeps the scan numbers', '234 findings' in R7 and 'Cr
 check('the addendum report makes no production-readiness claim',
       'production-readiness claim is' in R7 and 'still not made' in R7)
 
+
+# 10. The claims added after the first audit run.
+check('the report says the Windows job is Windows Server 2025', 'Windows Server 2025' in R7)
+check('the report says PS 5.1 is exercised and PS 7 is not',
+      'Windows PowerShell 5.1' in R7 and 'PowerShell 7: NOT TESTED' in R7)
+check('the workflow really runs Test-Scripts.ps1 under Windows PowerShell',
+      'Test-Scripts.ps1' in pathlib.Path(f'{BRANCH}/.github/workflows/checks.yml').read_text())
+compose = pathlib.Path(f'{BRANCH}/compose.yaml').read_text()
+check('compose declares the UTF8 / C.UTF-8 initdb arguments', '"--encoding=UTF8 --locale=C.UTF-8"' in compose)
+check('compose declares one named volume', compose.count('  postgres_data:') == 1)
+added_names = [l.split('\t')[1] for l in
+               git('diff', '--name-status', '13b1406', 'HEAD').splitlines() if l.startswith('A')]
+check('the branch adds 29 evidence files', len(added_names) == 29, len(added_names))
+branch_blobs = {l.split('\t')[1]: l.split('\t')[0].split()[0] for l in git('ls-tree', '-r', 'HEAD').splitlines()}
+corr_blobs = {l.split('\t')[1]: l.split('\t')[0].split()[0]
+              for l in git('ls-tree', '-r', '6d88ea301ed9f37379c7b8a874ab937cf78fd586', cwd=TREE7).splitlines()}
+product_blobs = {k: v for k, v in branch_blobs.items() if k not in set(added_names)}
+check('the product part of the branch is the corrected tree',
+      product_blobs == corr_blobs and len(product_blobs) == 842)
+check('the report says exactly that', 'byte-identical' in R7 or 'identical to the corrected tree' in R7)
+
 failed = [c for c in checks if not c[1]]
 for name, ok, detail in checks:
     print(('ok   ' if ok else 'FAIL ') + name + (f'   [{detail}]' if detail and not ok else ''))

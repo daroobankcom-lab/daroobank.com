@@ -180,7 +180,7 @@ none removed.** It is the baseline plus exactly the two things this addendum ask
 | The module the F-7 transfer adds cases to | `Ran 20 tests` — OK |
 | The module whose pin the F-7 import moves | `Ran 16 tests` — OK, after the `:75` → `:76` re-measurement |
 | Why 2279 and not the old 2227 | The AI-01 correction and the F-7 cases add 52 tests; no test was removed to get there |
-| Encoding and collation of a cluster made the way `compose.yaml` makes it | **UTF8**, collation **C.UTF-8**, ctype **C.UTF-8** |
+| Encoding and collation of a cluster made the way `compose.yaml` makes it | **UTF8**, collation **C.UTF-8**, ctype **C.UTF-8** (`POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"` on the one `postgres_data` volume) |
 | The demo rows | 36; first Persian name `فرآوردهٔ ساختگی 01` = **32 bytes / 18 characters** |
 | Persian substring search | **36 of 36** rows found |
 | The gate on a UTF-8 database | exit 0, `Database encoding: UTF8.` |
@@ -242,6 +242,12 @@ in any of the twenty-five.
 | `main` | `ba774e87449e376fcf750c3feff8345403fa6edc` — untouched |
 | Deployed, merged, published | nothing |
 
+**The product part of this branch *is* the corrected tree.** Take the branch tip, remove the
+**29 evidence files** it adds against the baseline, and every one of the remaining **842** blobs is
+identical to the corrected tree — measured by comparing the tree objects, not by inspection, with zero
+files differing. So AI-00 can take either the patches or the branch's product files, and either way gets
+the tree that was measured green.
+
 **Reproduced from nothing, twice.** A fresh worktree at `13b1406`, both patches applied with plain
 `git apply` — F-7 then the port, and then again port then F-7 — gives **the same tree,
 `6d88ea301ed9f37379c7b8a874ab937cf78fd586`, 842 files, in both orders**, byte for byte the tree that was
@@ -260,9 +266,14 @@ two-file change, and the UTF-8 one alone reproduces the fifteen-file port.
 * **The base image is still `python:3.11-slim` with no digest pin.** There is no registry and no container
   engine in this sandbox (`000` from the registry probe), so a digest cannot be resolved here; the finding
   stands as a blocker.
-* **Windows 11 with Docker Desktop: NOT TESTED.** The Windows job runs on Windows Server 2025 with WSL2 in
-  CI. That is a different Docker, a different desktop stack and a different Windows, and it is not
-  evidence for the owner's machine.
+* **Windows 11 with Docker Desktop: NOT TESTED.** The `windows-scripts` job runs on `windows-latest`, which
+  is Windows Server 2025, and its first step runs the owner's scripts under **Windows PowerShell 5.1**
+  (`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\Test-Scripts.ps1`), then
+  `Test-RealStack.ps1` against real Linux containers. So **PS 5.1 is exercised, in CI, on that platform** —
+  and it is green — but Windows 11 with Docker Desktop is a different Docker, a different desktop stack and
+  a different Windows. It is not evidence for the owner's machine.
+* **PowerShell 7: NOT TESTED here.** This sandbox has no `pwsh`, and no job in the workflow runs the scripts
+  under 7. The addendum asked for both suites; only 5.1 exists as evidence, and it is CI evidence.
 * **Real Docker Compose: not run.** No engine in this sandbox. The compose behaviour is covered by the
   `compose` CI job, which validates and lints the file, and by the refusal paths that are tested directly.
 * Nothing was deployed, nothing was published, no image was pushed, and the production-readiness claim is

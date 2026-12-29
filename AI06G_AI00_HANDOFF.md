@@ -51,7 +51,12 @@ round-trip and search, the refusal of a `SQL_ASCII` database before any write, i
 surviving a stop and a start, an interrupted start recovering, a taken port refused with a sentence a
 pharmacist can act on; the demo site passing the browser checks and the empty site passing 30 of 30.
 
+Also measured: the branch tip minus the **29 evidence files** it adds is **byte-identical** to the
+corrected tree — 842 files, zero differing blobs — so taking the branch's product files gives you exactly
+the tree that was measured.
+
 Not proven, and not to be claimed: anything about Windows 11 with Docker Desktop (**NOT TESTED** — the CI
-Windows job is Windows Server 2025 with WSL2, which is not the same thing), a real Docker Compose run (no
-engine here), or image cleanliness (last scan 234 findings, Critical 2, High 65; base image unpinned).
+Windows job is Windows Server 2025 and runs the scripts under Windows PowerShell 5.1, which is a different
+Docker, a different desktop stack and a different Windows), PowerShell 7 (**NOT TESTED** — no `pwsh` here
+and no job runs the scripts under 7), a real Docker Compose run (no engine here), or image cleanliness (last scan 234 findings, Critical 2, High 65; base image unpinned).
 Nothing was deployed, published or merged, and `main` is still `ba774e8`.

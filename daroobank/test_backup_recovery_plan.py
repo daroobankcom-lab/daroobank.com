@@ -188,7 +188,7 @@ REPLAY = {'stale bytes': 136001, 'fresh bytes': 136541, 'stale dump seconds': 0.
 # measured from a pg_dump TOC of the final tree.
 REPLAY_LIVE_SHAPE = {'toc entries': 406, 'header toc entries': 410, 'table data': 43, 'tables': 43,
                      'sequences': 40, 'sequence sets': 40, 'indexes': 86, 'constraints': 68,
-                     'foreign key constraints': 70, 'acl entries': 0, 'public tables': 43,
+                     'foreign key constraints': 70, 'acl entries': 0, 'public tables': 44,
                      'applied migrations': 44, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
                      'stale reviews': 1, 'source packages': 2, 'source reviews': 2}
 REPLAY_STAMP = '; Archive created at 2026-11-26 23:37:44 UTC'

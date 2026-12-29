@@ -283,7 +283,7 @@ attempt's own transaction so that a refusal could not remove the state the next 
 Nothing on the database side objects to any of it. The synthetic cluster holds 0 non-internal
 triggers, 0 event triggers, 0 rules, 0 row-level security policies, 0 tables with row-level
 security enabled and 0 grants to a role other than the owner. It holds 58 CHECK constraints and 69
-foreign keys, and all 69 foreign keys are `NO ACTION`, deferrable, and deferred at session start —
+foreign keys, and all 70 foreign keys are `NO ACTION`, deferrable, and deferred at session start —
 which is why the last row of the table above works: `PROTECT` is a Django collector behaviour
 sitting on a deferrable constraint.
 

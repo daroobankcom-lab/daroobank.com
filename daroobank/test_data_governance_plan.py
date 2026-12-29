@@ -119,7 +119,7 @@ DIGEST_COMPARISONS_OUTSIDE_FIXTURE = 11
 REVIEW_INSPECTION_MODULES = 4
 REVIEW_SERVICES = 5
 CHAINED_RECORDS = 0
-PROTECT_OCCURRENCES = 56
+PROTECT_OCCURRENCES = 57
 REGISTRY_CASCADE = 1
 DELETION_PATHS = 3
 DUE_DATE_FIELDS = 2
@@ -505,8 +505,8 @@ class DataGovernancePlanTests(SimpleTestCase):
                                                          'catalog/models.py:44',
                                                          'catalog/services.py:67',
                                                          'daroobank/demo_data.py:46',
-                                                         'pricing/approvals.py:186',
-                                                         'pricing/models.py:154'],
+                                                         'pricing/approvals.py:289',
+                                                         'pricing/models.py:174'],
                          'project code began writing the publication state: %s' % writers)
         self.assertIn('verified_at = models.DateTimeField(null=True, blank=True)', writers[2][1],
                       'the one `verified_at =` is no longer the field declaration')

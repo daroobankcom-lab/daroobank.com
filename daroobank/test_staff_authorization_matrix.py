@@ -98,6 +98,11 @@ ROUTES = (
     ('staff_import_receipt_detail', {'pk': 1}, 'GET', ('any', PRODUCT, PRICE)),
     ('staff_import_manifest_inspection', {'pk': 1}, 'GET', ('any', PRODUCT, PRICE)),
     ('staff_ingestion_window', {}, 'GET', ('any', PRODUCT, PRICE, CLAIM)),
+    ('staff_price_observations', {}, 'GET', ('all', PRICE)),
+    ('staff_price_observation_detail', {'pk': 1}, 'GET', ('all', PRICE)),
+    ('staff_price_observation_action', {'pk': 1}, 'POST',
+     ('all', PRICE, 'pricing.review_pricecandidate')),
+    ('staff_price_promote', {'pk': 1}, 'POST', ('all', PRICE, 'pricing.add_pricecandidate')),
 )
 AUTH_ROUTES = frozenset({'staff_login', 'staff_logout'})
 
@@ -144,13 +149,13 @@ class StaffAuthorizationMatrixTests(TestCase):
     def test_matrix_shape_is_not_vacuous(self):
         # Exact counts keep the matrix honest: if a requirement is weakened or a
         # route is dropped, one of these numbers moves and must be reviewed.
-        self.assertEqual(len(ROUTES), 53)
+        self.assertEqual(len(ROUTES), 57)
         self.assertEqual(sum(1 for row in ROUTES if satisfies(self.bare, row[3])), 1)
-        self.assertEqual(sum(1 for row in ROUTES if satisfies(self.viewer, row[3])), 29)
+        self.assertEqual(sum(1 for row in ROUTES if satisfies(self.viewer, row[3])), 31)
         self.assertEqual(sum(1 for row in ROUTES if satisfies(self.full, row[3])), len(ROUTES))
         self.assertEqual(sum(1 for row in ROUTES if row[3][0] == 'any'), 4)
-        self.assertEqual(sum(1 for row in ROUTES if row[2] == 'POST'), 9)
-        self.assertEqual(sum(1 for row in ROUTES if row[1]), 30)
+        self.assertEqual(sum(1 for row in ROUTES if row[2] == 'POST'), 11)
+        self.assertEqual(sum(1 for row in ROUTES if row[1]), 33)
 
     def test_anonymous_requests_are_redirected_to_the_staff_login(self):
         login = reverse('staff_login')

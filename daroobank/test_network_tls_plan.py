@@ -154,7 +154,7 @@ MEASURED = [
     '0 non-test modules',
     '200, 200, 200, then 429 with `Retry-After: 60`',
     '120 reads per keyed client in a 60-second window',
-    '75 HTML templates',
+    '77 HTML templates',
     '27,970 bytes',
     '10,705 bytes',
     '251 lines with 0 occurrences of `tls`, `hsts` or `proxy`',
@@ -298,7 +298,7 @@ class PlanStructureTests(SimpleTestCase):
 class MeasuredTreeTests(TestCase):
     def test_the_static_counts_are_the_measured_ones(self):
         templates = list((ROOT / 'templates').rglob('*.html'))
-        self.assertEqual(len(templates), 75, 'the template count moved')
+        self.assertEqual(len(templates), 77, 'the template count moved')
         self.assertEqual(len(list((ROOT / 'templates').glob('*.html'))), 12)
         self.assertEqual(len(list((ROOT / 'templates' / 'staff').rglob('*.html'))), 60)
         self.assertEqual(len(list((ROOT / 'templates' / 'partials').glob('*.html'))), 3)

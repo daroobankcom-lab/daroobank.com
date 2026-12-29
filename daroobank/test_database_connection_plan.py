@@ -270,8 +270,8 @@ SET_LOCAL_TOTAL = 7
 LOCK_TIMEOUT_COUNT = 3
 STATEMENT_TIMEOUT_COUNT = 4
 IDLE_TRANSACTION_COUNT = 0
-TEST_TIMEOUT_MENTIONS = {'lock_timeout': 132, 'statement_timeout': 77, 'SET LOCAL': 62,
-                         'set_config': 17, 'connect_timeout': 6}
+TEST_TIMEOUT_MENTIONS = {'lock_timeout': 133, 'statement_timeout': 78, 'SET LOCAL': 62,
+                         'set_config': 18, 'connect_timeout': 6}
 REQUIREMENTS_LINES = {'requirements.in': 4, 'requirements.txt': 94, 'requirements-build.txt': 9}
 COMPOSE_LINES = 45
 COMPOSE_SERVICES = 2

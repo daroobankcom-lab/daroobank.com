@@ -61,7 +61,7 @@ measures the other 53 routes plus the session binding that happens at login, whi
 those two rows carry an explicit evidence list of their own.
 
 <!-- GENERATED BEGIN: DJANGO_SETTINGS_MODULE=daroobank.settings python -m daroobank.authorization_review -->
-Counts derived from the live resolver: **55 staff routes** and **15 non-staff routes**, 27 public probe rows.
+Counts derived from the live resolver: **59 staff routes** and **15 non-staff routes**, 27 public probe rows.
 
 ## Staff routes
 
@@ -88,6 +88,10 @@ Requirement columns are what the route declares; the evidence columns are the AD
 | `staff_price_upload` | `staff/prices/import/` | `GET, POST` | all of `pricing.view_pricecandidate`, `pricing.add_pricecandidate` | yes — `daroobank/test_staff_inflight_stage_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0192–0199 |
 | `staff_price_sample` | `staff/prices/import/sample/` | `GET, HEAD` | all of `pricing.view_pricecandidate`, `pricing.add_pricecandidate` | no — static sample download | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
 | `staff_price_review` | `staff/prices/<int:pk>/review/` | `POST` | all of `pricing.view_pricecandidate`, `pricing.review_pricecandidate` | yes — `daroobank/test_staff_inflight_review_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_price_observations` | `staff/prices/observations/` | `GET, HEAD` | all of `pricing.view_pricecandidate` | no — read-only list | 0242 |
+| `staff_price_observation_detail` | `staff/prices/observations/<int:pk>/` | `GET, HEAD` | all of `pricing.view_pricecandidate` | no — read-only detail | 0242 |
+| `staff_price_observation_action` | `staff/prices/observations/<int:pk>/action/` | `POST` | all of `pricing.view_pricecandidate`, `pricing.review_pricecandidate` (a plain `submit` needs only the view permission) | yes — records an observation decision | 0242 |
+| `staff_price_promote` | `staff/prices/<int:pk>/promote/` | `POST` | all of `pricing.view_pricecandidate`, `pricing.add_pricecandidate` | yes — promotes an accepted candidate to an observation | 0242 |
 | `staff_clinical_drafts` | `staff/clinical/` | `GET, HEAD` | all of `clinical.view_clinicaldraft` | no — read-only list | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
 | `staff_clinical_inspection` | `staff/clinical/inspection/` | `GET, HEAD` | all of `clinical.view_clinicaldraft` | no — read-only inspection | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
 | `staff_clinical_detail` | `staff/clinical/<int:pk>/` | `GET, HEAD` | all of `clinical.view_clinicaldraft` | no — read-only detail | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |

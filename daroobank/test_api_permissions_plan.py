@@ -323,7 +323,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         names = {name for name, _pat, _cb in entries}
         staff_names = {name for name in names if name.startswith('staff_')}
         public_names = {name for name in names if not name.startswith('staff_')}
-        self.assertEqual(len(entries), 70)
+        self.assertEqual(len(entries), 74)
         self.assertEqual(len(staff_names), 55)
         self.assertEqual(len(public_names), 15)
         self.assertEqual(len(ROUTES), 53)
@@ -430,7 +430,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
                 self.assertIn(path, api_design)
 
     def test_denial_parity_csrf_method_sweep_and_header_inventory_shapes(self):
-        self.assertEqual(len(OBJECT_ROUTES), 29)
+        self.assertEqual(len(OBJECT_ROUTES), 32)
         self.assertEqual(len(ID_DUAL_ROUTES), 5)
         self.assertEqual(len(OBJECT_ROUTES) - len(ID_DUAL_ROUTES), 24)
         self.assertEqual((len(RESOLVING), len(NON_MATCHING)), (4, 9))
@@ -512,7 +512,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
                     lock_val = any(kw.arg == 'lock' and isinstance(kw.value, ast.Constant) and kw.value.value is True
                                    for kw in node.keywords)
                     recheck_sites.append((rel, node.lineno, lock_val))
-        self.assertEqual(len(recheck_sites), 24)
+        self.assertEqual(len(recheck_sites), 31)
         self.assertEqual(sum(1 for _f, _l, lock in recheck_sites if lock), 1)
         self.assertEqual([(f, l) for f, l, lock in recheck_sites if lock], [('sources/services.py', 113)])
         self.assertEqual(logging_imports, ['daroobank/log_format.py'])
@@ -545,7 +545,7 @@ class NothingImplementedTests(SimpleTestCase):
             self.assertNotIn(pkg, req_in)
             self.assertNotIn(pkg, req_txt)
         models = [m for m in apps.get_models() if m._meta.app_label in PROJECT_APPS]
-        self.assertEqual(len(models), 33)
+        self.assertEqual(len(models), 34)
         self.assertEqual([m.__name__ for m in models
                           if re.search(r'(?i)(ApiToken|ApiKey|RoleAssignment|PermissionAudit)', m.__name__)], [])
         self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 26)
@@ -649,7 +649,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
                 r_4301_true = client.get(f"/api/v1/products/{'9' * 4301}/")
                 self.assertEqual(r_4301_true.status_code, 404)
                 self.assertEqual(r_4301_true.headers['Content-Type'], 'text/html; charset=utf-8')
-                self.assertEqual(len(r_4301_true.content), 29122)
+                self.assertEqual(len(r_4301_true.content), 29984)
                 self.assertIn(b'daroobank.urls', r_4301_true.content)
 
         r_spec = client.get('/api/v1/openapi.json')
@@ -773,7 +773,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
     def test_live_sod_lineage_recheck_races_dormant_sessions_and_cli_boundary(self):
         User = get_user_model()
         permission_rows = Permission.objects.count()
-        self.assertEqual(permission_rows, 88)
+        self.assertEqual(permission_rows, 92)
 
         # 1. 0 of 56 PostgreSQL CHECK constraints reference user/actor/reviewer columns.
         with connection.cursor() as cursor:

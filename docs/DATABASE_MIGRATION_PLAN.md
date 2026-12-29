@@ -54,11 +54,11 @@ throwaway databases that each experiment created and dropped. Durations and byte
 * **21 project migration modules in six linear chains, and 15 more from Django.** `catalog` 10,
   `clinical` 3, `ingestion` 2, `pricing` 3, `sources` 1, `staff_security` 2 — the counts
   `daroobank/test_migration_reversibility.py` pins as `MIGRATION_COUNTS` — plus `auth` 12,
-  `contenttypes` 2 and `sessions` 1, which is the 41 rows a freshly migrated `django_migrations`
-  holds. The schema they produce is 43 tables, 395 columns, 152 indexes, 193 constraints and 69
+  `contenttypes` 2 and `sessions` 1, which is the 44 rows a freshly migrated `django_migrations`
+  holds. The schema they produce is 44 tables, 399 columns, 154 indexes, 196 constraints and 70
   foreign keys.
 * **Every migration is atomic, so none of them can hold a concurrent index build.** The string
-  `atomic = False` appears in **zero** of the 26 modules, and `CREATE INDEX CONCURRENTLY` inside a
+  `atomic = False` appears in **zero** of the 29 modules, and `CREATE INDEX CONCURRENTLY` inside a
   transaction is refused by PostgreSQL itself — measured as
   `ActiveSqlTransaction: CREATE INDEX CONCURRENTLY cannot run inside a transaction block`. Run
   outside a transaction on the same 2-row table it took 0.003 s and blocked no writer.

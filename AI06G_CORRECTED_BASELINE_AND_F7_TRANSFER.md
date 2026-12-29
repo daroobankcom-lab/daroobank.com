@@ -209,11 +209,15 @@ used, pointed at this tree.
 | Branch tip | `5eabc42` on `arena/4155a4b9-daroobank-com` |
 | The commit whose code CI measured | `e6f9101` |
 | CI run on the code commit | **`52561282229`** — *Development checks* |
-| CI run on the final branch tip `601872b` | **`52570531834`** — `compose`, `local-review`, `windows-scripts` **success**; `django` **failure at step 9**, ten annotations, then the Chromium and restore steps skipped |
+| CI run on the tip that carried the write-up, `601872b` | **`52570531834`** — `compose`, `local-review`, `windows-scripts` **success**; `django` **failure at step 9**, ten annotations, then the Chromium and restore steps skipped |
 | `compose` | **success** |
 | `local-review` | **success** |
 | `windows-scripts` | **success** |
 | `django` | **failure** — the register, unchanged |
+
+Commits after those two change evidence files only (the report, the handoff, the patches, the audit and the
+worklog); each one's run repeats the same three green jobs and the same red suite step. The run that
+matters for the product is the one on `e6f9101`, because that is the commit whose code is the shipped code.
 
 The Django job fails on the same twenty-five tests as before, and it is worth being precise about why. Run
 in full locally on the pushed tip, the suite is `Ran 2279 tests in 1346.426s` — **`FAILED (failures=25,

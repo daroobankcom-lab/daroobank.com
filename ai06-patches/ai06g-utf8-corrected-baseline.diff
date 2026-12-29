@@ -1,3 +1,14 @@
+diff --git a/AI00_LOCAL_REVIEW_HANDOFF.md b/AI00_LOCAL_REVIEW_HANDOFF.md
+index d484271..fc871cc 100644
+--- a/AI00_LOCAL_REVIEW_HANDOFF.md
++++ b/AI00_LOCAL_REVIEW_HANDOFF.md
+@@ -47,3 +47,6 @@ columns/tables and must only be performed on disposable databases with a verifie
+ Windows 11 + Docker Desktop remains **NOT TESTED**. The production image is not ready and was not
+ published or deployed. See `AI00_OWNER_DECISIONS_AND_EXCLUSIONS.md` for the single-writer
+ restriction and all excluded lanes.
++
++The start checks the database's text encoding and stops with a plain sentence if it is not UTF-8;
++docs/LOCAL_REVIEW.md, under "If the database was created with another encoding", says what to do.
 diff --git a/compose.yaml b/compose.yaml
 index 5e82d26..0deb04c 100644
 --- a/compose.yaml

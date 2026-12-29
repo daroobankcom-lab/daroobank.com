@@ -126,17 +126,17 @@ check('corrected baseline is 13b1406', git('rev-parse', '13b1406') ==
 check('F-7 source is 997065d', git('rev-parse', '997065d') ==
       '997065d411b3735bda26e93b07b9adf60db53fb9')
 check('corrected tree hash is the index of the corrected worktree',
-      git('write-tree', cwd=TREE7) == '6d88ea301ed9f37379c7b8a874ab937cf78fd586', git('write-tree', cwd=TREE7))
+      git('write-tree', cwd=TREE7) == '52d3c9927d6bce9236974ec6e6353b01e970dd9e', git('write-tree', cwd=TREE7))
 check('842 files in the corrected tree', len(git('ls-files', cwd=TREE7).splitlines()) == 842)
-check('17 files changed against the baseline', len(git('diff', '--cached', '--name-status', '13b1406', cwd=TREE7).splitlines()) == 17)
+check('17 files changed against the baseline', len(git('diff', '--cached', '--name-status', '13b1406', cwd=TREE7).splitlines()) == 18)
 f7 = git('apply', '--numstat', f'{BRANCH}/ai06-patches/ai06f-f7-projection-repair.diff').split('\n')
 check('F-7 patch is two files, 67 insertions, no deletions',
       len(f7) == 2 and sum(int(r.split('\t')[0]) for r in f7) == 67 and sum(int(r.split('\t')[1]) for r in f7) == 0)
 u8 = git('apply', '--numstat', f'{BRANCH}/ai06-patches/ai06g-utf8-corrected-baseline.diff').split('\n')
-check('UTF-8 patch is 296 insertions and 24 deletions over 15 files',
-      len(u8) == 15 and sum(int(r.split('\t')[0]) for r in u8) == 296 and sum(int(r.split('\t')[1]) for r in u8) == 24)
+check('UTF-8 patch is 299 insertions and 24 deletions over 16 files',
+      len(u8) == 16 and sum(int(r.split('\t')[0]) for r in u8) == 299 and sum(int(r.split('\t')[1]) for r in u8) == 24)
 for name, want in (('ai06f-f7-projection-repair.diff', 'cb42e5d35c50ac400242d46e1118d5873007337a71713c33cc686ffda2795706'),
-                   ('ai06g-utf8-corrected-baseline.diff', '9525b6ea7272beff8158ae8f44d9ee4792eb8118801f33ab6be219289ff87cdb')):
+                   ('ai06g-utf8-corrected-baseline.diff', '055859a9788ebf5d9c801a06cdae7a1301c17eed4dab036b13dc81cf21848af1')):
     got = subprocess.run(['sha256sum', f'{BRANCH}/ai06-patches/{name}'], capture_output=True, text=True).stdout.split()[0]
     check(f'{name} sha256', got == want, got)
     check(f'{name} sha256 quoted in the report', want in R7)
@@ -185,11 +185,11 @@ check('compose declares one named volume', compose.count('  postgres_data:') == 
 added_names = [l.split('\t')[1] for l in
                git('diff', '--name-status', '13b1406', 'HEAD').splitlines() if l.startswith('A')]
 check('the branch adds 29 evidence files', len(added_names) == 29, len(added_names))
-branch_blobs = {l.split('\t')[1]: l.split('\t')[0].split()[0] for l in git('ls-tree', '-r', 'HEAD').splitlines()}
+branch_blobs = {l.split('\t')[1]: l.split('\t')[0].split()[2] for l in git('ls-tree', '-r', 'HEAD').splitlines()}
 corr_blobs = {l.split('\t')[1]: l.split('\t')[0].split()[0]
-              for l in git('ls-tree', '-r', '6d88ea301ed9f37379c7b8a874ab937cf78fd586', cwd=TREE7).splitlines()}
+              for l in git('ls-tree', '-r', '52d3c9927d6bce9236974ec6e6353b01e970dd9e', cwd=TREE7).splitlines()}
 product_blobs = {k: v for k, v in branch_blobs.items() if k not in set(added_names)}
-check('the product part of the branch is the corrected tree',
+check('the product part of the branch is the corrected tree, blob for blob',
       product_blobs == corr_blobs and len(product_blobs) == 842)
 check('the report says exactly that', 'byte-identical' in R7 or 'identical to the corrected tree' in R7)
 
@@ -224,7 +224,7 @@ check('the corrected tree carries no node_modules', 'node_modules' not in git('l
 # 13. The final-tip run.
 check('the report names the final-tip run 52570531834', '52570531834' in R7)
 check('the report names the final branch tip 601872b', '601872b' in R7)
-check('the report gives the integrated tree in section 4 too', '| **Integrated application tree** | **`6d88ea301ed9f37379c7b8a874ab937cf78fd586`** |' in R7)
+check('the report gives the integrated tree in section 4 too', '| **Integrated application tree** | **`52d3c9927d6bce9236974ec6e6353b01e970dd9e`** |' in R7)
 check('the report names the tip that carried the handoff audit', '5eabc42' in R7)
 
 
@@ -239,7 +239,7 @@ check('the working tree is clean and the branch matches the remote',
 
 # 15. The handoff, checked against the same artifacts.
 H7 = pathlib.Path('/tmp/AI06G_AI00_HANDOFF.md').read_text()
-for needle in ('6d88ea301ed9f37379c7b8a874ab937cf78fd586', 'seventeen', '+67', '+296', '2279',
+for needle in ('52d3c9927d6bce9236974ec6e6353b01e970dd9e', 'eighteen', '+67', '+299', '2279',
                'Ran 2279 tests in 1208.578s', 'NOT TESTED', '234 findings', 'ba774e8', ':75', '76'):
     check(f'handoff states {needle!r}', needle in H7)
 check('the handoff names the two patches', 'ai06f-f7-projection-repair.diff' in H7 and

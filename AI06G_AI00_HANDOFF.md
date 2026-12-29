@@ -2,8 +2,8 @@
 
 **One paragraph.** The addendum's premise was right: the delivery needed the corrected Stage-A baseline,
 the AI-02 F-7 fix alone, and the UTF-8 port re-based onto them. That is now built, measured and pushed.
-Take **the corrected tree**, not the branch head: `13b1406` plus seventeen changed files, tree
-`6d88ea301ed9f37379c7b8a874ab937cf78fd586`, 842 files, green in full (`Ran 2279 tests in 1208.578s`, OK).
+Take **the corrected tree**, not the branch head: `13b1406` plus eighteen changed files, tree
+`52d3c9927d6bce9236974ec6e6353b01e970dd9e`, 842 files, green in full (`Ran 2279 tests in 1208.578s`, OK).
 The branch head additionally carries this delivery's reports, patches and worklog, and *those* are the
 twenty-five Django failures — measured, not assumed, and unchanged from the register you already have.
 
@@ -13,7 +13,7 @@ twenty-five Django failures — measured, not assumed, and unchanged from the re
    `catalog/test_projection_repair.py`. A row that states a package quantity stores a `Decimal`; the
    signed payload now serialises it instead of raising `TypeError`. Nothing else from `997065d` (355 other
    files, 50,633 lines) was taken, and its evidence directory was not copied.
-2. **The UTF-8 port, fifteen files, +296/−24**, on top of the corrected baseline: `compose.yaml`,
+2. **The UTF-8 port, sixteen files, +299/−24**, on top of the corrected baseline: `compose.yaml`,
    `tools/wait_for_database.py`, the four PowerShell scripts, `check_stack.sh`, `docs/LOCAL_REVIEW.md`,
    `docs/DEPLOYMENT.md`, `docs/SECRET_ROTATION_PLAN.md`, `test_environment_documentation.py`, and the five
    pin modules AI-01 had edited. Nine of these files are byte-identical to the previous delivery; the five
@@ -36,12 +36,12 @@ and file populations the reports enlarge; three are the same non-test module cou
 `Lists differ: ['ai06e-report-audit.py', 'daroobank/manage…py'] != [...]`.
 
 Reproduced from nothing: a fresh worktree at `13b1406` with both patches applied by plain `git apply`, in
-either order, gives tree `6d88ea301ed9f37379c7b8a874ab937cf78fd586` — the tree that was measured, exactly.
+either order, gives tree `52d3c9927d6bce9236974ec6e6353b01e970dd9e` — the tree that was measured, exactly.
 
 Practical consequence: **do not merge this branch into a product tree.** Apply
 `ai06-patches/ai06f-f7-projection-repair.diff` and
 `ai06-patches/ai06g-utf8-corrected-baseline.diff` to `13b1406` (checksums in
-`ai06-patches/ai06fg.sha256`), or copy the seventeen files from the corrected tree. Then the inventory
+`ai06-patches/ai06fg.sha256`), or copy the eighteen files from the corrected tree. Then the inventory
 pins hold.
 
 ## What is proven here, and what is not

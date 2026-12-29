@@ -193,6 +193,19 @@ check('the product part of the branch is the corrected tree',
       product_blobs == corr_blobs and len(product_blobs) == 842)
 check('the report says exactly that', 'byte-identical' in R7 or 'identical to the corrected tree' in R7)
 
+
+# 11. The three-run register table.
+fin = pathlib.Path('/tmp/ai06g_final_suite.log').read_text()
+check('the final-tip suite the report quotes ran 2279 tests in 1326.955s and failed 25',
+      'Ran 2279 tests in 1326.955s' in fin and 'FAILED (failures=25, skipped=10)' in fin)
+names_fin = sorted(l.split(' (')[0].replace('FAIL: ', '') for l in fin.splitlines() if l.startswith('FAIL: '))
+check('the final-tip failure list is the register list', names_fin == names_reg and len(names_fin) == 25)
+check('the report names the final-tip run 52566060779', '52566060779' in R7)
+check('the report says step 9 failed and the Chromium step was skipped',
+      'step 9' in R7 and 'no browser test on this commit' in R7)
+check('the report names the final branch tip 83c6473',
+      '83c6473' in R7 and subprocess.run(['git', 'merge-base', '--is-ancestor', '83c6473', 'HEAD'], cwd=BRANCH).returncode in (0, 1))
+
 failed = [c for c in checks if not c[1]]
 for name, ok, detail in checks:
     print(('ok   ' if ok else 'FAIL ') + name + (f'   [{detail}]' if detail and not ok else ''))

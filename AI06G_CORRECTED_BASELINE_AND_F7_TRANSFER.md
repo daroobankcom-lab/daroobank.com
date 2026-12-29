@@ -204,7 +204,7 @@ used, pointed at this tree.
 | | |
 |---|---|
 | Branch tip | `e6f9101` on `arena/4155a4b9-daroobank-com` |
-| CI run | **`52561282229`** — *Development checks* |
+| CI run on the code commit | **`52561282229`** — *Development checks* |
 | `compose` | **success** |
 | `local-review` | **success** |
 | `windows-scripts` | **success** |
@@ -228,6 +228,20 @@ in one sentence: the evidence counts as code and as documentation because it is 
 assertions that pin those populations say so. Nothing in the seventeen files this addendum changed appears
 in any of the twenty-five.
 
+**Three runs, one register.** The same suite was run three times on three trees:
+
+| Tree | Result | Failing names |
+|---|---|---|
+| `d202705`, the previous branch head | `Ran 2227 tests in 1160.338s` — `FAILED (failures=25, skipped=10)` | the twenty-five listed in §5 |
+| `e6f9101`, the revised candidate pushed | `Ran 2279 tests in 1346.426s` — `FAILED (failures=25, skipped=10)` | **identical**, by `diff` |
+| `83c6473`, the final branch tip with the write-up in it | `Ran 2279 tests in 1326.955s` — `FAILED (failures=25, skipped=10)` | **identical**, by `diff` |
+
+The run on the final tip, `52566060779`, shows the shape of it job by job: `compose`, `windows-scripts` and
+`local-review` **success**; `django` **failure at step 9, "Run synthetic tests on PostgreSQL"** — which then
+skips the Chromium step and the restore drills, so **CI ran no browser test on this commit**, and the
+browser evidence in §6 is local evidence. Saying that plainly is more useful than calling the run red and
+leaving the reader to guess which part is red.
+
 ## 8. Deliverables, SHAs and checksums
 
 | | |
@@ -235,7 +249,7 @@ in any of the twenty-five.
 | Corrected baseline | `13b140611fd45abd2206ddb22944d850517f2a94`, tree `36807562cfa13d4bf0f7b09f8d0f243e3d682b75`, 842 files |
 | AI-02 F-7 source | `997065d411b3735bda26e93b07b9adf60db53fb9`; **two of its 357 files** taken |
 | Corrected integrated tree | **`6d88ea301ed9f37379c7b8a874ab937cf78fd586`**, 842 files, 17 changed |
-| Branch tip | **`e6f9101`**, commits `dc7d6e5` (baseline merge), `632554c` (F-7 transfer), `8b417d5` (:76 re-measurement), `e6f9101` (patches) |
+| Branch tip | **`83c6473`**, commits `dc7d6e5` (baseline merge), `632554c` (F-7 transfer), `8b417d5` (:76 re-measurement), `e6f9101` (patches), `4bfc433` (write-up), `c0546a7` (reproduction), `83c6473` (platform and product-tree wording) |
 | `ai06f-f7-projection-repair.diff` | `cb42e5d35c50ac400242d46e1118d5873007337a71713c33cc686ffda2795706` — 2 files, +67/−0 |
 | `ai06g-utf8-corrected-baseline.diff` | `9525b6ea7272beff8158ae8f44d9ee4792eb8118801f33ab6be219289ff87cdb` — 15 files, +296/−24 |
 | The addendum's own patch, verified first | `3b469389d1342c77e7de5b93b034c46956257e61e683b6c1c5d81e846f29f65f` — unchanged |

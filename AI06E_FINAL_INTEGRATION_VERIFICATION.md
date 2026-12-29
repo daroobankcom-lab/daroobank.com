@@ -342,7 +342,10 @@ screenshot and no log — the only worklog-like file there is the candidate's ow
 
 ### 7.1 CI on the integrated tree
 
-Run **`52454856356`** on `277658a`, which contains tree `a2993b35…`:
+Run **`52454856356`** on `277658a`, which contains tree `a2993b35…`. The same three jobs are green on
+every later run of this branch — `52459516793` (`5833b32`), `52460307013` (`bb1cd16`), `52461322601`
+(`17b39cb`, the last commit whose source files are the final code state) and `52465033787` (`1182fae`) —
+so the scripts and the stack are green on all five:
 
 | Job | Result |
 |---|---|

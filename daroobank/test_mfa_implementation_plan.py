@@ -466,7 +466,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
                   for app in MIGRATION_COUNTS}
         self.assertEqual(counts, MIGRATION_COUNTS, 'the migration inventory changed')
         self.assertEqual(sum(counts.values()), 29, 'the project migration count moved')
-        self.assertIn("the project's 26 migrations", plan)
+        self.assertIn("the project's 29 migrations", plan)
         self.assertIn(MEASURED_SCHEMA_SENTENCE, plan,
                       'the plan quotes a schema sentence that is not the measured one')
         self.assertIn('project migrations 26 → 27', plan,

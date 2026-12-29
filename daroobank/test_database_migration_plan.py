@@ -588,12 +588,12 @@ class PinnedInventoryTests(SimpleTestCase):
         self.assertEqual(sum(POPULATED.values()), 45, 'the drill no longer fills 45 rows')
         self.assertEqual(sorted(POPULATED), sorted(assignment(read(DRILL), 'POPULATED')),
                          'the drill fixture and the plan quote different tables')
-        for value in ('43 tables', '395 columns', '152 indexes', '193 constraints',
-                      '69 foreign keys'):
+        for value in ('44 tables', '399 columns', '154 indexes', '196 constraints',
+                      '70 foreign keys'):
             with self.subTest(value=value):
                 self.assertIn(value, flat(read(PLAN)), 'the plan dropped a schema count it quotes')
                 self.assertIn(value, flat(read(SCHEMA_DOC)), 'the schema doc dropped a live count')
-        self.assertIn('26 project migration modules', flat(read(SCHEMA_DOC)))
+        self.assertIn('29 project migration modules', flat(read(SCHEMA_DOC)))
         self.assertIn(f'{CONTENTTYPES_CASCADE_COUNT} migrations', flat(read(SCHEMA_DOC)))
 
     def test_the_pins_that_count_the_tree_moved_with_this_plan(self):

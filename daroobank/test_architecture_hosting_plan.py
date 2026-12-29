@@ -1340,7 +1340,7 @@ class RelationTests(SimpleTestCase):
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.
         self.assertEqual(COMMAND_COUNT, 13, 'the command count moved')
-        self.assertEqual(MIGRATION_MODULES, 26, 'the migration-module count moved')
+        self.assertEqual(MIGRATION_MODULES, 29, 'the migration-module count moved')
         login_tokens = 'staff' + '_login|Staff' + 'LoginView|staff' + '/login'
         self.assertNotRegex(read(Path(__file__)), login_tokens,
                             'this suite named the login route, which moves the MFA suite\'s pin '

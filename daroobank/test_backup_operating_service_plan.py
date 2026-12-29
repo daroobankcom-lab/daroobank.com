@@ -427,7 +427,7 @@ LINK_COUNT = owner_constant(LINKS_SUITE, 'LINK_COUNT')
 LINK_COUNT_BEFORE = 1409
 LINKS_THIS_DELIVERY_ADDS = 42
 LINKS_AFTER_THIS_DELIVERY = 17
-LINKS_ADDED_SINCE_MEASUREMENT = 58
+LINKS_ADDED_SINCE_MEASUREMENT = 65
 ADR_COUNT = owner_constant(LINKS_SUITE, 'ADR_COUNT')
 SUITE_LINE_COUNT = owner_constant(LINKS_SUITE, 'SUITE_LINE_COUNT')
 DOCS_MARKDOWN_COUNT = owner_constant(MIGRATION_SUITE, 'DOCS_MARKDOWN_COUNT')
@@ -1467,7 +1467,7 @@ class PinRecountTests(SimpleTestCase):
         # recount of `auth_permission` rows and `CHECK` constraints added the 2 that name them. The
         # production deployment plan added 9 and its README entry 1; its production image section
         # is linked twice. The local review guide added 4, and the pages that point to it 3 more,
-        # less one external link.
+        # less one external link. The AI-01/AI-02 acceptance this tree merged added 7 more.
         self.assertEqual(LINK_COUNT,
                          LINK_COUNT_BEFORE + LINKS_THIS_DELIVERY_ADDS
                          + LINKS_AFTER_THIS_DELIVERY + LINKS_ADDED_SINCE_MEASUREMENT,

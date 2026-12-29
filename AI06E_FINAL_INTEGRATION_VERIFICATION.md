@@ -256,6 +256,10 @@ fabricated anywhere in the change.
 No price or clinical record in the demo data claims to be real: every value is labelled, and the banner says
 in both languages that the records must not be used for consumption, purchase or pricing.
 
+**Seen, not only asserted.** The final browser run wrote screenshots to `/tmp/ai06e-shots/final/`; the home
+page at 1280 and 390 pixels shows the banner across the top with both sentences, a right-to-left layout that
+does not break, the search box and the navigation in place, and no horizontal overflow at either width.
+
 
 ## 5.2 What the owner's scripts can and cannot do, read from their source
 
@@ -289,7 +293,9 @@ Image scan: debian 13.8, 234 findings: Critical 2, High 65, Low 13, Medium 99, N
 ```
 
 **The image is not clean.** The job is green because its gate fails only on a high or critical finding
-that already has a fix; every Critical and High in this build is `not-fixed` or `wont-fix`:
+that already has a fix; every Critical and High in this build is `not-fixed` or `wont-fix`. Two separate
+builds on this tree (runs `52454856356` and `52460307013`) reported the identical line, so the numbers below
+are reproducible for the tag as it resolved today:
 
 | Severity | Example findings (package, state) |
 |---|---|

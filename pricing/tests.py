@@ -268,7 +268,18 @@ class PriceImportTests(TestCase):
         self.assertEqual(self.stage()['unmatched'], 1)
 
     def test_backfill_handles_persian_digits_without_truncation(self):
-        ProductPresentation.objects.filter(pk=self.product.pk).update(irc='۰۰۱۲۳۴', irc_normalized='')
+        # Manufacture the legacy state the backfill repairs (raw IRC, empty
+        # projection). Today's guard refuses that write, so suspend only the
+        # projection trigger for this one update and restore it immediately.
+        with connection.cursor() as cursor:
+            cursor.execute('ALTER TABLE catalog_productpresentation '
+                           'DISABLE TRIGGER catalog_irc_projection_required_update')
+        try:
+            ProductPresentation.objects.filter(pk=self.product.pk).update(irc='۰۰۱۲۳۴', irc_normalized='')
+        finally:
+            with connection.cursor() as cursor:
+                cursor.execute('ALTER TABLE catalog_productpresentation '
+                               'ENABLE TRIGGER catalog_irc_projection_required_update')
         migration = importlib.import_module('catalog.migrations.0002_productpresentation_irc_normalized')
         migration.backfill_irc(apps, SimpleNamespace(connection=connection))
         self.product.refresh_from_db()

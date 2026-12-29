@@ -76,8 +76,13 @@ BEGIN
     -- A raw IRC that contains a letter or a digit must have a normalized
     -- projection: normalization never deletes those, so an empty projection
     -- means the writer bypassed the model's save() and would make the record
-    -- invisible to duplicate detection and to search.
-    IF NEW.irc ~ '[[:alpha:][:digit:]]' AND coalesce(NEW.irc_normalized, '') = '' THEN
+    -- invisible to duplicate detection and to search. The character ranges are
+    -- spelled out instead of using [[:alpha:]]/[[:digit:]] because POSIX
+    -- classes follow the database locale: under a C locale [[:digit:]] is
+    -- ASCII-only (a Persian-digit IRC slipped the guard), while under a
+    -- UTF-8 locale such as en_US.utf8 it matches every Unicode digit. An
+    -- integrity guard must mean the same thing on every server.
+    IF NEW.irc ~ '[0-9A-Za-zÀ-ÿ٠-٩۰-۹०-९０-９Ａ-Ｚａ-ｚء-يٱ-ۓ]' AND coalesce(NEW.irc_normalized, '') = '' THEN
         RAISE EXCEPTION 'IRC % carries no normalized projection', NEW.irc
             USING ERRCODE = '23514',
                   CONSTRAINT = 'catalog_irc_projection_required';

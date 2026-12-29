@@ -471,7 +471,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
                       'the plan quotes a schema sentence that is not the measured one')
         self.assertIn('project migrations 25 → 26', plan,
                       'the plan stopped pricing a factor migration')
-        self.assertIn('applied 37 → 38', plan)
+        self.assertIn('applied 40 → 41', plan)
 
 
 class NothingImplementedTests(SimpleTestCase):

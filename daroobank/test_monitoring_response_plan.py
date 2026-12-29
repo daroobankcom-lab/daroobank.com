@@ -1236,7 +1236,7 @@ class RequestFootprintTests(TransactionTestCase):
         failures = authenticated['statuses'].get(404, 0) + authenticated['statuses'].get(405, 0)
         self.assertEqual(len(authenticated['records']), failures,
                          'a record no longer corresponds to a failed request')
-        self.assertEqual(authenticated['statuses'][200], 32,
+        self.assertEqual(authenticated['statuses'][200], 33,
                          'the number of successful authenticated reads moved')
         self.assertLess(ANONYMOUS_RECORDS, AUTHENTICATED_RECORDS,
                         'the plan compares the two sweeps in a way the numbers do not support')

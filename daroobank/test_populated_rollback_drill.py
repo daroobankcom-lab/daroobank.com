@@ -65,6 +65,7 @@ POPULATED = {
     'catalog_identitypackagedraft': 2,
     'catalog_identitypackagereview': 1,
     'catalog_identitypackagerevision': 1,
+    'catalog_identitypackage_irc_census': 0,
     'catalog_identityproductdraft': 2,
     'catalog_ingredientdraft': 2,
     'catalog_ingredientrevision': 1,
@@ -94,6 +95,11 @@ POPULATED = {
     'staff_security_publicreadwindow': 1,
     'staff_security_staffloginwindow': 1,
 }
+# One of these counts is not written by the fixture: the IRC guard (catalog 0011, resynced by
+# 0012) writes one catalog_ircholder row for each of the two presentations it sees, and the
+# census in catalog 0013 is a view, so it holds no rows of its own. POPULATED_ROWS is the total
+# the restore-replay live shape pins, exported from this module.
+POPULATED_ROWS = sum(POPULATED.values())
 CATALOG_CASCADE_TABLES = ('catalog_', 'pricing_', 'ingestion_importreceiptitem')
 LOCK_TIMEOUT = '2s'
 
@@ -300,7 +306,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             populate(alias)
             counts = row_counts(alias)
             self.assertEqual(counts, POPULATED, 'the drill fixture no longer fills the schema it measures')
-            self.assertEqual(len(counts), 34)
+            self.assertEqual(len(counts), 35)
             self.assertEqual(total(alias), sum(POPULATED.values()))
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues',
                              'the populated database does not match the models')
@@ -312,7 +318,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
             destroyed = sum(count for table, count in before.items()
                             if table.startswith(CATALOG_CASCADE_TABLES))
-            self.assertEqual(len(applied(alias)), 40)
+            self.assertEqual(len(applied(alias)), 44)
 
             migrate(alias, 'catalog', 'zero')
 
@@ -430,7 +436,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
             schema_before = inventory(alias)
             plan = rollback_plan(alias, 'catalog')
-            self.assertEqual(len(plan), 18, 'the cascade ADR 0216 measured changed length')
+            self.assertEqual(len(plan), 22, 'the cascade ADR 0216 measured changed length')
             # The plan is not ordered by app: pricing's newest migrations go first, then
             # its observation tables, then ingestion, then the rest of pricing and catalog.
             self.assertEqual(plan[:3], [('pricing', '0006_alter_priceobservation_status_and_more'),
@@ -465,7 +471,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             self.assertNotIn('pricing_priceobservationdecision', tables(alias))
             self.assertIn('ingestion_importreceiptitem', tables(alias))
             self.assertIn('catalog_productpresentation', tables(alias))
-            self.assertEqual(len(tables(alias)), 40)
+            self.assertEqual(len(tables(alias)), 41)
             self.assertEqual(len(foreign_keys(alias)), 63)
             after = row_counts(alias)
             self.assertEqual(sum(after.values()), sum(before.values()) - 7,
@@ -511,7 +517,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             migrate(alias)
 
-            self.assertEqual(len(applied(alias)), 40)
+            self.assertEqual(len(applied(alias)), 44)
             self.assertEqual(inventory(alias), schema_before, 'forward migrate did not restore the schema')
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues')
             after = row_counts(alias)

@@ -237,7 +237,7 @@ experiments on the synthetic cluster, each of which dropped everything it create
   `has_schema_privilege('daroobank', 'public', 'CREATE')` returns true because the role is a
   superuser, not because anything was granted. The 124 rows and 32 `django_migrations` rows came
   back, and 27 of the 30 sequences have a null `last_value` while 3 do not — the three belonging to
-  the three tables that hold rows (on the current 42-table schema: 43 relations, 39 sequences — 36 with null `last_value` and 3 non-null — and 152 empty-migration baseline rows). A restore of a database with no application data therefore cannot
+  the three tables that hold rows (on the current 43-table schema: 44 relations, 40 sequences — 36 with null `last_value` and 3 non-null — and 152 empty-migration baseline rows). A restore of a database with no application data therefore cannot
   demonstrate sequence state at all, which is why the drill needs the fixture ADR 0079 and ADR 0090
   built.
 * **A least-privilege restore cannot even start here, and when it is started it changes the owner.**
@@ -483,7 +483,7 @@ no price includes a provider, a licence or a person.
   that writes to a temporary directory is a drill that runs more often and proves the same thing.
 * **H. Drill a least-privilege restore.** One more opt-in test of roughly 80 lines: create a role
   without `createdb`, have a superuser create and hand over the target database, restore as that
-  role, and assert which role ends up owning the 43 relations (33 at ADR 0241 measurement) and whether the application's role can
+  role, and assert which role ends up owning the 44 relations (33 at ADR 0241 measurement) and whether the application's role can
   still read them. Measured cost: 0.124 s for the restore itself. It is the only option that would
   detect a privilege failure, and today none can.
 * **I. Quantify the objectives and record the approval.** No code. Two numbers, one signature, and

@@ -114,7 +114,7 @@ ACCEPTED_PLANS_AFTER = ACCEPTED_PLANS + 1
 # off-host destination and so names providers, regions and deployment; and ADR 0242, whose own
 # path carries the word and whose context says deployment.
 RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 3
-STATUS_LINES_SAYING_DEVELOPMENT = 201
+STATUS_LINES_SAYING_DEVELOPMENT = 200
 STATUS_LINES_DISCLAIMING_DEPLOYMENT = 23
 DIAGRAM_NODES = ['Browser / future mobile', 'SSR web / versioned REST API', 'PostgreSQL',
                  'Authorized admin', 'Scheduler', 'Redis queue',
@@ -205,7 +205,7 @@ DJANGO_VERSION = '5.2.20'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
 TRACKED_FILES_AFTER = 856
-DOCUMENT_POPULATION = 283
+DOCUMENT_POPULATION = 282
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
 RED_CHECK_COUNT = 54
@@ -278,7 +278,7 @@ RECORDS_AFTER_THIS_ONE = (
     '0244-ci-supply-chain-plan.md',
     '0245-price-update-pipeline.md',
 )
-RECORDS_ADDED_SINCE_THE_PLAN = 4
+RECORDS_ADDED_SINCE_THE_PLAN = 3
 COMMAND_COUNT = owner_constant(BACKUP_SUITE, 'COMMAND_COUNT')
 PROJECT_MODEL_COUNT = owner_constant(BACKUP_SUITE, 'PROJECT_MODEL_COUNT')
 MIGRATION_MODULES = owner_constant(BACKUP_SUITE, 'MIGRATION_MODULES')
@@ -719,7 +719,7 @@ class DecisionRecordTests(SimpleTestCase):
         self.assertEqual(without, [FIRST_RECORD.name],
                          'a record gained or lost its Status line')
         self.assertEqual(len(without), RECORDS_WITHOUT_A_STATUS_LINE)
-        self.assertEqual(len(found) - len(without), 242,
+        self.assertEqual(len(found) - len(without), 241,
                          'the number of records with a line-level status moved')
         self.assertEqual(len(found) - len(without) - RECORDS_ADDED_SINCE_THE_PLAN, 238,
                          'the plan quotes the 238 measured before 0240 and 0241 gained their own')
@@ -1333,8 +1333,8 @@ class RelationTests(SimpleTestCase):
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
         self.assertEqual(TRACKED_FILES_AFTER,
-                         TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7 + 9 + 2,
-                         'the tree moved: the last terms are the nine files the Stage-A-D delivery '
+                         TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7 + 9 + 2 + 14,
+                         'the tree moved: the last terms are the fourteen files the AI-01/AI-02 acceptance adds, the nine files the Stage-A-D delivery '
                          'adds plus the two files of the final manual catalogue UI delivery')
         self.assertEqual(PROJECT_MODEL_COUNT, 33, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test

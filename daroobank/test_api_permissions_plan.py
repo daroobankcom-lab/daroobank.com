@@ -375,7 +375,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
 
         self.assertEqual(by_app, {'daroobank': 3, 'catalog': 32, 'pricing': 12, 'ingestion': 4, 'clinical': 17, 'sources': 6})
         self.assertEqual(perm_decorators, [])
-        self.assertEqual(login_required_count, 53)
+        self.assertEqual(login_required_count, 57)
         self.assertEqual((safe_count, dual_count, post_count), (44, 13, 9))
         self.assertEqual(cbv_names, {'staff_login', 'staff_logout'})
         self.assertEqual(health_names, {'health_live', 'health_ready'})

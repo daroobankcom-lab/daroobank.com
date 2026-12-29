@@ -125,7 +125,7 @@ QUOTED_REQUIREMENTS = [
                 'reports'),
 ]
 # The nine keyed digests, and the nine salts between them. None of them passes its own secret.
-KEYED_SITES = ['catalog/identity_lineage.py:48', 'catalog/projection_repair.py:75',
+KEYED_SITES = ['catalog/identity_lineage.py:48', 'catalog/projection_repair.py:76',
                'catalog/quality_irc.py:45', 'catalog/services.py:36', 'clinical/lineage.py:35',
                'daroobank/session_guard.py:66',
                'staff_security/management/commands/list_staff_sessions.py:32',

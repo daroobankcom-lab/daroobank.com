@@ -76,11 +76,14 @@ def main():
                           source_url='https://example.org/csv', reason='probe: import')
     evidence_after = count('SELECT count(*) FROM catalog_ircacknowledgement', [])
     out['B_import'] = {
-        'returned': created,
+        'created_pks': created['created'],
+        'skipped': created['skipped'],
         'duplicate_rows_written': count('SELECT count(*) FROM catalog_productpresentation WHERE irc = %s', [code]) - 1,
         'new_rows_written': count('SELECT count(*) FROM catalog_productpresentation WHERE irc = %s', ['IMP-NEW-' + tag]),
         'evidence_delta': evidence_after - evidence_before,
-        'skipped_reported': 'یکتا' in json.dumps(created, ensure_ascii=False) or bool(created) is not None,
+        'package_quantity_of_imported_row': count(
+            'SELECT count(*) FROM catalog_productpresentation WHERE irc = %s AND package_quantity IS NULL',
+            ['IMP-NEW-' + tag]),
     }
 
     # D. repair a stale application-owned projection.
@@ -89,7 +92,15 @@ def main():
     with transaction.atomic(), connection.cursor() as cursor:
         cursor.execute("UPDATE catalog_productpresentation SET search_text = %s WHERE id = %s",
                        ['stale-value', target.pk])
-    preview = preview_projection(presentation_id=target.pk)
+    try:
+        preview = preview_projection(presentation_id=target.pk)
+    except Exception as exc:
+        # Recorded, not swallowed: on the canonical base this is finding F-7.
+        out['C_repair'] = {'preview_raised': f'{type(exc).__name__}: {exc}',
+                           'target_package_quantity': str(ProductPresentation.objects.values_list(
+                               'package_quantity', flat=True).get(pk=target.pk))}
+        print(json.dumps(out, ensure_ascii=False, indent=1, default=str))
+        return
     applied = apply_projection(presentation_id=target.pk, token=preview['token'], synthetic_confirmed=True)
     after = ProductPresentation.objects.filter(pk=target.pk).values('search_text', 'irc_normalized')[0]
     tampered = None

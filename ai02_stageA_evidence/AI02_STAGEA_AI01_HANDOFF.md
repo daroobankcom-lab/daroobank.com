@@ -260,3 +260,17 @@ pass through it.*
 Two smaller corrections: `apply_projection` takes `synthetic_confirmed=False`, and
 `catalog/management/commands/repair_catalog_projection.py` is the only supported caller of the
 preview/apply pair from a shell.
+
+## 13. The repair path had a defect on the canonical base, and the fix must be cherry-picked
+
+On canonical `20aeea3`, `preview_projection` raised `TypeError: Unexpected snapshot value` for **every
+record whose `package_quantity` is set** — that is, for the records this very handoff tells you to
+create through `create_presentation`. The signed state digest serialises the whole row and
+`_json_default` understood only `datetime`; `package_quantity` is a `Decimal`. `repair_catalog_projection`
+therefore printed a traceback instead of a plan, and it could not repair anything the manual flow wrote.
+The suite missed it because every repair fixture left the quantity empty.
+
+It is fixed on `arena/dff1448a-daroobank-com` (`catalog/projection_repair.py`, four lines, plus
+`ProjectionRepairStatedQuantityTests`). **AI-01 must cherry-pick that commit** before relying on the
+repair tool; this handoff branch does not, and must not, edit the canonical branch. Audit finding F-7
+in `ai02_final_audit/AI02_FINAL_AUDIT_REPORT.md` §7 has the before/after transcript.

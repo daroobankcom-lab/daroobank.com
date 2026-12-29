@@ -78,23 +78,35 @@ Every moved constant carries a comment saying why. The counts were taken from th
 
 ## 5. Verification that was run on the integrated tree
 
-* full synthetic suite: see report §4 — `Ran 2227 tests`, and the outcome is quoted there verbatim;
-* the pin and documentation modules, including the moves above;
-* `.env` shapes: 49 checks against an independent implementation of Compose's rules, 48 agree, 1 refused
-  by design;
-* Persian round-trip and the `SQL_ASCII` refusal on a real PostgreSQL cluster created with exactly the new
-  flags; a seed run twice leaves the same number of records;
-* the owner's pages in a real Chromium at 390 and 1280 pixels, on the demo database and on an empty one;
-* `pip-audit` on `requirements.txt` and `requirements-production.txt`: no known vulnerabilities.
+* **full synthetic suite: `Ran 2227 tests in 1199.487s`, `OK (skipped=10)`** — no pin was changed in this
+  delivery, because the pins the patch moves were counted against this exact tree;
+* the owner-facing documentation groups: `Ran 33 tests in 2.077s`, OK;
+* `.env` shapes: 49 checks against an independent implementation of Compose's rules — 48 agree, 1 refused
+  by design (a name set twice);
+* a PostgreSQL cluster created with exactly the new flags: `UTF8`, collation and ctype `C.UTF-8 / C.UTF-8`;
+  the first demo name is 32 bytes / 18 characters and reads back unchanged; `ILIKE` finds 36 of 36;
+* the image's gate: exit 0 on a UTF-8 database, exit **1** on a `SQL_ASCII` one, leaving **0 tables**;
+* seed run twice: 36 → 36 rows; a non-demo database refused; 36 rows after the cluster was stopped and
+  started again;
+* an interrupted start: `migrate` killed 2.5 s in, the next start applied everything with 0 left;
+* the repository's own browser harness on the demo database: `Local review checks passed.`; the empty
+  database: 30 of 30 checks at 390 and 1280 pixels;
+* `pip-audit` on both requirement sets: no known vulnerabilities.
 
 ## 6. What was not run, and must not be claimed
 
 * **Windows 11 with Docker Desktop** — no Windows host here. CI runs Windows PowerShell 5.1 and 7 against
   real Docker in WSL 2; the owner's machine is still untested.
-* **Containers and the image build** — no Docker engine in this sandbox. See report §6.
-* **The base image digest is not pinned.** `registry-1.docker.io` is unreachable from here, so no digest
-  could be resolved, pulled or tested. The tag `python:3.11-slim` remains, and with it the finding that the
-  image is not reproducible.
+* **Containers and the image build on this machine** — no Docker engine and no registry access. They did
+  run in CI on this tree (run `52454856356`): the development stack started, the production image was built
+  and probed, its Python packages were audited, its **system packages were scanned**, and a volume survived
+  a normal shutdown.
+* **The image is not clean.** The CI scan reported `debian 13.8, 234 findings: Critical 2, High 65,
+  Low 13, Medium 99, Negligible 55`; every Critical and High is `not-fixed` or `wont-fix` in `perl-base`,
+  `openssl`, `libc`, `util-linux`, `libsqlite3`, `ncurses` and `gcc-14-base`. A clean `pip-audit` says
+  nothing about those.
+* **The base image digest is not pinned** — `registry-1.docker.io` is unreachable from the environment this
+  was written in, so no digest could be resolved, pulled or tested. See §7.
 
 ## 7. The digest pin, for a machine that can reach the registry
 

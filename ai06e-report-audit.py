@@ -220,6 +220,11 @@ check('the corrected tree holds no log, screenshot or report file',
       not [n for n in git('ls-files', cwd=TREE7).splitlines()
            if n.endswith(('.log', '.png')) or n.startswith(('AI06', 'ai06'))])
 check('the corrected tree carries no node_modules', 'node_modules' not in git('ls-files', cwd=TREE7))
+
+# 13. The final-tip run.
+check('the report names the final-tip run 52570531834', '52570531834' in R7)
+check('the report names the final branch tip 601872b', '601872b' in R7)
+
 failed = [c for c in checks if not c[1]]
 for name, ok, detail in checks:
     print(('ok   ' if ok else 'FAIL ') + name + (f'   [{detail}]' if detail and not ok else ''))

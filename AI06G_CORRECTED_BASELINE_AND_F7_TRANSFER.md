@@ -205,6 +205,7 @@ used, pointed at this tree.
 |---|---|
 | Branch tip | `e6f9101` on `arena/4155a4b9-daroobank-com` |
 | CI run on the code commit | **`52561282229`** — *Development checks* |
+| CI run on the final branch tip `601872b` | **`52570531834`** — `compose`, `local-review`, `windows-scripts` **success**; `django` **failure at step 9**, ten annotations, then the Chromium and restore steps skipped |
 | `compose` | **success** |
 | `local-review` | **success** |
 | `windows-scripts` | **success** |
@@ -249,7 +250,7 @@ leaving the reader to guess which part is red.
 | Corrected baseline | `13b140611fd45abd2206ddb22944d850517f2a94`, tree `36807562cfa13d4bf0f7b09f8d0f243e3d682b75`, 842 files |
 | AI-02 F-7 source | `997065d411b3735bda26e93b07b9adf60db53fb9`; **two of its 357 files** taken |
 | Corrected integrated tree | **`6d88ea301ed9f37379c7b8a874ab937cf78fd586`**, 842 files, 17 changed |
-| Branch tip | **`83c6473`**, commits `dc7d6e5` (baseline merge), `632554c` (F-7 transfer), `8b417d5` (:76 re-measurement), `e6f9101` (patches), `4bfc433` (write-up), `c0546a7` (reproduction), `83c6473` (platform and product-tree wording) |
+| Branch tip | **`601872b`** (and `83c6473` before it), commits `dc7d6e5` (baseline merge), `632554c` (F-7 transfer), `8b417d5` (:76 re-measurement), `e6f9101` (patches), `4bfc433` (write-up), `c0546a7` (reproduction), `83c6473` (platform and product-tree wording), `6ec0699` (three-run table), `601872b` (the demand-by-demand checklist) |
 | `ai06f-f7-projection-repair.diff` | `cb42e5d35c50ac400242d46e1118d5873007337a71713c33cc686ffda2795706` — 2 files, +67/−0 |
 | `ai06g-utf8-corrected-baseline.diff` | `9525b6ea7272beff8158ae8f44d9ee4792eb8118801f33ab6be219289ff87cdb` — 15 files, +296/−24 |
 | The addendum's own patch, verified first | `3b469389d1342c77e7de5b93b034c46956257e61e683b6c1c5d81e846f29f65f` — unchanged |

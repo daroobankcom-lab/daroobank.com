@@ -19,7 +19,7 @@ class ProjectionRepairConcurrencyTests(TransactionTestCase):
             name_fa='فرآورده ساختگی', manufacturer='سازنده فرضی', strength='5 mg',
             dosage_form='قرص', package_description='10 عدد', irc='001',
             source_name='منبع ساختگی', source_url='https://example.org/synthetic')
-        ProductPresentation.objects.filter(pk=self.product.pk).update(irc='002')
+        ProductPresentation.objects.filter(pk=self.product.pk).update(irc='002', search_text='stale-projection')
         self.token = preview_projection(presentation_id=self.product.pk)['token']
 
     def worker(self, func, lock_timeout='5s'):

@@ -391,7 +391,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         counts = {'all': 0, 'any': 0, 'staff': 0}
         for _name, _kwargs, _method, req in ROUTES:
             counts[req[0]] += 1
-        self.assertEqual(counts, {'all': 48, 'any': 4, 'staff': 1})
+        self.assertEqual(counts, {'all': 52, 'any': 4, 'staff': 1})
         self.assertEqual([row['name'] for row in authorization_review.public_rows()
                           if row['pattern'].startswith('api/v1/')],
                          ['search_api', 'openapi_document', 'presentation_api',

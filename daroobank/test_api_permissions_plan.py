@@ -299,7 +299,7 @@ class PlanStructureTests(SimpleTestCase):
         flat_plan = flat(text)
         for token in ('73 named routes', '58 `staff_*` routes', '15 non-staff routes',
                       '51 staff routes require `all of`', '4 routes require `any of`',
-                      '19 permissions', '88 rows', '69 rows',
+                      '19 permissions', '92 rows', '69 rows',
                       '56/56', '58 `CHECK` constraints', '29 of 30 `recheck_actor` sites',
                       '5,000', '6 of 13 management commands', '120', '4,300', '4,301',
                       '3,258', '29,781', '3,174', 'Retry-After: 60', 'LOGGING == {}',

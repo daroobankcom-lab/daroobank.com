@@ -107,13 +107,15 @@ UNATTRIBUTED = {
     'catalog.PresentationSynonym': 'a child of ProductPresentation, attributed through its parent',
     'catalog.FormulationComponent': 'a child of FormulationDraft, attributed through its parent',
     'ingestion.ImportReceiptItem': 'a child of ImportReceipt, attributed through its parent',
+    'pricing.PriceObservationAnomalyReasonsSnapshot': 'a child of PriceObservation, attributed through its parent',
     'staff_security.StaffLoginWindow': 'a synthetic throttle row keyed by an address digest',
     'staff_security.PublicReadWindow': 'a synthetic read-counter row keyed by an address digest',
     'catalog.IrcHolder': 'a trigger-maintained IRC claim token row with no account foreign key; the write that created it is attributed through PresentationRevision',
     'catalog.IrcAcknowledgement': 'append-only IRC-duplicate evidence written by the guard trigger; its actor is the token actor text, not an account foreign key',
 }
 PARENTS = {'catalog.FormulationComponent': ('formulation', 'catalog.FormulationDraft'),
-           'ingestion.ImportReceiptItem': ('receipt', 'ingestion.ImportReceipt')}
+           'ingestion.ImportReceiptItem': ('receipt', 'ingestion.ImportReceipt'),
+           'pricing.PriceObservationAnomalyReasonsSnapshot': ('observation', 'pricing.PriceObservation')}
 PRESENTATION_MODULES = frozenset({'catalog/models.py', 'catalog/services.py', 'catalog/quality.py',
                                   'catalog/quality_irc.py', 'catalog/projection_repair.py',
                                   'catalog/duplicates.py', 'catalog/manual_entry.py', 'catalog/manual_views.py',
@@ -162,7 +164,7 @@ def modules_naming(model_name):
 class ActorInventoryTests(SimpleTestCase):
     def test_the_actor_inventory_is_pinned(self):
         models_by_label = project_models()
-        self.assertEqual(len(models_by_label), 33, 'the project model count changed')
+        self.assertEqual(len(models_by_label), 34, 'the project model count changed')
         attributed = {label for label, model in models_by_label.items() if user_fields(model)}
         self.assertEqual(attributed, set(ACTORS))
         self.assertEqual(set(models_by_label) - attributed, set(UNATTRIBUTED))

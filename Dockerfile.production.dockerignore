@@ -1,0 +1,37 @@
+# Environment files may contain secrets; example templates remain visible.
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+
+# Keep excluded directories last so template exceptions cannot reinclude them.
+.git
+.venv
+.cache
+backups
+node_modules
+**/node_modules
+__pycache__
+*.pyc
+staticfiles
+*.dump
+**/*.dump
+*.backup
+**/*.backup
+
+# Not needed to serve the site: tests, documents, CI and the development stack.
+.github
+docs/*
+# The public API serves its own contract from this file.
+!docs/openapi.json
+tests
+compose.yaml
+Dockerfile*
+**/test_*.py
+**/tests.py
+daroobank/*_test_settings.py
+daroobank/isolated_test_runner.py
+daroobank/synthetic_restore_fixture.py
+daroobank/authorization_review.py

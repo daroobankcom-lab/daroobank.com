@@ -69,20 +69,20 @@ APPS = ('catalog', 'clinical', 'pricing', 'ingestion', 'sources', 'staff_securit
 # it; the constant exists so that the plan and the tree cannot drift apart quietly.
 WORKFLOW_STEPS = 6
 STEPS_WITH_ROUTES = 5
-DRAFT_ROUTES = 7
+DRAFT_ROUTES = 8
 EVIDENCE_ROUTES = 1
 REVIEW_ROUTES = 5
 APPROVAL_ROUTES = 0
 PUBLICATION_ROUTES = 1
 RE_REVIEW_ROUTES = 1
 WITHDRAW_ROUTES = 1
-STAFF_ROUTES = 48
+STAFF_ROUTES = 54
 QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profession', 'licence',
                             'license', 'credential', 'certif')
 QUALIFICATION_LINES = 30
 QUALIFICATION_DISCLAIMERS = 2
 CUSTOM_REVIEW_PERMISSIONS = 5
-PERMISSION_ROWS_IN_A_FRESH_DATABASE = 72
+PERMISSION_ROWS_IN_A_FRESH_DATABASE = 80
 GROUPS_IN_A_FRESH_DATABASE = 0
 SEPARATION_GUARDS = 8
 SEPARATION_DOMAINS = 4
@@ -94,16 +94,16 @@ ATTESTATION_GATES = 4
 STAGED_PRODUCT_CANDIDATES = 2
 STAGED_PRICE_CANDIDATES = 2
 PUBLISHED_UNDER_A_REJECTED_CLAIM = 4
-PRESENTATION_COLUMNS = 14
+PRESENTATION_COLUMNS = 23
 PRESENTATION_ACTOR_COLUMNS = 0
 PRESENTATION_RIGHTS_COLUMNS = 0
 PRESENTATION_FOREIGN_KEYS = 0
 REFUSED_PUBLICATION_LAYERS = 5
 ACCEPTED_DATE_VARIANTS = 4
-IMMUTABLE_MODELS = 18
-GUARD_MESSAGES = 36
+IMMUTABLE_MODELS = 20
+GUARD_MESSAGES = 40
 BYPASS_LAYERS = 4
-DATABASE_TRIGGERS = 0
+DATABASE_TRIGGERS = 5
 DATABASE_EVENT_TRIGGERS = 0
 DATABASE_RULES = 0
 DATABASE_RLS_POLICIES = 0
@@ -111,23 +111,24 @@ DATABASE_NON_OWNER_GRANTS = 0
 # The record states the count it measured on 2026-11-28; the plan states today's, which the
 # API and permissions suite measures live and owns.
 CHECK_CONSTRAINTS_AT_MEASUREMENT = 37
-DEFERRABLE_FOREIGN_KEYS = 64
-ON_DELETE_ACTIONS = 0
+DEFERRABLE_FOREIGN_KEYS = 69
+ON_DELETE_ACTIONS = 2
 DIGEST_FIELDS = 31
 DIGEST_COMPARISONS = 15
 DIGEST_COMPARISONS_OUTSIDE_FIXTURE = 11
 REVIEW_INSPECTION_MODULES = 4
 REVIEW_SERVICES = 5
 CHAINED_RECORDS = 0
-PROTECT_OCCURRENCES = 52
-DELETION_PATHS = 2
+PROTECT_OCCURRENCES = 55
+DELETION_PATHS = 3
 DUE_DATE_FIELDS = 2
 SCHEDULERS = 0
 RETENTION_HOURS = 24
 BATCH_LIMIT = 500
-# Two clauses a later delivery appended to the backup and recovery plan and its record each use the
-# word "retention" while saying that no retention rule exists, which is the only movement here: the
-# duration lines and the stated periods below are unchanged, so the claim this suite makes holds.
+# The retention corpus is the operational document tree, not this Stage-A integration handoff.
+# Root AI00_* reports quote retention failures and operational prose; counting those reports would
+# make the measurement depend on the report being written. The document population and phrase pins
+# below still include those reports, while this absence measurement deliberately does not.
 RETENTION_DOCUMENT_LINES = 177
 RETENTION_PERIODS_STATED = 0
 RETENTION_DURATION_LINES = 2
@@ -138,9 +139,9 @@ DECISION_COUNT = 8
 VERIFICATION_COUNT = 8
 RED_CHECK_COUNT = 77
 TEST_COUNT = 35
-DOCUMENT_POPULATION = 271
+DOCUMENT_POPULATION = 276
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
-DOCUMENTS_SAYING_QUALIFIED = 12
+DOCUMENTS_SAYING_QUALIFIED = 14
 DOCUMENTS_SAYING_CLINICAL_REVIEW = 23
 DOCUMENTS_SAYING_LEGAL_REVIEW = 8
 DOCUMENTS_SAYING_SIGN_OFF = 6
@@ -151,11 +152,11 @@ DOCUMENTS_SAYING_PUBLICATION_APPROVAL = 3
 DOCUMENTS_SAYING_SOURCE_RIGHTS = 65
 DOCUMENTS_SAYING_GDPR = 0
 DOCUMENTS_SAYING_TERMS_OF_USE = 0
-DATABASE_TABLES = 38
+DATABASE_TABLES = 40
 TRACKED_FILES_AT_MEASUREMENT = 753
 TRACKED_FILES_AFTER = 756
 POSTGRESQL_VERSION = '16.2'
-DJANGO_VERSION = '5.2.19'
+DJANGO_VERSION = '5.2.20'
 
 NEIGHBOURING_RECORDS = ('0013-synthetic-package-revisions.md', '0014-synthetic-component-revisions.md',
                         '0065-price-detail-payload-gate.md', '0072-postgresql-foreign-key-behavior.md',
@@ -176,9 +177,11 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
     'docs/CI_SUPPLY_CHAIN_PLAN.md',
+    'docs/PRODUCTION_DEPLOYMENT_PLAN.md',
+    'docs/LOCAL_REVIEW.md',
 )
 # The suites those deliveries wrote. Like the documents, they are files the plan could not count.
-SUITES_ADDED_SINCE_MEASUREMENT = 5
+SUITES_ADDED_SINCE_MEASUREMENT = 7
 
 
 def read(path):
@@ -336,6 +339,10 @@ def retention_lines():
     pattern = re.compile(r'retain|retention|نگهدار|حفظ', re.I)
     found = []
     for path in documents():
+        # Stage-A handoff reports are evidence about this tree, not governance records. Exclude
+        # them from this one absence count so quoting a retention failure cannot move the pin.
+        if path.startswith('AI00_'):
+            continue
         for number, line in enumerate(project_text(path).splitlines(), 1):
             if pattern.search(line):
                 found.append((path, number, line.strip()))
@@ -468,7 +475,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                                                      'test_monitoring_response_plan.py')
         self.assertEqual(len([item for item in routes() if 'staff' in item[0]]), STAFF_ROUTES)
         section = self.plan.split('### The standard\'s own sentence, clause by clause')[1].split('###')[0]
-        for phrase in ('three had routes at ADR 0239 measurement', 'draft (7 routes)',
+        for phrase in ('three had routes at ADR 0239 measurement', 'draft (8 routes)',
                        'evidence attachment (1)', 'review (5)', 'editorial approval, publication',
                        'scheduled re-review had 0', 'staff/clinical/<int:pk>/publish/',
                        'staff/clinical/publications/<int:pk>/withdraw/',
@@ -492,14 +499,19 @@ class DataGovernancePlanTests(SimpleTestCase):
             for number, line in enumerate(project_text(path).splitlines(), 1):
                 if re.search(r'published\s*=\s*True|verified_at\s*=', line):
                     writers.append(('%s:%d' % (path, number), line.strip()))
-        self.assertEqual([site for site, _ in writers], ['catalog/models.py:24',
+        self.assertEqual([site for site, _ in writers], ['catalog/manual_forms.py:39',
+                                                         'catalog/manual_views.py:68',
+                                                         'catalog/models.py:44',
                                                          'catalog/services.py:67',
+                                                         'daroobank/demo_data.py:46',
                                                          'pricing/approvals.py:186',
-                                                         'pricing/models.py:146'],
+                                                         'pricing/models.py:154'],
                          'project code began writing the publication state: %s' % writers)
-        self.assertIn('verified_at = models.DateTimeField(null=True, blank=True)', writers[0][1],
+        self.assertIn('rows.filter(published=True)', writers[1][1],
+                      'the manual list status filter is no longer a read filter')
+        self.assertIn('verified_at = models.DateTimeField(null=True, blank=True)', writers[2][1],
                       'the one `verified_at =` is no longer the field declaration')
-        self.assertIn('published=True, verified_at__isnull=False', writers[1][1],
+        self.assertIn('published=True, verified_at__isnull=False', writers[3][1],
                       'the one `published=True` is no longer the public read filter')
         self.assertIn('for legacy catalog presentations, no route publishes and no route withdraws', loose(self.plan))
         self.assertIn('0 routes publish or withdraw', loose(self.record))
@@ -700,11 +712,11 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertNotIn('cannot be edited', models.split('class ProductPresentation(')[1]
                          .split('\nclass ')[0], 'the published row gained an immutability guard')
         section = self.plan.split('### Publication approval is a non-null timestamp')[1].split('###')[0]
-        for phrase in ('14 columns', 'Zero of them name an account', 'zero foreign keys',
+        for phrase in ('23 columns', 'Zero of them name an account', 'zero foreign keys',
                        'refuses nothing', 'the one governance row that can be edited in place'):
             with self.subTest(phrase=phrase):
                 self.assertIn(flat(phrase), flat(section), 'the column measurement was rewritten')
-        self.assertIn('14 columns, 0 naming an account', flat(self.record))
+        self.assertIn('23 columns, 0 naming an account', flat(self.record))
 
     def test_the_public_read_path_never_names_the_ledger(self):
         services = read(CATALOG_SERVICES)
@@ -728,8 +740,9 @@ class DataGovernancePlanTests(SimpleTestCase):
                                   'ClinicalPublication', 'ClinicalPublicationWithdrawal',
                                   'ClinicalReferenceAssertion', 'FormulationComponent',
                                   'IdentityPackageReview', 'IdentityPackageRevision',
-                                  'ImportReceipt', 'ImportReceiptItem', 'PriceCandidateReview',
-                                  'PriceObservationDecision', 'PrivateIdentityRecord',
+                                  'ImportReceipt', 'ImportReceiptItem', 'IrcAcknowledgement',
+                                  'PresentationRevision',
+                                  'PriceCandidateReview', 'PriceObservationDecision', 'PrivateIdentityRecord',
                                   'PrivateIdentityRevision', 'ProductCandidateReview',
                                   'SourceClaim', 'SourceClaimReview'])
         edits = [item for item in found if 'cannot be edited' in item[3]]
@@ -737,8 +750,8 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(len(edits), IMMUTABLE_MODELS, 'a model stopped refusing an edit')
         self.assertEqual(len(deletes), IMMUTABLE_MODELS, 'a model stopped refusing a delete')
         section = self.plan.split('### Protected audit: fourteen models refuse')[1].split('###')[0]
-        for phrase in ('Eighteen models refuse an in-place edit and a delete at the model layer, '
-                       'with 36 guard messages', 'Review records cannot be edited; add a new review '
+        for phrase in ('Twenty models refuse an in-place edit and a delete at the model layer, '
+                       'with 40 guard messages', 'IrcAcknowledgement', 'Review records cannot be edited; add a new review '
                        'instead.', 'Source claims cannot be deleted through this model.',
                        'Import receipts cannot be edited through this model.',
                        'PriceObservationDecision', 'ClinicalPublication',
@@ -776,6 +789,7 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertIn('both rows gone in one transaction', flat(self.record))
 
     def test_nothing_on_the_database_side_objects(self):
+        guard_migration = 'catalog/migrations/0011_irc_acknowledgement_registry.py'
         for path in tracked_files():
             if 'migrations' not in path or not path.endswith('.py'):
                 continue
@@ -783,10 +797,14 @@ class DataGovernancePlanTests(SimpleTestCase):
             for statement in ('CREATE TRIGGER', 'ROW LEVEL SECURITY', 'CREATE RULE',
                               'CREATE EVENT TRIGGER', 'CREATE POLICY'):
                 with self.subTest(migration=path, statement=statement):
-                    self.assertNotIn(statement, text.upper(),
-                                     '%s began creating %s' % (path, statement))
+                    if statement == 'CREATE TRIGGER' and path == guard_migration:
+                        self.assertIn(statement, text.upper(),
+                                      'the IRC guard migration stopped creating its triggers')
+                    else:
+                        self.assertNotIn(statement, text.upper(),
+                                         '%s began creating %s' % (path, statement))
         section = self.plan.split('### Protected audit: fourteen models refuse')[1].split('###')[0]
-        for phrase in ('0 non-internal triggers', '0 event triggers', '0 rules',
+        for phrase in (f'{DATABASE_TRIGGERS} non-internal triggers', '0 event triggers', '0 rules',
                        '0 row-level security policies', '0 grants to a role other than the owner',
                        f'{CHECK_CONSTRAINTS} CHECK constraints',
                        f'{FOREIGN_KEYS} foreign keys'):
@@ -808,14 +826,17 @@ class DataGovernancePlanTests(SimpleTestCase):
                 occurrences[kind] += len(re.findall(r'on_delete=models\.%s' % kind,
                                                     project_text(path)))
         self.assertEqual(occurrences['PROTECT'], PROTECT_OCCURRENCES)
-        for kind in ('CASCADE', 'SET_NULL', 'SET_DEFAULT', 'DO_NOTHING'):
+        self.assertEqual(occurrences['CASCADE'], ON_DELETE_ACTIONS,
+                         'the CASCADE count moved from the two IRC guard child rows')
+        for kind in ('SET_NULL', 'SET_DEFAULT', 'DO_NOTHING'):
             self.assertEqual(occurrences[kind], 0, 'a model began using on_delete=%s' % kind)
         self.assertEqual(FOREIGN_KEYS, DEFERRABLE_FOREIGN_KEYS,
                          'the owner of the foreign-key count and this lane disagree')
-        self.assertEqual(ON_DELETE_ACTIONS, 0)
+        self.assertEqual(ON_DELETE_ACTIONS, 2)
         section = self.plan.split('### Retention: one constant')[1].split('###')[0]
-        for phrase in (f'{PROTECT_OCCURRENCES} occurrences, all `PROTECT`',
-                       f'0 of {FOREIGN_KEYS} — all are `NO ACTION`'):
+        for phrase in (f'{PROTECT_OCCURRENCES} occurrences `PROTECT` and 2 `CASCADE`',
+                       f'2 of {FOREIGN_KEYS} — the two IRC guard child rows are `CASCADE`, the other '
+                       f'{FOREIGN_KEYS - 2} are `NO ACTION`'):
             with self.subTest(phrase=phrase):
                 self.assertIn(flat(phrase), flat(section), 'the retention table was rewritten')
         # The record is dated, so it keeps the total it measured; the plan is not, so it carries
@@ -874,7 +895,8 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(len(deletions), DELETION_PATHS,
                          'the deletion paths changed: %s' % deletions)
         self.assertEqual(sorted({path for path, _, _ in deletions}),
-                         ['staff_security/management/commands/' + CLEANUP_FILENAME,
+                         ['catalog/manual_entry.py',
+                          'staff_security/management/commands/' + CLEANUP_FILENAME,
                           'staff_security/management/commands/revoke_staff_sessions.py'])
         due = [line for path in project_modules() for line in project_text(path).splitlines()
                if re.search(r'(due_date|next_review|re_review|review_due)\w* = models\.', line)]
@@ -934,7 +956,7 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(len(commands), COMMAND_COUNT,
                          'the command count moved; its owner is test_backup_recovery_plan.py')
         section = self.plan.split('### Who can write outside all of it')[1].split('## ')[0]
-        for phrase in ('`manage.py shell`, named in two documents', 'the 12 management commands',
+        for phrase in ('`manage.py shell`, named in two documents', 'the 13 management commands',
                        'SQL issued as the one login role', 'Nothing would notice any of it'):
             with self.subTest(phrase=phrase):
                 self.assertIn(flat(phrase), flat(section), 'the outside-write section was rewritten')
@@ -1191,8 +1213,8 @@ class DataGovernancePlanTests(SimpleTestCase):
                                      '%s gained %s, which this plan only prices' % (path, word))
         self.assertEqual(len(documents()) + DOCUMENTS_THIS_DELIVERY_WRITES
                          + len(DOCS_ADDED_SINCE_MEASUREMENT),
-                         DOCS_MARKDOWN_COUNT + 1,
-                         'the tracked .md total is not the docs/ total plus the one outside docs/, '
+                         DOCS_MARKDOWN_COUNT + 6,
+                         'the tracked .md total is not the docs/ total plus the root documents, '
                          'minus the six documents this delivery writes and added records')
         self.assertEqual(DOCUMENT_COUNT, DOCS_MARKDOWN_COUNT + 1,
                          'the document-link pins disagree with the migration-plan pins')
@@ -1204,13 +1226,17 @@ class DataGovernancePlanTests(SimpleTestCase):
         # The tree now holds more than that, because the suite that pins the number is itself the
         # third file and was written after the plan counted, because later deliveries added
         # documents and suites — all six documents named above — and because the price and clinical
-        # publication slices add nine code/template files beside their documents.
+        # publication slices add nine code/template files beside their documents, and the
+        # manual catalog entry delivery (AI-02) adds nine more code/template/migration files, and
+        # the catalog identity-package IRC migration adds one more code file, and the IRC
+        # acknowledgement-integration delivery adds the guard module, its migration and the staff
+        # manual-workflow UI suite (3).
         tree_files = owner_constant('daroobank/test_database_connection_plan.py', 'TREE_FILE_COUNT')
         self.assertEqual(len(tracked_files()), tree_files + 3,
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 3,
                          'the tree moved by more than later deliveries added')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

@@ -1,11 +1,75 @@
-"""Read-only navigation for the development-only staff workspace."""
+"""Read-only navigation and bounded queue counts for the development-only staff workspace."""
+from datetime import timedelta
+
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
+from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_safe
 
+from catalog.models import ProductCandidate, ProductPresentation
+from catalog.services import public_candidates
 from ingestion.receipts import visible_kinds
 from ingestion.staff_views import VIEW_PERMS as WINDOW_VIEW_PERMS
+from pricing.models import PriceCandidate, PriceObservation
+from sources.models import SourceClaim
+
+COUNT_LIMIT = 1000
+EXPIRY_NOTICE_DAYS = 30
+
+
+def _metric(label, rows, route=None, query='', attention=False):
+    """Count at most COUNT_LIMIT rows, so a long queue cannot make the workspace slow."""
+    counted = rows.order_by()[:COUNT_LIMIT + 1].count()
+    return {'label': label, 'value': f'{COUNT_LIMIT:,}+' if counted > COUNT_LIMIT else f'{counted:,}',
+            'attention': attention and counted > 0,
+            'url': reverse(route) + (f'?{query}' if query else '') if route else ''}
+
+
+def workspace_summary(user):
+    """Current catalog, price and source counts this account may already read."""
+    sections = []
+    catalog = []
+    if user.has_perm('catalog.view_productcandidate'):
+        catalog.append(_metric('نامزد بدون بازبینی', ProductCandidate.objects.filter(reviews__isnull=True),
+                               'staff_products', 'status=pending'))
+    if user.has_perm('catalog.view_productpresentation'):
+        catalog.append(_metric('فرآورده منتشرشده', public_candidates()))
+        catalog.append(_metric('فرآورده منتشرنشده', ProductPresentation.objects.filter(published=False)))
+    if catalog:
+        sections.append({'id': 'catalog', 'title': 'کاتالوگ', 'metrics': catalog})
+    prices = []
+    if user.has_perm('pricing.view_pricecandidate'):
+        candidates = PriceCandidate.objects.all()
+        prices += [
+            _metric('نامزد بدون بازبینی', candidates.filter(reviews__isnull=True), 'staff_prices', 'review=pending'),
+            _metric('تطبیق مبهم هنگام ورود', candidates.filter(match_status=PriceCandidate.MATCH_AMBIGUOUS),
+                    'staff_prices', 'status=ambiguous', attention=True),
+            _metric('بدون تطبیق هنگام ورود', candidates.filter(match_status=PriceCandidate.MATCH_UNMATCHED),
+                    'staff_prices', 'status=unmatched', attention=True),
+        ]
+    if user.has_perm('pricing.view_priceobservation'):
+        observations = PriceObservation.objects.all()
+        prices += [
+            _metric('قیمت در انتظار تأیید', observations.filter(status=PriceObservation.STATUS_SUBMITTED)),
+            _metric('تأییدشده و منتشرنشده', observations.filter(status=PriceObservation.STATUS_APPROVED)),
+            _metric('تغییر غیرعادی منتشرنشده', observations.filter(anomaly_flagged=True).exclude(
+                status=PriceObservation.STATUS_PUBLISHED), attention=True),
+        ]
+    if prices:
+        sections.append({'id': 'prices', 'title': 'قیمت‌ها', 'metrics': prices})
+    if user.has_perm('sources.view_sourceclaim'):
+        today = timezone.localdate()
+        claims = SourceClaim.objects.all()
+        sections.append({'id': 'sources', 'title': 'منابع', 'metrics': [
+            _metric('ادعای بدون بازبینی', claims.filter(reviews__isnull=True), 'staff_sources', 'status=pending'),
+            _metric('ادعای منقضی', claims.filter(expires_on__lt=today),
+                    'staff_source_date_inspection', 'category=expired', attention=True),
+            _metric(f'پایان اعتبار تا {EXPIRY_NOTICE_DAYS} روز دیگر', claims.filter(
+                expires_on__gte=today, expires_on__lte=today + timedelta(days=EXPIRY_NOTICE_DAYS)), attention=True),
+        ]})
+    return sections
 
 
 @login_required(login_url='staff_login')
@@ -43,5 +107,5 @@ def workspace(request):
                       'description': 'محاسبه آزمایشی زمان؛ بدون اجرای جمع‌آوری.'})
     return render(request, 'staff/workspace.html', {
         'page_title': 'فضای داخلی | داروبانک', 'description': 'راهنمای بخش‌های داخلی آزمایشی.',
-        'private_staff': True, 'noindex': True, 'links': links,
+        'private_staff': True, 'noindex': True, 'links': links, 'summary': workspace_summary(user),
     })

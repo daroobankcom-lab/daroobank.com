@@ -7,7 +7,7 @@ from django.contrib.auth.views import LoginView, LogoutView
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db.models import Count, OuterRef, Subquery
-from django.http import Http404, HttpResponse, HttpResponseBadRequest
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
@@ -15,6 +15,7 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from daroobank.account_checks import current_accounts
 from daroobank.candidate_content_bounds import bounded_candidates, materialize_candidate
 from daroobank.candidate_review_scan_views import scan_response
+from daroobank.error_views import bad_request
 from daroobank.review_history import recent_reviews_with_reviewers
 from daroobank.sample_downloads import synthetic_sample_response
 from sources.services import related_claims
@@ -25,7 +26,7 @@ from daroobank.forms import StaffAuthenticationForm
 from .comparisons import price_revision_context, valid_candidate
 from .forms import PriceReviewForm, PriceUploadForm
 from .importer import ImportValidationError, match_fields_valid, stage_csv, suggest_product
-from .models import PriceCandidate, PriceCandidateReview
+from .models import CATEGORY_LABELS, UNIT_LABELS, PriceCandidate, PriceCandidateReview
 from .review_inspection import classify_review
 from .reviews import ReviewConflict, ensure_candidate_integrity, product_fingerprint, record_preliminary_review
 
@@ -33,11 +34,6 @@ STATUS_LABELS = {
     'suggested': 'پیشنهاد تطبیق', 'ambiguous': 'تطبیق مبهم یا بیش از سقف بررسی',
     'unmatched': 'بدون تطبیق', 'invalid': 'اطلاعات نامعتبر', 'oversized': 'بررسی‌نشده به دلیل اندازه',
 }
-CATEGORY_LABELS = {
-    'official_consumer': 'مصرف‌کننده اعلام‌شده', 'retail': 'خرده‌فروشی',
-    'manufacturer': 'تولیدکننده', 'wholesale': 'عمده‌فروشی', 'unit': 'واحد',
-}
-UNIT_LABELS = {'package': 'بسته', 'tablet': 'قرص', 'capsule': 'کپسول', 'ampoule': 'آمپول', 'vial': 'ویال', 'ml': 'میلی‌لیتر'}
 DECISION_LABELS = {'accept_suggestion': 'پذیرش اولیه پیشنهاد تطبیق', 'reject': 'رد نامزد', 'defer': 'نیاز به بررسی بیشتر'}
 
 
@@ -137,7 +133,7 @@ def price_candidates(request):
     status = request.GET.get('status', '')
     review_status = request.GET.get('review', '')
     if (status and status not in dict(PriceCandidate.MATCH_CHOICES)) or review_status not in ('', 'pending', 'accept_suggestion', 'reject', 'defer'):
-        return HttpResponseBadRequest('Invalid filter.')
+        return bad_request(request)
     stats = {item['match_status']: item['count'] for item in PriceCandidate.objects.values('match_status').annotate(count=Count('id'))}
     latest = PriceCandidateReview.objects.filter(candidate_id=OuterRef('pk')).order_by('-pk').values('decision')[:1]
     rows = PriceCandidate.objects.annotate(latest_decision=Subquery(latest)).order_by('-collected_at', '-pk')
@@ -237,5 +233,5 @@ def price_review(request, pk):
         candidate = _get_candidate(pk)
         return _detail_response(request, candidate, form=form, status=409)
     except PriceCandidate.DoesNotExist:
-        return HttpResponseBadRequest('Candidate no longer exists.')
+        return bad_request(request)
     return redirect('staff_price_detail', pk=pk)

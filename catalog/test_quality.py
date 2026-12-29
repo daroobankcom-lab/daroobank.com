@@ -9,6 +9,7 @@ from django.core.management import call_command, CommandError
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from .irc_guard import acknowledging_duplicates
 from .models import ProductPresentation
 from .quality import BATCH_SIZE, MAX_PK, QualityError, inspect_batch
 
@@ -22,7 +23,8 @@ class CatalogQualityTests(TestCase):
                           source_name='منبع', source_url='https://example.org/item',
                           verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
         cls.public = ProductPresentation.objects.create(**cls.fields, published=True)
-        cls.draft = ProductPresentation.objects.create(**{**cls.fields, 'name_fa': 'پیش‌نویس محرمانه'}, published=False)
+        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001', duplicate_pks=[cls.public.pk]):
+            cls.draft = ProductPresentation.objects.create(**{**cls.fields, 'name_fa': 'پیش‌نویس محرمانه'}, published=False)
         cls.user = get_user_model().objects.create_user('quality', password='test-password-123', is_staff=True)
         cls.user.user_permissions.add(Permission.objects.get(codename='view_productpresentation'))
         cls.candidate_user = get_user_model().objects.create_user('candidate', password='test-password-123', is_staff=True)
@@ -140,7 +142,8 @@ class CatalogQualityTests(TestCase):
         self.draft.save(update_fields=['irc'])
         for i in range(BATCH_SIZE - 2):
             ProductPresentation.objects.create(**{**self.fields, 'name_fa': f'fixture-{i}', 'irc': ''}, published=False)
-        late = ProductPresentation.objects.create(**self.fields, published=False)
+        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001', duplicate_pks=[self.public.pk]):
+            late = ProductPresentation.objects.create(**self.fields, published=False)
         first = inspect_batch()
         self.assertNotIn('duplicate_irc_in_batch', first['rows'][0]['issues'])
         second = inspect_batch(after=first['next_after'])

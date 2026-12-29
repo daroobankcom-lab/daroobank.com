@@ -37,6 +37,9 @@ ROOT = Path(__file__).resolve().parent.parent
 WORKFLOW_DIR = ROOT / '.github' / 'workflows'
 WORKFLOW = WORKFLOW_DIR / 'checks.yml'
 DOCKERFILE = ROOT / 'Dockerfile'
+PRODUCTION_DOCKERFILE = ROOT / 'Dockerfile.production'
+IMAGE_CHECK = ROOT / 'deploy' / 'check_image.sh'
+IMAGE_SCAN = ROOT / 'deploy' / 'scan_image.sh'
 COMPOSE = ROOT / 'compose.yaml'
 REQUIREMENTS = ROOT / 'requirements.txt'
 REQUIREMENTS_BUILD = ROOT / 'requirements-build.txt'
@@ -54,20 +57,23 @@ ACTION_SHA = re.compile(r'^[0-9a-f]{40}$')
 # Measured inventory of the workflow, pinned so a change is a deliberate act.
 WORKFLOW_NAME = 'Development checks'
 TRIGGERS = ('push', 'pull_request')
-JOBS = ('django', 'compose')
-STEP_COUNT = 22
-RUN_STEP_COUNT = 17
-USES_COUNT = 5
+JOBS = ('django', 'local-review', 'windows-scripts', 'compose')
+STEP_COUNT = 31
+RUN_STEP_COUNT = 23
+USES_COUNT = 8
 DISTINCT_ACTIONS = ('actions/checkout', 'actions/setup-node', 'actions/setup-python')
 ERROR_ANNOTATIONS = 10
-RUNNER_TEMP_REFERENCES = 35
+RUNNER_TEMP_REFERENCES = 37
 # Every base image this repository references, by mutable tag, and how often.
-MUTABLE_IMAGES = {'postgres:16': 3, 'python:3.11-slim': 1}
+MUTABLE_IMAGES = {'postgres:16': 3, 'python:3.11-slim': 2}
 # Nothing that would build, publish, describe or sign an artifact appears anywhere in CI.
 ABSENT_TOKENS = ('upload-artifact', 'download-artifact', 'build-push-action', 'buildx',
                  'docker push', 'docker tag', 'sbom', 'syft', 'cyclonedx', 'cosign', 'sigstore',
                  'attest', '@sha256:', 'image digest', 'ghcr', 'retention-days', 'id-token',
                  'packages:', 'GITHUB_OUTPUT')
+# Tools that CI runs against the image. Their digests pin what CI uses, not what it produces.
+TOOL_IMAGES = {'check_image.sh': r'nginx:stable-alpine@sha256:[0-9a-f]{64}\n',
+               'scan_image.sh': r'anchore/grype@sha256:[0-9a-f]{64}\n'}
 
 
 def read(path):
@@ -75,8 +81,9 @@ def read(path):
 
 
 def ci_files():
-    """Every file that decides what CI runs or what the development image contains."""
-    return [WORKFLOW, DOCKERFILE, COMPOSE, *sorted((ROOT / 'tools').glob('*.py'))]
+    """Every file that decides what CI runs or what either image contains."""
+    return [WORKFLOW, DOCKERFILE, PRODUCTION_DOCKERFILE, IMAGE_CHECK, IMAGE_SCAN, COMPOSE,
+            *sorted((ROOT / 'tools').glob('*.py'))]
 
 
 def triggers(text):
@@ -110,7 +117,7 @@ class WorkflowInventoryTests(SimpleTestCase):
         self.assertEqual(re.search(r'^name: (.*)$', text, re.M).group(1), WORKFLOW_NAME)
         self.assertEqual(triggers(text), TRIGGERS)
         self.assertEqual(tuple(re.findall(r'^  ([a-z][\w-]*):\n    runs-on:', text, re.M)), JOBS)
-        self.assertEqual(re.findall(r'^    timeout-minutes: (\d+)$', text, re.M), ['30', '30'])
+        self.assertEqual(re.findall(r'^    timeout-minutes: (\d+)$', text, re.M), ['30', '30', '20', '30'])
         self.assertEqual(len(STEP.findall(text)), STEP_COUNT)
         self.assertEqual(len(re.findall(r'^        run: ', text, re.M)), RUN_STEP_COUNT)
         self.assertEqual(len(ANY_USES.findall(text)), USES_COUNT)
@@ -147,14 +154,17 @@ class WorkflowInventoryTests(SimpleTestCase):
         self.assertEqual(tuple(sorted(set(pinned))), DISTINCT_ACTIONS)
         self.assertEqual(len(set(pinned)), 3, 'the workflow started using a fourth action')
         # Checkout runs twice, and neither run keeps a credential.
-        self.assertEqual(pinned.count('actions/checkout'), 2)
-        self.assertEqual(text.count('persist-credentials: false'), 2)
+        self.assertEqual(pinned.count('actions/checkout'), 4)
+        self.assertEqual(text.count('persist-credentials: false'), 4)
 
 
 class MissingArtifactGateTests(SimpleTestCase):
     def test_nothing_in_ci_builds_publishes_describes_or_signs_an_artifact(self):
         for path in ci_files():
             text = read(path).lower()
+            if path.name in TOOL_IMAGES:
+                text, found = re.subn(TOOL_IMAGES[path.name], '', text)
+                self.assertEqual(found, 1, 'a tool image is no longer pinned by digest')
             for token in ABSENT_TOKENS:
                 with self.subTest(file=path.name, token=token):
                     self.assertNotIn(token.lower(), text,
@@ -181,12 +191,12 @@ class MissingArtifactGateTests(SimpleTestCase):
         self.assertIn("if: always()", workflow)
 
     def test_every_base_image_is_referenced_by_mutable_tag(self):
-        text = ''.join(read(path) for path in (WORKFLOW, DOCKERFILE, COMPOSE))
+        text = ''.join(read(path) for path in (WORKFLOW, DOCKERFILE, PRODUCTION_DOCKERFILE, COMPOSE))
         self.assertEqual(text.count('@sha256:'), 0, 'a base image became digest-pinned')
         for image, count in MUTABLE_IMAGES.items():
             self.assertEqual(text.count(image), count,
                              f'the number of references to {image} changed')
-        self.assertEqual(sum(MUTABLE_IMAGES.values()), 4)
+        self.assertEqual(sum(MUTABLE_IMAGES.values()), 5)
 
 
 class DependencyImmutabilityTests(SimpleTestCase):
@@ -203,7 +213,7 @@ class DependencyImmutabilityTests(SimpleTestCase):
         self.assertEqual(hash_lines(read(REQUIREMENTS_BUILD)), 4)
         direct = [line for line in read(REQUIREMENTS_IN).splitlines()
                   if line.strip() and not line.startswith('#')]
-        self.assertEqual(direct, ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
+        self.assertEqual(direct, ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                                   'psycopg[binary]==3.3.9'])
 
     def test_every_install_requires_hashes_and_the_pin_is_negatively_controlled(self):

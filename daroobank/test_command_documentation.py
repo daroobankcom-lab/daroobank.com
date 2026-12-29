@@ -48,6 +48,7 @@ COMMANDS = {
     'list_staff_sessions': 'staff_security',
     'repair_catalog_projection': 'catalog',
     'revoke_staff_sessions': 'staff_security',
+    'seed_demo_data': 'daroobank',
     'stage_price_csv': 'pricing',
 }
 MENTION = re.compile(r'manage\.py ([a-z][a-z0-9_]*)')

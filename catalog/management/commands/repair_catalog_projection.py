@@ -3,6 +3,7 @@ import sys
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
+from django.db import DatabaseError
 from catalog.projection_repair import MAX_TOKEN_LENGTH, ProjectionRepairError, apply_projection, preview_projection
 
 
@@ -63,7 +64,11 @@ class Command(BaseCommand):
                 result = apply_projection(presentation_id=options['presentation_id'], token=token, synthetic_confirmed=confirmed)
             else:
                 result = preview_projection(presentation_id=options['presentation_id'])
-        except ProjectionRepairError:
+        except (ProjectionRepairError, DatabaseError):
             # Token or database errors can contain private values in tracebacks.
+            # The AI-02 IRC guard can also refuse a repaired projection here
+            # (an acknowledged duplicate would need the manual-entry protocol,
+            # which this synthetic repair tool deliberately does not use); the
+            # raw driver error must not reach the operator either.
             raise CommandError('Projection request is unavailable, invalid, unsafe or stale.') from None
         self.stdout.write(json.dumps(result, ensure_ascii=True, sort_keys=True))

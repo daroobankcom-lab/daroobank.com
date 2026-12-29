@@ -2,7 +2,8 @@
 import os
 from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
-from .configuration import parse_hsts_seconds, require_nondebug_hosts, require_nondebug_secret, require_trusted_proxy_networks
+from .configuration import is_demo_name, parse_hsts_seconds, require_nondebug_hosts, require_nondebug_secret, require_trusted_proxy_networks
+from .log_format import production_logging
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DEBUG = os.environ.get('DAROOBANK_DEBUG') == '1'
@@ -68,6 +69,7 @@ if not DEBUG:
     CSRF_COOKIE_SECURE = True
     SESSION_COOKIE_SECURE = True
 ROOT_URLCONF = 'daroobank.urls'
+CSRF_FAILURE_VIEW = 'daroobank.error_views.csrf_failure'
 TEMPLATES = [{
     'BACKEND': 'django.template.backends.django.DjangoTemplates',
     'DIRS': [BASE_DIR / 'templates'], 'APP_DIRS': True,
@@ -110,6 +112,12 @@ DATABASES = {'default': {
     'CONN_HEALTH_CHECKS': True,
     'OPTIONS': db_options,
 }}
+# The name decides, so fabricated records cannot lose their label: every page of a demo
+# database says so, and only a debug process may open one.
+DEMO_DATABASE = is_demo_name(DATABASES['default']['NAME'])
+if DEMO_DATABASE and not DEBUG:
+    raise ImproperlyConfigured('A demo database holds fabricated records and may only be opened in debug')
+DEMO_DATA_ENABLED = DEBUG and os.environ.get('DAROOBANK_DEMO_DATA') == '1'
 LANGUAGE_CODE = 'fa-ir'
 TIME_ZONE = 'Asia/Tehran'
 USE_I18N = True
@@ -121,6 +129,8 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
 SECURE_REFERRER_POLICY = 'same-origin'
+# Debug keeps Django's own console output.
+LOGGING = {} if DEBUG else production_logging()
 
 # These safeguards do not replace MFA, throttling, monitoring or a deployment review.
 SESSION_COOKIE_HTTPONLY = True

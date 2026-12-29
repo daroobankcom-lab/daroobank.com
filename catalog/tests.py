@@ -3,6 +3,7 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from .models import ProductPresentation
+from .irc_guard import acknowledging_duplicates
 from .normalization import normalize_search
 
 class SearchNormalizationTests(TestCase):
@@ -13,8 +14,9 @@ class SearchNormalizationTests(TestCase):
 class ProductSearchTests(TestCase):
     def setUp(self):
         self.data = dict(name_fa='داروی آزمایشی', name_en='Synthetic product', manufacturer='شرکت نمونه', strength='۵ میلی‌گرم', dosage_form='قرص', package_description='۱۰ عدد', irc='001234', source_name='منبع آزمایشی', source_url='https://example.org/product', verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
-        ProductPresentation.objects.create(**self.data, published=True)
-        ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
+        first = ProductPresentation.objects.create(**self.data, published=True)
+        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized=self.data['irc'], duplicate_pks=[first.pk]):
+            ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
 
     def test_published_only_and_no_query_enumeration(self):
         response = self.client.get(reverse('search'), {'q': 'شرکت نمونه'})
@@ -42,8 +44,10 @@ class ProductSearchTests(TestCase):
             ProductPresentation.objects.create(**{**self.data, 'source_url': 'javascript:alert(1)'}, published=True)
 
     def test_api_bounds_results_and_filters_unsafe_source_after_bulk_write(self):
+        first = ProductPresentation.objects.get(name_fa=self.data['name_fa'])
         for i in range(35):
-            ProductPresentation.objects.create(**{**self.data, 'name_fa': f'محصول نمونه {i}'}, published=True)
+            with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized=self.data['irc'], duplicate_pks=[first.pk]):
+                ProductPresentation.objects.create(**{**self.data, 'name_fa': f'محصول نمونه {i}'}, published=True)
         draft = ProductPresentation.objects.get(published=False)
         ProductPresentation.objects.filter(pk=draft.pk).update(published=True, source_url='javascript:alert(1)')
         response = self.client.get(reverse('search_api'), {'q': 'شرکت نمونه'})

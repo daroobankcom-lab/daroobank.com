@@ -15,7 +15,7 @@ stack is exactly the thirteen entries that set headers, resolve sessions, guard 
 count reads for an opt-in limiter that is off by default; no table in the schema can hold an
 access record, while the four revision tables that do exist
 record writes; a sweep of every staff route with a fully permitted account, and of every public
-route anonymously, creates no row in any of the 26 project tables and no session row; and, as a
+route anonymously, creates no row in any of the 28 project tables and no session row; and, as a
 positive control, the same counter does see an insert and does see the session a login creates.
 
 This pins that reads are unrecorded. It does not judge whether that is acceptable, and it cannot
@@ -67,7 +67,9 @@ SCHEMA_TABLES = (
     'auth_user_user_permissions', 'catalog_formulationcomponent', 'catalog_formulationdraft',
     'catalog_formulationrevision', 'catalog_identitypackagedraft', 'catalog_identitypackagereview',
     'catalog_identitypackagerevision', 'catalog_identityproductdraft', 'catalog_ingredientdraft',
-    'catalog_ingredientrevision', 'catalog_productcandidate', 'catalog_productcandidatereview',
+    'catalog_ingredientrevision', 'catalog_ircacknowledgement', 'catalog_ircholder',
+    'catalog_presentationrevision', 'catalog_presentationsynonym',
+    'catalog_productcandidate', 'catalog_productcandidatereview',
     'catalog_productpresentation', 'catalog_productrevision', 'clinical_clinicaldraft',
     'clinical_clinicaldraftreview', 'clinical_clinicalperiodicreview',
     'clinical_clinicalpublication', 'clinical_clinicalpublicationwithdrawal',
@@ -82,7 +84,7 @@ MISSING_PK = 999_999_999
 KIND = 'ingredient'
 SESSION_TABLE = 'django_session'
 # Pinned after measurement; a change here means the read surface changed shape.
-STAFF_STATUSES = Counter({200: 20, 404: 19, 405: 9})
+STAFF_STATUSES = Counter({200: 23, 404: 21, 405: 10})
 PUBLIC_STATUSES = Counter({200: 9, 404: 6})
 
 
@@ -149,10 +151,10 @@ def read_paths(names):
 
 
 class ReadAuditAbsenceTests(SimpleTestCase):
-    def test_logging_is_not_configured_and_nothing_imports_it(self):
+    def test_debug_configures_no_logging_and_only_the_formatter_imports_it(self):
         self.assertEqual(settings.LOGGING, {}, 'an application logging configuration appeared')
-        self.assertEqual(modules_importing('logging'), [],
-                         'a project module now imports logging; where its output goes is a documented event')
+        self.assertEqual(modules_importing('logging'), ['daroobank/log_format.py'],
+                         'another project module imports logging; where its output goes is a documented event')
         # Positive control: the same scan does find a package the project really uses.
         self.assertIn('catalog/intake.py', modules_importing('json'))
 
@@ -174,7 +176,7 @@ class ReadAuditAbsenceTests(SimpleTestCase):
 
 class ReadAuditSchemaTests(TestCase):
     def test_no_project_model_is_named_like_an_access_record(self):
-        self.assertEqual(len(project_models()), 29)
+        self.assertEqual(len(project_models()), 33)
         matched = sorted({label for label in project_models()
                           for word in RECORD_WORDS if word in camel_tokens(label)})
         self.assertEqual(matched, [], 'a model appeared whose name suggests it records access')
@@ -222,7 +224,7 @@ class ReadSweepTests(TestCase):
             sessions_after_login = cursor.fetchone()[0]
         paths, statuses = self.sweep(self.client, names)
 
-        self.assertEqual(len(paths), 48, 'the staff read surface changed size')
+        self.assertEqual(len(paths), 54, 'the staff read surface changed size')
         self.assertEqual(statuses, STAFF_STATUSES)
         self.assertEqual(statuses[403], 0, 'a fully permitted account was denied a read; the sweep proves nothing')
         self.assertEqual(table_counts(), before, 'reading a staff route wrote a row')

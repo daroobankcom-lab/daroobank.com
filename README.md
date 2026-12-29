@@ -8,7 +8,7 @@ The repository now has an early **development-only Django vertical slice**: Pers
 
 ## Run locally
 
-Python 3.11+ and PostgreSQL are required. For a local development stack, copy `.env.example` to `.env`, replace every placeholder with local values, then run `docker compose up --build`. PostgreSQL data is kept in a named volume. The Compose stack uses the Django development server and is not production-ready.
+Python 3.11+ and PostgreSQL are required. For a local development stack, copy `.env.example` to `.env`, replace every placeholder with local values, then run `docker compose up --build`. On Windows 11, one script does this and can add fabricated demo products: [run it on Windows](docs/LOCAL_REVIEW.md). PostgreSQL data is kept in a named volume. The Compose stack uses the Django development server and is not production-ready.
 
 For running Django outside containers, first start PostgreSQL and export the variables described in [the development guide](docs/DEVELOPMENT_GUIDE.md#current-local-implementation); Django does not load `.env` automatically. Then install dependencies, run `python manage.py migrate` and `python manage.py runserver`. Tests require a PostgreSQL role with permission to create and drop a separate test database. Do not put credentials or database dumps in Git.
 
@@ -32,4 +32,4 @@ Use [PostgreSQL-native backups and isolated restore drills](docs/DEVELOPMENT_GUI
 - [Database schema](docs/DATABASE_SCHEMA.md) · [ER diagram](docs/ERD.md) · [API design](docs/API_DESIGN.md)
 - [Crawler architecture](docs/CRAWLER_ARCHITECTURE.md) · [Data sources](docs/DATA_SOURCES.md) · [Price model](docs/PRICE_DATA_MODEL.md)
 - [Clinical content standards](docs/CLINICAL_CONTENT_STANDARDS.md) · [Security](docs/SECURITY.md) · [Authorization review](docs/AUTHORIZATION_REVIEW.md)
-- [Deployment](docs/DEPLOYMENT.md) · [Development guide](docs/DEVELOPMENT_GUIDE.md) · [Testing](docs/TESTING_STRATEGY.md) · [Operations](docs/OPERATIONS_RUNBOOK.md) · [Roadmap](docs/ROADMAP.md)
+- [Deployment](docs/DEPLOYMENT.md) · [Production deployment plan](docs/PRODUCTION_DEPLOYMENT_PLAN.md) · [Development guide](docs/DEVELOPMENT_GUIDE.md) · [Testing](docs/TESTING_STRATEGY.md) · [Operations](docs/OPERATIONS_RUNBOOK.md) · [Roadmap](docs/ROADMAP.md)

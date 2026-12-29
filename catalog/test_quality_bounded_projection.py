@@ -11,6 +11,7 @@ from django.test import TestCase, override_settings
 from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
 
+from .irc_guard import acknowledging_duplicates
 from .models import ProductPresentation
 from .quality import MAX_INSPECTED_SEARCH_LENGTH, inspect_batch
 
@@ -41,10 +42,11 @@ class QualityBoundedProjectionTests(TestCase):
         self.assertEqual(ProductPresentation.objects.get(pk=self.product.pk).search_text, original)
 
     def test_oversized_row_does_not_claim_page_local_duplicate(self):
-        ProductPresentation.objects.create(
-            name_fa='نام ساختگی دیگر', manufacturer='سازنده فرضی', strength='5 mg', dosage_form='قرص',
-            package_description='10 عدد', irc='123', source_name='منبع',
-            source_url='https://example.org/synthetic')
+        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='123', duplicate_pks=[self.product.pk]):
+            ProductPresentation.objects.create(
+                name_fa='نام ساختگی دیگر', manufacturer='سازنده فرضی', strength='5 mg', dosage_form='قرص',
+                package_description='10 عدد', irc='123', source_name='منبع',
+                source_url='https://example.org/synthetic')
         ProductPresentation.objects.filter(pk=self.product.pk).update(search_text='x' * (MAX_INSPECTED_SEARCH_LENGTH + 1))
         rows = inspect_batch()['rows']
         self.assertEqual(rows[0]['issues'], ['oversized_search_projection'])

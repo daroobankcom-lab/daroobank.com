@@ -213,8 +213,11 @@ MEASURED_BOTH = ['0.927', '1,172,320', '0.711', '149,408', '0.378', '61,536', '0
                  '0.154 s', '0.327 s', '136,001', "{'connect_timeout': 5}", 'atomic = False',
                  'ActiveSqlTransaction: CREATE INDEX CONCURRENTLY cannot run inside a transaction '
                  'block', 'canceling statement due to lock timeout',
-                 '1 migrations are not applied: '
-                 'ingestion.0002_importreceiptitem_importreceipt_manifest_version_and_more',
+                 '4 migrations are not applied: '
+                 'pricing.0003_priceobservation_priceobservationdecision_and_more, '
+                 'pricing.0004_price_observation_anomaly_reasons_archive, '
+                 'pricing.0005_price_observation_anomaly_reasons, '
+                 'pricing.0006_alter_priceobservation_status_and_more',
                  'every applied migration has a file in this release',
                  '32 migrations applied, none pending',
                  'cannot truncate a table referenced in a foreign key constraint',
@@ -468,7 +471,7 @@ class MigrationInventoryTests(SimpleTestCase):
         counts = {app: len(paths) for app, paths in modules.items()}
         self.assertEqual(counts, dict(MIGRATION_COUNTS),
                          'the per-app migration counts the plan quotes moved')
-        self.assertEqual(sum(counts.values()), 26, 'the project migration module count moved')
+        self.assertEqual(sum(counts.values()), 29, 'the project migration module count moved')
         non_atomic = [path.name for paths in modules.values() for path in paths
                       if 'atomic = False' in read(path)]
         self.assertEqual(non_atomic, [], 'a migration stopped being atomic, which is option D')
@@ -478,12 +481,13 @@ class MigrationInventoryTests(SimpleTestCase):
                 self.assertEqual(numbers, sorted(numbers), 'an app is no longer one linear chain')
 
     def test_every_data_operation_declares_an_explicit_reverse(self):
-        # Seven migrations carry a data operation: the three normalized-IRC backfills whose reverse
+        # Eight migrations carry a data operation: the three normalized-IRC backfills whose reverse
         # is a no-op, the two Stage-A backfills that do the same, the normalization function, and
-        # the synonym guard and census of `0013` whose reverses really undo what they made.
+        # the synonym guard and census of `0013` and pricing `0005`, whose reverses really undo
+        # what they made.
         data_modules = [('catalog', '0002'), ('catalog', '0004'), ('catalog', '0010'),
                         ('catalog', '0011'), ('catalog', '0012'), ('catalog', '0013'),
-                        ('catalog', '0014')]
+                        ('catalog', '0014'), ('pricing', '0005')]
         found = []
         for app, paths in migration_modules().items():
             for path in paths:
@@ -496,7 +500,7 @@ class MigrationInventoryTests(SimpleTestCase):
         self.assertEqual({module for module in data_modules
                           if (module[0], module[1]) not in
                           {(app, name[:4]) for app, name in NOOP_REVERSES}},
-                         {('catalog', '0013')},
+                         {('catalog', '0013'), ('pricing', '0005')},
                          'the no-op reverses changed; a real reverse became a no-op or the reverse')
 
     def test_the_one_validating_migration_is_a_single_check_constraint(self):
@@ -734,7 +738,7 @@ class DerivedCascadeTests(TransactionTestCase):
         self.assertEqual(auth_counts['auth'], DJANGO_MIGRATIONS['auth'])
         self.assertEqual({app: count for app, count in auth_counts.items() if app != 'auth'},
                          AUTH_CASCADE_PROJECT, 'the auth cascade the plan quotes moved')
-        self.assertEqual(len(auth), 33)
+        self.assertEqual(len(auth), 36)
 
     def test_the_validated_constraint_migration_refuses_one_row_without_being_recorded(self):
         with throwaway_database() as alias:
@@ -836,7 +840,7 @@ class HalfUndoneDetectionTests(TransactionTestCase):
                 applied_ok, applied_detail = readiness.migrations_applied()
                 history_ok, history_detail = readiness.migration_history_consistent()
             self.assertFalse(applied_ok, 'readiness stopped seeing the unapplied migration')
-            self.assertIn('1 migrations are not applied', applied_detail)
+            self.assertIn('4 migrations are not applied', applied_detail)
             self.assertIn('pricing.0003', applied_detail)
             self.assertTrue(history_ok, 'a half-undone schema started looking like a stale release')
             self.assertEqual(history_detail, 'every applied migration has a file in this release')
@@ -844,7 +848,7 @@ class HalfUndoneDetectionTests(TransactionTestCase):
             migrate(alias)
             self.assertEqual(inventory(alias), schema_before,
                              'repairing forward no longer returns an identical schema')
-            self.assertEqual(len(applied(alias)), 41)
+            self.assertEqual(len(applied(alias)), 44)
             self.assertEqual(total(alias), HALF_UNDONE['rows'],
                              'repairing forward started restoring rows, which nothing claims it does')
             with mock.patch.object(readiness, 'connection', connections[alias]):

@@ -104,7 +104,7 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
                 'daroobank/session_guard.py',
                 'daroobank/settings.py']
 PROJECT_MODULE_COUNT = 143
-TEST_MODULE_COUNT = 257
+TEST_MODULE_COUNT = 262
 LOGIN_ROUTE_TESTS = 48
 ROUTE_COUNT = 70
 STAFF_ROWS = 55
@@ -112,8 +112,8 @@ PUBLIC_ROWS = 15
 USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'first_name',
                 'last_name', 'email', 'is_staff', 'is_active', 'date_joined']
 # The schema and migration counts the plan prices a factor table against, measured on this tree.
-CURRENT_SCHEMA = {'tables': 43, 'columns': 395, 'indexes': 152, 'constraints': 193,
-                  'foreign keys': 69, 'applied migrations': 41}
+CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 196,
+                  'foreign keys': 70, 'applied migrations': 44}
 MIGRATION_COUNTS = {'catalog': 15, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1,
                     'staff_security': 2}
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',

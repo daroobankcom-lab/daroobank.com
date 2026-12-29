@@ -205,7 +205,7 @@ GUIDE_PROTECTIONS = ('set -C', 'umask 077', 'An absolute archive path is require
                      'A simple synthetic database name is required.', '-le 63')
 # The flags a recovery into an existing database would need, and the only documents that name them.
 LIVE_RESTORE_TOKENS = ('--clean', '--if-exists', '--create', 'dropdb', 'DROP DATABASE')
-DOCS_MARKDOWN_COUNT = 286
+DOCS_MARKDOWN_COUNT = 287
 DRILL_LINES = 315
 ENCRYPTED_DRILL_LINES = 225
 FIXTURE_LINES = 273
@@ -249,15 +249,15 @@ IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'Dockerfile.production': {'python:3.11-slim': 1}}
 CI_GATE_FACTS = {'STEP_COUNT': 31, 'RUN_STEP_COUNT': 23, 'USES_COUNT': 8, 'ERROR_ANNOTATIONS': 10,
                  'RUNNER_TEMP_REFERENCES': 37}
-CURRENT_SCHEMA = {'tables': 43, 'columns': 395, 'indexes': 152, 'constraints': 193,
-                  'foreign keys': 69, 'applied migrations': 41}
+CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 196,
+                  'foreign keys': 70, 'applied migrations': 44}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
 SCHEMA_TABLE_COUNT = 43
 UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynonym', 'catalog.FormulationComponent',
                        'ingestion.ImportReceiptItem', 'staff_security.StaffLoginWindow',
                        'staff_security.PublicReadWindow', 'catalog.IrcHolder',
                        'catalog.IrcAcknowledgement')
-PROJECT_MODEL_COUNT = 33
+PROJECT_MODEL_COUNT = 34
 ATTRIBUTED_MODEL_COUNT = 25
 POPULATED_TABLES = 34
 POPULATED_ROWS = 40
@@ -669,7 +669,7 @@ class PinnedInventoryTests(SimpleTestCase):
         audit = read(READ_AUDIT_PLAN)
         for path, text in ((MFA_PLAN, mfa), (READ_AUDIT_PLAN, audit)):
             with self.subTest(suite=path.name):
-                self.assertIn("CURRENT_SCHEMA = {'tables': 43, 'columns': 395, 'indexes': 152, "
+                self.assertIn("CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, "
                               "'constraints': 193,\n                  'foreign keys': 69, "
                               "'applied migrations': 41}", text,
                               'the measured schema a new table would move changed on its own')

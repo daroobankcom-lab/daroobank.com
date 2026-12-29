@@ -45,8 +45,8 @@ PROTOTYPE_SCHEMA = {'tables': 33, 'columns': 283, 'indexes': 113, 'constraints':
 # ADR 0228 left behind: the plan has to say which of the two it is quoting.
 BASELINE_SCHEMA = {'tables': 32, 'columns': 276, 'indexes': 108, 'constraints': 136,
                    'foreign keys': 50, 'applied': 31}
-CURRENT_SCHEMA = {'tables': 43, 'columns': 395, 'indexes': 152, 'constraints': 193,
-                  'foreign keys': 69, 'applied migrations': 41}
+CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 196,
+                  'foreign keys': 70, 'applied migrations': 44}
 SUPERSEDED = ('0216', '0217', '0220', '0221', '0222', '0223', '0225')
 
 

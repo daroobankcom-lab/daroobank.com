@@ -216,7 +216,7 @@ Measured on the database the blocked rollback left behind: 32 tables, 31 applied
 | `manage.py makemigrations --check --dry-run` | exit 0 |
 | `manage.py showmigrations` | exit 0 |
 | `manage.py migrate --check` | **exit 1** |
-| readiness `migrations_applied` | **false** — `1 migrations are not applied: ingestion.0002_importreceiptitem_importreceipt_manifest_version_and_more` |
+| readiness `migrations_applied` | **false** — `4 migrations are not applied: pricing.0003_priceobservation_priceobservationdecision_and_more, pricing.0004_price_observation_anomaly_reasons_archive, pricing.0005_price_observation_anomaly_reasons, pricing.0006_alter_priceobservation_status_and_more` |
 | readiness `migration_history_consistent` | true — `every applied migration has a file in this release` |
 | model-derived inspection of that alias | 1 unresolved table, 3 missing foreign keys, 2 missing unique keys, 3 missing check constraints, 10 missing columns, 3 missing field indexes |
 | `manage.py inspect_postgresql_schema` | cannot be pointed at it: the command takes no `--database` and reads `django.db.connection` |
@@ -339,7 +339,7 @@ Prices are counted from the pins and files above, not prototyped.
    seconds.** 0.096 s and 6,680 bytes of WAL removed 50,000 rows; 0.156 s removed every session;
    1.241 s removed 24 project migrations in that run by way of `contenttypes`.
 3. **Treat `migrate contenttypes zero` and `migrate auth zero` as destructive of project schema.** The
-   cascade is derived from the graph — 28 and 26 migrations long today (26 and 24 in the 2026-11-28 run) — leaving six tables before `django_session` is removed and five once it is.
+   cascade is derived from the graph — 38 and 36 migrations long today (26 and 24 in the 2026-11-28 run) — leaving six tables before `django_session` is removed and five once it is.
 4. **Decide the timeout before the incident, and decide what a cancelled migration means.** With no
    timeout a rewrite over 500,000 rows holds `AccessExclusiveLock` for 2.726 s while writers queue;
    with a 2 s timeout the same class of statement is cancelled and, in the rollback direction, leaves

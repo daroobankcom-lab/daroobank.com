@@ -103,7 +103,7 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
                 'daroobank/management/commands/check_deployment_readiness.py',
                 'daroobank/session_guard.py',
                 'daroobank/settings.py']
-PROJECT_MODULE_COUNT = 143
+PROJECT_MODULE_COUNT = 145
 TEST_MODULE_COUNT = 262
 LOGIN_ROUTE_TESTS = 48
 ROUTE_COUNT = 70
@@ -114,7 +114,7 @@ USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'fir
 # The schema and migration counts the plan prices a factor table against, measured on this tree.
 CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 196,
                   'foreign keys': 70, 'applied migrations': 44}
-MIGRATION_COUNTS = {'catalog': 15, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1,
+MIGRATION_COUNTS = {'catalog': 15, 'clinical': 3, 'ingestion': 2, 'pricing': 6, 'sources': 1,
                     'staff_security': 2}
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
@@ -324,7 +324,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         project_models = [model for model in apps.get_models()
                           if model._meta.app_label not in
                           ('auth', 'contenttypes', 'sessions', 'admin', 'staticfiles')]
-        self.assertEqual(len(project_models), 33, 'the project model count the plan quotes moved')
+        self.assertEqual(len(project_models), 34, 'the project model count the plan quotes moved')
         attributed = [model for model in project_models
                       if any(getattr(field, 'remote_field', None)
                              and field.remote_field.model._meta.label == settings.AUTH_USER_MODEL

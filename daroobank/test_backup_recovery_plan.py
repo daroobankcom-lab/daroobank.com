@@ -258,7 +258,7 @@ UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynon
                        'staff_security.PublicReadWindow', 'catalog.IrcHolder',
                        'catalog.IrcAcknowledgement')
 PROJECT_MODEL_COUNT = 34
-ATTRIBUTED_MODEL_COUNT = 25
+ATTRIBUTED_MODEL_COUNT = 26
 POPULATED_TABLES = 34
 POPULATED_ROWS = 40
 MIGRATION_MODULES = 26
@@ -670,8 +670,8 @@ class PinnedInventoryTests(SimpleTestCase):
         for path, text in ((MFA_PLAN, mfa), (READ_AUDIT_PLAN, audit)):
             with self.subTest(suite=path.name):
                 self.assertIn("CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, "
-                              "'constraints': 193,\n                  'foreign keys': 69, "
-                              "'applied migrations': 41}", text,
+                              "'constraints': 196,\n                  'foreign keys': 70, "
+                              "'applied migrations': 44}", text,
                               'the measured schema a new table would move changed on its own')
         self.assertIn("'tables': 33, 'columns': 283, 'indexes': 113", audit,
                       'the read-audit prototype measurement the plan prices option C against moved')

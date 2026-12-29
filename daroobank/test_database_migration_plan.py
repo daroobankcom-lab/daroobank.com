@@ -174,7 +174,7 @@ QUOTED_REQUIREMENTS = [
     (DEPLOYMENT, 'Test proxy host/origin and cookies, health endpoints, database migrations, worker '
                  'isolation'),
     (DEPLOYMENT, 'A measured rollback of this schema is not one command'),
-    (DEPLOYMENT, 'is 11 migrations, is not ordered by app (`ingestion 0002` runs first) and commits '
+    (DEPLOYMENT, 'is 22 migrations, is not ordered by app (`pricing 0006` runs first) and commits '
                  'each migration alone, so a block on any table it touches leaves the database half '
                  'undone with rows already destroyed'),
     (DEPLOYMENT, 'Set `lock_timeout`, stop the writers, copy the tables the cascade will drop before '
@@ -250,7 +250,7 @@ LOCK_TIMEOUT_MODULES = ('staff_security/management/commands/cleanup_staff_login_
                         'staff_security/read_limit.py', 'staff_security/throttle.py')
 STATEMENT_TIMEOUT_PLACES = 4
 COMMAND_COUNT = 13
-PROJECT_MODEL_COUNT = 33
+PROJECT_MODEL_COUNT = 34
 REQUIREMENTS_LINES = 94
 SETTINGS_MODULES = 4
 DOCS_MARKDOWN_COUNT = 287
@@ -854,7 +854,7 @@ class HalfUndoneDetectionTests(TransactionTestCase):
             with mock.patch.object(readiness, 'connection', connections[alias]):
                 applied_ok, applied_detail = readiness.migrations_applied()
             self.assertTrue(applied_ok)
-            self.assertEqual(applied_detail, '41 migrations applied, none pending')
+            self.assertEqual(applied_detail, '44 migrations applied, none pending')
 
     def test_no_standby_and_no_replication_exists_to_measure(self):
         with throwaway_database() as alias:

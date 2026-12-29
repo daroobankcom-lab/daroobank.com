@@ -1,0 +1,591 @@
+diff --git a/compose.yaml b/compose.yaml
+index 5e82d26..0deb04c 100644
+--- a/compose.yaml
++++ b/compose.yaml
+@@ -8,6 +8,7 @@ services:
+       POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in your environment}
+       POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in your environment}
+       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your environment}
++      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+     volumes:
+       - postgres_data:/var/lib/postgresql/data
+     ports:
+diff --git a/daroobank/test_architecture_hosting_plan.py b/daroobank/test_architecture_hosting_plan.py
+index a6dbbdb..ec3e4b9 100644
+--- a/daroobank/test_architecture_hosting_plan.py
++++ b/daroobank/test_architecture_hosting_plan.py
+@@ -127,7 +127,9 @@ ARCHITECTURE_DOCUMENT_LINES = {'docs/SYSTEM_ARCHITECTURE.md': 31,
+                                'docs/API_DESIGN.md': 36,
+                                'docs/TECH_STACK_DECISIONS.md': 34,
+                                'docs/DESIGN_SYSTEM.md': 29,
+-                               'docs/DEPLOYMENT.md': 81,
++                               # 89: the database text encoding section, added with the
++                               # explicit UTF-8 requirement.
++                               'docs/DEPLOYMENT.md': 89,
+                                'docs/OPERATIONS_RUNBOOK.md': 38}
+ DAROObank_MODULES = 44
+ IMPORT_EDGES = 25
+@@ -141,7 +143,8 @@ TWO_WAY_PAIR_LIST = ['catalog|clinical', 'catalog|daroobank', 'catalog|ingestion
+ ONE_WAY_PAIR_LIST = ['clinical|sources', 'pricing|sources', 'pricing|staff_security']
+ HOSTING_FILES = 2
+ DOCKERFILE_LINES = 10
+-COMPOSE_LINES = 45
++# 46 since the database service gained the line that asks for UTF-8 explicitly.
++COMPOSE_LINES = 46
+ DOCKERIGNORE_LINES = 22
+ SETTINGS_LINES = 151
+ DEBUG_GATED_SETTINGS_LINES = 10
+@@ -803,7 +806,7 @@ class DiagramTests(SimpleTestCase):
+                                  '%s changed length' % relative)
+         self.assertFalse((ROOT / 'ARCHITECTURE.md').exists(),
+                          'an ARCHITECTURE.md appeared beside the plan')
+-        self.assertEqual(sum(ARCHITECTURE_DOCUMENT_LINES.values()), 300,
++        self.assertEqual(sum(ARCHITECTURE_DOCUMENT_LINES.values()), 308,
+                          'the architecture documents total a different number of lines')
+ 
+     def test_the_five_empty_nodes_are_still_empty(self):
+diff --git a/daroobank/test_backup_operating_service_plan.py b/daroobank/test_backup_operating_service_plan.py
+index 442dbab..a05f97d 100644
+--- a/daroobank/test_backup_operating_service_plan.py
++++ b/daroobank/test_backup_operating_service_plan.py
+@@ -297,8 +297,10 @@ RUNBOOK_LINES = 38
+ RUNBOOK_RESTORE_SECTION_LINE = 15
+ RUNBOOK_OBJECTIVE_LINE = 17
+ RUNBOOK_DRILL_SECTION_LINE = 36
+-DEPLOYMENT_LINES = 81
+-DEPLOYMENT_GATE_LINE = 71
++# 89: the deployment guide gained the database text encoding section.
++DEPLOYMENT_LINES = 89
++# 79: the database text encoding section moved the release gates down by eight lines.
++DEPLOYMENT_GATE_LINE = 79
+ SECURITY_LINES = 149
+ SECURITY_ROLE_LINE = 12
+ EVIDENCE_LINES = 27
+diff --git a/daroobank/test_database_connection_plan.py b/daroobank/test_database_connection_plan.py
+index 6eb54c1..e9780e5 100644
+--- a/daroobank/test_database_connection_plan.py
++++ b/daroobank/test_database_connection_plan.py
+@@ -273,9 +273,11 @@ IDLE_TRANSACTION_COUNT = 0
+ TEST_TIMEOUT_MENTIONS = {'lock_timeout': 132, 'statement_timeout': 77, 'SET LOCAL': 62,
+                          'set_config': 17, 'connect_timeout': 6}
+ REQUIREMENTS_LINES = {'requirements.in': 4, 'requirements.txt': 94, 'requirements-build.txt': 9}
+-COMPOSE_LINES = 45
++# 46 since the database service gained the line that asks for UTF-8 explicitly.
++COMPOSE_LINES = 46
+ COMPOSE_SERVICES = 2
+-COMPOSE_ENVIRONMENTS = 16
++# 17: the database service sets POSTGRES_INITDB_ARGS as well.
++COMPOSE_ENVIRONMENTS = 17
+ COMPOSE_RESOURCE_LIMITS = 0
+ COMPOSE_LOOPBACK_COUNT = 3
+ SETTINGS_ENVIRONMENT = ('DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_DEMO_DATA',
+diff --git a/daroobank/test_environment_documentation.py b/daroobank/test_environment_documentation.py
+index f21d61b..af9577f 100644
+--- a/daroobank/test_environment_documentation.py
++++ b/daroobank/test_environment_documentation.py
+@@ -87,7 +87,12 @@ PRODUCTION = frozenset(READS) - DEVELOPMENT_ONLY
+ COMPOSE_SETS = frozenset({'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_DEMO_DATA', 'DAROOBANK_HEALTH_PROBES_ENABLED',
+                           'DAROOBANK_PUBLIC_READ_LIMIT', 'DAROOBANK_SECRET_KEY',
+                           'DAROOBANK_STAFF_LOGIN_THROTTLE', 'POSTGRES_CONN_MAX_AGE', 'POSTGRES_DB',
+-                          'POSTGRES_HOST', 'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_USER'})
++                          'POSTGRES_HOST', 'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_USER',
++                          'POSTGRES_INITDB_ARGS'})
++# Read by the PostgreSQL image, not by this application: it decides the encoding of a new volume.
++# The variables below are the ones the code reads, so this one is named separately rather than
++# pretending a Python module reads it.
++IMAGE_READ = frozenset({'POSTGRES_INITDB_ARGS'})
+ # Required variables, and how many Compose services set them: the database service needs the
+ # three connection settings too, while only the application service reads the secret key.
+ COMPOSE_REQUIRED = {'DAROOBANK_SECRET_KEY': 1, 'POSTGRES_DB': 2, 'POSTGRES_PASSWORD': 2,
+@@ -200,8 +205,9 @@ class EnvironmentInventoryTests(SimpleTestCase):
+     def test_compose_sets_only_variables_the_code_reads(self):
+         entries = compose_environment()
+         self.assertEqual({name for name, _value in entries}, COMPOSE_SETS)
+-        self.assertLessEqual({name for name, _value in entries}, set(READS),
+-                             'the Compose stack sets a variable the application never reads')
++        self.assertLessEqual({name for name, _value in entries}, set(READS) | IMAGE_READ,
++                             'the Compose stack sets a variable that neither the application nor its '
++                             'database image reads')
+         for variable, occurrences in sorted(COMPOSE_REQUIRED.items()):
+             values = [value for name, value in entries if name == variable]
+             with self.subTest(variable=variable):
+@@ -212,7 +218,7 @@ class EnvironmentInventoryTests(SimpleTestCase):
+                                   'a required variable should make Compose refuse to start without it')
+ 
+     def test_no_document_names_a_variable_the_code_does_not_read(self):
+-        known = set(READS) | set(DEFAULTS) | set(TEST_SWITCHES)
++        known = set(READS) | set(DEFAULTS) | set(TEST_SWITCHES) | IMAGE_READ
+         for relative in DOCUMENTS:
+             text = (ROOT / relative).read_text(encoding='utf-8')
+             for variable in sorted(set(VARIABLE.findall(text))):
+diff --git a/daroobank/test_monitoring_response_plan.py b/daroobank/test_monitoring_response_plan.py
+index 52eea13..d0f0510 100644
+--- a/daroobank/test_monitoring_response_plan.py
++++ b/daroobank/test_monitoring_response_plan.py
+@@ -355,7 +355,9 @@ ENVIRONMENT_READS = 16
+ ENVIRONMENT_LITERALS = 14
+ ENVIRONMENT_VIA_HELPER = ['POSTGRES_DB', 'POSTGRES_HOST', 'POSTGRES_USER']
+ ENVIRONMENT_NAMES = 17
+-COMPOSE_LINES = 45
++# 46 since the database service gained the one line that asks for UTF-8 explicitly
++# (`POSTGRES_INITDB_ARGS`); nothing else in the file moved.
++COMPOSE_LINES = 46
+ COMPOSE_SERVICES = ['db', 'web']
+ COMPOSE_HEALTHCHECKS = 1
+ WORKFLOW_LINES = 251
+diff --git a/daroobank/test_secret_rotation_plan.py b/daroobank/test_secret_rotation_plan.py
+index ec1c77e..19a2d7c 100644
+--- a/daroobank/test_secret_rotation_plan.py
++++ b/daroobank/test_secret_rotation_plan.py
+@@ -125,7 +125,7 @@ QUOTED_REQUIREMENTS = [
+                 'reports'),
+ ]
+ # The nine keyed digests, and the nine salts between them. None of them passes its own secret.
+-KEYED_SITES = ['catalog/identity_lineage.py:48', 'catalog/projection_repair.py:75',
++KEYED_SITES = ['catalog/identity_lineage.py:48', 'catalog/projection_repair.py:76',
+                'catalog/quality_irc.py:45', 'catalog/services.py:36', 'clinical/lineage.py:35',
+                'daroobank/session_guard.py:66',
+                'staff_security/management/commands/list_staff_sessions.py:32',
+@@ -151,7 +151,7 @@ READINESS_CHECKS = ['debug_disabled', 'staff_portal_disabled', 'secret_key_shape
+                     'allowed_hosts_explicit', 'cookies_secure', 'session_flags',
+                     'ssl_redirect_enabled', 'migrations_applied', 'migration_history_consistent',
+                     'database_reachable']
+-LOCK_FACTS = {'names': 7, 'hashes': 78, 'template variables': 13, 'compose variables': 13}
++LOCK_FACTS = {'names': 7, 'hashes': 78, 'template variables': 13, 'compose variables': 14}
+ DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
+                        'psycopg[binary]==3.3.9']
+ KEY_MANAGEMENT_WORDS = ('argon2', 'cryptography', 'kms', 'vault', 'keyring', 'boto', 'secretmanager')
+diff --git a/docs/DEPLOYMENT.md b/docs/DEPLOYMENT.md
+index c171895..46b523c 100644
+--- a/docs/DEPLOYMENT.md
++++ b/docs/DEPLOYMENT.md
+@@ -2,6 +2,14 @@
+ 
+ A development Django application, PostgreSQL-only configuration, `.env.example` and a development Compose stack exist; there is no production deployment configuration or infrastructure. `Dockerfile.production` builds an undeployed server image; [what it does](PRODUCTION_DEPLOYMENT_PLAN.md#the-production-image) is stated in the deployment plan. The Compose stack and development server are not suitable for production. No deployment has been performed or authorized.
+ 
++## Database text encoding
++
++PostgreSQL fixes a database's text encoding when the database is created, and DarooBank needs UTF-8: a Persian product name or search term cannot be stored in a database with another encoding, and PostgreSQL's error names no cause. The development stack asks for it explicitly rather than inheriting it: `compose.yaml` passes `POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"` to the database image, which the image applies when it initialises a **new** volume. An existing volume keeps the encoding it was created with, so the flag is not a migration.
++
++Two checks run on every start. `tools/wait_for_database.py` is the image's own gate — the command in `Dockerfile` runs it before migrations — and it refuses a database whose `server_encoding` is not `UTF8`, prints the encoding it found and the two safe ways forward, and exits non-zero so nothing is written. `Start-DarooBank.ps1` runs the same query through `compose exec` before it starts the application, and `Status-DarooBank.ps1` prints `Database text encoding:` on every run. Neither check deletes a volume, and no command in this repository recreates one automatically.
++
++What remains unowned: no production host, no managed-database parameter group and no migration procedure for an existing database with another encoding is defined or tested; the check reports, it does not repair. A database created by the PostgreSQL image's own default is UTF-8, so a stack that never had a volume predating this change is unaffected.
++
+ ## Non-debug configuration prerequisites
+ 
+ Non-debug startup requires an explicit `DAROOBANK_SECRET_KEY` and `DAROOBANK_ALLOWED_HOSTS`. The key must meet the shape checks in [ADR 0183](ARCHITECTURE_DECISIONS/0183-nondebug-config-guards.md); those checks cannot establish randomness or secrecy. Supply a unique randomly generated key through an approved secret manager. List only authorized ASCII hostnames (IDNA/punycode for international names) or bracketed IPv6 addresses, without ports or URLs; `*` is refused and `.example.org` trusts all of its subdomains. Changing a key affects existing signatures and sessions; no production rotation policy is implemented. What that means here is measured in [the secret-rotation plan](SECRET_ROTATION_PLAN.md) and [ADR 0231](ARCHITECTURE_DECISIONS/0231-secret-rotation-plan.md): a rotation answers a staff 200 with a 302, empties the session rows it invalidates so neither session command can see them, restarts both address-keyed limiters while orphaning their rows, denies guarded writes rechecked with the old hash, and records one `Session data corrupted` warning on a logger that has no handlers. `SECRET_KEY_FALLBACKS` is not a grace period here: it restores signed values and Django’s own session check, not this project’s guard. These requirements do not configure a production deployment or grant authorization. What the instruction costs, and what it leaves open, is measured in [the secrets and access plan](SECRETS_ACCESS_PLAN.md) ([ADR 0238](ARCHITECTURE_DECISIONS/0238-secrets-access-plan.md)): `get_random_secret_key`, `secrets.token_urlsafe` and `openssl rand` appear in 0 tracked files and 0 of the 12 management commands generate key material, so no mechanism exists behind the approved secret manager this page asks for; the guard is 7 lines that accept 28.1 bits and reject 156.1; `compose.yaml` demands `DAROOBANK_SECRET_KEY` and sets `DAROOBANK_DEBUG: ${DAROOBANK_DEBUG:-1}`, the branch that never checks it; both CI jobs set `DAROOBANK_DEBUG: '1'`, the `django` job sets no key at all, and the workflow holds 0 `secrets.` references, building every credential from `${{ github.run_id }}` and `${{ github.run_attempt }}` in a public repository with 3 push-capable collaborators, 0 rulesets and 0 deployment environments.
+diff --git a/docs/LOCAL_REVIEW.md b/docs/LOCAL_REVIEW.md
+index 384a979..16fc519 100644
+--- a/docs/LOCAL_REVIEW.md
++++ b/docs/LOCAL_REVIEW.md
+@@ -22,7 +22,7 @@ Then open <http://127.0.0.1:8000>. The first start takes several minutes; later
+ 
+ `-ExecutionPolicy Bypass` applies to this one command. Windows otherwise refuses downloaded scripts.
+ 
+-The script checks Docker, creates `.env` with random secrets if there is none, validates the Compose settings, builds the image, starts PostgreSQL and the application, and waits until a page that reads the database answers. It never prints a secret, and Git ignores `.env`.
++The script checks Docker, creates `.env` with random secrets if there is none, validates the Compose settings, builds the image, starts PostgreSQL, checks that the database can store Persian text in UTF-8, starts the application, and waits until a page that reads the database answers. It never prints a secret, and Git ignores `.env`.
+ 
+ `-Demo` uses a separate database, `daroobank_demo`, filled with 36 fabricated products. Without it the site starts with the empty `daroobank_dev` database. The choice is stored in `.env`, so later starts do not need `-Demo`. To go back, set `POSTGRES_DB=daroobank_dev` in `.env` and start again: the script turns the demo flag off by itself and says so, because demo data is never written into a database that is not a demo one. Both databases keep their data.
+ 
+@@ -41,9 +41,32 @@ PostgreSQL stores its data in a Docker volume, not in a container. It survives s
+ 
+ The data belongs to `.env`, not to the folder name. If you move the repository or unpack a newer ZIP file into another folder, stop the old copy first and copy its `.env` across; without it the new folder starts with an empty database of its own.
+ 
+-Only these remove the data: `docker compose down -v`, `docker volume rm`, "Clean / Purge data" or a factory reset in Docker Desktop, and uninstalling Docker Desktop. A volume is not a backup.
++Safe to run at any time, and none of them removes records:
+ 
+-Keep `.env`. The volume opens only with the password it was created with, so the start script refuses to make a new `.env` while the volume exists. If `.env` is lost and the data does not matter, delete the volume that the message names with `docker volume rm NAME` and start again. If the data matters, do not delete anything; the password can be reset from inside the database container.
++- `Start-DarooBank.ps1`, with or without `-Demo` or `-SkipBuild`;
++- `Status-DarooBank.ps1` (it only reads);
++- `Stop-DarooBank.ps1` (it stops the containers and keeps the volume);
++- `docker compose stop`, `docker compose start`, `docker compose restart`, `git pull`;
++- stopping or restarting Docker Desktop, or the computer.
++
++These remove the data, and no script runs them for you: `docker compose down -v`, `docker volume rm`, "Clean / Purge data" or a factory reset in Docker Desktop, and uninstalling Docker Desktop. A volume is not a backup.
++
++Keep `.env`. The scripts read it the way Compose does, so a line written as `export POSTGRES_DB="daroobank_dev"` and a file saved by a Windows editor with a byte order mark both work. The volume opens only with the password it was created with, so the start script refuses to make a new `.env` while the volume exists. If `.env` is lost and the data does not matter, delete the volume that the message names with `docker volume rm NAME` and start again. If the data matters, do not delete anything; the password can be reset from inside the database container.
++
++## If the database was created with the wrong encoding
++
++PostgreSQL stores text in an encoding chosen when the database is first created. DarooBank needs UTF-8: Persian product names and search terms cannot be stored in a database with another encoding, and the error PostgreSQL gives names no cause. A database that this stack creates is UTF-8; one created by hand, or by an older setup, may not be.
++
++A start against such a database stops with a message that begins `The database was created with the text encoding` and names the encoding it found. Nothing is written to the database and no volume is removed.
++
++- **If the database holds nothing you need**, recreate the volume on purpose. `docker compose down -v` removes that one volume; the next start creates a UTF-8 database and new containers. It is the only command in this guide that removes data, and you have to type it yourself.
++- **If it holds records you want to keep**, copy them out first, then load them into a fresh volume:
++  1. `docker compose exec -T db pg_dump -U $env:POSTGRES_USER -d $env:POSTGRES_DB > copy.sql` in PowerShell, or use the name and password from `.env`;
++  2. recreate the volume as above and run the start command once, so the database exists;
++  3. `docker compose exec -T db psql -U $env:POSTGRES_USER -d $env:POSTGRES_DB < copy.sql`;
++  4. start again and check with `Status-DarooBank.ps1`, which prints the encoding of the database it reaches.
++
++`Status-DarooBank.ps1` prints `Database text encoding:` on every run, so the encoding of a working stack is always visible. Reading it changes nothing.
+ 
+ ## What the demo contains
+ 
+@@ -69,6 +92,8 @@ Then open <http://127.0.0.1:8000/staff/login/>. The staff portal works only in t
+ | Docker Desktop is not running | Start it and wait for the engine |
+ | Windows containers | Choose "Switch to Linux containers" in Docker's tray menu |
+ | Port 8000 is used by another program | Close that program |
++| `The database was created with the text encoding ...` | The volume predates this stack or was made by hand: see "If the database was created with the wrong encoding" above |
++| `POSTGRES_DB is "..." ... the name must end in "_demo"` | The demo rule is lower case: write `daroobank_demo`, or choose a name that does not end in `_demo` |
+ | The PostgreSQL port is not available | Change `POSTGRES_PORT` in `.env`, for example to `5440` |
+ | The build failed without an internet connection | Add `-SkipBuild` to start the version built last time |
+ | An unknown address shows an English "Page not found" page | Expected: debug mode uses Django's own page |
+diff --git a/docs/SECRET_ROTATION_PLAN.md b/docs/SECRET_ROTATION_PLAN.md
+index 2b7f59e..66481ff 100644
+--- a/docs/SECRET_ROTATION_PLAN.md
++++ b/docs/SECRET_ROTATION_PLAN.md
+@@ -39,7 +39,7 @@ Counted on this tree with a live `django.setup()` under `daroobank.synthetic_tes
+   secrecy"*.
+ * **Every keyed digest in the project is keyed by that one secret.** Of the 127 non-test project
+   modules, 9 call `django.utils.crypto.salted_hmac` — `catalog/identity_lineage.py:48`,
+-  `catalog/projection_repair.py:75`, `catalog/quality_irc.py:45`, `catalog/services.py:36`,
++  `catalog/projection_repair.py:76`, `catalog/quality_irc.py:45`, `catalog/services.py:36`,
+   `clinical/lineage.py:35`, `daroobank/session_guard.py:66`,
+   `staff_security/management/commands/list_staff_sessions.py:32`, `staff_security/read_limit.py:42`
+   and `staff_security/throttle.py:25` — and **none of the 9 passes an explicit `secret=`**, so all
+diff --git a/scripts/windows/Start-DarooBank.ps1 b/scripts/windows/Start-DarooBank.ps1
+index c188301..855b823 100644
+--- a/scripts/windows/Start-DarooBank.ps1
++++ b/scripts/windows/Start-DarooBank.ps1
+@@ -19,13 +19,24 @@ function New-Secret([int]$Bytes) {
+     -join ($buffer | ForEach-Object { $_.ToString('x2') })
+ }
+ 
++# Reads a value the way Compose's dotenv parser does: an optional `export ` prefix, surrounding
++# single or double quotes around the whole value, and trailing whitespace are all accepted.
+ function Get-EnvValue([string]$Text, [string]$Name) {
+-    $match = [regex]::Match($Text, "(?m)^$Name=(.*?)\r?$")
+-    if ($match.Success) { $match.Groups[1].Value.Trim() } else { '' }
++    $match = [regex]::Match($Text, "(?m)^[ \t]*(?:export[ \t]+)?$Name=(.*?)\r?$")
++    if (-not $match.Success) { return '' }
++    $value = $match.Groups[1].Value.Trim()
++    if ($value.Length -ge 2) {
++        $first = $value.Substring(0, 1)
++        $last = $value.Substring($value.Length - 1, 1)
++        if (($first -eq '"' -and $last -eq '"') -or ($first -eq "'" -and $last -eq "'")) {
++            $value = $value.Substring(1, $value.Length - 2)
++        }
++    }
++    $value
+ }
+ 
+ function Set-EnvValue([string]$Text, [string]$Name, [string]$Value) {
+-    $line = [regex]"(?m)^$Name=[^\r\n]*"
++    $line = [regex]"(?m)^[ \t]*(?:export[ \t]+)?$Name=[^\r\n]*"
+     if ($line.IsMatch($Text)) { return $line.Replace($Text, "$Name=$Value", 1) }
+     return $Text.TrimEnd() + "`n$Name=$Value`n"
+ }
+@@ -63,7 +74,9 @@ function Get-ProjectName {
+ 
+ function Initialize-EnvFile {
+     if (Test-Path -LiteralPath $EnvFile) {
+-        $text = [IO.File]::ReadAllText($EnvFile)
++        # A .env saved by a Windows editor can begin with a byte order mark; without this, the
++        # first name would be read as a name with an invisible character in front of it.
++        $text = [IO.File]::ReadAllText($EnvFile).TrimStart([char]0xFEFF)
+         if ($text -match '(?m)^[A-Z_]+=replace-with-') {
+             Stop-WithMessage '.env still contains "replace-with-" placeholders. If DarooBank never ran with it, delete .env and start again.'
+         }
+@@ -104,7 +117,7 @@ function Select-DemoDatabase([string]$Text) {
+ # A .env that names a normal database must not keep asking for demo data: the seed is refused
+ # after the site is already up, which reads like a broken start. Only that one line changes.
+ function Clear-DemoFlag([string]$Text) {
+-    if ((Get-EnvValue $Text 'POSTGRES_DB') -like '*_demo') { return $Text }
++    if ((Get-EnvValue $Text 'POSTGRES_DB') -clike '*_demo') { return $Text }
+     if ((Get-EnvValue $Text 'DAROOBANK_DEMO_DATA') -ne '1') { return $Text }
+     $Text = Set-EnvValue $Text 'DAROOBANK_DEMO_DATA' '0'
+     Save-EnvFile $Text
+@@ -112,6 +125,62 @@ function Clear-DemoFlag([string]$Text) {
+     return $Text
+ }
+ 
++# The demo rule is the application's own: a database name ends in lower-case "_demo". PowerShell's
++# -like and -eq ignore case, so a name like "SHOP_DEMO" would look like a demo name to the script
++# and like a normal one to Django, and the start would end with a refused seed.
++function Assert-DemoNameSupported([string]$Name) {
++    if ($Name -ne '' -and $Name -like '*_demo' -and $Name -cnotlike '*_demo') {
++        Stop-WithMessage "POSTGRES_DB is `"$Name`", which is not the demo spelling: the demo rule is lower case and the name must end in `"_demo`". Write it in lower case, or choose another name."
++    }
++}
++
++# Reading the encoding is safe at any time. Refusing here means the owner reads one clear sentence
++# instead of a Persian-page error later, and it happens before anything writes to the database.
++# The database this .env names may not exist yet: a new volume creates only POSTGRES_DB, and the demo
++# database is created below this check. Absence is therefore reported as itself, and the image's own
++# gate checks the encoding again when the application starts.
++function Assert-DatabaseEncoding([string]$Database, [switch]$WillCreate) {
++    if ($Database -notmatch '^[A-Za-z0-9_]+$') {
++        Stop-WithMessage "POSTGRES_DB is `"$Database`", which DarooBank cannot use as a database name. Letters, digits and underscores only."
++    }
++    $query = 'psql -U $POSTGRES_USER -d postgres -Atc ''SELECT datname FROM pg_database'''
++    $databases = @(Get-DockerOutput compose exec -T db sh -c $query | Where-Object { "$_".Trim() -ne '' })
++    if ($LASTEXITCODE -ne 0) {
++        Stop-WithLogs 'The database answered, but it could not be asked which databases it holds.'
++    }
++    if ($databases -notcontains $Database) {
++        if ($WillCreate) {
++            Write-Host "The database $Database does not exist yet; it is created below."
++            return
++        }
++        Stop-WithMessage ("POSTGRES_DB names `"" + $Database + "`", which this volume does not hold. It holds: " + ($databases -join ', ') + ". The first start of a new volume creates POSTGRES_DB; an existing volume keeps the databases it was created with. Set POSTGRES_DB to one of those names, or start with -Demo for the demo database.")
++    }
++    $query = 'psql -U $POSTGRES_USER -d ' + $Database + ' -Atc ''SHOW server_encoding'''
++    $lines = @(Get-DockerOutput compose exec -T db sh -c $query | Where-Object { "$_".Trim() -ne '' })
++    if ($LASTEXITCODE -ne 0 -or $lines.Count -eq 0) {
++        Stop-WithLogs ("The database `"" + $Database + "`" could not be asked for its text encoding; the message above says why.")
++    }
++    $encoding = "$($lines[$lines.Count - 1])".Trim()
++    if ($encoding -eq 'UTF8') {
++        Write-Host "The database stores text as UTF-8 ($Database)."
++        return
++    }
++    Stop-WithLogs ("The database `"" + $Database + "`" was created with the text encoding " + $encoding + ", and DarooBank needs UTF-8 for Persian text: names and search terms cannot be stored in it. Nothing was deleted. If this database is empty and you do not need it, its volume can be recreated deliberately, which deletes it; docs/LOCAL_REVIEW.md names that one command and the copy-first steps for a database you need.")
++}
++
++# Compose reads a duplicated name as its last line while a person reads the first, so a hand-edited
++# .env can mean two things at once. Rather than pick a side, the names are listed and the start stops.
++function Assert-EnvFileIsUnambiguous([string]$Text) {
++    $names = 'POSTGRES_DB', 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'DAROOBANK_DEMO_DATA', 'DAROOBANK_SECRET_KEY'
++    $repeated = @()
++    foreach ($name in $names) {
++        if ([regex]::Matches($Text, "(?m)^[ \t]*(?:export[ \t]+)?$name=").Count -gt 1) { $repeated += $name }
++    }
++    if ($repeated.Count -gt 0) {
++        Stop-WithMessage ("The .env file sets " + ($repeated -join ', ') + " more than once. Keep one line for each name, then start again.")
++    }
++}
++
+ function Stop-WithLogs([string]$Message) {
+     & docker compose ps --all
+     & docker compose logs --no-color --tail 40
+@@ -122,6 +191,8 @@ Push-Location $Root
+ try {
+     Assert-Docker
+     $settings = Initialize-EnvFile
++    Assert-EnvFileIsUnambiguous $settings
++    Assert-DemoNameSupported (Get-EnvValue $settings 'POSTGRES_DB')
+     if ($Demo) { $settings = Select-DemoDatabase $settings } else { $settings = Clear-DemoFlag $settings }
+ 
+     & docker compose config --quiet
+@@ -141,6 +212,7 @@ try {
+ 
+     & docker compose up -d --no-build --wait --wait-timeout 180 db
+     if ($LASTEXITCODE -ne 0) { Stop-WithLogs 'PostgreSQL did not start. If the message above says that its port is not available, change POSTGRES_PORT in .env.' }
++    Assert-DatabaseEncoding (Get-EnvValue $settings 'POSTGRES_DB') -WillCreate:$Demo
+     if ($Demo) {
+         # A volume made earlier holds only the database that was named then.
+         # No double quotes here: Windows PowerShell 5.1 drops them from arguments.
+diff --git a/scripts/windows/Status-DarooBank.ps1 b/scripts/windows/Status-DarooBank.ps1
+index d3b85c8..391c2ac 100644
+--- a/scripts/windows/Status-DarooBank.ps1
++++ b/scripts/windows/Status-DarooBank.ps1
+@@ -12,6 +12,15 @@ try {
+     Assert-Docker
+     Assert-EnvFile
+     & docker compose ps --all
++    $query = 'psql -U $POSTGRES_USER -d $POSTGRES_DB -Atc ''SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname = current_database()'''
++    $encoding = @(Get-DockerOutput compose exec -T db sh -c $query | Where-Object { "$_".Trim() -ne '' })
++    if ($LASTEXITCODE -eq 0 -and $encoding.Count -gt 0) {
++        $name = "$($encoding[$encoding.Count - 1])".Trim()
++        Write-Host "Database text encoding: $name"
++        if ($name -ne 'UTF8') {
++            Write-Host 'DarooBank needs UTF-8 for Persian text; docs/LOCAL_REVIEW.md explains the choices.' -ForegroundColor Yellow
++        }
++    }
+     Write-Host ''
+     & docker compose logs --no-color --tail $Lines
+     Write-Host ''
+diff --git a/scripts/windows/Test-Scripts.ps1 b/scripts/windows/Test-Scripts.ps1
+index 1c8002a..d28f1d9 100644
+--- a/scripts/windows/Test-Scripts.ps1
++++ b/scripts/windows/Test-Scripts.ps1
+@@ -11,6 +11,8 @@ $root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+ $envPath = Join-Path $root '.env'
+ if (Test-Path -LiteralPath $envPath) { throw 'There is already a .env here; this check is for a throwaway checkout.' }
+ $global:os = 'linux'; $global:volume = $false; $global:web = $null
++$global:encoding = 'UTF8'; $global:dbStarts = $true
++$global:databases = @('postgres', 'daroobank_dev')
+ 
+ $global:record = [IO.Path]::GetTempFileName()
+ $global:recorder = [IO.Path]::GetTempFileName()
+@@ -52,7 +54,11 @@ function global:docker {
+     if ($line -like '*config --format json*') { return '{"name": "daroobankcom"}' }
+     if ($line -like 'volume inspect*') { if (-not $global:volume) { $global:LASTEXITCODE = 1 }; return }
+     if ($line -like '*ps --status running*') { if ($global:web) { return 'abc' }; return }
+-    if ($line -like '*pg_database*') { return 'postgres', 'daroobank_dev' }
++    if ($line -like '*pg_encoding_to_char*') { if ($global:encoding) { return $global:encoding }; $global:LASTEXITCODE = 1; return }
++    if ($line -like '*SHOW server_encoding*') { if ($global:encoding) { return $global:encoding }; $global:LASTEXITCODE = 1; return }
++    if ($line -like '*createdb*') { $global:databases += 'daroobank_demo'; return }
++    if ($line -like '*pg_database*') { return $global:databases }
++    if ($line -like 'compose up* db' -and -not $global:dbStarts) { $global:LASTEXITCODE = 1; return }
+     if ($line -like 'compose up*web') {
+         if (-not $global:web) {
+             $folder = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
+@@ -121,6 +127,81 @@ try {
+     Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0 -and -not ($output -match 'Turned demo data off')) 'a second start has nothing to clear'
+     Assert ([IO.File]::ReadAllText($envPath) -ceq $cleared) 'the second start leaves .env alone'
+ 
++    # Compose accepts `export NAME=value` and quoted values, so the scripts must read them the same
++    # way; otherwise the site comes up with demo data off while the file says it is on.
++    $exported = $cleared.Replace('DAROOBANK_DEMO_DATA=0', 'export DAROOBANK_DEMO_DATA="0"')
++    [IO.File]::WriteAllText($envPath, $exported, (New-Object Text.UTF8Encoding $false))
++    Clear-Calls
++    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0) 'an export-prefixed, quoted flag is accepted'
++    Assert ([IO.File]::ReadAllText($envPath) -ceq $exported) 'a value that already means off is not rewritten'
++    $exportedOn = $exported.Replace('DAROOBANK_DEMO_DATA="0"', 'DAROOBANK_DEMO_DATA="1"')
++    [IO.File]::WriteAllText($envPath, $exportedOn, (New-Object Text.UTF8Encoding $false))
++    Clear-Calls
++    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0) 'a quoted demo flag on a normal database still starts'
++    Assert ([IO.File]::ReadAllText($envPath) -match '(?m)^DAROOBANK_DEMO_DATA=0$') 'the quoted stale flag is cleared'
++    Assert ($output -match 'Turned demo data off') 'the quoted flag is explained'
++    Assert (-not @(Get-Calls | Where-Object { $_ -match 'seed_demo_data' })) 'nothing is seeded after a quoted flag'
++    $quotedExportDb = $cleared.Replace('POSTGRES_DB=daroobank_dev', 'export POSTGRES_DB="daroobank_dev"')
++    [IO.File]::WriteAllText($envPath, $quotedExportDb, (New-Object Text.UTF8Encoding $false))
++    Clear-Calls
++    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0 -and [IO.File]::ReadAllText($envPath) -ceq $quotedExportDb) 'an export-prefixed database name is read and kept'
++
++    # The same name twice means two things: Compose takes the last line, a person reads the first.
++    $twice = $cleared + 'DAROOBANK_DEMO_DATA=1' + "`n"
++    [IO.File]::WriteAllText($envPath, $twice, (New-Object Text.UTF8Encoding $false))
++    Clear-Calls
++    Assert ((Run 'Start') -eq 1 -and $output -match 'more than once' -and $output -match 'DAROOBANK_DEMO_DATA') 'a name set twice is refused and named'
++    Assert ([IO.File]::ReadAllText($envPath) -ceq $twice) 'the duplicated .env is left alone'
++    Assert (-not @(Get-Calls | Where-Object { $_ -match 'seed_demo_data' })) 'nothing is seeded from an ambiguous .env'
++    [IO.File]::WriteAllText($envPath, $cleared, (New-Object Text.UTF8Encoding $false))
++
++    # A name that only looks like a demo name is refused with the rule in the message: PowerShell's
++    # -like ignores case, Django's rule does not, and a silent difference would refuse the seed later.
++    $upper = $cleared.Replace('POSTGRES_DB=daroobank_dev', 'POSTGRES_DB=DAROOBANK_DEMO')
++    [IO.File]::WriteAllText($envPath, $upper, (New-Object Text.UTF8Encoding $false))
++    Clear-Calls
++    Assert ((Run 'Start') -eq 1 -and $output -match 'lower case' -and $output -match 'DAROOBANK_DEMO') 'an upper-case demo name is refused and explained'
++    Assert ([IO.File]::ReadAllText($envPath) -ceq $upper) 'the refused name leaves .env alone'
++
++    # A .env saved by a Windows editor begins with a byte order mark and uses CRLF. The first name
++    # must still be read, or the start would append a second copy of it.
++    $bom = $cleared.Replace("`n", "`r`n")
++    [IO.File]::WriteAllText($envPath, $bom, (New-Object Text.UTF8Encoding $true))
++    Clear-Calls
++    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0) 'a .env with a byte order mark and CRLF starts'
++    Assert ((Run 'Start' @{SkipBuild = $true; Demo = $true}) -eq 0) 'the demo switch works on that .env'
++    $bomText = [IO.File]::ReadAllText($envPath)
++    Assert (@([regex]::Matches($bomText, '(?m)^POSTGRES_DB=')).Count -eq 1) 'the first name is read, so no duplicate is appended'
++    # CRLF: in .NET, $ does not match before a carriage return, so an optional \r is required.
++    Assert ($bomText -match '(?m)^POSTGRES_DB=daroobank_demo\r?$') 'the demo name replaced the first line of that .env'
++
++    # A name the volume does not hold is its own message: a renamed POSTGRES_DB, or a volume made
++    # before the name was chosen. The message lists what the volume does hold.
++    $lost = $cleared.Replace('POSTGRES_DB=daroobank_dev', 'POSTGRES_DB=not_in_this_volume')
++    [IO.File]::WriteAllText($envPath, $lost, (New-Object Text.UTF8Encoding $false))
++    Clear-Calls
++    Assert ((Run 'Start') -eq 1 -and $output -match 'does not hold' -and $output -match 'daroobank_dev') 'a database the volume does not hold is refused and the list is shown'
++    Assert ([IO.File]::ReadAllText($envPath) -ceq $lost) 'the unknown name leaves .env alone'
++    [IO.File]::WriteAllText($envPath, $cleared, (New-Object Text.UTF8Encoding $false))
++
++    # An existing database with another encoding cannot hold Persian text. The start must say so
++    # before anything writes to it, and must not touch the volume.
++    [IO.File]::WriteAllText($envPath, $cleared, (New-Object Text.UTF8Encoding $false))
++    $global:encoding = 'SQL_ASCII'
++    Clear-Calls
++    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 1 -and $output -match 'UTF-8' -and $output -match 'SQL_ASCII') 'a database that is not UTF-8 is refused and explained'
++    Assert ([IO.File]::ReadAllText($envPath) -ceq $cleared) 'the refusal leaves .env alone'
++    Assert (-not @(Get-Calls | Where-Object { $_ -match ' down|-v' })) 'the refusal removes no volume'
++    Assert (-not @(Get-Calls | Where-Object { $_ -match 'seed_demo_data' })) 'nothing is seeded into a database with the wrong encoding'
++    $global:encoding = 'UTF8'
++    Assert ((Run 'Status') -eq 0 -and $output -match 'Database text encoding: UTF8') 'status names the database encoding'
++
++    # An interrupted start (the database never comes up) must not lose the secrets in .env.
++    $global:dbStarts = $false
++    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 1 -and $output -match 'PostgreSQL did not start') 'a database that does not start is reported'
++    $global:dbStarts = $true
++    Assert ([IO.File]::ReadAllText($envPath) -ceq $cleared) 'the interrupted start leaves .env alone'
++
+     # A demo database keeps its own .env: only a database that is not a demo one loses the flag.
+     $demoAgain = $cleared.Replace('POSTGRES_DB=daroobank_dev', 'POSTGRES_DB=daroobank_demo')
+     [IO.File]::WriteAllText($envPath, $demoAgain, (New-Object Text.UTF8Encoding $false))
+diff --git a/scripts/windows/check_stack.sh b/scripts/windows/check_stack.sh
+index 147dabf..9bee3b3 100644
+--- a/scripts/windows/check_stack.sh
++++ b/scripts/windows/check_stack.sh
+@@ -48,6 +48,25 @@ script Start
+ before="$(sha256sum .env)"
+ sql 'CREATE TABLE owner_probe (value integer); INSERT INTO owner_probe VALUES (42);' daroobank_dev >>"$log"
+ 
++begin 'the database stores text as UTF-8, and a database without it is refused'
++[ "$(sql 'SHOW server_encoding' daroobank_dev)" = UTF8 ]
++docker compose exec -T web python -m tools.wait_for_database >>"$log" 2>&1
++grep -qF 'Database encoding: UTF8.' "$log"
++# A database created by hand with another encoding: nothing may be written to it, and the owner
++# must read why. This probe is created empty and dropped in the same step.
++sql "CREATE DATABASE encoding_probe TEMPLATE template0 ENCODING 'SQL_ASCII' LC_COLLATE 'C' LC_CTYPE 'C'" postgres
++if docker compose exec -T -e POSTGRES_DB=encoding_probe web python -m tools.wait_for_database >>"$log" 2>&1; then
++  echo 'A database with the wrong encoding was accepted' >>"$log"; false
++fi
++grep -qF 'needs UTF-8' "$log"
++cp .env .env.before-encoding
++sed -i 's/^POSTGRES_DB=.*/POSTGRES_DB=encoding_probe/' .env
++refused 'needs UTF-8' Start -SkipBuild
++mv .env.before-encoding .env
++[ "$(sql "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public'" encoding_probe)" = 0 ]
++sql 'DROP DATABASE encoding_probe' postgres
++[ "$(sql "SELECT count(*) FROM pg_database WHERE datname = 'encoding_probe'" postgres)" = 0 ]
++
+ begin 'no secret is printed or copied into the image'
+ for name in DAROOBANK_SECRET_KEY POSTGRES_PASSWORD; do
+   [ "$(value $name | wc -c)" -ge 48 ]
+diff --git a/tools/wait_for_database.py b/tools/wait_for_database.py
+index 02bd63f..e44b7b9 100644
+--- a/tools/wait_for_database.py
++++ b/tools/wait_for_database.py
+@@ -29,8 +29,50 @@ def wait_for_database(timeout=60, interval=2):
+     return False
+ 
+ 
++ENCODING_QUERY = ("SELECT pg_encoding_to_char(encoding) FROM pg_database "
++                  "WHERE datname = current_database()")
++UTF8 = 'UTF8'
++REFUSAL = """This database was created with the text encoding {encoding}, and DarooBank needs UTF-8.
++Persian product names and search terms cannot be stored in a database that is not UTF-8, so the
++site would fail on its first Persian record. Nothing has been deleted or changed.
++
++What to do, in order of preference:
++  * If this database is empty and you do not need it, you can deliberately recreate its volume:
++    `docker compose down -v` deletes that one volume, and the next start creates a UTF-8 database.
++    No script runs this for you, and it is the only command here that removes data.
++  * If it holds data you want to keep, copy it out before you touch the volume: docs/LOCAL_REVIEW.md
++    gives the exact commands, in order, and they are the only ones you need.
++  * docs/LOCAL_REVIEW.md, section "If the database was created with the wrong encoding", has the
++    same steps with the paths and the checks.
++
++Do not remove a volume that holds records you still need."""
++
++
++def database_encoding():
++    """The text encoding of the database this process is connected to, for example 'UTF8'."""
++    with connections['default'].cursor() as cursor:
++        cursor.execute(ENCODING_QUERY)
++        return cursor.fetchone()[0]
++
++
++def require_utf8_database():
++    """True when the database stores text as UTF-8; otherwise explain and return False.
++
++    A database created by `compose.yaml` is UTF-8. One created by hand, or by an older stack with
++    another encoding, is not, and Persian text in it fails with an error that names no cause.
++    """
++    encoding = database_encoding()
++    if encoding == UTF8:
++        print('Database encoding: UTF8.')
++        return True
++    print(REFUSAL.format(encoding=encoding), file=sys.stderr)
++    return False
++
++
+ if __name__ == '__main__':
+     if not wait_for_database():
+         print('PostgreSQL did not become ready during the retry window.', file=sys.stderr)
+         sys.exit(1)
+     print('PostgreSQL is ready.')
++    if not require_utf8_database():
++        sys.exit(1)

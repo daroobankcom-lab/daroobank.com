@@ -76,7 +76,7 @@ APPROVAL_ROUTES = 0
 PUBLICATION_ROUTES = 1
 RE_REVIEW_ROUTES = 1
 WITHDRAW_ROUTES = 1
-STAFF_ROUTES = 54
+STAFF_ROUTES = 55
 QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profession', 'licence',
                             'license', 'credential', 'certif')
 QUALIFICATION_LINES = 30
@@ -501,15 +501,16 @@ class DataGovernancePlanTests(SimpleTestCase):
                 if re.search(r'published\s*=\s*True|verified_at\s*=', line):
                     writers.append(('%s:%d' % (path, number), line.strip()))
         self.assertEqual([site for site, _ in writers], ['catalog/manual_forms.py:39',
+                                                         'catalog/manual_views.py:68',
                                                          'catalog/models.py:44',
                                                          'catalog/services.py:67',
                                                          'daroobank/demo_data.py:46',
                                                          'pricing/approvals.py:186',
                                                          'pricing/models.py:154'],
                          'project code began writing the publication state: %s' % writers)
-        self.assertIn('verified_at = models.DateTimeField(null=True, blank=True)', writers[1][1],
+        self.assertIn('verified_at = models.DateTimeField(null=True, blank=True)', writers[2][1],
                       'the one `verified_at =` is no longer the field declaration')
-        self.assertIn('published=True, verified_at__isnull=False', writers[2][1],
+        self.assertIn('published=True, verified_at__isnull=False', writers[3][1],
                       'the one `published=True` is no longer the public read filter')
         self.assertIn('for legacy catalog presentations, no route publishes and no route withdraws', loose(self.plan))
         self.assertIn('0 routes publish or withdraw', loose(self.record))
@@ -1239,13 +1240,15 @@ class DataGovernancePlanTests(SimpleTestCase):
         # documents and suites — all six documents named above — and because the price and clinical
         # publication slices add nine code/template files beside their documents, and the
         # manual catalog entry delivery (AI-02) adds nine more code/template/migration files, and
-        # the catalog identity-package IRC migration adds one more code file.
+        # the catalog identity-package IRC migration adds one more code file, and
+        # the final manual catalogue UI delivery adds two more files (the swap
+        # template and its workflow test module).
         tree_files = owner_constant('daroobank/test_database_connection_plan.py', 'TREE_FILE_COUNT')
         self.assertEqual(len(tracked_files()), tree_files + 3,
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2,
                          'the tree moved by more than later deliveries added')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

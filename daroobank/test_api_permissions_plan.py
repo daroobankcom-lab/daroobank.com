@@ -323,10 +323,10 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         names = {name for name, _pat, _cb in entries}
         staff_names = {name for name in names if name.startswith('staff_')}
         public_names = {name for name in names if not name.startswith('staff_')}
-        self.assertEqual(len(entries), 69)
-        self.assertEqual(len(staff_names), 54)
+        self.assertEqual(len(entries), 70)
+        self.assertEqual(len(staff_names), 55)
         self.assertEqual(len(public_names), 15)
-        self.assertEqual(len(ROUTES), 52)
+        self.assertEqual(len(ROUTES), 53)
         self.assertEqual(len(ALL_PERMISSIONS), 19)
         self.assertEqual(len(VIEW_PERMISSIONS), 6)
 
@@ -373,13 +373,13 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
             elif 'inspect_lineage' in src or 'inspect_manifest' in src:
                 service_routes.add(name)
 
-        self.assertEqual(by_app, {'daroobank': 3, 'catalog': 31, 'pricing': 8, 'ingestion': 4, 'clinical': 17, 'sources': 6})
+        self.assertEqual(by_app, {'daroobank': 3, 'catalog': 32, 'pricing': 8, 'ingestion': 4, 'clinical': 17, 'sources': 6})
         self.assertEqual(perm_decorators, [])
-        self.assertEqual(login_required_count, 52)
-        self.assertEqual((safe_count, dual_count, post_count), (44, 12, 9))
+        self.assertEqual(login_required_count, 53)
+        self.assertEqual((safe_count, dual_count, post_count), (44, 13, 9))
         self.assertEqual(cbv_names, {'staff_login', 'staff_logout'})
         self.assertEqual(health_names, {'health_live', 'health_ready'})
-        self.assertEqual(len(inline_routes), 47)
+        self.assertEqual(len(inline_routes), 48)
         self.assertEqual(helper_routes, HELPER_DELEGATED_ROUTES)
         self.assertEqual(service_routes, SERVICE_DELEGATED_ROUTES)
 
@@ -391,7 +391,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         counts = {'all': 0, 'any': 0, 'staff': 0}
         for _name, _kwargs, _method, req in ROUTES:
             counts[req[0]] += 1
-        self.assertEqual(counts, {'all': 47, 'any': 4, 'staff': 1})
+        self.assertEqual(counts, {'all': 48, 'any': 4, 'staff': 1})
         self.assertEqual([row['name'] for row in authorization_review.public_rows()
                           if row['pattern'].startswith('api/v1/')],
                          ['search_api', 'openapi_document', 'presentation_api',
@@ -436,7 +436,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         self.assertEqual((len(RESOLVING), len(NON_MATCHING)), (4, 9))
         self.assertEqual(len(QUERY_VARIANTS), 9)
         self.assertEqual(KIND_FILTER_ROUTE, 'staff_import_receipts')
-        self.assertEqual((len(POST_ONLY_ROUTES), len(DUAL_METHOD_ROUTES)), (9, 12))
+        self.assertEqual((len(POST_ONLY_ROUTES), len(DUAL_METHOD_ROUTES)), (9, 13))
         self.assertEqual(len(ROUTES) - len(POST_ONLY_ROUTES) - len(DUAL_METHOD_ROUTES), 31)
         self.assertEqual(METHODS, ('GET', 'HEAD', 'OPTIONS', 'PUT', 'PATCH', 'DELETE'))
         self.assertEqual(DESTRUCTIVE, ('PUT', 'PATCH', 'DELETE'))
@@ -448,7 +448,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         self.assertEqual(len(VARIABLE_HEADERS), 9)
         self.assertEqual(len(VOLATILE_HEADERS), 3)
         self.assertEqual(sorted(SAMPLE_ROUTES), ['staff_price_sample', 'staff_product_sample'])
-        self.assertEqual(54 * (len(METHODS) + 1) * 4, 1512)
+        self.assertEqual(55 * (len(METHODS) + 1) * 4, 1540)
         self.assertEqual(len(PUBLIC_ROUTES), 27)
         self.assertEqual(len(PUBLIC_HEADER_ROUTES), 8)
         self.assertIn('XFrameOptionsMiddleware', read(SETTINGS))
@@ -649,7 +649,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
                 r_4301_true = client.get(f"/api/v1/products/{'9' * 4301}/")
                 self.assertEqual(r_4301_true.status_code, 404)
                 self.assertEqual(r_4301_true.headers['Content-Type'], 'text/html; charset=utf-8')
-                self.assertEqual(len(r_4301_true.content), 28919)
+                self.assertEqual(len(r_4301_true.content), 29122)
                 self.assertIn(b'daroobank.urls', r_4301_true.content)
 
         r_spec = client.get('/api/v1/openapi.json')

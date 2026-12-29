@@ -104,10 +104,10 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
                 'daroobank/session_guard.py',
                 'daroobank/settings.py']
 PROJECT_MODULE_COUNT = 143
-TEST_MODULE_COUNT = 256
+TEST_MODULE_COUNT = 257
 LOGIN_ROUTE_TESTS = 48
-ROUTE_COUNT = 69
-STAFF_ROWS = 54
+ROUTE_COUNT = 70
+STAFF_ROWS = 55
 PUBLIC_ROWS = 15
 USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'first_name',
                 'last_name', 'email', 'is_staff', 'is_active', 'date_joined']

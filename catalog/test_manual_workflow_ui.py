@@ -10,13 +10,15 @@ the repair CLI's generic handling of guard refusals. All data is fabricated
 synthetic data for local review only.
 """
 import io
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import CommandError, call_command
-from django.db import connection, transaction
+from django.db import close_old_connections, connection, transaction
 from django.db.models.query import QuerySet
-from django.test import Client, TestCase, override_settings
+from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -453,3 +455,80 @@ class ManualWorkflowUiTests(TestCase):
         # Final AI-02: the database derives the projection on update, so the
         # row already carries 'ui-repair-002'; the refused repair wrote nothing.
         self.assertEqual(product.irc_normalized, 'ui-repair-002')
+
+
+@override_settings(STAFF_PORTAL_ENABLED=True, DEBUG=True,
+                   AUTHENTICATION_BACKENDS=['django.contrib.auth.backends.ModelBackend'],
+                   SESSION_ENGINE='django.contrib.sessions.backends.db')
+class ManualSwapInflightTests(TransactionTestCase):
+    """Parked-write boundary for the swap route (not global revocation)."""
+
+    def setUp(self):
+        self.owner = make_user('ui-swap-inflight-owner', 'view_productpresentation',
+                               'add_productpresentation', 'change_productpresentation')
+        self.first = create_presentation(
+            actor=self.owner, reason=REASON,
+            data={**DATA, 'name_fa': 'رکورد درون‌پروازی جابه‌جایی اول ساختگی', 'irc': 'UI-INF-A1'})
+        self.second = create_presentation(
+            actor=self.owner, reason=REASON,
+            data={**DATA, 'name_fa': 'رکورد درون‌پروازی جابه‌جایی دوم ساختگی', 'irc': 'UI-INF-B2'})
+
+    def invalidate_and_reactivate(self, account):
+        def change():
+            current = get_user_model().objects.get(pk=account.pk)
+            current.is_active = False
+            current.set_unusable_password()
+            current.save(update_fields=['is_active', 'password'])
+            get_user_model().objects.filter(pk=account.pk).update(is_active=True)
+        return change
+
+    def test_swap_route_denied_after_password_invalidation(self):
+        # The swap POST parks at the service entry (after the view's own
+        # checks, before swap_irc's session recheck). Invalidating and
+        # reactivating the account there must deny the resumed write: the
+        # session hash no longer matches, so neither IRC moves and no
+        # revision is written for the attempted exchange.
+        from .intake import require_staff as real_require_staff
+
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.owner)
+        client.get(reverse('staff_catalog_manual_list'))
+        token = client.cookies['csrftoken'].value
+        ready, resume = Event(), Event()
+
+        def paused(*args, **kwargs):
+            ready.set()
+            if not resume.wait(10):
+                raise TimeoutError('Synthetic in-flight swap did not resume')
+            return real_require_staff(*args, **kwargs)
+
+        def post_swap():
+            close_old_connections()
+            try:
+                return client.post(reverse('staff_catalog_manual_swap'),
+                                   {'first': self.first.pk, 'second': self.second.pk,
+                                    'reason': 'جابه‌جایی درون‌پروازی ساختگی'},
+                                   HTTP_X_CSRFTOKEN=token)
+            finally:
+                close_old_connections()
+
+        with patch('catalog.manual_entry.require_staff', side_effect=paused):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                future = pool.submit(post_swap)
+                try:
+                    self.assertTrue(ready.wait(10), 'Synthetic swap did not reach its service entry')
+                    self.invalidate_and_reactivate(self.owner)()
+                    self.first.refresh_from_db()
+                    self.second.refresh_from_db()
+                    self.assertEqual(self.first.irc, 'UI-INF-A1')
+                    self.assertEqual(self.second.irc, 'UI-INF-B2')
+                finally:
+                    resume.set()
+                response = future.result(timeout=20)
+        self.assertIn(response.status_code, (302, 403))
+        self.first.refresh_from_db()
+        self.second.refresh_from_db()
+        self.assertEqual(self.first.irc, 'UI-INF-A1')
+        self.assertEqual(self.second.irc, 'UI-INF-B2')
+        self.assertEqual(PresentationRevision.objects.filter(presentation=self.first).count(), 1)
+        self.assertEqual(PresentationRevision.objects.filter(presentation=self.second).count(), 1)

@@ -306,12 +306,12 @@ DEPLOY_FILES = ['check_image.sh', 'check_proxy.sh', 'gunicorn.conf.py', 'healthc
                 'nginx.conf', 'scan_image.sh']
 CONFIG_TOKENS = ['alert', 'monitor', 'sentry', 'datadog', 'prometheus', 'grafana', 'opentelemetry',
                  'logzio', 'papertrail', 'slack', 'pagerduty']
-ROUTE_COUNT = 69
-STAFF_ROUTE_COUNT = 54
+ROUTE_COUNT = 70
+STAFF_ROUTE_COUNT = 55
 HEALTH_ROUTE_COUNT = 2
 API_ROUTE_COUNT = 5
 PUBLIC_ROUTE_COUNT = 8
-URLS_LINES = 85
+URLS_LINES = 86
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
 PROJECT_MODULE_COUNT = 134
@@ -366,8 +366,8 @@ DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && py
 # own to move, so the sweep walks the table inventory minus that one relation.
 SWEEP_VIEWS = 1
 SWEEP_TABLES = 42
-ANONYMOUS_STATUSES = {200: 10, 302: 52, 404: 6, 405: 1}
-AUTHENTICATED_STATUSES = {200: 32, 404: 27, 405: 10}
+ANONYMOUS_STATUSES = {200: 10, 302: 53, 404: 6, 405: 1}
+AUTHENTICATED_STATUSES = {200: 33, 404: 27, 405: 10}
 ANONYMOUS_RECORDS = 7
 AUTHENTICATED_RECORDS = 37
 EMAIL_SHAPED = ['checkout@v7.0.1', 'user@evil.example']
@@ -1239,7 +1239,7 @@ class RequestFootprintTests(TransactionTestCase):
         failures = authenticated['statuses'].get(404, 0) + authenticated['statuses'].get(405, 0)
         self.assertEqual(len(authenticated['records']), failures,
                          'a record no longer corresponds to a failed request')
-        self.assertEqual(authenticated['statuses'][200], 32,
+        self.assertEqual(authenticated['statuses'][200], 33,
                          'the number of successful authenticated reads moved')
         self.assertLess(ANONYMOUS_RECORDS, AUTHENTICATED_RECORDS,
                         'the plan compares the two sweeps in a way the numbers do not support')

@@ -135,7 +135,7 @@ class StaffMethodSweepTests(TestCase):
         self.assertEqual(len(groups['dual']), 13)
         self.assertEqual(len(groups['post-only']), 11)
         self.assertEqual(sorted(groups['staff_login'] + groups['staff_logout']), list(AUTH_ROUTES))
-        self.assertEqual(sum(len(value) for value in groups.values()), 55)
+        self.assertEqual(sum(len(value) for value in groups.values()), 59)
 
     def test_no_route_accepts_a_destructive_method(self):
         login = reverse('staff_login')

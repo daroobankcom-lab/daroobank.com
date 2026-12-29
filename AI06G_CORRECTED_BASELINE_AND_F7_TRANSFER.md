@@ -242,6 +242,12 @@ in any of the twenty-five.
 | `main` | `ba774e87449e376fcf750c3feff8345403fa6edc` — untouched |
 | Deployed, merged, published | nothing |
 
+**Reproduced from nothing, twice.** A fresh worktree at `13b1406`, both patches applied with plain
+`git apply` — F-7 then the port, and then again port then F-7 — gives **the same tree,
+`6d88ea301ed9f37379c7b8a874ab937cf78fd586`, 842 files, in both orders**, byte for byte the tree that was
+measured. Each patch also passes `git apply --check` on the pristine baseline on its own, so the two can be
+taken separately.
+
 The patches are in `ai06-patches/` with their checksums in `ai06-patches/ai06fg.sha256`; the worklog is
 `ai06g-worklog.md`. Both patches apply to the baseline with `git apply`; the F-7 one alone reproduces the
 two-file change, and the UTF-8 one alone reproduces the fifteen-file port.

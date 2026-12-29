@@ -35,6 +35,9 @@ and file populations the reports enlarge; three are the same non-test module cou
 `ai06e-report-audit.py`, which the assertion text names outright:
 `Lists differ: ['ai06e-report-audit.py', 'daroobank/manage…py'] != [...]`.
 
+Reproduced from nothing: a fresh worktree at `13b1406` with both patches applied by plain `git apply`, in
+either order, gives tree `6d88ea301ed9f37379c7b8a874ab937cf78fd586` — the tree that was measured, exactly.
+
 Practical consequence: **do not merge this branch into a product tree.** Apply
 `ai06-patches/ai06f-f7-projection-repair.diff` and
 `ai06-patches/ai06g-utf8-corrected-baseline.diff` to `13b1406` (checksums in

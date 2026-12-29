@@ -395,6 +395,6 @@ def csv_import(request):
 def csv_cancel(request):
     require_staff(request.user, VIEW, ADD)
     if request.POST.get('confirm') != '1':
-        return HttpResponseBadRequest('Confirmation required.')
+        return HttpResponseBadRequest('برای لغو پیش‌نمایش باید تأیید کنید.')
     request.session.pop(SESSION_KEY, None)
     return redirect('staff_catalog_manual_import')

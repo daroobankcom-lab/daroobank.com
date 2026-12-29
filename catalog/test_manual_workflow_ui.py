@@ -313,6 +313,15 @@ class ManualWorkflowUiTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertNotContains(response, DATA['name_fa'], status_code=403)
 
+    def test_csv_cancel_without_confirmation_is_a_persian_400(self):
+        # Acceptance audit F1: every user-visible manual-catalogue response
+        # is Persian; the cancel endpoint's bare 400 body included.
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse('staff_catalog_manual_import_cancel'), {})
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, 'برای لغو پیش‌نمایش باید تأیید کنید.', status_code=400)
+        self.assertNotContains(response, 'Confirmation required', status_code=400)
+
     # --- AI-02 guard interaction ------------------------------------------
     def test_schema_inspection_verifies_the_known_partial_unique(self):
         # Final AI-02 (patch 11): the registry's partial unique index is a

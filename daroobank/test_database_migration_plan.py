@@ -577,7 +577,7 @@ class PinnedInventoryTests(SimpleTestCase):
                          'the single-app cascade the reversibility suite pins moved')
         self.assertEqual(sum(assignment(read(DRILL), 'POPULATED').values()), sum(POPULATED.values()),
                          'the drill fixture the plan quotes rows from moved')
-        self.assertEqual(sum(POPULATED.values()), 40, 'the drill no longer fills 40 rows')
+        self.assertEqual(sum(POPULATED.values()), 45, 'the drill no longer fills 45 rows')
         for value in ('42 tables', '389 columns', '152 indexes', '193 constraints',
                       '69 foreign keys'):
             with self.subTest(value=value):

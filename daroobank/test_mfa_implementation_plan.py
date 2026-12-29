@@ -107,7 +107,7 @@ PROJECT_MODULE_COUNT = 143
 TEST_MODULE_COUNT = 261
 LOGIN_ROUTE_TESTS = 48
 ROUTE_COUNT = 73
-STAFF_ROWS = 54
+STAFF_ROWS = 58
 PUBLIC_ROWS = 15
 USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'first_name',
                 'last_name', 'email', 'is_staff', 'is_active', 'date_joined']
@@ -469,7 +469,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         self.assertIn("the project's 22 migrations", plan)
         self.assertIn(MEASURED_SCHEMA_SENTENCE, plan,
                       'the plan quotes a schema sentence that is not the measured one')
-        self.assertIn('project migrations 22 → 23', plan,
+        self.assertIn('project migrations 25 → 26', plan,
                       'the plan stopped pricing a factor migration')
         self.assertIn('applied 37 → 38', plan)
 

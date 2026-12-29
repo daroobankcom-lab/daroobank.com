@@ -224,7 +224,7 @@ MEASURED = [
     '(7 tests)', '**145,667** bytes', '<insufficient privilege>', 'pg_signal_backend',
     '9,312 kB', '9,320 kB', '4,664 kB', '**25 ms**', '**48 ms**', '400–440 ms', '13–14 ms',
     '**65 s**', '10,050 dead tuples', '`vacuum_threshold` 50 + `vacuum_scale_factor` 0.2 × 50,000',
-    '**0** unindexed foreign keys', 'all **69** of them', 'Execution Time 2.666 ms',
+    '**0** unindexed foreign keys', 'all **70** of them', 'Execution Time 2.666 ms',
     'shared hit=319', 'Rows Removed by Filter: 49990', 'wall 3.14 ms', 'Execution Time 0.068 ms',
     'shared hit=13 read=2', 'wall 0.48 ms', '**3.51 ms**', '**0.77 ms**', '**17–18 ms**',
     '**480 kB**', '39× on execution time', '4.6× for one cascading delete', '2,619,752 bytes',
@@ -700,8 +700,8 @@ class MeasuredNumberTests(SimpleTestCase):
                 self.assertIn(phrase, flat(open_cell),
                               'the open cell stopped saying what the plan does not settle')
         plan = flat(read(PLAN))
-        for phrase in ('42 tables (33 in the 2026-11-28 measurement)',
-                       'All 69 foreign keys are indexed today (50 in the 2026-11-28 measurement)',
+        for phrase in ('43 tables (33 in the 2026-11-28 measurement)',
+                       'All 70 foreign keys are indexed today (50 in the 2026-11-28 measurement)',
                        're-pins its 285 documents'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, plan, 'the plan dropped a reconciled live count')

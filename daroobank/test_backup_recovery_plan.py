@@ -252,16 +252,16 @@ CI_GATE_FACTS = {'STEP_COUNT': 31, 'RUN_STEP_COUNT': 23, 'USES_COUNT': 8, 'ERROR
 CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 196,
                   'foreign keys': 70, 'applied migrations': 44}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
-SCHEMA_TABLE_COUNT = 43
+SCHEMA_TABLE_COUNT = 44
 UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynonym', 'catalog.FormulationComponent',
                        'ingestion.ImportReceiptItem', 'staff_security.StaffLoginWindow',
                        'staff_security.PublicReadWindow', 'catalog.IrcHolder',
                        'catalog.IrcAcknowledgement')
 PROJECT_MODEL_COUNT = 34
 ATTRIBUTED_MODEL_COUNT = 26
-POPULATED_TABLES = 34
+POPULATED_TABLES = 35
 POPULATED_ROWS = 40
-MIGRATION_MODULES = 26
+MIGRATION_MODULES = 29
 APPLIED_MIGRATIONS = 41
 COMMAND_COUNT = 13
 REQUIREMENTS_LINES = 94

@@ -110,7 +110,7 @@ MISSING_PK = 999_999_999
 KIND = 'ingredient'
 SESSION_TABLE = 'django_session'
 # Pinned after measurement; a change here means the read surface changed shape.
-STAFF_STATUSES = Counter({200: 24, 404: 21, 405: 10})
+STAFF_STATUSES = Counter({200: 25, 404: 22, 405: 12})
 PUBLIC_STATUSES = Counter({200: 9, 404: 6})
 
 

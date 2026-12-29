@@ -106,7 +106,7 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
 PROJECT_MODULE_COUNT = 145
 TEST_MODULE_COUNT = 262
 LOGIN_ROUTE_TESTS = 48
-ROUTE_COUNT = 70
+ROUTE_COUNT = 74
 STAFF_ROWS = 55
 PUBLIC_ROWS = 15
 USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'first_name',
@@ -465,7 +465,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         counts = {app: len(list((ROOT / app / 'migrations').glob('0*.py')))
                   for app in MIGRATION_COUNTS}
         self.assertEqual(counts, MIGRATION_COUNTS, 'the migration inventory changed')
-        self.assertEqual(sum(counts.values()), 26, 'the project migration count moved')
+        self.assertEqual(sum(counts.values()), 29, 'the project migration count moved')
         self.assertIn("the project's 26 migrations", plan)
         self.assertIn(MEASURED_SCHEMA_SENTENCE, plan,
                       'the plan quotes a schema sentence that is not the measured one')

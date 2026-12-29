@@ -6,8 +6,8 @@ worker isolation"*, to *"Use expand/contract migrations and versioned API; snaps
 destructive change"* and to *"Define rollback including content/cache and migration compatibility
 before release"* — and then reports what
 [ADR 0225](ARCHITECTURE_DECISIONS/0225-populated-rollback-drill.md) measured: *"A measured rollback
-of this schema is not one command"*, the plan for `migrate catalog zero` *"is 11 migrations, is not
-ordered by app (`ingestion 0002` runs first) and commits each migration alone, so a block on any
+of this schema is not one command"*, the plan for `migrate catalog zero` *"is 22 migrations, is not
+ordered by app (`pricing 0006` runs first) and commits each migration alone, so a block on any
 table it touches leaves the database half undone with rows already destroyed"*, and the instruction
 that follows is *"Set `lock_timeout`, stop the writers, copy the tables the cascade will drop before
 starting"*. `docs/OPERATIONS_RUNBOOK.md` tells an operator to *"rerun in staging, then explicitly

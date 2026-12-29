@@ -224,6 +224,8 @@ check('the corrected tree carries no node_modules', 'node_modules' not in git('l
 # 13. The final-tip run.
 check('the report names the final-tip run 52570531834', '52570531834' in R7)
 check('the report names the final branch tip 601872b', '601872b' in R7)
+check('the report gives the integrated tree in section 4 too', '| **Integrated application tree** | **`6d88ea301ed9f37379c7b8a874ab937cf78fd586`** |' in R7)
+check('the report names the tip that carried the handoff audit', '5eabc42' in R7)
 
 
 # 14. The register table in the report against the log it was taken from.

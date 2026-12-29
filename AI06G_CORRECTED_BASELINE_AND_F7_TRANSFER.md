@@ -108,7 +108,7 @@ verified, and the new one is derived from it rather than edited over it.
 | Measured reconciliation | `:75 → :76` in the plan and its pin |
 | **Trees changed in total** | **17 files** (2 F-7 + 15 port) |
 | Tracked files after | **842** — nothing added or removed |
-| **Integrated application tree** | **see the tree hash in §8** |
+| **Integrated application tree** | **`6d88ea301ed9f37379c7b8a874ab937cf78fd586`** |
 
 ## 5. The failure register the addendum asked to preserve
 
@@ -161,9 +161,9 @@ module, and three assertions notice. It is evidence, its effect is measured here
 is not in the product tree — which is why the corrected tree in §6 passes all twenty-five of these tests
 unchanged.
 
-Every one of them is a *population* assertion — a count of files, documents, or lines that this delivery's
-own reports enlarge — and none of them tests the change, the scripts or the guides. The reconciliation is in
-§6: on the corrected tree, with the same tests and no assertion relaxed or deleted, all of them pass.
+All twenty-five assertion messages are counts (`N != M`), tuple comparisons or list comparisons — not one
+of them is a behaviour assertion — and each names a population this delivery's own evidence enlarges. The
+reconciliation is in §6: on the corrected tree, same tests, nothing relaxed, nothing deleted, all pass.
 
 ## 6. The corrected tree, measured
 
@@ -203,7 +203,8 @@ used, pointed at this tree.
 
 | | |
 |---|---|
-| Branch tip | `e6f9101` on `arena/4155a4b9-daroobank-com` |
+| Branch tip | `5eabc42` on `arena/4155a4b9-daroobank-com` |
+| The commit whose code CI measured | `e6f9101` |
 | CI run on the code commit | **`52561282229`** — *Development checks* |
 | CI run on the final branch tip `601872b` | **`52570531834`** — `compose`, `local-review`, `windows-scripts` **success**; `django` **failure at step 9**, ten annotations, then the Chromium and restore steps skipped |
 | `compose` | **success** |
@@ -250,7 +251,7 @@ leaving the reader to guess which part is red.
 | Corrected baseline | `13b140611fd45abd2206ddb22944d850517f2a94`, tree `36807562cfa13d4bf0f7b09f8d0f243e3d682b75`, 842 files |
 | AI-02 F-7 source | `997065d411b3735bda26e93b07b9adf60db53fb9`; **two of its 357 files** taken |
 | Corrected integrated tree | **`6d88ea301ed9f37379c7b8a874ab937cf78fd586`**, 842 files, 17 changed |
-| Branch tip | **`601872b`** (and `83c6473` before it), commits `dc7d6e5` (baseline merge), `632554c` (F-7 transfer), `8b417d5` (:76 re-measurement), `e6f9101` (patches), `4bfc433` (write-up), `c0546a7` (reproduction), `83c6473` (platform and product-tree wording), `6ec0699` (three-run table), `601872b` (the demand-by-demand checklist) |
+| Branch tip | **`5eabc42`**, commits `dc7d6e5` (baseline merge), `632554c` (F-7 transfer), `8b417d5` (:76 re-measurement), `e6f9101` (patches), `4bfc433` (write-up), `c0546a7` (reproduction), `83c6473` (platform wording), `6ec0699` (three-run table), `601872b` (checklist), `705bfd3` (register-table check), `5eabc42` (handoff audit) — then this write-up's own closing commit |
 | `ai06f-f7-projection-repair.diff` | `cb42e5d35c50ac400242d46e1118d5873007337a71713c33cc686ffda2795706` — 2 files, +67/−0 |
 | `ai06g-utf8-corrected-baseline.diff` | `9525b6ea7272beff8158ae8f44d9ee4792eb8118801f33ab6be219289ff87cdb` — 15 files, +296/−24 |
 | The addendum's own patch, verified first | `3b469389d1342c77e7de5b93b034c46956257e61e683b6c1c5d81e846f29f65f` — unchanged |

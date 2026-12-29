@@ -12,6 +12,7 @@ from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied
 from django.test import TestCase, override_settings
 
+from catalog.irc_guard import acknowledging_duplicates
 from catalog.models import ProductPresentation
 from ingestion.receipts import stage_price_with_receipt
 from pricing.approvals import (ObservationConflict, approve, create_draft,
@@ -159,10 +160,13 @@ class PromotionTests(PipelineFixtureMixin, TestCase):
         # Brand lives in the presentation name, not in the five identity
         # fields: two packages sharing IRC and identity but differing in
         # name must not produce a unique suggestion to attach a price to.
-        ProductPresentation.objects.create(
-            name_fa='برند متفاوت', manufacturer='شرکت فرضی', strength='۵ میلی گرم',
-            dosage_form='قرص', package_description='۱۰ عدد', irc='0000123',
-            source_name='نمونه', source_url='https://example.org/other')
+        with acknowledging_duplicates(
+                actor=None, reason='داده آزمایشی ساختگی', irc_normalized='0000123',
+                duplicate_pks=[self.package.pk]):
+            ProductPresentation.objects.create(
+                name_fa='برند متفاوت', manufacturer='شرکت فرضی', strength='۵ میلی گرم',
+                dosage_form='قرص', package_description='۱۰ عدد', irc='0000123',
+                source_name='نمونه', source_url='https://example.org/other')
         candidate = self.stage_candidate('prom-brand')
         self.assertEqual(candidate.match_status, PriceCandidate.MATCH_AMBIGUOUS)
         self.assertIsNone(candidate.suggested_product_id)

@@ -8,23 +8,28 @@ from django.db import migrations, models
 
 
 def restore_anomaly_reasons(apps, schema_editor):
+    # Historical models route to the default connection unless told otherwise;
+    # a rollback/reapply against any other database must still restore from
+    # that database's own snapshot rows (the catalog migrations' pattern).
+    db_alias = schema_editor.connection.alias
     PriceObservation = apps.get_model('pricing', 'PriceObservation')
     Archive = apps.get_model('pricing', 'PriceObservationAnomalyReasonsSnapshot')
-    archived = dict(Archive.objects.values_list('observation_id', 'reasons'))
-    for observation in PriceObservation.objects.all().iterator():
+    archived = dict(Archive.objects.using(db_alias).values_list('observation_id', 'reasons'))
+    for observation in PriceObservation.objects.using(db_alias).all().iterator():
         reasons = archived.get(observation.pk)
-        if reasons is not None and reasons != observation.anomaly_reasons:
-            observation.anomaly_reasons = reasons
-            observation.save(update_fields=['anomaly_reasons'])
+        if reasons is not None and reasons != list(observation.anomaly_reasons or []):
+            PriceObservation.objects.using(db_alias).filter(pk=observation.pk).update(
+                anomaly_reasons=reasons)
 
 
 def snapshot_anomaly_reasons(apps, schema_editor):
+    db_alias = schema_editor.connection.alias
     PriceObservation = apps.get_model('pricing', 'PriceObservation')
     Archive = apps.get_model('pricing', 'PriceObservationAnomalyReasonsSnapshot')
-    for observation in PriceObservation.objects.all().iterator():
-        Archive.objects.update_or_create(
+    for observation in PriceObservation.objects.using(db_alias).all().iterator():
+        Archive.objects.using(db_alias).update_or_create(
             observation_id=observation.pk,
-            defaults={'reasons': observation.anomaly_reasons or []},
+            defaults={'reasons': list(observation.anomaly_reasons or [])},
         )
 
 

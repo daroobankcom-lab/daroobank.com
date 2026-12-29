@@ -13,6 +13,7 @@ from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import get_resolver, reverse
 
+from catalog.irc_guard import acknowledging_duplicates
 from catalog.models import ProductPresentation
 from ingestion.receipts import stage_price_with_receipt
 from pricing.approvals import (ObservationConflict, approve, create_draft, publish, reject,
@@ -423,10 +424,13 @@ class PublicationAuthorizationTests(PipelineFixtureMixin, TestCase):
         self.assertEqual(self.post(self.reviewer).status_code, 302)
 
     def test_a_package_that_is_no_longer_unique_is_never_published(self):
-        ProductPresentation.objects.create(
-            name_fa='فرآورده ساختگی دوم', manufacturer=self.package.manufacturer, strength=self.package.strength,
-            dosage_form=self.package.dosage_form, package_description=self.package.package_description,
-            irc=self.package.irc, source_name='نمونه', source_url='https://example.org/second')
+        with acknowledging_duplicates(
+                actor=None, reason='داده آزمایشی ساختگی',
+                irc_normalized=self.package.irc_normalized, duplicate_pks=[self.package.pk]):
+            ProductPresentation.objects.create(
+                name_fa='فرآورده ساختگی دوم', manufacturer=self.package.manufacturer, strength=self.package.strength,
+                dosage_form=self.package.dosage_form, package_description=self.package.package_description,
+                irc=self.package.irc, source_name='نمونه', source_url='https://example.org/second')
         with self.assertRaises(ObservationConflict):
             publish(self.observation, actor=self.reviewer)
         self.assert_untouched()
@@ -434,7 +438,10 @@ class PublicationAuthorizationTests(PipelineFixtureMixin, TestCase):
     def test_a_price_never_moves_to_another_package_that_now_matches(self):
         """The match is unique again, but it is not the package that was reviewed."""
         ProductPresentation.objects.filter(pk=self.package.pk).update(irc='0000999')
-        self.build_package()
+        with acknowledging_duplicates(
+                actor=None, reason='داده آزمایشی ساختگی', irc_normalized='0000123',
+                duplicate_pks=[self.package.pk]):
+            self.build_package()
         self.assertEqual(self.post(self.reviewer).status_code, 409)
         self.assert_untouched()
 

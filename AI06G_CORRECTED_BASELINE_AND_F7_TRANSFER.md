@@ -375,6 +375,21 @@ scan either. The CI `compose` job can, and it did, on the final commit:
 | Steps that did the work | *Validate and start development stack* ✅ · *Build and probe the production image* ✅ · *Audit Python packages installed in both images* ✅ · *Scan the production image's system packages* ✅ · *Check volume survives normal shutdown* ✅ |
 | Raw scan text, retained | `ai06-image/ci-image-scan-52579628117.txt`, sha256 `5fa12bdd559668f1994b19f981264568e4f2823683da65a1d92b1753d4acf9a9` |
 
+**What that job actually did, step by step (times from the job's own record):**
+
+| Step | Window | What it means |
+|---|---|---|
+| *Validate and start development stack* ✅ | 17:54:00 → 17:54:41 | the real Linux Compose stack came up from `compose.yaml`, so compose is not merely parsed |
+| *Build and probe the production image* ✅ | 17:54:41 → 17:55:02 | `deploy/check_image.sh` built the image and ran its probes; the probe script is the one in the tree, so its scope is reviewable rather than described here from memory |
+| *Audit Python packages installed in both images* ✅ | 17:55:02 → 17:55:10 | `pip-audit --strict` against what is actually installed, not only against the locks |
+| *Scan the production image's system packages* ✅ | 17:55:10 → 17:56:14 | Grype 0.124.0 (pinned by digest) over the saved image; the 236 findings above |
+| *Check volume survives normal shutdown* ✅ | 17:56:14 → 17:56:23 | the data survives a normal stop and start, on the real stack |
+| *Remove ephemeral CI resources* ✅ | 17:56:23 → 17:56:34 | nothing is left running, and nothing was pushed anywhere |
+
+The `django` job in the same run reached step 9 and ran the full suite for **ten minutes and fifty-one
+seconds** (`17:54:32 → 18:05:23`), so its red step is the same suite that is red locally, not an early
+abort. Its ten annotations are the cap; the full twenty-five come from the local runs in §7.
+
 **The scan, as reported:** `debian 13.8, 236 findings: Critical 2, High 65, Medium 99, Low 13,
 Negligible 55, Unknown 2`.
 

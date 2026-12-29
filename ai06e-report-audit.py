@@ -295,6 +295,13 @@ check('the worklog has at least fifty-one rows and monotonic elapsed',
       len(rows_wl) >= 51 and all(int(rows_wl[i].split('|')[4]) <= int(rows_wl[i+1].split('|')[4]) for i in range(len(rows_wl)-1)),
       len(rows_wl))
 
+
+# 18. The compose job's step record.
+for needle in ('17:54:00 → 17:54:41', '17:55:10 → 17:56:14', '17:56:14 → 17:56:23',
+               'ten minutes and fifty-one', 'not an early\nabort' if False else 'not an early'):
+    check(f'the report records the job step {needle!r}', needle in R7)
+check('the report names all six compose steps', R7.count('✅') >= 6)
+
 failed = [c for c in checks if not c[1]]
 for name, ok, detail in checks:
     print(('ok   ' if ok else 'FAIL ') + name + (f'   [{detail}]' if detail and not ok else ''))

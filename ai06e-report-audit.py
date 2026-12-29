@@ -256,8 +256,44 @@ fin16 = pathlib.Path('/tmp/ai06g_suite16.log').read_text()
 check('the delivered tree ran 2279 tests in 1237.164s and was OK',
       'Ran 2279 tests in 1237.164s' in fin16 and 'OK (skipped=10)' in fin16)
 check('the report quotes that run', 'Ran 2279 tests in 1237.164s' in R7)
-check('the report has a closing section with a verdict', '## 12. Closing' in R7 and 'Verdict: COMPLETE' in R7)
+check('the report has a closing section with a verdict', '## 14. Closing' in R7 and 'Verdict: COMPLETE' in R7)
 check('the handoff quotes the delivered tree run', '1237.164s' in H7)
+
+
+# 17. The image-boundary segment.
+scan = pathlib.Path(f'{BRANCH}/ai06-image/ci-image-scan-52579628117.txt').read_text()
+sbom = pathlib.Path(f'{BRANCH}/ai06-image/sbom-python.cdx.json').read_text()
+check('the retained scan carries the fresh summary', '236 findings: Critical 2, High 65, Low 13, Medium 99' in scan)
+check('the retained scan names the two Criticals', 'CVE-2026-151128' in scan and 'CVE-2026-151129' in scan and 'perl-base' in scan)
+check('the retained scan records its provenance', '52579628117' in scan and '162692838398' in scan and 'fd02a55' in scan)
+import hashlib as _h
+check('the scan artifact sha256 is the one the report states',
+      _h.sha256(pathlib.Path(f'{BRANCH}/ai06-image/ci-image-scan-52579628117.txt').read_bytes()).hexdigest()
+      == '5fa12bdd559668f1994b19f981264568e4f2823683da65a1d92b1753d4acf9a9')
+check('the SBOM sha256 is the one the report states',
+      _h.sha256(pathlib.Path(f'{BRANCH}/ai06-image/sbom-python.cdx.json').read_bytes()).hexdigest()
+      == '63690980f0e4653308c8709202534e01c635aa62f3f66e63cc1a7fa9a74ca72e')
+import json as _j
+bom = _j.loads(sbom)
+check('the SBOM is CycloneDX 1.5 with ten components',
+      bom['bomFormat'] == 'CycloneDX' and bom['specVersion'] == '1.5' and len(bom['components']) == 10)
+check('the SBOM marks the operating-system half as absent', 'operating-system packages' in sbom)
+for needle in ('236 findings', 'CVE-2026-151128', 'CVE-2026-151129', 'wont-fix', 'distroless',
+               'alpine', 'bookworm', 'Chainguard', 'No digest', 'not clean', 'not production-ready'):
+    check(f'the report states {needle!r}', needle in R7)
+check('the report refuses to pin a digest it cannot test', 'pinned none' in R7 or 'no digest is pinned' in R7)
+check('the report reconciles the two bases by measurement',
+      '13b1406^' in R7 and git('rev-parse', '13b1406^') == '20aeea391d92dc73d1dc7e1f62bddd52a36ae334')
+check('the report says the branch name could not be changed', 'arena/ai06-final-docker-utf8' in R7 and 'fixed' in R7)
+check('the report has the ILIKE and round-trip rows',
+      '`ILIKE` on the Persian name' in R7 and '50 bytes / 25 characters' in R7 and 'Arabic-yeh' in R7)
+check('the report has sections 12, 13 and 14',
+      all(x in R7 for x in ('## 12. The production image', '## 13. The image-boundary demands', '## 14. Closing')))
+rows_wl = [l for l in pathlib.Path(f'{BRANCH}/ai06g-worklog.md').read_text().splitlines()
+           if l.startswith('| ') and l.split('|')[1].strip().isdigit()]
+check('the worklog has at least fifty-one rows and monotonic elapsed',
+      len(rows_wl) >= 51 and all(int(rows_wl[i].split('|')[4]) <= int(rows_wl[i+1].split('|')[4]) for i in range(len(rows_wl)-1)),
+      len(rows_wl))
 
 failed = [c for c in checks if not c[1]]
 for name, ok, detail in checks:

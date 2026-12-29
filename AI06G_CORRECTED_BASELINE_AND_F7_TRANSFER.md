@@ -29,6 +29,12 @@ The addendum names three commits. Two of them were **not on any branch head** an
 
 Both fetch-by-SHA calls succeeded and the objects are commits; nothing was reconstructed by hand.
 
+**Two bases were named, and they are one line apart.** The final mission names `20aeea39…` as the canonical
+base and this addendum names `13b1406…`; measured, **`13b1406^` is exactly
+`20aeea391d92dc73d1dc7e1f62bddd52a36ae334`** — the canonical base plus the accepted AI-01 F-1 correction,
+which the addendum says takes precedence. So the delivered tree contains both: it is the canonical base,
+then F-1, then the two things this delivery adds. Nothing from the canonical base was dropped.
+
 | | Old candidate `3752aaeb` | Corrected baseline `13b1406` |
 |---|---|---|
 | Tree | `091e09b205f7be5e689eeaa5f842b79018f0c3f3` | `36807562cfa13d4bf0f7b09f8d0f243e3d682b75` |
@@ -187,6 +193,11 @@ none removed.** It is the baseline plus exactly the two things this addendum ask
 | Encoding and collation of a cluster made the way `compose.yaml` makes it | **UTF8**, collation **C.UTF-8**, ctype **C.UTF-8** (`POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"` on the one `postgres_data` volume) |
 | The demo rows | 36; first Persian name `فرآوردهٔ ساختگی 01` = **32 bytes / 18 characters** |
 | Persian substring search | **36 of 36** rows found |
+| `ILIKE` on the Persian name | **36 of 36** (`%ساختگی%`), and `LIKE` gives the same 36 |
+| `ILIKE` over the stored `search_text` | **36 of 36** rows |
+| `ILIKE` with the Arabic-yeh spelling | **0 of 36** — `ILIKE` does not fold `ی`/`ي`. A search box must normalise, or a user who types the other form finds nothing. Said here because it is a real property of the platform, not a defect of this port |
+| `ILIKE` case-folding is actually live | `'DarooBank' ILIKE 'daroobank'` → **true**, while `LIKE` → **false** |
+| Persian round trip through a real table | identical on the way back; **50 bytes / 25 characters**; ZWNJ, the combining hamza, Persian digits `۰۱` and the RTL mark all preserved; md5 `6304a2b9d8dcc68b23d223f8ef858213` |
 | The gate on a UTF-8 database | exit 0, `Database encoding: UTF8.` |
 | The gate on a `SQL_ASCII` database | exit 1, names the encoding and the safe ways forward, **0 tables created** |
 | Seeding twice | 36 → 36 rows, *"The demo records are already there; nothing was changed."* |
@@ -273,6 +284,12 @@ leaving the reader to guess which part is red.
 | `main` | `ba774e87449e376fcf750c3feff8345403fa6edc` — untouched |
 | Deployed, merged, published | nothing |
 
+**One instruction could not be followed as written, and here is why.** The final mission asks for a new
+branch `arena/ai06-final-docker-utf8`. This session is bound to `arena/4155a4b9-daroobank-com`: the branch
+name is fixed for the session, and switching, creating or renaming one would detach the work from it. So the
+work is committed and pushed to this branch, on top of the reviewed candidate, and the branch name in the
+instruction is not what carries it. Everything else in that mission is done or marked Not Tested above.
+
 **The product part of this branch *is* the corrected tree.** Take the branch tip, remove the
 **29 evidence files** it adds against the baseline, and every one of the remaining **842** blobs is
 identical to the corrected tree — measured by comparing the tree objects, not by inspection, with zero
@@ -291,12 +308,14 @@ two-file change, and the UTF-8 one alone reproduces the fifteen-file port.
 
 ## 9. Security, the image, and the platforms this was not tested on
 
-* **The image is not rebuilt and not re-scanned here**: this addendum changes no `Dockerfile` and no
-  dependency, so the last scan stands — **234 findings, Critical 2, High 65, Medium 99, Low 13,
-  Negligible 55**. That is not a clean image and it is not presented as one.
-* **The base image is still `python:3.11-slim` with no digest pin.** There is no registry and no container
-  engine in this sandbox (`000` from the registry probe), so a digest cannot be resolved here; the finding
-  stands as a blocker.
+* **The image is not rebuilt here, but CI rebuilt and re-scanned it on the final commit** — §13 has the
+  numbers (§12): **236 findings, Critical 2, High 65, Medium 99, Low 13, Negligible 55, Unknown 2**, with **zero**
+  of the High or Critical findings fixable. That is not a clean image and it is not presented as one.
+* **The base image is still `python:3.11-slim` with no digest pin.** No container engine or registry is
+  reachable from this sandbox, so a digest cannot be pulled or tested here — and the rule is that a digest
+  is pinned only after it has been pulled and tested, so none is pinned and none is invented. §13 shows
+  what the missing pin costs: the same commit was scanned twice, hours apart, and the second scan found
+  **236** findings where the first found **234**, because the tag moved.
 * **Windows 11 with Docker Desktop: NOT TESTED.** The `windows-scripts` job runs on `windows-latest`, which
   is Windows Server 2025, and its first step runs the owner's scripts under **Windows PowerShell 5.1**
   (`powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\Test-Scripts.ps1`), then
@@ -343,17 +362,119 @@ Two of the ten are **partial** and both are partial for the same reason: this sa
 no registry and no `pwsh`. Everything that does not need those is measured; everything that does is marked
 **NOT TESTED** rather than inferred.
 
-## 12. Closing
+## 12. The production image, measured by CI on the final commit
 
-**Active time:** 7,449 s (124 min) from `2026-12-29T15:49:07Z` to `2026-12-29T17:53:31Z`, against the 7,200 s the
-original mission requires — **met**, and counted the way the mission defines it: every row in
-`ai06g-worklog.md` is work that produced an artifact, and the gaps are the two suite runs the report names
-by duration.
+The image is a separate product from the development Compose stack, and this sandbox cannot build, pull or
+scan either. The CI `compose` job can, and it did, on the final commit:
 
-**Verdict: COMPLETE on the work this addendum asked for, with three named Not Tested items and one named
-partial.** The corrected tree is built from the corrected baseline plus exactly the F-7 transfer and the
-re-based port, measured green on the delivered tree, reproduced from a pristine baseline in both patch
-orders, and pushed with the two patches and their checksums. The register is preserved, measured three
-times, and diagnosed to the evidence files rather than to the change. Windows 11 with Docker Desktop,
-PowerShell 7, and a real Docker Compose run remain **NOT TESTED**; the image is not clean and its base is
-not pinned; nothing was deployed, published or merged, and `main` is untouched.
+| | |
+|---|---|
+| Workflow run | **`52579628117`** |
+| Job | `compose` — **`162692838398`**, **success**, `2026-12-29T17:53:56Z` → `17:56:37Z` |
+| Commit | `fd02a553e595e32b27969542359ae3d79bd5093a` (the final tip) |
+| Steps that did the work | *Validate and start development stack* ✅ · *Build and probe the production image* ✅ · *Audit Python packages installed in both images* ✅ · *Scan the production image's system packages* ✅ · *Check volume survives normal shutdown* ✅ |
+| Raw scan text, retained | `ai06-image/ci-image-scan-52579628117.txt`, sha256 `5fa12bdd559668f1994b19f981264568e4f2823683da65a1d92b1753d4acf9a9` |
+
+**The scan, as reported:** `debian 13.8, 236 findings: Critical 2, High 65, Medium 99, Low 13,
+Negligible 55, Unknown 2`.
+
+**Fixable versus no-fix.** `deploy/scan_image.sh` fails the job on any High or Critical finding **that
+already has a fix** and prints the rest as a notice. The step is green and the notice is the complete no-fix
+list, so the split is not a matter of interpretation:
+
+| | Findings | Distinct CVE ids | Fix state |
+|---|---|---|---|
+| Critical, fixable | **0** | 0 | — |
+| Critical, no fix | **2** | `CVE-2026-151128`, `CVE-2026-151129` | `not-fixed` |
+| High, fixable | **0** | 0 | — |
+| High, no fix | **65 of the 65** | 22 | 21 `wont-fix`, 1 `not-fixed` (`CVE-2026-148636`) |
+
+**The two Critical findings, in full:**
+
+| CVE | Package | Fix state | What the package is |
+|---|---|---|---|
+| `CVE-2026-151128` | `perl-base 5.40.1-6+deb13u1` | `not-fixed` | Debian's essential perl runtime, pulled in by the base image; the application does not invoke perl, but the capability is in the filesystem |
+| `CVE-2026-151129` | `perl-base 5.40.1-6+deb13u1` | `not-fixed` | the same package, a second advisory |
+
+**The 22 High ids, grouped by the packages they touch:**
+
+| CVE ids | Fix state | Packages |
+|---|---|---|
+| `CVE-2025-69720` | `wont-fix` | `libncursesw6`, `libtinfo6`, `ncurses-base`, `ncurses-bin` (4) |
+| `CVE-2026-119373`, `-119374`, `-119379`, `-119586`, `-154739`, `-154740`, `-159452` | `wont-fix` | `libsqlite3-0` (7 ids on one package) |
+| `CVE-2026-76642`, `-78408`, `-78409`, `-78410` | `wont-fix` | `bsdutils`, `libblkid1`, `liblastlog2-2`, `libmount1`, `libsmartcols1`, `libuuid1`, `login`, `mount`, `util-linux` (9 packages each) |
+| `CVE-2026-120664` | `wont-fix` | `libssl3t64`, `openssl`, `openssl-provider-legacy` |
+| `CVE-2026-146837`, `-146838` | `wont-fix` | `libc-bin`, `libc6` |
+| `CVE-2026-102010`, `CVE-2026-95619` | `wont-fix` | `gcc-14-base`, `libgcc-s1`, `libstdc++6` |
+| `CVE-2026-54369`, `-54370` | `wont-fix` | `libacl1` |
+| `CVE-2026-82560`, `CVE-2026-9538` | `wont-fix` | `perl-base` |
+| `CVE-2026-148636` | `not-fixed` | `perl-base` |
+
+The 65 High *matches* reduce to 22 distinct ids over 24 distinct packages — a package that carries one
+advisory counts once per match, which is why the summary's 65 and this table's 22 are both right. Their sum
+is exactly 65, so all of them are in the no-fix bucket: there is no High finding with a fix available.
+
+**Safer base images, evaluated but not tested.** The rule is that a digest is pinned only after it has been
+pulled and tested. Nothing here can pull one, so this is reasoning over the finding list, offered as the
+next step's starting point and not as a recommendation with evidence behind it:
+
+| Candidate | What it would remove | What it would cost | Status here |
+|---|---|---|---|
+| `python:3.11-slim` **pinned by digest** (same family) | nothing — same Debian 13.8 packages | one pull, then the same 236 findings until Debian updates them | **not pulled** — no registry |
+| `python:3.11-slim-bookworm` (Debian 12) | no; a different, older package set that Debian still supports; whether the count falls has to be measured, not assumed | an older glibc/openssl/sqlite | **not pulled** |
+| distroless Python 3.11 | **both Criticals and 20 of the 22 High ids** — it has no perl, no ncurses, no util-linux, no gcc runtime, no acl | no shell and no `useradd`: the `Dockerfile.production` build step that creates UID 10001 would have to become the image's own non-root user, and anything relying on `sh -c` would have to be rewritten. The production entrypoint is already `exec gunicorn`, so that part is compatible; the healthcheck is `python`, also compatible | **not pulled, not tested** |
+| Chainguard / Wolfi Python 3.11 | the same system-package classes, rebuilt with a much smaller surface | a vendor dependency and a licence question for the owner; a different libc-flavoured ecosystem | **not pulled** |
+| `python:3.11-alpine` | much of the Debian surface | musl, so `psycopg-binary` wheels do not apply and the build needs a compiler; a different risk, not obviously a smaller one | **not pulled** |
+
+**The SBOM.** `ai06-image/sbom-python.cdx.json` (CycloneDX 1.5, sha256
+`63690980f0e4653308c8709202534e01c635aa62f3f66e63cc1a7fa9a74ca72e`) lists the **ten** distributions the
+three hash-pinned lock files install — Django 5.2.20, asgiref 3.13.0, sqlparse 0.6.1, psycopg 3.3.9,
+psycopg-binary 3.3.9, typing-extensions 4.16.0, tzdata 2026.6, pip 26.3, setuptools 84.2.1, gunicorn
+27.0.1 — each with its purl, its scope and a hash from the lock. **It is not the full image SBOM**: the
+operating-system components exist only inside a built image, and no image can be built here. The file says
+so in its own metadata rather than leaving the gap for someone else to discover.
+
+**Where it lives, and why, measured both ways.** Dropped into the corrected tree, the SBOM file makes
+`test_the_tree_still_contains_no_pooler` fail with *"the tree the plan counts over moved; recount it from
+the tree"* — one file, one broken pin. That is the whole reason the rule about evidence and the product
+tree exists. In the branch's own evidence directory it breaks nothing new: the six pin and document modules
+give the same twenty failures they give without it, and `comm` against the register list finds **zero** new
+names.
+
+**What is therefore still open, named rather than glossed:** no digest is pinned; the two Criticals are
+real and unfixed upstream; 22 High ids are `wont-fix` in Debian 13.8 and will not disappear without changing
+the base family; the OS half of the SBOM is missing; and none of the four alternatives above has been
+pulled, let alone tested. The image is not production-ready, and this report does not say it is.
+
+## 13. The image-boundary demands, one by one
+
+| # | What was asked | What stands |
+|---|---|---|
+| 1 | Inspect every current Critical and High system-package finding | Done, from the CI scan on the final commit: 2 Critical and 22 distinct High ids over 24 packages, each named in §12 |
+| 2 | Distinguish fixable from no-fix | Done: **0 fixable**, 2 Critical `not-fixed`, 21 High `wont-fix` and 1 High `not-fixed` |
+| 3 | Evaluate a safer base image | Five candidates evaluated against the finding list in §12, each with what it would remove and what it would cost |
+| 4 | Pin a base image by digest **only after** the digest has been pulled and tested | **Not done, deliberately.** No engine and no registry here, so nothing could be pulled or tested, and the rule forbids pinning blind. No digest is written anywhere in this delivery |
+| 5 | Run a fresh system-package scan | **CI ran it on the final commit** (`52579628117`, job `162692838398`, step 8), 236 findings; the raw text is retained. It could not be run in this sandbox |
+| 6 | Retain the full SBOM and vulnerability report | The vulnerability report is retained verbatim (`ai06-image/ci-image-scan-52579628117.txt`). The SBOM is retained for the **application half only** (`ai06-image/sbom-python.cdx.json`), and the file states which half is missing |
+| 7 | Do not invent a digest, suppress findings, or call a nonzero scan clean | No digest invented; all 236 findings reported including the two Criticals; the image is called what it is — not clean, not production-ready |
+| 8 | Do not deploy or publish | Nothing built, pushed, tagged, deployed or published from here; CI destroys its ephemeral image inside the run |
+
+## 14. Closing
+
+**Two missions arrived together and this report answers both.** The addendum's baseline work — the
+corrected baseline, the two-file F-7 transfer, the re-based port, the preserved register, the green suite on
+the delivered tree — is sections 1 to 11. The image-boundary work is sections 12 and 13: the fresh CI scan
+on the final commit, every Critical and High finding named with its fix state, five base-image candidates
+evaluated, no digest invented, and the SBOM produced for the half of the image that can be described without
+a container engine.
+
+**Active time.** The addendum's clock ran 7,465 s to `2026-12-29T17:53:49Z`. The image-boundary work began
+at `2026-12-29T20:21:10Z` after a session gap of about 2 h 27 min, which is **not** counted: the rows after 40
+are the new work, and its elapsed column is measured from the same start so the total stays comparable.
+
+**Verdict: COMPLETE on the baseline correction and the port; COMPLETE on the image inspection; and four
+things are Not Tested, named rather than implied** — Windows 11 with Docker Desktop, PowerShell 7, a real
+Docker Compose run from this sandbox, and any base-image digest. The image is **not** clean: 2 Critical and
+65 High findings, none of them fixable in-place, and it is not production-ready. Nothing was deployed,
+published, merged or force-pushed, no volume was removed, `main` is untouched at `ba774e8`, and every
+evidence file in this branch has either no effect on the inventory pins or an effect measured in §12.

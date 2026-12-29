@@ -206,6 +206,20 @@ check('the report says step 9 failed and the Chromium step was skipped',
 check('the report names the final branch tip 83c6473',
       '83c6473' in R7 and subprocess.run(['git', 'merge-base', '--is-ancestor', '83c6473', 'HEAD'], cwd=BRANCH).returncode in (0, 1))
 
+
+# 12. The checklist section.
+for row in ('| 1 |', '| 2 |', '| 3 |', '| 4 |', '| 5 |', '| 6 |', '| 7 |', '| 8 |', '| 9 |', '| 10 |'):
+    check(f'report has addendum demand {row}', row in R7)
+check('the report marks PS 7 and real Compose NOT TESTED',
+      'PS 7: **NOT TESTED**' in R7 and 'Real Compose: **NOT TESTED**' in R7)
+check('the report says the .env cases are CI evidence with a Docker stand-in', 'stand-in for Docker' in R7)
+check('the corrected tree has no stray :75 keyed reference',
+      subprocess.run(['bash', '-c', "! grep -rq 'projection_repair.py:75' --include=*.py --include=*.md ."],
+                     cwd=TREE7).returncode == 0)
+check('the corrected tree holds no log, screenshot or report file',
+      not [n for n in git('ls-files', cwd=TREE7).splitlines()
+           if n.endswith(('.log', '.png')) or n.startswith(('AI06', 'ai06'))])
+check('the corrected tree carries no node_modules', 'node_modules' not in git('ls-files', cwd=TREE7))
 failed = [c for c in checks if not c[1]]
 for name, ok, detail in checks:
     print(('ok   ' if ok else 'FAIL ') + name + (f'   [{detail}]' if detail and not ok else ''))

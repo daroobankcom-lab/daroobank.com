@@ -306,3 +306,22 @@ the corrected baseline (fifteen files, +296/−24, the pins re-measured, `:76` r
 tree measured in full (2279 tests OK, the database and browser checks green), the register preserved and
 diagnosed (25, all evidence), and the revised candidate pushed with its CI run (three jobs green, Django
 red on the register and nothing else).
+
+## 11. The addendum's ten demands, one by one
+
+| # | What was asked | What was done | Status |
+|---|---|---|---|
+| 1 | Start from `13b1406` | Fetched by SHA, confirmed as a descendant of the old candidate, and used as the base of every figure here | **done** |
+| 2 | Transfer **only** the F-7 fix, no whole cherry-pick, no AI-02 evidence | `997065d` has 357 files against the baseline; **two** were taken, +67 lines. No cherry-pick, no evidence directory | **done** |
+| 3 | Re-measure the pins the transfer moves | The keyed site moved 75 → 76; the plan and `KEYED_SITES` now say 76, and 16 tests in that module pass. Compose 46 lines, deployment 89, documents 292 — all re-counted on the tree | **done** |
+| 4 | Preserve the 25-failure register, diagnose, reconcile by measurement, delete nothing, relax nothing | Register reproduced exactly (three runs, same 25 names); every one diagnosed to an evidence file; no test removed, no assertion loosened | **done** |
+| 5 | Verify `3b469389…` before use, record deliberate changes and a new checksum | Verified first; the port's deliberate changes are §3.1; new checksums `cb42e5d3…` and `9525b6ea…` are in §8 and in `ai06-patches/ai06fg.sha256` | **done** |
+| 6 | Port only justified Docker/UTF-8/`.env`/PowerShell changes; UTF8 + C.UTF-8 volumes; `SQL_ASCII` refused before writes; Persian round-trip and search; `.env` BOM/CRLF/quoting/duplicates/missing credentials/secret generation; demo isolation, idempotent seeding, restarts, interrupted start, persistence | Encoding, collation, refusal (0 tables written), Persian 32/18 and 36 of 36, idempotent seed, `_demo` gate, restart and persistence, interrupted start — all measured here (§6). The `.env` cases (no BOM, no CR, quoted and `export`-prefixed values read the same, a second start changes nothing, a missing `.env` refused) are asserted by `Test-Scripts.ps1` and green in CI under Windows PowerShell 5.1, with a stand-in for Docker | **done, except the `.env` cases against a real Docker engine** |
+| 7 | Never touch `.env` or an existing volume; never `docker compose down -v` | Nothing in this delivery stops, removes or re-initialises anything; the scripts' own tests assert that a second start leaves `.env` byte-identical and that a volume without `.env` is refused | **done** |
+| 8 | PS 5.1 and PS 7 suites, real Compose, image build and probe, Chromium, full synthetic suite | Synthetic suite: 2279 tests, OK, local. Chromium: local, demo and empty. PS 5.1: in CI, green. PS 7: **NOT TESTED**. Real Compose: **NOT TESTED** — no engine. Image build and probe: **NOT TESTED** — no engine or registry | **partial, and labelled** |
+| 9 | Fix genuine failures by measuring; do not dress Windows Server CI up as Windows 11 + Docker Desktop; keep the vulnerability findings and blockers explicit | The one genuine failure the transfer caused was fixed by measuring the line. §9 states plainly that the CI Windows job is Windows Server 2025 and not the owner's machine, and repeats the 234 findings, the unpinned base image and the missing engine | **done** |
+| 10 | No deploy or publish; commit and push to the mission branch; keep evidence out of the product tree unless its effect is measured; 7,200 seconds; append-only UTC worklog | Nothing deployed, published or merged; seven commits pushed; the evidence sits in the branch with its effect on the pins measured and tabulated; the worklog is `ai06g-worklog.md`, append-only, with UTC, epoch and elapsed on every row | **done** |
+
+Two of the ten are **partial** and both are partial for the same reason: this sandbox has no Docker engine,
+no registry and no `pwsh`. Everything that does not need those is measured; everything that does is marked
+**NOT TESTED** rather than inferred.

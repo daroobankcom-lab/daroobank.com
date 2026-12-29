@@ -252,9 +252,9 @@ CURRENT_SCHEMA = {'tables': 43, 'columns': 393, 'indexes': 154, 'constraints': 1
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
 SCHEMA_TABLE_COUNT = 43
 UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynonym', 'catalog.FormulationComponent',
-                       'ingestion.ImportReceiptItem', 'staff_security.StaffLoginWindow',
-                       'staff_security.PublicReadWindow', 'pricing.PriceObservationAnomalyReasonsSnapshot', 'catalog.IrcHolder',
-                       'catalog.IrcAcknowledgement')
+                       'ingestion.ImportReceiptItem', 'pricing.PriceObservationAnomalyReasonsSnapshot',
+                       'staff_security.StaffLoginWindow', 'staff_security.PublicReadWindow',
+                       'catalog.IrcHolder', 'catalog.IrcAcknowledgement')
 PROJECT_MODEL_COUNT = 34
 ATTRIBUTED_MODEL_COUNT = 26
 POPULATED_TABLES = 34

@@ -241,6 +241,32 @@ in a separate database (`daroobank_demo`), so the empty `daroobank_dev` database
 the script refuses to seed a database that is not a demo one. No real price or clinical content is
 fabricated anywhere in the change.
 
+
+### 5.1 The demo-only claim, checked in the files and in the browser
+
+| Claim | Where it lives | What was verified |
+|---|---|---|
+| The banner is on the demo build | `templates/base.html:21`, shown when `demo_database` | the repository's browser harness asserts it on `/`, `/about/`, `/search/`, a product page, `/prices/` and `/staff/login/` — passed |
+| The banner is absent elsewhere | `daroobank/settings.py:117`: `DEMO_DATABASE = is_demo_name(DATABASES['default']['NAME'])` | the empty-database run asserted "demo banner absent" at both widths — passed |
+| The records say they are fabricated | `daroobank/demo_data.py`: names `فرآوردهٔ ساختگی NN`, makers `سازندهٔ ساختگی …`, forms `… نمایشی`, IRC `DEMO-NNNN` | read in the file and seen on the pages |
+| No real source is cited | `SOURCE_URL = 'https://demo.example/fabricated'`; the price sample says `منبع: ندارد` | the only URL in the demo data is `demo.example` |
+| The demo database is separate | `daroobank_demo` vs `daroobank_dev`; `seed()` refuses any name not ending in `_demo` | exercised: the non-demo database was refused, 0 rows added |
+| Seeding needs two switches | `DEMO_DATA_ENABLED = DEBUG and DAROOBANK_DEMO_DATA == '1'` | the seed refused without `DAROOBANK_DEMO_DATA=1`; the suite covers it |
+
+No price or clinical record in the demo data claims to be real: every value is labelled, and the banner says
+in both languages that the records must not be used for consumption, purchase or pricing.
+
+
+## 5.2 What the owner's scripts can and cannot do, read from their source
+
+| Question | Answer, with the line that answers it |
+|---|---|
+| Can `Start-DarooBank.ps1` remove a volume? | **No.** The start, status and stop scripts contain no `compose down`, no `volume rm`, no `prune` and no `-v`. The only `down` in the repository's scripts is in the CI harnesses. |
+| Does `Status-DarooBank.ps1` change anything? | **No.** It runs `docker compose ps --all`, one `psql` read for the encoding, and `docker compose logs`. Nothing writes. |
+| Can a start overwrite the owner's `.env`? | **No.** It creates `.env` only when there is none, and refuses to make a new one while the volume exists. |
+| Is `.env` ignored by Git? | **Yes** — `.gitignore:6` is `.env`, line 7 is `.env.*`. |
+| Does the CI harness risk an owner's database? | It removes a volume, but **only after refusing to run when an `.env` exists**: `if [ -e .env ]; then … 'this check is for a throwaway checkout.'; exit 1; fi` (`scripts/windows/check_stack.sh:9`). An owner's stack always has an `.env`. See §8 for the one case that guard does not cover. |
+
 ## 6. The production image
 
 Inspected here; **built and scanned in CI** on this integrated tree; not published and not deployed.
@@ -357,10 +383,43 @@ branch, and it disappears on the tree AI-00 takes.
 * **The production image is not rebuilt, not pinned and not scanned** (§6).
 * A database that is not UTF-8 is **reported, not migrated**; the copy-first procedure in the guide has not
   been run end to end, because it needs a volume that predates the change.
+* **`check_stack.sh`'s guard checks `.env`, not the volume.** A developer who deletes `.env` but keeps the
+  volume could run the harness against that volume, and its `finish()` trap runs `docker compose down -v`.
+  Owners never run it — it is the CI harness, named only in the guide's "How this is tested" — and the
+  guard stops the ordinary case. A one-line addition would close it: refuse when
+  `docker volume ls -q --filter name=daroobank` is not empty. It is reported rather than changed, because
+  changing it now would change the patch's checksum after it was verified.
+* **This branch's `django` job is red** and the application tree's is not (§7.2). A reviewer who reads the
+  branch's checks must read that table with it.
+
+## 9. The mission's requirements, one by one
+
+| Mission requirement | Where it is answered | State |
+|---|---|---|
+| §1 Apply the exact patch; verify SHA-256 and contents; preserve the existing four-file patch; do not merge the review branch | §1, §2.1, §2.2 | done — checksum matches, 14 files, nothing reapplied, nothing merged |
+| §2 Explicit UTF-8: `POSTGRES_INITDB_ARGS`, actual `server_encoding` at the gate, refusal before any write, no silent recreation, safe recovery instructions | §2, §4 | done locally and in CI |
+| §3 `.env` correctness: `export`, quotes, BOM, CRLF, case-sensitive names, duplicates refused, stale demo flag, invalid demo configuration | §3, §4 | 49 checks; 48 agree with Compose; the 49th is the refusal |
+| §4 Windows and Docker tests: PS 5.1, PS 7, real Compose, real PostgreSQL, UTF-8 init, `SQL_ASCII` refusal, Persian round-trip, seed, seed twice, stop/restart, volume persistence, occupied port, missing Docker, interrupted start | §4, §4.1, §4.3, §4.4, §7.1 | all covered — locally where possible, in CI for the container and PowerShell side; the exact split is in the tables |
+| §4 "Re-run on the clean application candidate; do not change pins until the exact final tree has been counted" | §4, §4.2, §7.2 | the suite on `a2993b35…` is green with the pins as they are |
+| §5 Owner's local review: one documented process, eight steps, demo banner, fabricated labels, separate demo database, no real price or clinical content | §5, §5.1 | done; the repository's own browser harness passes |
+| §6 Production image: pin a tested base digest, rebuild, scan Python and OS packages, report every remaining finding, no publication | §6, §6.1, §6.2 | **partly** — the image is built and scanned in CI with 234 findings reported; **the base digest is not pinned** and that is stated as an open item |
+| §7 Deliverables | §7 | all listed, with the patch checksum and the final tree |
+| §8 ≥7,200 s of genuine active work, append-only log with UTC, epoch and monotonic seconds | `ai06e-worklog.md` | see the log's last row |
+| §9 Boundaries: no `main`, no PR #36, no destructive cleanup of the owner's database, no deployment | §1, §5.2, §7.2 | observed; the one volume-removing script is CI-only and guarded, with its blind spot reported (§8) |
+
+### 9.1 What remains open after this delivery
+
+1. **The base image digest.** Three commands, in the handoff §7; nothing else in this delivery blocks on it.
+2. **Windows 11 with Docker Desktop.** Needs a Windows 11 machine; the guide's own "How this is tested"
+   already says it is not automated.
+3. **`check_stack.sh`'s guard** could also check the volume, not only `.env` (§8).
+4. **The image's 234 system findings** — base-image debt with no fix published; a rebuild after the base
+   digest is pinned is the next honest step, and its numbers will differ.
+
 
 ---
 
-## 9. Verdict
+## 10. Verdict
 
 | Question | Answer |
 |---|---|
@@ -374,3 +433,4 @@ branch, and it disappears on the tree AI-00 takes.
 | Is Windows 11 with Docker Desktop verified? | **No — NOT TESTED**; CI's Windows runners with Docker in WSL 2 are not the owner's machine |
 
 Nothing was deployed, nothing was published, no volume was removed, `main` and PR #36 were not touched.
+

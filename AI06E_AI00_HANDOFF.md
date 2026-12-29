@@ -106,7 +106,12 @@ Every moved constant carries a comment saying why. The counts were taken from th
   `openssl`, `libc`, `util-linux`, `libsqlite3`, `ncurses` and `gcc-14-base`. A clean `pip-audit` says
   nothing about those.
 * **The base image digest is not pinned** — `registry-1.docker.io` is unreachable from the environment this
-  was written in, so no digest could be resolved, pulled or tested. See §7.
+  was written in, so no digest could be resolved, pulled or tested. See §7 of this handoff and §6 of the
+  report.
+* **`check_stack.sh` guards on `.env`, not on the volume.** It refuses to run when an `.env` exists, which
+  covers any configured stack, but a developer who deletes `.env` and keeps the volume could still have it
+  removed by that harness's own cleanup. It is CI-only; the report's §8 has the one-line guard that would
+  close it, left undone so the verified checksum stays the verified checksum.
 
 ## 7. The digest pin, for a machine that can reach the registry
 

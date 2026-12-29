@@ -286,7 +286,7 @@ installed. The synthetic cluster holds 5 non-internal triggers — all five are 
 (`catalog_irc_projection_required_insert/update`, `catalog_ircholder_sync_insert/update` and
 `catalog_ircacknowledgement_immutable`) — 0 event triggers, 0 rules, 0 row-level security policies,
 0 tables with row-level security enabled and 0 grants to a role other than the owner. It holds 58
-CHECK constraints and 69 foreign keys, and 67 of the 69 foreign keys are `NO ACTION`, deferrable,
+CHECK constraints and 70 foreign keys, and 68 of the 70 foreign keys are `NO ACTION`, deferrable,
 and deferred at session start; the other two are the guard's child rows (`catalog_ircholder` and
 `catalog_ircacknowledgement` to `catalog_productpresentation`), which are `CASCADE` so a
 presentation's claim and its acknowledgement evidence die with it —
@@ -323,8 +323,8 @@ deletes nothing.)
 | model fields that name a retention period | 0 |
 | commands that prune candidates, reviews, claims, receipts or presentations | 0 of the 12 |
 | scheduled jobs of any kind | 0 — no line in project code names cron, celery, APScheduler or a periodic task, and the two `interval` lines are `tools/wait_for_database.py` waiting for a server to start |
-| `on_delete` strategies in the models | 55 occurrences `PROTECT` and 2 `CASCADE` (the IRC guard child rows; 38 at ADR 0239 measurement) |
-| foreign keys in the database with an `ON DELETE` action | 2 of 69 — the two IRC guard child rows are `CASCADE`, the other 67 are `NO ACTION` |
+| `on_delete` strategies in the models | 56 occurrences `PROTECT` and 2 `CASCADE` (the IRC guard child rows; 38 at ADR 0239 measurement) |
+| foreign keys in the database with an `ON DELETE` action | 2 of 70 — the two IRC guard child rows are `CASCADE`, the other 68 are `NO ACTION` |
 | document lines that mention retention or retaining in the operational document tree; root AI00_* Stage-A handoff reports are excluded from this one absence count | 177 (175 at ADR 0239 measurement) |
 | of those, lines stating a period for a governance record | 0 |
 

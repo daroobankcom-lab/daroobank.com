@@ -76,7 +76,7 @@ APPROVAL_ROUTES = 0
 PUBLICATION_ROUTES = 1
 RE_REVIEW_ROUTES = 1
 WITHDRAW_ROUTES = 1
-STAFF_ROUTES = 54
+STAFF_ROUTES = 58
 QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profession', 'licence',
                             'license', 'credential', 'certif')
 QUALIFICATION_LINES = 30
@@ -111,7 +111,7 @@ DATABASE_NON_OWNER_GRANTS = 0
 # The record states the count it measured on 2026-11-28; the plan states today's, which the
 # API and permissions suite measures live and owns.
 CHECK_CONSTRAINTS_AT_MEASUREMENT = 37
-DEFERRABLE_FOREIGN_KEYS = 69
+DEFERRABLE_FOREIGN_KEYS = 70
 ON_DELETE_ACTIONS = 2
 DIGEST_FIELDS = 31
 DIGEST_COMPARISONS = 15
@@ -119,7 +119,7 @@ DIGEST_COMPARISONS_OUTSIDE_FIXTURE = 11
 REVIEW_INSPECTION_MODULES = 4
 REVIEW_SERVICES = 5
 CHAINED_RECORDS = 0
-PROTECT_OCCURRENCES = 55
+PROTECT_OCCURRENCES = 56
 DELETION_PATHS = 3
 DUE_DATE_FIELDS = 2
 SCHEDULERS = 0
@@ -504,8 +504,8 @@ class DataGovernancePlanTests(SimpleTestCase):
                                                          'catalog/models.py:44',
                                                          'catalog/services.py:67',
                                                          'daroobank/demo_data.py:46',
-                                                         'pricing/approvals.py:186',
-                                                         'pricing/models.py:154'],
+                                                         'pricing/approvals.py:289',
+                                                         'pricing/models.py:174'],
                          'project code began writing the publication state: %s' % writers)
         self.assertIn('rows.filter(published=True)', writers[1][1],
                       'the manual list status filter is no longer a read filter')

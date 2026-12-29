@@ -82,6 +82,7 @@ OWN_DOCUMENTS = (PLAN, ADR, ADR_INDEX, EVIDENCE, CHANGELOG, TESTING)
 DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
+    'docs/ARCHITECTURE_DECISIONS/0245-price-update-pipeline.md',
 )
 # Later documents that are not decision records, kept apart because the tuple above counts records.
 PLANS_ADDED_SINCE_MEASUREMENT = ('docs/LOCAL_REVIEW.md', 'docs/PRODUCTION_DEPLOYMENT_PLAN.md')
@@ -113,7 +114,7 @@ ACCEPTED_PLANS_AFTER = ACCEPTED_PLANS + 1
 # off-host destination and so names providers, regions and deployment; and ADR 0242, whose own
 # path carries the word and whose context says deployment.
 RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 3
-STATUS_LINES_SAYING_DEVELOPMENT = 200
+STATUS_LINES_SAYING_DEVELOPMENT = 201
 STATUS_LINES_DISCLAIMING_DEPLOYMENT = 23
 DIAGRAM_NODES = ['Browser / future mobile', 'SSR web / versioned REST API', 'PostgreSQL',
                  'Authorized admin', 'Scheduler', 'Redis queue',
@@ -133,7 +134,7 @@ DAROObank_MODULES = 44
 IMPORT_EDGES = 25
 TWO_WAY_PAIRS = 11
 ONE_WAY_PAIRS = 3
-CROSSING_MODULES = 53
+CROSSING_MODULES = 54
 TWO_WAY_PAIR_LIST = ['catalog|clinical', 'catalog|daroobank', 'catalog|ingestion',
                      'catalog|pricing', 'catalog|sources', 'clinical|daroobank',
                      'daroobank|ingestion', 'daroobank|pricing', 'daroobank|sources',
@@ -162,12 +163,12 @@ CLOUD_PROVIDERS = ('aws', 'amazon web services', 'ec2', 'ecs', 'eks', 's3', 'rds
                    'sotoon', 'parspack', 'vercel', 'netlify', 'kubernetes', 'openshift')
 DOCUMENTS_NAMING_OWNER = 64
 DOCUMENTS_SAYING_NO_OWNER = 32
-DOCUMENTS_NAMING_A_PLACE_QUESTION = 24
+DOCUMENTS_NAMING_A_PLACE_QUESTION = 25
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
 DOCUMENTS_NAMING_IRAN = 16
 DOCUMENTS_NAMING_A_JURISDICTION = 1
-NON_DOCUMENT_TEXT_FILES = 540
-CODE_AND_CONFIG_FILES = 284
+NON_DOCUMENT_TEXT_FILES = 553
+CODE_AND_CONFIG_FILES = 292
 PLACES_NAMED_IN_NON_TEST_CODE = 2
 QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
                       'daphne', 'whitenoise', 'boto', 'boto3', 'rabbitmq', 'kombu')
@@ -203,7 +204,7 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.20'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 834
+TRACKED_FILES_AFTER = 848
 DOCUMENT_POPULATION = 282
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
@@ -275,8 +276,9 @@ RECORDS_AFTER_THIS_ONE = (
     '0242-price-observation-publication.md',
     '0243-clinical-editorial-publication-lifecycle.md',
     '0244-ci-supply-chain-plan.md',
+    '0245-price-update-pipeline.md',
 )
-RECORDS_ADDED_SINCE_THE_PLAN = 3
+RECORDS_ADDED_SINCE_THE_PLAN = 4
 COMMAND_COUNT = owner_constant(BACKUP_SUITE, 'COMMAND_COUNT')
 PROJECT_MODEL_COUNT = owner_constant(BACKUP_SUITE, 'PROJECT_MODEL_COUNT')
 MIGRATION_MODULES = owner_constant(BACKUP_SUITE, 'MIGRATION_MODULES')
@@ -717,7 +719,7 @@ class DecisionRecordTests(SimpleTestCase):
         self.assertEqual(without, [FIRST_RECORD.name],
                          'a record gained or lost its Status line')
         self.assertEqual(len(without), RECORDS_WITHOUT_A_STATUS_LINE)
-        self.assertEqual(len(found) - len(without), 241,
+        self.assertEqual(len(found) - len(without), 242,
                          'the number of records with a line-level status moved')
         self.assertEqual(len(found) - len(without) - RECORDS_ADDED_SINCE_THE_PLAN, 238,
                          'the plan quotes the 238 measured before 0240 and 0241 gained their own')
@@ -1167,7 +1169,7 @@ class RouteCensusTests(SimpleTestCase):
         self.assertEqual(HEALTH_ROUTE_COUNT + API_ROUTE_COUNT + PUBLIC_ROUTE_COUNT,
                          ROUTE_COUNT - STAFF_ROUTE_COUNT,
                          'the owner\'s route classes no longer add up to the public routes')
-        self.assertIn('12 public and 43 staff', read(PLAN),
+        self.assertIn('15 public and 58 staff', read(PLAN),
                       'the plan stopped stating the route split it measured')
 
     def test_three_public_routes_are_registered_without_a_trailing_slash(self):
@@ -1330,8 +1332,8 @@ class RelationTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
-        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7 + 3)
-        self.assertEqual(PROJECT_MODEL_COUNT, 33, 'the model count moved')
+        self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7 + 3 + 14)
+        self.assertEqual(PROJECT_MODEL_COUNT, 34, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.
         self.assertEqual(COMMAND_COUNT, 13, 'the command count moved')

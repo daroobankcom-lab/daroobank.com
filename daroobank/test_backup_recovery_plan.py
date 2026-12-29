@@ -180,12 +180,14 @@ REPLAY = {'stale bytes': 136001, 'fresh bytes': 136541, 'stale dump seconds': 0.
           'sessions': 0, 'stale packages': 1, 'stale reviews': 1, 'source packages': 2,
           'source reviews': 2}
 # Current live-schema expectations for StaleArchiveReplayTests after ADRs 0242 and 0243, the
-# catalog 0009 manual-entry delivery and the catalog 0010 identity-package IRC projection
-# (one column, its index and that index's LIKE partner).
-REPLAY_LIVE_SHAPE = {'toc entries': 368, 'header toc entries': 372, 'table data': 40, 'tables': 40,
-                     'sequences': 37, 'sequence sets': 37, 'indexes': 84, 'constraints': 63,
-                     'foreign key constraints': 67, 'acl entries': 0, 'public tables': 40,
-                     'applied migrations': 36, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
+# catalog 0009 manual-entry delivery, the catalog 0010 identity-package IRC projection
+# (one column, its index and that index's LIKE partner), and the AI-02 Stage-A-D IRC guard
+# migrations 0011-0015 (two registry tables, their sequences/indexes/constraints, and the
+# guard functions/triggers), measured from a pg_dump TOC of the final tree.
+REPLAY_LIVE_SHAPE = {'toc entries': 399, 'header toc entries': 403, 'table data': 42, 'tables': 42,
+                     'sequences': 39, 'sequence sets': 39, 'indexes': 86, 'constraints': 66,
+                     'foreign key constraints': 69, 'acl entries': 0, 'public tables': 43,
+                     'applied migrations': 41, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
                      'stale reviews': 1, 'source packages': 2, 'source reviews': 2}
 REPLAY_STAMP = '; Archive created at 2026-11-26 23:37:44 UTC'
 SECOND_RESTORE_ERROR = 'ERROR:  relation "auth_group" already exists'

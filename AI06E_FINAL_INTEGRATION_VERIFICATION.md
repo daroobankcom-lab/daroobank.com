@@ -433,12 +433,12 @@ branch, and it disappears on the tree AI-00 takes.
 | Question | Answer |
 |---|---|
 | Is the change integrated into the final AI-02 + AI-01 + AI-05 candidate? | **Yes** — applied as a patch to `3752aaeb`; the resulting tree is `a2993b35…`; the four-file AI-06 work already in Stage-A was preserved, not reapplied |
-| Does the integrated tree pass the whole suite? | **Yes** — `Ran 2227 tests in 1199.487s`, `OK (skipped=10)`, with no pin changed in this delivery |
+| Does the integrated tree pass the whole suite? | **Yes** — `Ran 2227 tests in 1199.487s` and again `in 1189.579s`, both `OK (skipped=10)`, with no pin changed in this delivery |
 | Is a new volume UTF-8 by request? | **Yes** — `--encoding=UTF8 --locale=C.UTF-8`; the cluster made that way reports `UTF8`, `C.UTF-8 / C.UTF-8` |
 | Is a database with another encoding refused with a plain message? | **Yes** — the image gate exits 1 with the encoding named and both safe ways forward; the owner's script refuses the same way before the site starts; **0 tables** written |
 | Can the owner follow one documented process? | **Yes** — §5 maps all eight steps to `docs/LOCAL_REVIEW.md`, and the repository's own browser harness passes against the demo database |
 | Is the demo-only claim true? | **Yes** — the banner is on every page of the demo build and absent on the empty one; the seed refuses any database not named `*_demo`; no real price or clinical content is fabricated |
-| Is the production image ready? | **No** — the base tag is still `python:3.11-slim`, the image was not rebuilt and its system packages were not scanned; the registry is unreachable from here |
+| Is the production image ready? | **No** — CI builds and scans it and reports **234 system findings (2 Critical, 65 High)**, none fixable in this Debian release, and the base is still the unpinned tag `python:3.11-slim`, so a rebuild can produce different numbers tomorrow |
 | Is Windows 11 with Docker Desktop verified? | **No — NOT TESTED**; CI's Windows runners with Docker in WSL 2 are not the owner's machine |
 
 Nothing was deployed, nothing was published, no volume was removed, `main` and PR #36 were not touched.

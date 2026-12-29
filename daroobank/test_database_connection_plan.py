@@ -254,14 +254,14 @@ PLAN_DEPENDENCIES = ['ADR 0217', 'ADR 0222', 'ADR 0233', 'ADR 0236', 'BACKUP_REC
                      'daroobank.wsgi.application']
 # The document corpus the plan counts over: every markdown document in `docs/` that this delivery
 # neither writes nor edits.
-CORPUS_COUNT = 265
+CORPUS_COUNT = 266
 DOC_TOKEN_COUNTS = {'statement_timeout': 6, 'replica': 13, 'superuser': 23, 'VACUUM': 3,
                     'standby': 3, 'connect_timeout': 3, 'least privilege': 4, 'CONN_MAX_AGE': 2,
                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 3}
 ABSENT_DOC_TOKENS = ('max_connections', 'autovacuum', 'pooler', 'read replica')
 ABSENT_TREE_TOKENS = ('pgbouncer', 'pgpool', 'psycopg_pool', 'HAProxy', 'pg_stat_statements')
-TREE_FILE_COUNT = 831
-PROJECT_MODULE_COUNT = 132
+TREE_FILE_COUNT = 892
+PROJECT_MODULE_COUNT = 134
 SET_LOCAL_MODULES = {'daroobank/health.py': 1,
                      'staff_security/management/commands/cleanup_staff_login_windows.py': 2,
                      'staff_security/read_limit.py': 2,
@@ -270,8 +270,8 @@ SET_LOCAL_TOTAL = 7
 LOCK_TIMEOUT_COUNT = 3
 STATEMENT_TIMEOUT_COUNT = 4
 IDLE_TRANSACTION_COUNT = 0
-TEST_TIMEOUT_MENTIONS = {'lock_timeout': 132, 'statement_timeout': 77, 'SET LOCAL': 64,
-                         'set_config': 12, 'connect_timeout': 6}
+TEST_TIMEOUT_MENTIONS = {'lock_timeout': 133, 'statement_timeout': 78, 'SET LOCAL': 64,
+                         'set_config': 13, 'connect_timeout': 6}
 REQUIREMENTS_LINES = {'requirements.in': 4, 'requirements.txt': 94, 'requirements-build.txt': 9}
 COMPOSE_LINES = 45
 COMPOSE_SERVICES = 2
@@ -286,9 +286,9 @@ SETTINGS_ENVIRONMENT = ('DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK
                         'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_SSLMODE')
 SETTINGS_ENVIRONMENT_READS = 16
 COMMAND_COUNT = 13
-PROJECT_MODEL_COUNT = 33
+PROJECT_MODEL_COUNT = 34
 DATABASE_ALIASES = ('default',)
-FOREIGN_KEYS = 69
+FOREIGN_KEYS = 70
 UNINDEXED_FOREIGN_KEYS = 0
 EXTENSIONS_FORBIDDEN = ('pg_stat_statements', 'pgcrypto', 'pg_trgm', 'btree_gin', 'pg_buffercache')
 
@@ -706,7 +706,7 @@ class MeasuredNumberTests(SimpleTestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, plan, 'the plan dropped a reconciled live count')
         # The sentences ADR 0233 put in this row are pinned by its own suite and must survive.
-        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '31 migrations', '26 migrations', '1,186,535',
+        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '34 migrations', '26 migrations', '1,186,535',
                        'DATABASE_MIGRATION_PLAN.md', '0233-database-migration-plan.md'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, measured + open_cell,

@@ -24,6 +24,7 @@ from django.urls import reverse
 
 from catalog.identity import create_ingredient
 from catalog.intake import stage_products
+from catalog.irc_guard import acknowledging_duplicates
 from catalog.models import IdentityPackageDraft, IdentityPackageReview, IngredientDraft, ProductCandidate, ProductCandidateReview, ProductPresentation
 from catalog.test_identity import PACKAGE, build
 from catalog.test_intake import make_csv
@@ -134,7 +135,11 @@ def build_object_rows(author):
         scope_notice='دامنه آزمایشی ماتریس مجوز اشیاء.', next_review_due_on=date(2027, 1, 1),
     )
     rows.ingredient, _part, _form, _product, rows.package = build(author)
-    rows.presentation = ProductPresentation.objects.create(**PRESENTATION_FIELDS, published=True)
+    # The price-observation package above already holds IRC '001' in this fixture;
+    # the presentation row is an acknowledged duplicate of it (catalog IRC guard).
+    with acknowledging_duplicates(actor=author, reason='داده آزمایشی ساختگی',
+                                  irc_normalized='001', duplicate_pks=[rows.price_package.pk]):
+        rows.presentation = ProductPresentation.objects.create(**PRESENTATION_FIELDS, published=True)
     _counts, rows.receipt = stage_product_with_receipt(
         io.BytesIO(make_csv([dict(PRODUCT_ROW, source_record_id='two')])), 'منبع ساختگی',
         'https://example.org/matrix-receipt', actor=author, rights_attested=True)

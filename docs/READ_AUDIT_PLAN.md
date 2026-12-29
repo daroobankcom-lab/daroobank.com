@@ -94,8 +94,8 @@ editorial publication lifecycle of
 [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md) then moved the
 same inventory on this tree to 40 tables, 376 columns, 147 indexes, 188 constraints, 67 foreign
 keys and 36 applied migrations, and the IRC acknowledgement registry (catalog migration 0011)
-has since moved it to 42 tables, 389 columns, 152 indexes, 193 constraints, 69 foreign keys and
-37 applied migrations, which `manage.py inspect_postgresql_schema` still reports as
+has since moved it to 43 tables, 393 columns, 154 indexes, 196 constraints, 70 foreign keys and
+40 applied migrations, which `manage.py inspect_postgresql_schema` still reports as
 `no_selected_issues`.
 
 So the price of the mechanism is not the model; it is that five accepted records measured a system

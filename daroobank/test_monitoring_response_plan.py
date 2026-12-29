@@ -284,7 +284,7 @@ MEASURED = [
 # Tokens whose absence is counted over documents, with the document count each was measured at.
 # The corpus excludes the nine documents this delivery writes or edits, so these are the documents
 # that reported the absence before it, not the ones repeating it after.
-CORPUS_COUNT = 268
+CORPUS_COUNT = 269
 DOC_TOKEN_COUNTS = {'alert': 19, 'alerting': 4, 'incident': 28, 'on-call': 2, 'dashboard': 7,
                     'severity': 1, 'telemetry': 1, 'incident response': 1, 'data steward': 1}
 ABSENT_TOKENS = ['oncall', 'severity level', 'priority level', 'duty roster', 'alarm',
@@ -306,18 +306,18 @@ DEPLOY_FILES = ['check_image.sh', 'check_proxy.sh', 'gunicorn.conf.py', 'healthc
                 'nginx.conf', 'scan_image.sh']
 CONFIG_TOKENS = ['alert', 'monitor', 'sentry', 'datadog', 'prometheus', 'grafana', 'opentelemetry',
                  'logzio', 'papertrail', 'slack', 'pagerduty']
-ROUTE_COUNT = 69
-STAFF_ROUTE_COUNT = 54
+ROUTE_COUNT = 73
+STAFF_ROUTE_COUNT = 58
 HEALTH_ROUTE_COUNT = 2
 API_ROUTE_COUNT = 5
 PUBLIC_ROUTE_COUNT = 8
-URLS_LINES = 85
+URLS_LINES = 89
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
-PROJECT_MODULE_COUNT = 132
+PROJECT_MODULE_COUNT = 134
 MIDDLEWARE_COUNT = 13
 PROJECT_MIDDLEWARE_COUNT = 8
-PROJECT_MODEL_COUNT = 33
+PROJECT_MODEL_COUNT = 34
 RECORD_LIKE_TOKENS = ['audit', 'access', 'request', 'event', 'metric', 'session', 'record', 'track',
                       'visit']
 COUNTER_MODELS = ['PublicReadWindow', 'StaffLoginWindow']
@@ -362,9 +362,9 @@ WORKFLOW_LINES = 251
 WORKFLOW_CURLS = 2
 DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')
-SWEEP_TABLES = 42
-ANONYMOUS_STATUSES = {200: 10, 302: 52, 404: 6, 405: 1}
-AUTHENTICATED_STATUSES = {200: 32, 404: 27, 405: 10}
+SWEEP_TABLES = 43
+ANONYMOUS_STATUSES = {200: 10, 302: 56, 404: 6, 405: 1}
+AUTHENTICATED_STATUSES = {200: 33, 404: 28, 405: 12}
 ANONYMOUS_RECORDS = 7
 AUTHENTICATED_RECORDS = 37
 EMAIL_SHAPED = ['checkout@v7.0.1', 'user@evil.example']

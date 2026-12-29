@@ -204,7 +204,7 @@ TRACKED_FILES = 848
 DOCUMENT_TOTAL_AT_MEASUREMENT = 285
 DOCUMENT_TOTAL = 293
 NON_DOCUMENT_TOTAL = 555
-DOCUMENT_POPULATION = 277
+DOCUMENT_POPULATION = 276
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
@@ -428,7 +428,7 @@ LINK_COUNT = owner_constant(LINKS_SUITE, 'LINK_COUNT')
 LINK_COUNT_BEFORE = 1409
 LINKS_THIS_DELIVERY_ADDS = 42
 LINKS_AFTER_THIS_DELIVERY = 17
-LINKS_ADDED_SINCE_MEASUREMENT = 58
+LINKS_ADDED_SINCE_MEASUREMENT = 65
 ADR_COUNT = owner_constant(LINKS_SUITE, 'ADR_COUNT')
 SUITE_LINE_COUNT = owner_constant(LINKS_SUITE, 'SUITE_LINE_COUNT')
 DOCS_MARKDOWN_COUNT = owner_constant(MIGRATION_SUITE, 'DOCS_MARKDOWN_COUNT')
@@ -1464,6 +1464,7 @@ class PinRecountTests(SimpleTestCase):
         self.assertEqual(SUITE_LINE_COUNT, 32 + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the number of records naming a suite moved and its owner pin was not '
                          'updated')
+        # The price-update pipeline (ADR 0245 and the plan recounts it forced) added 7 links.
         # The price observation slice added 17 links, clinical editorial publication added 24,
         # the CI and supply-chain plan and its record added 14, and the API permission plan's
         # recount of `auth_permission` rows and `CHECK` constraints added the 2 that name them. The

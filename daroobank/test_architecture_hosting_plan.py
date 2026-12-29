@@ -163,7 +163,7 @@ CLOUD_PROVIDERS = ('aws', 'amazon web services', 'ec2', 'ecs', 'eks', 's3', 'rds
                    'sotoon', 'parspack', 'vercel', 'netlify', 'kubernetes', 'openshift')
 DOCUMENTS_NAMING_OWNER = 64
 DOCUMENTS_SAYING_NO_OWNER = 32
-DOCUMENTS_NAMING_A_PLACE_QUESTION = 25
+DOCUMENTS_NAMING_A_PLACE_QUESTION = 24
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
 DOCUMENTS_NAMING_IRAN = 16
 DOCUMENTS_NAMING_A_JURISDICTION = 1

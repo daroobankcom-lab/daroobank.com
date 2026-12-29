@@ -186,7 +186,7 @@ added_names = [l.split('\t')[1] for l in
                git('diff', '--name-status', '13b1406', 'HEAD').splitlines() if l.startswith('A')]
 check('the branch adds 29 evidence files', len(added_names) == 29, len(added_names))
 branch_blobs = {l.split('\t')[1]: l.split('\t')[0].split()[2] for l in git('ls-tree', '-r', 'HEAD').splitlines()}
-corr_blobs = {l.split('\t')[1]: l.split('\t')[0].split()[0]
+corr_blobs = {l.split('\t')[1]: l.split('\t')[0].split()[2]
               for l in git('ls-tree', '-r', '52d3c9927d6bce9236974ec6e6353b01e970dd9e', cwd=TREE7).splitlines()}
 product_blobs = {k: v for k, v in branch_blobs.items() if k not in set(added_names)}
 check('the product part of the branch is the corrected tree, blob for blob',

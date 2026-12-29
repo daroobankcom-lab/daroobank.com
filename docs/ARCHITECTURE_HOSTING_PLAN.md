@@ -131,7 +131,7 @@ document or a test naming a node is a claim about the node, not an implementatio
 | `Browser / future mobile` | real, as a client: `daroobank/test_browser.py` drives synthetic Chromium |
 | `SSR web / versioned REST API` | real: 15 public routes, `catalog/views.py` and the OpenAPI document |
 | `PostgreSQL` | real, and the largest thing here: 99 code or configuration files name it |
-| `Authorized admin` | real but debug-gated: 58 staff routes, all of them 404 outside debug |
+| `Authorized admin` | real but debug-gated: 59 staff routes, all of them 404 outside debug |
 | `Scheduler` | one module, `ingestion/schedule.py`, which computes an interval and dispatches nothing |
 | `Redis queue` | **nothing**: 0 of the 232, and no Redis client in either lock file |
 | `Separate ingestion worker + source adapters` | **nothing**: 0 adapters, 0 workers, 0 crawlers |
@@ -284,7 +284,7 @@ only geographic fact in the code, and no provider name appears in any code or co
 
 ### The route surface in the configuration the readiness command can call ready
 
-All 73 routes in `daroobank/urls.py` — 15 public and 58 staff, the split
+All 74 routes in `daroobank/urls.py` — 15 public and 59 staff, the split
 [ADR 0234](ARCHITECTURE_DECISIONS/0234-network-tls-plan.md) counted — were requested through the
 project's own test client over HTTPS, each exactly as `urls.py` writes it. Three public routes
 (`robots.txt`, `sitemap.xml`, `api/v1/openapi.json`) are registered **without** a trailing slash;
@@ -500,7 +500,7 @@ effect, *this record is not the decision you are looking for*.
 | **F. Enforce the import boundary** | an import-linter or CI configuration naming the allowed crossings among the 23 edges and 9 two-way pairs | 1 configuration file, 1 CI step, 1 decision per existing edge; 0 code files if the edges are grandfathered | whether the nine two-way pairs are a design or an accident |
 | **G. Add a production server and a static strategy** | one lock-file entry, `daroobank/asgi.py` or a WSGI command, a `STORAGES` backend, a `collectstatic` step in the image, and a non-root `USER` | 1 dependency, 1 module, 2 settings, 4 image lines; 0 migrations. Every count in the hosting tables above moves | which server, which static backend, and who operates them |
 | **H. Split migration out of the image `CMD`** | the `CMD` loses `migrate --noinput` and gains a refusal to start unmigrated, or a separate one-shot migration step in the compose file and the deploy procedure | 1 image line, 1 compose service or 1 runbook step; depends on [ADR 0233](ARCHITECTURE_DECISIONS/0233-database-migration-plan.md) | who runs the migration, with which credentials, under which rollback plan |
-| **I. Decouple the staff portal from debug** | `STAFF_PORTAL_ENABLED` becomes its own variable, and the 58 staff routes need an authorization decision before they are reachable in a deployable configuration | 1 settings line, 1 middleware line, 1 documented variable, 1 compose entry; depends on [ADR 0235](ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md) and [ADR 0230](ARCHITECTURE_DECISIONS/0230-mfa-implementation-plan.md) | whether 58 routes should be reachable from the internet at all |
+| **I. Decouple the staff portal from debug** | `STAFF_PORTAL_ENABLED` becomes its own variable, and the 59 staff routes need an authorization decision before they are reachable in a deployable configuration | 1 settings line, 1 middleware line, 1 documented variable, 1 compose entry; depends on [ADR 0235](ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md) and [ADR 0230](ARCHITECTURE_DECISIONS/0230-mfa-implementation-plan.md) | whether 58 routes should be reachable from the internet at all |
 | **J. Widen the readiness command toward hosting** | the 13 absences above become checks or review items: collected static files, a static backend, a production server, logging, replicas, pool size, `CSRF_TRUSTED_ORIGINS` | 1 command file, up to 13 new checks; 0 code files elsewhere. Its scope line, pinned by [ADR 0217](ARCHITECTURE_DECISIONS/0217-deployment-readiness-report.md), has to be rewritten | whether a wider self-report is still honest about what it cannot see |
 | **K. Name a provider, a region and an owner** | a record stating the host, the region, the residency position and the accountable owner for each of the gate's five responsibilities, plus an exceptions register | 1 or 2 records, 1 register; 0 code files, 0 migrations; requires the Iranian legal and professional review `docs/ASSESSMENT.md` names and this repository cannot perform | whether the chosen host can lawfully hold this data, which is not a question a tree can answer |
 

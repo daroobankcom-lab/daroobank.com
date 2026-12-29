@@ -373,7 +373,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
             elif 'inspect_lineage' in src or 'inspect_manifest' in src:
                 service_routes.add(name)
 
-        self.assertEqual(by_app, {'daroobank': 3, 'catalog': 32, 'pricing': 8, 'ingestion': 4, 'clinical': 17, 'sources': 6})
+        self.assertEqual(by_app, {'daroobank': 3, 'catalog': 32, 'pricing': 12, 'ingestion': 4, 'clinical': 17, 'sources': 6})
         self.assertEqual(perm_decorators, [])
         self.assertEqual(login_required_count, 53)
         self.assertEqual((safe_count, dual_count, post_count), (44, 13, 9))
@@ -437,7 +437,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         self.assertEqual(len(QUERY_VARIANTS), 9)
         self.assertEqual(KIND_FILTER_ROUTE, 'staff_import_receipts')
         self.assertEqual((len(POST_ONLY_ROUTES), len(DUAL_METHOD_ROUTES)), (11, 13))
-        self.assertEqual(len(ROUTES) - len(POST_ONLY_ROUTES) - len(DUAL_METHOD_ROUTES), 31)
+        self.assertEqual(len(ROUTES) - len(POST_ONLY_ROUTES) - len(DUAL_METHOD_ROUTES), 33)
         self.assertEqual(METHODS, ('GET', 'HEAD', 'OPTIONS', 'PUT', 'PATCH', 'DELETE'))
         self.assertEqual(DESTRUCTIVE, ('PUT', 'PATCH', 'DELETE'))
         self.assertEqual(sorted(ALLOW_VALUES), [

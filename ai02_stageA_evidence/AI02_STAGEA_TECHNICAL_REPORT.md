@@ -12,6 +12,11 @@ Django 5.2.20, psycopg 3.3.11, 2 vCPU sandbox. Branch
 **This is not a production-readiness claim.** It is a statement of what was built,
 what was measured, and what remains outside the mechanism.
 
+> **Delivery note (2026-12-29).** This report describes the design. The *candidate* — the seven
+> commits, the tree equality with the replay, and the verification runs made on it — is recorded in
+> `AI02_STAGEA_CANDIDATE_REPORT.md`. Where the two differ, the candidate report is the later
+> measurement.
+
 ## 1. What the stage set out to do, and what it found first
 
 The mission was to complete universal IRC integrity on the *real* Stage-A tree rather

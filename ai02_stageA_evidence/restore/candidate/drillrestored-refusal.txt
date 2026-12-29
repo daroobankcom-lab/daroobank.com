@@ -1,0 +1,2 @@
+ERROR:  IRC identity drill-1 is already held by presentation 1; an acknowledgement is required
+DETAIL:  {"irc_normalized" : "drill-1", "presentation_id" : 1}

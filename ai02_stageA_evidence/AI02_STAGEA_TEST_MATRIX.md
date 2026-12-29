@@ -41,3 +41,28 @@ Two results are worth naming because they are **not** pin drift:
 * No test was removed, renamed to avoid collection, skipped, or marked expected-to-fail.
 * No guard, trigger, constraint or index was dropped to make a fixture pass.
 * No assertion was loosened to a range or to `assertIsNotNone`.
+
+## The candidate runs (2026-12-29)
+
+The numbers above were measured against the patch-replay worktree in the previous round. This
+round re-ran everything against the committed candidate, on a rebuilt machine, from a re-fetched
+base.
+
+| Run | Tree | Result |
+|---|---|---|
+| first run of the replayed tree | detached worktree at `3752aaeb` + `05`–`11`, tree `72e9d329` | **2255 tests, 1 failure, 10 skipped, 1149 s** — `suites/stageA-D-candidate-run1-2026-12-29T0453Z-maxconn.log` |
+| delivery run | application tree extracted from the branch (840 paths, identical to `72e9d329`) | **2255 tests, OK, 10 skipped, 1135 s** — `suites/stageA-D-candidate-final-2026-12-29T051745Z.log` |
+| catalog app alone | same tree, `manage.py test catalog` | **481 tests, OK, 1 skipped, 231 s** — `suites/catalog-candidate-2026-12-29T053833Z.log` |
+| run inside the branch (evidence checked out) | branch working tree | aborted and not quoted: `MeasuredNumberTests.test_the_tree_still_contains_no_pooler` counts **1115** files against the pinned **837**, because the pin counts the tree it is in and the evidence bundle is in it. This is why the delivery run uses the extracted application tree. |
+
+The single failure is classified in `AI02_STAGEA_CANDIDATE_REPORT.md` §4: this round's cluster had
+been started with `max_connections=200` for the 16-thread probes, and
+`CatalogShapeTests.test_the_server_bounds_no_wait_and_configures_nothing` asserts that no
+connection or capacity setting is configured away from its compiled default. The setting was
+returned to `100` and the suite re-run; no test file, pin or assertion was touched to accommodate
+it. The runtime was also corrected from Django 5.2.19 (a stale install) to the pinned 5.2.20 before
+the authoritative run.
+
+Nothing else moved: the 2255-test count, the 10 baseline skips and the 28-test Stage A-D delta are
+the same as in the previous round, so the four failure categories above are still the complete
+account of the red run and none of them reappeared.

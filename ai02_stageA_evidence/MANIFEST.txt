@@ -1,30 +1,44 @@
 AI-02 Stage-A-D evidence manifest
-generated 2026-12-28T21:54:48Z
+generated 2026-12-29T05:43:16Z
 root: ai02_stageA_evidence/
 
 bytes    sha256       path
 9448     ddfde54bd1c9 AI02_STAGEA_ACK_PROTOCOL.md
-8209     352723868a6a AI02_STAGEA_AI01_HANDOFF.md
-6299     8c31f2030acf AI02_STAGEA_OWNER_DECISIONS.md
+12856    0827f43996b4 AI02_STAGEA_AI01_HANDOFF.md
+14190    6fa709b56f2d AI02_STAGEA_CANDIDATE_REPORT.md
+7283     27166f63d8a9 AI02_STAGEA_OWNER_DECISIONS.md
 2723     69f7efd6e3a4 AI02_STAGEA_PERFORMANCE.md
 4957     4606035671e7 AI02_STAGEA_SCHEMA_INSPECTION_POLICY.md
-13665    61040f748453 AI02_STAGEA_TECHNICAL_REPORT.md
-4832     ab5ce8d028fa AI02_STAGEA_TEST_MATRIX.md
+13974    d10a02f5ae58 AI02_STAGEA_TECHNICAL_REPORT.md
+6843     27ae65828bfd AI02_STAGEA_TEST_MATRIX.md
 6072     a75938e01b14 AI02_STAGEA_WRITER_INVENTORY.csv
 4665     f863a9df116f harness/irc_normalize_probe.py
-2134     c5744c3cfd59 harness/migration_drill.sh
+1812     8dd0f1ba171a harness/make_manifest.py
+2144     d9a90b3dede9 harness/migration_drill.sh
 7928     57c6bc776af7 harness/n1_projection_probe.py
 5760     e1e45dac9334 harness/n3_synonym_probe.py
 6352     f37a4130cc0b harness/race_and_latency_probe.py
 4967     cda8c2baeb76 harness/restore_drill.sh
+1598     c252a5dd3f61 harness/run_probes.sh
 864      49cc541c0a19 harness/run_suite.sh
-5783     ca93d0a74f43 logs/WORKLOG.tsv
+11858    8b3f8ca5a84e logs/WORKLOG.tsv
 363      96f979c96655 logs/log.sh
 200      d6936a01e25a migrations/backward-0009.log
 216      3b7c61489a84 migrations/backward-0010.log
 208      11a7a703f398 migrations/backward-0011.log
 213      3efd9c60d9b2 migrations/backward-0012.log
 221      3377c9c1a76a migrations/backward-0013.log
+200      d6936a01e25a migrations/candidate/backward-0009.log
+216      3b7c61489a84 migrations/candidate/backward-0010.log
+208      11a7a703f398 migrations/candidate/backward-0011.log
+213      3efd9c60d9b2 migrations/candidate/backward-0012.log
+221      3377c9c1a76a migrations/candidate/backward-0013.log
+222      b7bec1efa1b6 migrations/candidate/backward-0014.log
+152      f0f57d82a018 migrations/candidate/backward-0015.log
+468      90f5ea699dfe migrations/candidate/drill-summary.txt
+2500     76ce565eb4b8 migrations/candidate/forward-all.log
+523      38d388f4aee6 migrations/candidate/forward-from-0009.log
+1177     f3a299d44769 migrations/candidate/inspection-after-drill.json
 338      5484ce177a89 migrations/drill-summary.txt
 2435     e66b993bd30c migrations/forward-all.log
 458      b50a29ab8821 migrations/forward-from-0009.log
@@ -36,12 +50,23 @@ bytes    sha256       path
 25555    f4da75d9e277 patches/09_repair_swap_and_inspection_policy.patch
 64208    881736ca2660 patches/10_stage_a_d_tests_and_fixtures.patch
 162521   40498b4d8b01 patches/11_evidence_protect_and_pin_reconciliation.patch
+421      abc726a3c877 probes/candidate/irc-normalize-equivalence.json
+1947     d4f222265be1 probes/candidate/n1-projection.json
+5271     81525f58a4bc probes/candidate/n3-synonym.json
+1146     08975752176a probes/candidate/race-latency.json
 1947     d4f222265be1 probes/n1-projection.json
 5271     81525f58a4bc probes/n3-synonym-bound.json
 421      abc726a3c877 probes/normalize-equivalence.json
 825      0c13cfdeac1a probes/race-latency-stage-a-d.json
 824      d07a6230fc1d probes/race-latency-stage-a-plus-05.json
 561      2fdb4e50ef44 regressions/patch-series-replay.log
+158      623afe193453 restore/candidate/drillencrypted-refusal.txt
+158      623afe193453 restore/candidate/drillrestored-refusal.txt
+33       f512227606f6 restore/candidate/evidence-md5-restored.txt
+33       f512227606f6 restore/candidate/evidence-md5-source.txt
+33       e3aa54082ca1 restore/candidate/holders-md5-restored.txt
+33       e3aa54082ca1 restore/candidate/holders-md5-source.txt
+2500     76ce565eb4b8 restore/candidate/migrate.log
 158      623afe193453 restore/drillencrypted-refusal.txt
 158      623afe193453 restore/drillrestored-refusal.txt
 33       ac6f981006d4 restore/evidence-md5-restored.txt
@@ -49,13 +74,28 @@ bytes    sha256       path
 33       144e707ad8e5 restore/holders-md5-restored.txt
 33       144e707ad8e5 restore/holders-md5-source.txt
 2435     e66b993bd30c restore/migrate.log
-223446   5c506c6539fa restore/stage-a-d-drill.decrypted.dump
-223446   5c506c6539fa restore/stage-a-d-drill.dump
 223472   fe3d2edadbfd restore/stage-a-d-drill.dump.enc
+12085    baeed1936c25 root-documents/AI02_CANDIDATE_B_INDEPENDENT_VALIDATION.md
+32161    e0862dcfb117 root-documents/AI02_CATALOG_CONCURRENCY_AND_DATA_INTEGRITY_REPORT.md
+25431    eeda36043eab root-documents/AI02_CONCURRENCY_REMEDIATION_COMPARISON.md
+6994     a25147a9de01 root-documents/AI02_EVIDENCE_REGISTER.md
+31559    e89577daa760 root-documents/AI02_FINAL_IRC_CONCURRENCY_AUDIT.md
+41096    d4b0fae67a77 root-documents/AI02_FINAL_UNIVERSAL_IRC_INTEGRITY_ARCHITECTURE.md
+4968     2830f1a23371 root-documents/AI02_HANDOFF.md
+7762     a26a4468338b root-documents/AI02_IRC_ARCHITECTURE_COMPARISON.md
+11129    a409eccf5458 root-documents/AI02_IRC_REGRESSION_TEST_MATRIX.md
+4985     c886d12e4c03 root-documents/AI02_OWNER_DECISION_REGISTER.md
+23432    0aa00f4594c8 root-documents/AI02_PR42_DJANGO_520_FINAL_VALIDATION.md
+7102     7827815e5693 root-documents/AI02_UNIVERSAL_CLOSEOUT.md
+8740     b6334cf6c257 root-documents/AI02_UNIVERSAL_WRITER_INVENTORY.csv
+2316     b31c93db1b0e root-documents/README.md
 865      200d90ccdd7b suites/baseline-stageA-default-settings-ABANDONED.log
 2812     5c83cc61d493 suites/baseline-stageA-full.log
+871      e7b9808bcd15 suites/catalog-candidate-2026-12-29T053833Z.log
+2838     2b86a2097c47 suites/stageA-D-candidate-final-2026-12-29T051745Z.log
+3534     a350d8bbec1a suites/stageA-D-candidate-run1-2026-12-29T0453Z-maxconn.log
 170630   60c45c5ab75e suites/stageA-D-full.log
 2840     2940b14fff98 suites/stageA-E-green.log
 
-files: 53
-total bytes: 1293528
+files: 93
+total bytes: 1123108

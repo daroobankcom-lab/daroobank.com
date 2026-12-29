@@ -1,0 +1,5 @@
+Operations to perform:
+  Target specific migration: 0011_irc_acknowledgement_registry, from catalog
+Running migrations:
+  Rendering model states... DONE
+  Unapplying catalog.0012_irc_projection_derived... OK

@@ -12,7 +12,7 @@ cd "$TREE"
 $PSQL -d stagea -c "DROP DATABASE IF EXISTS migdrill" -c "CREATE DATABASE migdrill"
 POSTGRES_DB=migdrill /tmp/sa/venv/bin/python manage.py migrate --noinput > "$OUT/forward-all.log" 2>&1
 echo "forward to head: $?" | tee "$OUT/drill-summary.txt"
-for step in 0013 0012 0011 0010 0009; do
+for step in 0015 0014 0013 0012 0011 0010 0009; do
   POSTGRES_DB=migdrill /tmp/sa/venv/bin/python manage.py migrate catalog "$step" > "$OUT/backward-$step.log" 2>&1
   echo "backward to $step: $? leaves=$(POSTGRES_DB=migdrill /tmp/sa/venv/bin/python - <<'PY'
 import os, django

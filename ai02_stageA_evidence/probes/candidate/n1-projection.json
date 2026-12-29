@@ -1,0 +1,97 @@
+{
+ "scenarios": [
+  {
+   "scenario": "s_raw_insert_blank_projection",
+   "expected": "raw-1",
+   "actual": "raw-1",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_raw_insert_blank_registry",
+   "expected": "raw-1",
+   "actual": "raw-1",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_raw_insert_stale_projection",
+   "expected": "raw-2",
+   "actual": "raw-2",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_tatweel_only_normalizes_empty",
+   "expected": "",
+   "actual": "",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_persian_digits_folded",
+   "expected": "persian 123",
+   "actual": "persian 123",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_expansion_and_nbsp",
+   "expected": "ûnicode nbsp",
+   "actual": "ûnicode nbsp",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_update_only_irc_reprojects",
+   "expected": "reg-2",
+   "actual": "reg-2",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_update_only_irc_moves_registry",
+   "expected": "reg-2",
+   "actual": "reg-2",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_update_only_irc_registry_was_current",
+   "expected": "reg-1",
+   "actual": "reg-1",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_bulk_create_stale_projection",
+   "expected": "bulk-3",
+   "actual": "bulk-3",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_package_draft_projection_derived",
+   "expected": "pkg-7",
+   "actual": "pkg-7",
+   "ok": true,
+   "detail": null
+  },
+  {
+   "scenario": "s_undecidable_blank_refused",
+   "expected": "refused",
+   "actual": "refused",
+   "ok": true,
+   "detail": "IRC PUAcode carries no normalized projection and cannot be derived\nCONTEXT:  PL"
+  },
+  {
+   "scenario": "s_undecidable_keeps_writer_value",
+   "expected": "writer-supplied",
+   "actual": "writer-supplied",
+   "ok": true,
+   "detail": null
+  }
+ ],
+ "passed": 13,
+ "total": 13
+}

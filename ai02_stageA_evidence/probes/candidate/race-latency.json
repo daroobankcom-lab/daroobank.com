@@ -1,0 +1,67 @@
+{
+ "label": "candidate-20261229T051439Z",
+ "tree": "/tmp/sa/cand",
+ "database": "probe_race-and-latency-probe",
+ "time": "2026-12-29T05:14:39Z",
+ "latency": {
+  "create_median_ms": 2.501,
+  "create_p95_ms": 3.089,
+  "update_median_ms": 0.718,
+  "update_p95_ms": 0.884,
+  "iterations": 150
+ },
+ "races": [
+  {
+   "created": 1,
+   "duplicate_refused": 15,
+   "other_error": 0,
+   "errors": {},
+   "wall_ms": 79.0,
+   "threads": 16,
+   "claims": 1
+  },
+  {
+   "created": 1,
+   "duplicate_refused": 15,
+   "other_error": 0,
+   "errors": {},
+   "wall_ms": 85.3,
+   "threads": 16,
+   "claims": 1
+  },
+  {
+   "created": 1,
+   "duplicate_refused": 15,
+   "other_error": 0,
+   "errors": {},
+   "wall_ms": 85.0,
+   "threads": 16,
+   "claims": 1
+  },
+  {
+   "created": 1,
+   "duplicate_refused": 15,
+   "other_error": 0,
+   "errors": {},
+   "wall_ms": 94.5,
+   "threads": 16,
+   "claims": 1
+  },
+  {
+   "created": 1,
+   "duplicate_refused": 15,
+   "other_error": 0,
+   "errors": {},
+   "wall_ms": 75.6,
+   "threads": 16,
+   "claims": 1
+  }
+ ],
+ "ack_race": {
+  "acknowledged": 16,
+  "refused": 0,
+  "errors": {},
+  "evidence_rows": 16,
+  "threads": 16
+ }
+}

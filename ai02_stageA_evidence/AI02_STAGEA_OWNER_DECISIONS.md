@@ -33,3 +33,19 @@ not what the owner should prefer.
 4. Should the inspector verify the *predicate text* of the partial index, not only its
    presence? That needs a translation from `Q` objects to SQL text that Django does not
    expose; the policy document states the gap.
+
+## Status at the candidate (2026-12-29)
+
+The Stage A-D code is now committed on `arena/dff1448a-daroobank-com` (commits `6f8e72c` …
+`c1c8da0`, application subtrees byte-identical to tree `72e9d329`). **Every decision above is
+still open.** Nothing in this round decided one, and no test asserts a preference:
+
+* S-1 … S-11 are implemented as described in the table; "implemented today" is the behaviour a
+  reviewer will find in the code, not an endorsement.
+* The four questions at the end of the register are unanswered, and they block calling this stage
+  integrated, not the code itself.
+* Adding the code to a branch did not add authority to it. The candidate is review material.
+
+The one thing that changed is that the cost of each choice is now measured rather than described:
+`AI02_STAGEA_CANDIDATE_REPORT.md` §3-§5 record what the guard does under 16-way concurrency, after
+a restore, and across a full migration down and up, and §5 states the boundary that remains.

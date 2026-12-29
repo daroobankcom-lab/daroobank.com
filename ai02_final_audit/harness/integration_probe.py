@@ -104,6 +104,11 @@ def main():
     applied = apply_projection(presentation_id=target.pk, token=preview['token'], synthetic_confirmed=True)
     after = ProductPresentation.objects.filter(pk=target.pk).values('search_text', 'irc_normalized')[0]
     tampered = None
+    # A repaired row has nothing left to repair, and a preview with nothing to do issues no token
+    # at all; damage it again so the tamper check has a token to damage.
+    with transaction.atomic(), connection.cursor() as cursor:
+        cursor.execute("UPDATE catalog_productpresentation SET search_text = %s WHERE id = %s",
+                       ['stale-again', target.pk])
     try:
         fresh = preview_projection(presentation_id=target.pk)
         apply_projection(presentation_id=target.pk, token=fresh['token'][:-2] + 'xx',

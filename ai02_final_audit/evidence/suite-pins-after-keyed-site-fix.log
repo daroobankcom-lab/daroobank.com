@@ -1,0 +1,27 @@
+suite start 2026-12-29T09:27:22Z tree=/tmp/sa/finalwt db=pins3 args=daroobank.test_secret_rotation_plan daroobank.test_database_connection_plan catalo
+Creating test database for alias 'default'...
+E...........Session data corrupted
+Session data corrupted
+Session data corrupted
+..Session data corrupted
+Session data corrupted
+......................
+======================================================================
+ERROR: catalo (unittest.loader._FailedTest.catalo)
+----------------------------------------------------------------------
+ImportError: Failed to import test module: catalo
+Traceback (most recent call last):
+  File "/usr/lib/python3.11/unittest/loader.py", line 154, in loadTestsFromName
+    module = __import__(module_name)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+ModuleNotFoundError: No module named 'catalo'
+
+
+----------------------------------------------------------------------
+Ran 36 tests in 5.217s
+
+FAILED (errors=1)
+Destroying test database for alias 'default'...
+Found 36 test(s).
+System check identified no issues (0 silenced).
+suite exit 1 2026-12-29T09:27:29Z

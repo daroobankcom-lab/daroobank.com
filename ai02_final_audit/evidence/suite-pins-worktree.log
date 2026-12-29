@@ -1,0 +1,11 @@
+suite start 2026-12-29T09:07:18Z tree=/tmp/sa/finalwt db=pins args=daroobank.test_backup_operating_service_plan daroobank.test_database_connection_plan daroobank.test_database_migration_plan
+Creating test database for alias 'default'...
+............................................................................................................................
+----------------------------------------------------------------------
+Ran 124 tests in 23.961s
+
+OK
+Destroying test database for alias 'default'...
+Found 124 test(s).
+System check identified no issues (0 silenced).
+suite exit 0 2026-12-29T09:07:45Z

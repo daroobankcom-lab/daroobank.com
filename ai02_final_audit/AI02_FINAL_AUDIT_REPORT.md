@@ -107,6 +107,35 @@ The canonical suite has **21 more tests and 21 more catalog tests** than the pat
 (2276/502 vs 2255/481); they are AI-01's integration work, including the browser-found swap refusal
 regression. No test was skipped beyond the baseline's 10 (1 in the catalog app).
 
+### 4b. The same suite on this branch's final commit (after the F-7 fix)
+
+| Check | Result | Log |
+|---|---|---|
+| full synthetic suite on the exact final commit | **`Ran 2257 tests in 997.644s`, `OK (skipped=10)`**, exit 0 at `2026-12-29T09:44:17Z` | `evidence/suite-final-commit.log` |
+| the three pin suites alone (tree, tracked files, test modules) | `Ran 124 tests`, `OK` | `evidence/suite-pins-worktree.log` |
+| `daroobank.test_secret_rotation_plan` after the keyed-site reconciliation | `Ran 35 tests`, `OK` (the 36th "test" in that log is a typo in the probe label, not a test) | `evidence/suite-pins-after-keyed-site-fix.log` |
+| integration probe (import + repair), canonical | import: 1 created, 1 skipped-`duplicate`, evidence delta **0**; repair: `TypeError: Unexpected snapshot value` on a row with `package_quantity = 10.0000` | `evidence/integration-probe-canonical.json` |
+| integration probe (import + repair), fixed | identical import result; repair `needs_repair ['search_text']` → `repaired`, `irc_normalized` still database-derived (`rep-…`), tampered token refused with `ProjectionRepairError` | `evidence/integration-probe-fixed.json` |
+
+2257 = the canonical 2276 minus AI-01's 21 tests that are not on this branch, plus the 2 new repair
+tests. The import half of the probe is byte-for-byte the same on both trees, which is what shows the
+fix touched nothing else.
+
+Two measurements worth recording, because both cost a suite run to learn:
+
+* **A suite must run in a git checkout, not an archive.** The plan suites shell out to `git ls-files`;
+  running the suite from a `git archive` extraction produced 54 spurious errors and 2 failures that
+  have nothing to do with the code. The final run above is in a worktree whose index lists exactly the
+  840 application paths (the audit and evidence directories are removed from the index, not just from
+  disk), so the population pins measure the application tree the way the canonical branch does.
+* **`catalog.test_identity_write_conflicts.test_actual_postgresql_deadlock_is_reported_as_conflict`
+  flaked once** (one failure in one of three full runs, on an unmodified module), and passed in the
+  other two, including the final one. It orchestrates two backends and a selected deadlock cycle; on a
+  two-core sandbox with a 100-connection cluster, timing occasionally loses the cycle. Recorded as an
+  observation, not a finding — but it is a test that can fail without the code being wrong, and a CI
+  gate should know that before it treats a red run as a regression.
+
+
 ## 5. Protocol behaviour, measured against the database
 
 `evidence/protocol-probe.json`, on a freshly migrated disposable database. Every line is a database
@@ -213,7 +242,13 @@ TypeError: Unexpected snapshot value
 
 and the same call through `preview_projection()` — a raw traceback from a management command, not a
 `ProjectionRepairError`, so nothing the command can report either. `evidence/f7-repair-decimal.txt`
-holds the before/after transcript.
+holds the before/after transcript, and `evidence/integration-probe-canonical.json` / `-fixed.json` show
+it end to end on a migrated database.
+
+The import path never exposed it either: `import_rows` deliberately writes `package_quantity = None`
+(measured: `package_quantity_of_imported_row = 1` on both trees), so the only records that carry a
+quantity are the ones a human enters one at a time through `create_presentation` — the path the repair
+tool exists to serve.
 
 **Fixed in this change** on `arena/dff1448a-daroobank-com`: `_json_default` serialises `Decimal` as
 `{'decimal': '<exact digits>'}` (never a float, so two previews of one row hash the same state), and
@@ -267,7 +302,7 @@ input to four:
 
 | Criterion | Verdict |
 |---|---|
-| Full synthetic suite green on the exact final commit | **pass** — 2276 tests, `OK (skipped=10)`, on `20aeea3` |
+| Full synthetic suite green on the exact final commit | **pass** — on the audited base `20aeea3`: 2276 tests, `OK (skipped=10)`; on this branch's final commit: 2257 tests, `OK (skipped=10)`, exit 0 (§4b) |
 | All migrations and restore drills pass | **pass** — forward/backward/forward and both restore paths |
 | Normalization and concurrency probes pass | **pass** — 0 mismatches over 1 112 063 code points; 5×16-thread races with one winner |
 | No trigger is weakened | **pass** — the 5 `triggers_disabled()` uses construct pre-guard damage or deliberately invalid rows, and skip when the role is not a superuser; no guard was relaxed for a fixture |
@@ -298,7 +333,47 @@ documented refusal was touched, and no fixture was accommodated. The fix is on
 to commit to the canonical branch and doing the same edit twice by hand is exactly how the two trees
 would drift.
 
+A second commit reconciles the one static pin the fix moved, by measuring:
+
+| Pin | Before | After | Why |
+|---|---|---|---|
+| `daroobank/test_secret_rotation_plan.py` → `KEYED_SITES`, and the same list as prose in `docs/SECRET_ROTATION_PLAN.md` | `catalog/projection_repair.py:75` | `catalog/projection_repair.py:76` | the new `from decimal import Decimal` line sits above the `salted_hmac` call, so the site the scanner reports moved one line down. The number of keyed digests (9), the salts and every other site are unchanged — verified by running `daroobank.test_secret_rotation_plan` after the edit |
+
+Nothing else moved: the tree population (837/840/842 as each suite measures it), the test module
+count, the route count and the document corpus are unchanged, because the fix edits files rather than
+adding them.
+
 Deliberately **not** done: no `docs/CHANGELOG.md` entry. That file's token counts are pinned by
 `daroobank/test_database_connection_plan` and friends, so an entry added here would move repository
 pins that belong to AI-01's reconciliation; the change is documented in this report and in the
 commit message instead.
+
+## 13. The commits, and how to re-run any of this
+
+Audited base: `20aeea391d92dc73d1dc7e1f62bddd52a36ae334`, tree
+`ca0ea1fd7b9d75a42aba4568250a9e224b08764a`.
+
+| Commit | Contents |
+|---|---|
+| `997065d` | the F-7 fix (`catalog/projection_repair.py`, `catalog/test_projection_repair.py`) plus this audit bundle and the handoff corrections (§4b, §12, §13) |
+| `d150075` | **final application commit** — the keyed-site pin reconciliation; the suite in `evidence/suite-final-commit.log` ran on exactly this tree |
+
+The evidence commit that carries this report and the logs is the branch tip; it changes no
+application file, and the table above is what a reviewer should pin.
+
+Reproducing any measurement, in a disposable git worktree of the final commit with the four `ai02_*`
+directories removed from the working tree **and from the index** (`git rm -r --cached`), a disposable
+cluster, and the venv from `requirements.txt`:
+
+```bash
+ai02_final_audit/harness/run_suite.sh        <tree> <db> <log>            # the whole suite
+ai02_final_audit/harness/run_probes.sh       <tree> <db> <outdir>         # N-1, N-3, normalizer, race
+ai02_final_audit/harness/migration_drill.sh  <db>  <outdir>               # forward / backward / forward
+ai02_final_audit/harness/restore_drill.sh    <db>  <outdir>               # plain + encrypted restore
+ai02_final_audit/harness/protocol_probe.py   <db>                         # the seven protocol answers
+ai02_final_audit/harness/attribution_probe.py <db>                        # who the evidence row names
+ai02_final_audit/harness/integration_probe.py <db>                        # import_rows and the repair path
+```
+
+The probes create their own rows and print JSON; none of them asserts — they are meant to be read, and
+every number in this report comes from one of them or from a suite log in `evidence/`.

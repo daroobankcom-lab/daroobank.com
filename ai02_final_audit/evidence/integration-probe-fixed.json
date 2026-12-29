@@ -1,0 +1,30 @@
+{
+ "B_import": {
+  "created_pks": [
+   5
+  ],
+  "skipped": [
+   {
+    "row": 1,
+    "reason": "duplicate",
+    "duplicate_of": 4,
+    "kind": "irc"
+   }
+  ],
+  "duplicate_rows_written": 0,
+  "new_rows_written": 1,
+  "evidence_delta": 0,
+  "package_quantity_of_imported_row": 1
+ },
+ "C_repair": {
+  "preview_status": "needs_repair",
+  "preview_fields": [
+   "search_text"
+  ],
+  "preview_deferred": null,
+  "applied_status": "repaired",
+  "search_text_after": "ترمیم aa6e47 drug دارو drug ماده سازنده ",
+  "irc_normalized_after": "rep-aa6e47",
+  "tampered_token": "refused: ProjectionRepairError"
+ }
+}

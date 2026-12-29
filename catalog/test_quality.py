@@ -6,12 +6,12 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.core.management import call_command, CommandError
-from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .irc_guard import acknowledging_duplicates
 from .models import ProductPresentation
+from .normalization import normalize_search
+from .testing_irc import duplicate_allowed
 from .quality import BATCH_SIZE, MAX_PK, QualityError, inspect_batch
 
 
@@ -23,8 +23,9 @@ class CatalogQualityTests(TestCase):
                           strength='۵ میلی‌گرم', dosage_form='قرص', package_description='۱۰ عدد', irc='۰۰۱',
                           source_name='منبع', source_url='https://example.org/item',
                           verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
-        cls.public = ProductPresentation.objects.create(**cls.fields, published=True)
-        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001', duplicate_pks=[cls.public.pk]):
+        # Two rows share one IRC on purpose (public twin and private draft).
+        with duplicate_allowed(normalize_search(cls.fields['irc'])):
+            cls.public = ProductPresentation.objects.create(**cls.fields, published=True)
             cls.draft = ProductPresentation.objects.create(**{**cls.fields, 'name_fa': 'پیش‌نویس محرمانه'}, published=False)
         cls.user = get_user_model().objects.create_user('quality', password='test-password-123', is_staff=True)
         cls.user.user_permissions.add(Permission.objects.get(codename='view_productpresentation'))
@@ -58,7 +59,9 @@ class CatalogQualityTests(TestCase):
             name_fa='نام تغییر یافته', irc='009', source_url='https://example.org/item?token=hidden')
         row = inspect_batch()['rows'][0]
         self.assertEqual(row['public_filter'], 'passes')  # internal source hygiene is a stricter diagnostic only
-        self.assertEqual(row['issues'], ['search_projection', 'irc_projection', 'weak_source_url'])
+        # Stage-A-D derives the identity projection on the raw write, so only the
+        # app-owned search projection and the source hygiene are left to report.
+        self.assertEqual(row['issues'], ['search_projection', 'weak_source_url'])
         ProductPresentation.objects.filter(pk=self.public.pk).update(source_name=' ')
         row = inspect_batch()['rows'][0]
         self.assertEqual(row['public_filter'], 'blocked')
@@ -77,21 +80,11 @@ class CatalogQualityTests(TestCase):
         self.assertContains(response, 'نامشخص')
 
     def test_bounded_forward_scan_and_parameter_validation(self):
-        # Filler rows are written exactly as a bypassing writer would leave
-        # them (raw IRC, empty projection) because the scanner must paginate
-        # over legacy rows; suspend only the projection guard for this insert.
-        with connection.cursor() as cursor:
-            cursor.execute('ALTER TABLE catalog_productpresentation '
-                           'DISABLE TRIGGER catalog_irc_projection_required_insert')
-        try:
+        with duplicate_allowed(normalize_search(self.fields['irc'])):
             ProductPresentation.objects.bulk_create([
                 ProductPresentation(**{**self.fields, 'name_fa': f'fixture-{i}'}, published=False)
                 for i in range(BATCH_SIZE)
             ])
-        finally:
-            with connection.cursor() as cursor:
-                cursor.execute('ALTER TABLE catalog_productpresentation '
-                               'ENABLE TRIGGER catalog_irc_projection_required_insert')
         first = inspect_batch()
         self.assertEqual(first['scanned'], BATCH_SIZE)
         self.assertEqual(first['next_after'], first['rows'][-1]['id'])
@@ -154,7 +147,7 @@ class CatalogQualityTests(TestCase):
         self.draft.save(update_fields=['irc'])
         for i in range(BATCH_SIZE - 2):
             ProductPresentation.objects.create(**{**self.fields, 'name_fa': f'fixture-{i}', 'irc': ''}, published=False)
-        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001', duplicate_pks=[self.public.pk]):
+        with duplicate_allowed(normalize_search(self.fields['irc'])):
             late = ProductPresentation.objects.create(**self.fields, published=False)
         first = inspect_batch()
         self.assertNotIn('duplicate_irc_in_batch', first['rows'][0]['issues'])

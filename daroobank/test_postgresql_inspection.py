@@ -183,7 +183,9 @@ class PostgreSQLSchemaInspectionTests(TransactionTestCase):
     def test_unsupported_model_unique_declarations_require_attention(self):
         from sources.models import SourceClaim
         declarations = [
-            UniqueConstraint(fields=['owner'], condition=Q(claims_collection=True), name='synthetic_partial_unique'),
+            # A partial unique is a shape the inspector now supports: the Stage-A guard's
+            # `catalog_ircholder_single_unacknowledged` index is one, and `expected_partial_unique_indexes`
+            # counts it rather than reporting it as unsupported.
             UniqueConstraint(F('owner'), name='synthetic_expression_unique'),
             UniqueConstraint(fields=['owner'], include=['source_name'], name='synthetic_included_unique'),
             UniqueConstraint(fields=['owner'], opclasses=['varchar_pattern_ops'], name='synthetic_opclass_unique'),

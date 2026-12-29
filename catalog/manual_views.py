@@ -7,7 +7,7 @@ exact duplicates. External-source candidates remain a separate workflow.
 from django.contrib.auth import HASH_SESSION_KEY
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
@@ -15,8 +15,9 @@ from django.views.decorators.http import require_http_methods, require_POST, req
 from .duplicates import IDENTITY_FIELDS, blocking_duplicates, find_duplicates
 from .intake import IntakeError, parse_product_csv
 from .manual_entry import (ADD, CHANGE, VIEW, DuplicateAcknowledgementRequired, ManualEntryError,
-                           create_presentation, import_rows, update_presentation, validate_entry_data)
+                           create_presentation, import_rows, swap_irc, update_presentation, validate_entry_data)
 from .intake import require_staff
+from .irc_guard import is_duplicate_violation
 from .manual_forms import LABELS, ManualCsvImportForm, PresentationEntryForm
 from .models import PRESENTATION_EDITABLE_FIELDS, ProductPresentation
 from .normalization import normalize_search
@@ -135,6 +136,27 @@ def _revision_display(revision):
     return {'revision': revision, 'changes': changes}
 
 
+def _add_manual_error(form, exc):
+    """Attach a service refusal to the right field, in Persian, without leaks.
+
+    The final AI-02 service already translates known database refusals into
+    ``ManualEntryError`` Persian messages; this view only routes the two
+    length refusals to their fields and genericizes anything that smells like
+    a raw driver/constraint name, so no database exception can reach the page.
+    """
+    text = str(exc)
+    if isinstance(exc, IntegrityError):
+        form.add_error(None, 'ذخیره رکورد ممکن نشد؛ مقادیر را بررسی و دوباره تلاش کنید.')
+    elif '۸۰ نویسه' in text:
+        form.add_error('irc', text)
+    elif '۲۰۰ نویسه' in text or text.startswith('مترادف'):
+        form.add_error('synonyms', text)
+    elif any(marker in text for marker in ('catalog_', 'IntegrityError', 'duplicate key', 'violates')):
+        form.add_error(None, 'ذخیره رکورد ممکن نشد؛ مقادیر را بررسی و دوباره تلاش کنید.')
+    else:
+        form.add_error(None, text)
+
+
 def _form_response(request, form, *, duplicates=(), status=200, presentation=None):
     return render(request, 'staff/manual_form.html', {
         **BASE_CONTEXT, 'form': form, 'duplicates': duplicates, 'presentation': presentation,
@@ -158,7 +180,9 @@ def create(request):
         except DuplicateAcknowledgementRequired as exc:
             return _form_response(request, form, duplicates=exc.duplicates, status=409)
         except ManualEntryError as exc:
-            form.add_error(None, str(exc))
+            _add_manual_error(form, exc)
+        except IntegrityError as exc:
+            _add_manual_error(form, exc)
         else:
             return redirect('staff_catalog_manual_detail', pk=presentation.pk)
     return _form_response(request, form)
@@ -181,7 +205,9 @@ def edit(request, pk):
             except DuplicateAcknowledgementRequired as exc:
                 return _form_response(request, form, duplicates=exc.duplicates, status=409, presentation=presentation)
             except ManualEntryError as exc:
-                form.add_error(None, str(exc))
+                _add_manual_error(form, exc)
+            except IntegrityError as exc:
+                _add_manual_error(form, exc)
             else:
                 return redirect('staff_catalog_manual_detail', pk=presentation.pk)
         return _form_response(request, form, presentation=presentation)
@@ -204,6 +230,56 @@ def detail(request, pk):
              ('irc', 'name_fa', 'manufacturer', 'strength', 'dosage_form', 'package_description')},
             exclude_pk=presentation.pk),
         'can_change': request.user.has_perm(CHANGE)})
+
+
+
+@login_required(login_url='staff_login')
+@require_http_methods(['GET', 'POST'])
+def swap(request):
+    """Exchange IRC codes of two records through the AI-02 service (patch 09).
+
+    GET shows a small form (optionally prefilled from a detail page); POST
+    delegates entirely to ``swap_irc`` so locking, acknowledgement and audit
+    behaviour stay in one place. Refusals are shown as Persian messages on
+    the form; nothing writes partially because the service is atomic.
+    """
+    require_staff(request.user, VIEW, CHANGE)
+    error = ''
+    if request.method == 'POST':
+        try:
+            first_pk = int(request.POST.get('first', ''))
+            second_pk = int(request.POST.get('second', ''))
+        except (TypeError, ValueError):
+            return HttpResponseBadRequest('دو شماره رکورد معتبر انتخاب کنید.')
+        if first_pk == second_pk:
+            return HttpResponseBadRequest('دو رکورد متفاوت برای جابه‌جایی انتخاب کنید.')
+        first = _get(first_pk)
+        second = _get(second_pk)
+        try:
+            exchange = swap_irc(actor=request.user, first=first, second=second,
+                                reason=(request.POST.get('reason') or '').strip(),
+                                session_auth_hash=request.session.get(HASH_SESSION_KEY))
+        except IntegrityError as exc:
+            # A third holder of one code (for example an acknowledged
+            # duplicate of it) makes the exchange inadmissible; the service
+            # refuses at the database guard. Show a Persian refusal, never
+            # the driver error.
+            error = ('جابه‌جایی ممکن نشد؛ کد یکی از رکوردها نزد رکورد دیگری نیز ثبت شده است.'
+                     if is_duplicate_violation(exc) else 'جابه‌جایی ممکن نشد؛ دوباره تلاش کنید.')
+        except ManualEntryError as exc:
+            text = str(exc)
+            if any(marker in text for marker in ('catalog_', 'IntegrityError', 'duplicate key', 'violates')):
+                error = 'جابه‌جایی ممکن نشد؛ دوباره تلاش کنید.'
+            else:
+                error = text
+        else:
+            return redirect('staff_catalog_manual_detail', pk=exchange['first'])
+        context = {'first_pk': request.POST.get('first', ''), 'second_pk': request.POST.get('second', ''),
+                   'reason_value': request.POST.get('reason', ''), 'error': error}
+        return render(request, 'staff/manual_swap.html', {**BASE_CONTEXT, **context})
+    context = {'first_pk': request.GET.get('first', ''), 'second_pk': request.GET.get('second', ''),
+               'reason_value': '', 'error': ''}
+    return render(request, 'staff/manual_swap.html', {**BASE_CONTEXT, **context})
 
 
 def _preview_reason_text(message):
@@ -319,6 +395,6 @@ def csv_import(request):
 def csv_cancel(request):
     require_staff(request.user, VIEW, ADD)
     if request.POST.get('confirm') != '1':
-        return HttpResponseBadRequest('Confirmation required.')
+        return HttpResponseBadRequest('برای لغو پیش‌نمایش باید تأیید کنید.')
     request.session.pop(SESSION_KEY, None)
     return redirect('staff_catalog_manual_import')

@@ -51,14 +51,14 @@ throwaway databases that each experiment created and dropped. Durations and byte
 
 ### What the tree migrates
 
-* **25 project migration modules in six linear chains, and 15 more from Django.** `catalog` 11,
-  `clinical` 3, `ingestion` 2, `pricing` 6, `sources` 1, `staff_security` 2 — the counts
+* **21 project migration modules in six linear chains, and 15 more from Django.** `catalog` 10,
+  `clinical` 3, `ingestion` 2, `pricing` 3, `sources` 1, `staff_security` 2 — the counts
   `daroobank/test_migration_reversibility.py` pins as `MIGRATION_COUNTS` — plus `auth` 12,
-  `contenttypes` 2 and `sessions` 1, which is the 40 rows a freshly migrated `django_migrations`
-  holds. The schema they produce is 43 tables, 393 columns, 154 indexes, 196 constraints and 70
+  `contenttypes` 2 and `sessions` 1, which is the 41 rows a freshly migrated `django_migrations`
+  holds. The schema they produce is 43 tables, 395 columns, 152 indexes, 193 constraints and 69
   foreign keys.
 * **Every migration is atomic, so none of them can hold a concurrent index build.** The string
-  `atomic = False` appears in **zero** of the 21 modules, and `CREATE INDEX CONCURRENTLY` inside a
+  `atomic = False` appears in **zero** of the 26 modules, and `CREATE INDEX CONCURRENTLY` inside a
   transaction is refused by PostgreSQL itself — measured as
   `ActiveSqlTransaction: CREATE INDEX CONCURRENTLY cannot run inside a transaction block`. Run
   outside a transaction on the same 2-row table it took 0.003 s and blocked no writer.
@@ -216,7 +216,7 @@ Measured on the database the blocked rollback left behind: 32 tables, 31 applied
 | `manage.py makemigrations --check --dry-run` | exit 0 |
 | `manage.py showmigrations` | exit 0 |
 | `manage.py migrate --check` | **exit 1** |
-| readiness `migrations_applied` | **false** — `4 migrations are not applied: pricing.0003_priceobservation_priceobservationdecision_and_more, pricing.0004_price_observation_anomaly_reasons_archive, pricing.0005_price_observation_anomaly_reasons, pricing.0006_alter_priceobservation_status_and_more` |
+| readiness `migrations_applied` | **false** — `1 migrations are not applied: ingestion.0002_importreceiptitem_importreceipt_manifest_version_and_more` |
 | readiness `migration_history_consistent` | true — `every applied migration has a file in this release` |
 | model-derived inspection of that alias | 1 unresolved table, 3 missing foreign keys, 2 missing unique keys, 3 missing check constraints, 10 missing columns, 3 missing field indexes |
 | `manage.py inspect_postgresql_schema` | cannot be pointed at it: the command takes no `--database` and reads `django.db.connection` |
@@ -279,8 +279,8 @@ The gate says no copy of the tables a cascade will drop exists. What one costs, 
 ## Candidate approach and decisions required
 
 The measured starting point is a forward direction that is atomic and cheap, a backward direction
-that is equally cheap and destroys rows without slowing down, one command that can remove 14 project
-migrations (a 28-migration cascade today; 24 project migrations of 26 in the 2026-11-28 drill) by name of a Django app, a half-undone state that only `migrate --check` and one readiness
+that is equally cheap and destroys rows without slowing down, one command that can remove 19 project
+migrations (a 35-migration cascade today; 24 project migrations of 26 in the 2026-11-28 drill) by name of a Django app, a half-undone state that only `migrate --check` and one readiness
 line notice, no timeout on any migration connection, no copy step and no staging environment. Every
 option below is contingent on the decisions it names, and none of them is answered here.
 
@@ -289,7 +289,7 @@ option below is contingent on the decisions it names, and none of them is answer
    only databases this repository creates are the test database and throwaways. A plan that names an
    environment names something that does not exist yet.
 2. **In which order, and may a rollback touch Django's own apps at all?** `migrate contenttypes zero`
-   is a 28-migration cascade that takes 14 project migrations with it (26 and 24 in the 2026-11-28 drill); `migrate sessions zero` is one
+   is a 35-migration cascade that takes 19 project migrations with it (26 and 24 in the 2026-11-28 drill); `migrate sessions zero` is one
    migration that costs every live session. The order the six project apps are rolled back in is
    derived from the graph, not chosen by anyone.
 3. **Where is the copy step, and what shape does it take?** A whole-database custom-format dump of
@@ -339,7 +339,7 @@ Prices are counted from the pins and files above, not prototyped.
    seconds.** 0.096 s and 6,680 bytes of WAL removed 50,000 rows; 0.156 s removed every session;
    1.241 s removed 24 project migrations in that run by way of `contenttypes`.
 3. **Treat `migrate contenttypes zero` and `migrate auth zero` as destructive of project schema.** The
-   cascade is derived from the graph — 31 and 29 migrations long today (26 and 24 in the 2026-11-28 run) — leaving six tables before `django_session` is removed and five once it is.
+   cascade is derived from the graph — 28 and 26 migrations long today (26 and 24 in the 2026-11-28 run) — leaving six tables before `django_session` is removed and five once it is.
 4. **Decide the timeout before the incident, and decide what a cancelled migration means.** With no
    timeout a rewrite over 500,000 rows holds `AccessExclusiveLock` for 2.726 s while writers queue;
    with a 2 s timeout the same class of statement is cancelled and, in the rollback direction, leaves

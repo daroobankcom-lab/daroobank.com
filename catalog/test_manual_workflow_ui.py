@@ -1,7 +1,7 @@
 """AI-01: manual catalog workflow UI, authorization matrix and AI-02 guard checks.
 
 These tests cover the owner-facing behaviour added on the Stage-A catalogue
-workflow when AI-02's database-level IRC guard (patch 05) is integrated:
+workflow when AI-02's universal IRC guard (patches 05-11) is integrated:
 status filtering, detailed duplicate evidence, old/new identity comparison,
 readable revision history, per-row CSV preview, the permission matrix for
 anonymous/read-only/add-only/reviewer/second-reviewer/owner actors, CSRF,
@@ -10,13 +10,15 @@ the repair CLI's generic handling of guard refusals. All data is fabricated
 synthetic data for local review only.
 """
 import io
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.core.management import CommandError, call_command
-from django.db import connection, transaction
+from django.db import close_old_connections, connection, transaction
 from django.db.models.query import QuerySet
-from django.test import Client, TestCase, override_settings
+from django.test import Client, TestCase, TransactionTestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -311,24 +313,154 @@ class ManualWorkflowUiTests(TestCase):
         self.assertEqual(response.status_code, 403)
         self.assertNotContains(response, DATA['name_fa'], status_code=403)
 
+    def test_csv_cancel_without_confirmation_is_a_persian_400(self):
+        # Acceptance audit F1: every user-visible manual-catalogue response
+        # is Persian; the cancel endpoint's bare 400 body included.
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse('staff_catalog_manual_import_cancel'), {})
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, 'برای لغو پیش‌نمایش باید تأیید کنید.', status_code=400)
+        self.assertNotContains(response, 'Confirmation required', status_code=400)
+
     # --- AI-02 guard interaction ------------------------------------------
     def test_schema_inspection_verifies_the_known_partial_unique(self):
-        keys = postgresql_inspection.expected_unique_keys()
-        self.assertIn(('catalog_ircholder', ('irc_normalized',), False, '(ack_token IS NULL)'), keys)
+        # Final AI-02 (patch 11): the registry's partial unique index is a
+        # *named partial* expectation, verified separately from plain unique
+        # keys; the evidence/holder tables join the expected census.
+        keys = [tuple(key) for key in postgresql_inspection.expected_unique_keys()]
+        self.assertIn(('catalog_ircholder', ('presentation_id',), False), keys)
+        self.assertIn(('catalog_ircacknowledgement', ('id',), True), keys)
+        partial = postgresql_inspection.expected_partial_unique_indexes()
+        self.assertIn(('catalog_ircholder', 'catalog_ircholder_single_unacknowledged',
+                       ('irc_normalized',)),
+                      [tuple(entry) for entry in partial])
         self.assertNotIn(('catalog_ircholder',
                           'catalog_ircholder_single_unacknowledged'),
                          postgresql_inspection.unsupported_unique_constraints())
+        self.assertIn('catalog_ircacknowledgement', postgresql_inspection.expected_tables())
+        tables = postgresql_inspection.expected_tables()
         report = postgresql_inspection.inspect_schema(
-            postgresql_inspection.expected_tables(), unique_keys=keys)
+            tables, postgresql_inspection.expected_foreign_keys(),
+            postgresql_inspection.expected_unique_keys(),
+            partial_unique_indexes=postgresql_inspection.expected_partial_unique_indexes())
         self.assertEqual(report['missing_unique_keys'], 0)
+        # Dropping the named partial index is detected, not silently ignored.
         with transaction.atomic():
             with connection.cursor() as cursor:
                 cursor.execute('DROP INDEX catalog_ircholder_single_unacknowledged')
             report = postgresql_inspection.inspect_schema(
-                postgresql_inspection.expected_tables(), unique_keys=keys)
-            self.assertEqual(report['missing_unique_keys'], 1)
+                tables, postgresql_inspection.expected_foreign_keys(),
+                postgresql_inspection.expected_unique_keys(),
+                partial_unique_indexes=postgresql_inspection.expected_partial_unique_indexes())
             self.assertEqual(report['status'], 'attention')
             transaction.set_rollback(True)
+
+    def test_projection_and_synonym_length_errors_are_field_errors_not_500(self):
+        # AI-02 (patch 07): an IRC whose database projection exceeds 80
+        # characters is refused by name (catalog_irc_projection_length) and
+        # must surface as an IRC field error, never a 500 or a leaked driver
+        # message. A synonym exceeding 200 normalized characters surfaces on
+        # the synonyms field.
+        self.client.force_login(self.owner)
+        # Raw length 45 passes the form, but NFKC expansion makes the
+        # database projection longer than 80 characters.
+        long_irc = '\ufb01' * 45
+        before = ProductPresentation.objects.count()
+        response = self.client.post(reverse('staff_catalog_manual_create'),
+                                    payload(irc=long_irc))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'بیش از ۸۰ نویسه')
+        self.assertNotContains(response, 'catalog_irc_projection_length')
+        self.assertNotContains(response, 'IntegrityError')
+        self.assertEqual(ProductPresentation.objects.count(), before)
+        response = self.client.post(reverse('staff_catalog_manual_create'),
+                                    payload(irc='UI-LONGSYN-001', synonyms='الف' * 120))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'مترادف')
+        self.assertNotContains(response, 'catalog_synonym_normalized_length')
+        self.assertFalse(ProductPresentation.objects.filter(irc='UI-LONGSYN-001').exists())
+
+    def test_swap_view_exchanges_irc_with_audit_and_reason(self):
+        # AI-02 (patch 09): the two-record swap UI uses the service, records
+        # a revision on each record, and restores the unacknowledged state
+        # afterwards.
+        first = create_presentation(actor=self.owner, reason=REASON,
+                                    data={**DATA, 'name_fa': 'رکورد جابه\u200cجایی اول ساختگی',
+                                          'irc': 'UI-SWAP-A1'})
+        second = create_presentation(actor=self.owner, reason=REASON,
+                                     data={**DATA, 'name_fa': 'رکورد جابه\u200cجایی دوم ساختگی',
+                                           'irc': 'UI-SWAP-B2'})
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse('staff_catalog_manual_swap'),
+                                    {'first': first.pk, 'second': second.pk,
+                                     'reason': 'جابه\u200cجایی ساختگی کدها'})
+        self.assertEqual(response.status_code, 302)
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(first.irc, 'UI-SWAP-B2')
+        self.assertEqual(second.irc, 'UI-SWAP-A1')
+        self.assertEqual(PresentationRevision.objects.filter(presentation=first).count(), 2)
+        self.assertEqual(PresentationRevision.objects.filter(presentation=second).count(), 2)
+
+    def test_swap_requires_change_permission_and_shows_persian_refusals(self):
+        first = create_presentation(actor=self.owner, reason=REASON,
+                                    data={**DATA, 'name_fa': 'رکورد ممنوع جابه‌جایی اول ساختگی',
+                                          'irc': 'UI-SWAPX-A1'})
+        second = create_presentation(actor=self.owner, reason=REASON,
+                                     data={**DATA, 'name_fa': 'رکورد ممنوع جابه‌جایی دوم ساختگی',
+                                           'irc': 'UI-SWAPX-B2'})
+        # Add-only and read-only staff cannot even open the swap form.
+        for actor in (self.adder, self.viewer):
+            self.client.force_login(actor)
+            self.assertEqual(self.client.get(reverse('staff_catalog_manual_swap')).status_code, 403)
+            self.assertEqual(self.client.post(reverse('staff_catalog_manual_swap'),
+                                              {'first': first.pk, 'second': second.pk,
+                                               'reason': 'تلاش ساختگی'}).status_code, 403)
+        self.client.force_login(self.owner)
+        first.refresh_from_db()
+        second.refresh_from_db()
+        self.assertEqual(first.irc, 'UI-SWAPX-A1')
+        self.assertEqual(second.irc, 'UI-SWAPX-B2')
+        # The same record twice is a controlled Persian refusal, no write.
+        response = self.client.post(reverse('staff_catalog_manual_swap'),
+                                    {'first': first.pk, 'second': first.pk, 'reason': 'همان رکورد ساختگی'})
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, 'دو رکورد متفاوت', status_code=400)
+        # A missing reason is refused by the service with a Persian form error.
+        response = self.client.post(reverse('staff_catalog_manual_swap'),
+                                    {'first': first.pk, 'second': second.pk, 'reason': ''})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'دلیل ویرایش')
+        first.refresh_from_db()
+        self.assertEqual(first.irc, 'UI-SWAPX-A1')
+
+    def test_swap_with_third_holder_is_a_persian_refusal_not_a_500(self):
+        # Browser-found edge (final tree): swapping the IRC of an acknowledged
+        # duplicate with a clean record is inadmissible because a third
+        # record still holds the first code. The database guard refuses the
+        # second write; the view must show a Persian refusal on the form,
+        # never an IntegrityError page, and write nothing.
+        draft = create_presentation(actor=self.owner, reason=REASON,
+                                     data={**DATA, 'name_fa': 'دارنده اول کد ساختگی', 'irc': 'UI-SWAP3-X1'})
+        dupe = create_presentation(actor=self.owner, reason=REASON,
+                                    data={**DATA, 'name_fa': 'دارنده دوم کد ساختگی', 'irc': 'UI-SWAP3-X1'},
+                                    acknowledge_duplicates=True)
+        clean = create_presentation(actor=self.owner, reason=REASON,
+                                     data={**DATA, 'name_fa': 'رکورد پاک کد ساختگی', 'irc': 'UI-SWAP3-Y9'})
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse('staff_catalog_manual_swap'),
+                                    {'first': dupe.pk, 'second': clean.pk,
+                                     'reason': 'جابه‌جایی با دارنده سوم ساختگی'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'جابه‌جایی ممکن نشد')
+        self.assertNotContains(response, 'IntegrityError')
+        self.assertNotContains(response, 'catalog_ircholder')
+        dupe.refresh_from_db()
+        clean.refresh_from_db()
+        draft.refresh_from_db()
+        self.assertEqual(dupe.irc, 'UI-SWAP3-X1')
+        self.assertEqual(clean.irc, 'UI-SWAP3-Y9')
+        self.assertEqual(draft.irc, 'UI-SWAP3-X1')
 
     def test_repair_command_genericizes_database_guard_refusals(self):
         product = ProductPresentation.objects.create(
@@ -357,4 +489,83 @@ class ManualWorkflowUiTests(TestCase):
         self.assertNotIn('sensitive synthetic guard detail', str(caught.exception))
         self.assertNotIn(token, str(caught.exception))
         product.refresh_from_db()
-        self.assertEqual(product.irc_normalized, 'ui-repair-001')
+        # Final AI-02: the database derives the projection on update, so the
+        # row already carries 'ui-repair-002'; the refused repair wrote nothing.
+        self.assertEqual(product.irc_normalized, 'ui-repair-002')
+
+
+@override_settings(STAFF_PORTAL_ENABLED=True, DEBUG=True,
+                   AUTHENTICATION_BACKENDS=['django.contrib.auth.backends.ModelBackend'],
+                   SESSION_ENGINE='django.contrib.sessions.backends.db')
+class ManualSwapInflightTests(TransactionTestCase):
+    """Parked-write boundary for the swap route (not global revocation)."""
+
+    def setUp(self):
+        self.owner = make_user('ui-swap-inflight-owner', 'view_productpresentation',
+                               'add_productpresentation', 'change_productpresentation')
+        self.first = create_presentation(
+            actor=self.owner, reason=REASON,
+            data={**DATA, 'name_fa': 'رکورد درون‌پروازی جابه‌جایی اول ساختگی', 'irc': 'UI-INF-A1'})
+        self.second = create_presentation(
+            actor=self.owner, reason=REASON,
+            data={**DATA, 'name_fa': 'رکورد درون‌پروازی جابه‌جایی دوم ساختگی', 'irc': 'UI-INF-B2'})
+
+    def invalidate_and_reactivate(self, account):
+        def change():
+            current = get_user_model().objects.get(pk=account.pk)
+            current.is_active = False
+            current.set_unusable_password()
+            current.save(update_fields=['is_active', 'password'])
+            get_user_model().objects.filter(pk=account.pk).update(is_active=True)
+        return change
+
+    def test_swap_route_denied_after_password_invalidation(self):
+        # The swap POST parks at the service entry (after the view's own
+        # checks, before swap_irc's session recheck). Invalidating and
+        # reactivating the account there must deny the resumed write: the
+        # session hash no longer matches, so neither IRC moves and no
+        # revision is written for the attempted exchange.
+        from .intake import require_staff as real_require_staff
+
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.owner)
+        client.get(reverse('staff_catalog_manual_list'))
+        token = client.cookies['csrftoken'].value
+        ready, resume = Event(), Event()
+
+        def paused(*args, **kwargs):
+            ready.set()
+            if not resume.wait(10):
+                raise TimeoutError('Synthetic in-flight swap did not resume')
+            return real_require_staff(*args, **kwargs)
+
+        def post_swap():
+            close_old_connections()
+            try:
+                return client.post(reverse('staff_catalog_manual_swap'),
+                                   {'first': self.first.pk, 'second': self.second.pk,
+                                    'reason': 'جابه‌جایی درون‌پروازی ساختگی'},
+                                   HTTP_X_CSRFTOKEN=token)
+            finally:
+                close_old_connections()
+
+        with patch('catalog.manual_entry.require_staff', side_effect=paused):
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                future = pool.submit(post_swap)
+                try:
+                    self.assertTrue(ready.wait(10), 'Synthetic swap did not reach its service entry')
+                    self.invalidate_and_reactivate(self.owner)()
+                    self.first.refresh_from_db()
+                    self.second.refresh_from_db()
+                    self.assertEqual(self.first.irc, 'UI-INF-A1')
+                    self.assertEqual(self.second.irc, 'UI-INF-B2')
+                finally:
+                    resume.set()
+                response = future.result(timeout=20)
+        self.assertIn(response.status_code, (302, 403))
+        self.first.refresh_from_db()
+        self.second.refresh_from_db()
+        self.assertEqual(self.first.irc, 'UI-INF-A1')
+        self.assertEqual(self.second.irc, 'UI-INF-B2')
+        self.assertEqual(PresentationRevision.objects.filter(presentation=self.first).count(), 1)
+        self.assertEqual(PresentationRevision.objects.filter(presentation=self.second).count(), 1)

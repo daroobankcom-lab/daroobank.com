@@ -57,12 +57,12 @@ Every number in this section came from one of three places, and each is named so
 tell a repository fact from a machine fact.
 
 * **The tree.** Counts of files, lines, records, tests and words are over `git ls-files` on 2026-12-22:
-  848 tracked paths (778 tracked paths after ADRs 0242–0243), of which 293 end in `.md` and 555
-  do not. Of those 551, 228 are
+  831 tracked paths (778 tracked paths after ADRs 0242–0243), of which 292 end in `.md` and 539
+  do not. Of those 539, 224 are
   non-test code, configuration or template files (`.py`, `.cjs`, `.js`, `.yaml`, `.yml`, `.toml`,
   `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration; 193 at ADR 0241 measurement), and 136 are
   non-test Python modules (140 at ADR 0241 measurement); adding only a test module leaves both populations unchanged.
-  Every count phrased as *"N documents"* runs over 276 documents — the 293 tracked ones minus the
+  Every count phrased as *"N documents"* runs over 276 documents — the 292 tracked ones minus the
   twelve this delivery writes or edits: this plan, its record, the record index, the release-evidence
   table, the changelog and the testing strategy, plus the six neighbours that gain one line each —
   [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md),
@@ -143,7 +143,7 @@ The gate asks for *"scheduled isolated restore drills"*. Nothing in this reposit
 ### The archive states its own creation time, database and shape, and no code reads any of it
 
 `pg_restore --list` on the 2026-11-29 archive printed 15 comment lines before 287 table-of-contents
-entries (on the current 43-table schema it prints 15 comment lines before 398 selected entries and `TOC Entries: 402`). The first six, from that 2026-11-29 archive:
+entries (on the current 42-table schema it prints 15 comment lines before 399 selected entries and `TOC Entries: 403`). The first six, from that 2026-11-29 archive:
 
 ```
 ;
@@ -157,7 +157,7 @@ entries (on the current 43-table schema it prints 15 comment lines before 398 se
 with `Format: CUSTOM` and `Integer: 4 bytes` among the rest. In that 2026-11-29 run, the 287 entries divided into 33 `TABLE`,
 33 `TABLE DATA`, 60 `INDEX`, 51 `CONSTRAINT`, 50 `FK CONSTRAINT`, 30 `SEQUENCE` and 30
 `SEQUENCE SET`, and the header claimed `TOC Entries: 291`, matching ADR 0232's 33-table baseline at the time.
-Re-listing a custom-format archive on the current tree (after ADRs 0242–0243) reflects the five added tables and produces `TOC Entries: 402` and 398 selected entries: 43 `TABLE`, 43 `TABLE DATA`, 86 `INDEX`, 68 `CONSTRAINT`, 70 `FK CONSTRAINT`, 40 `SEQUENCE` and 40 `SEQUENCE SET`.
+Re-listing a custom-format archive on the current tree (after ADRs 0242–0243 and the AI-02 IRC guard migrations 0011–0015) reflects the added tables and produces `TOC Entries: 403` and 399 selected entries: 42 `TABLE`, 42 `TABLE DATA`, 86 `INDEX`, 66 `CONSTRAINT`, 69 `FK CONSTRAINT`, 39 `SEQUENCE` and 39 `SEQUENCE SET`.
 
 What has never been measured is whether anything reads the header. It does not.
 
@@ -237,7 +237,7 @@ experiments on the synthetic cluster, each of which dropped everything it create
   `has_schema_privilege('daroobank', 'public', 'CREATE')` returns true because the role is a
   superuser, not because anything was granted. The 124 rows and 32 `django_migrations` rows came
   back, and 27 of the 30 sequences have a null `last_value` while 3 do not — the three belonging to
-  the three tables that hold rows (on the current 43-table schema: 43 relations, 40 sequences — 37 with null `last_value` and 3 non-null — and 152 empty-migration baseline rows). A restore of a database with no application data therefore cannot
+  the three tables that hold rows (on the current 42-table schema: 43 relations, 39 sequences — 36 with null `last_value` and 3 non-null — and 152 empty-migration baseline rows). A restore of a database with no application data therefore cannot
   demonstrate sequence state at all, which is why the drill needs the fixture ADR 0079 and ADR 0090
   built.
 * **A least-privilege restore cannot even start here, and when it is started it changes the owner.**

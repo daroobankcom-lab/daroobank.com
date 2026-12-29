@@ -111,7 +111,7 @@ SECRETS_CADENCE_ACCESS_LINES = ('docs/API_PERMISSIONS_PLAN.md:13',
                                 'docs/ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md:22',
                                 'docs/CRAWLER_ARCHITECTURE.md:15',
                                 'docs/DATA_SOURCES.md:20',
-                                'docs/DEVELOPMENT_GUIDE.md:336')
+                                'docs/DEVELOPMENT_GUIDE.md:332')
 SECRETS_COUNTED_DOCUMENTS = ('docs/ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md',
                              'docs/ARCHITECTURE_DECISIONS/0241-backup-operating-service-plan.md',
                              'docs/BACKUP_OPERATING_SERVICE_PLAN.md',
@@ -128,7 +128,6 @@ WRITTEN_FILES = NEW_FILES + tuple(path.relative_to(ROOT).as_posix()
 DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
-    'docs/ARCHITECTURE_DECISIONS/0245-price-update-pipeline.md',
 )
 # Later documents that are not decision records, kept apart because the tuple above counts records.
 PLANS_ADDED_SINCE_MEASUREMENT = ('docs/LOCAL_REVIEW.md', 'docs/PRODUCTION_DEPLOYMENT_PLAN.md')
@@ -200,15 +199,15 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 848
+TRACKED_FILES = 842
 DOCUMENT_TOTAL_AT_MEASUREMENT = 285
-DOCUMENT_TOTAL = 293
-NON_DOCUMENT_TOTAL = 555
+DOCUMENT_TOTAL = 292
+NON_DOCUMENT_TOTAL = 550
 DOCUMENT_POPULATION = 276
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
-NON_TEST_CODE_FILES = 229
+NON_TEST_CODE_FILES = 228
 NON_TEST_PYTHON_MODULES = 143
 DOCUMENTS_WITH_A_BACKUP_TERM = 93
 DOCUMENTS_WITH_A_RETENTION_WORD = 83
@@ -220,7 +219,7 @@ OWNER_AND_ARCHIVE = (8, 9)
 FRESHNESS_AND_ARCHIVE = (6, 7)
 CUSTODY_SUITES = ('daroobank/test_backup_recovery_plan.py', 'daroobank/test_secret_rotation_plan.py',
                   'daroobank/test_secrets_access_plan.py')
-NON_DOCUMENT_TOTAL_MINUS_DOCS = 485
+NON_DOCUMENT_TOTAL_MINUS_DOCS = 484
 RPO_RTO_FILES = ('daroobank/test_backup_recovery_plan.py', 'daroobank/test_secrets_access_plan.py',
                  'docs/ARCHITECTURE_DECISIONS/0043-synthetic-postgresql-restore-drill.md',
                  'docs/ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md',
@@ -291,9 +290,9 @@ CONSEQUENCES = ('The gate row is honest about two things at once.',
 DIRECT_PACKAGES = ('Django', 'asgiref', 'sqlparse', 'psycopg-binary', 'typing-extensions', 'tzdata')
 
 # ── the documents that ask for the service ──
-GUIDE_LINES = 497
-GUIDE_SECTION_LINE = 310
-GUIDE_LISTING_LINE = 328
+GUIDE_LINES = 493
+GUIDE_SECTION_LINE = 306
+GUIDE_LISTING_LINE = 324
 RUNBOOK_LINES = 38
 RUNBOOK_RESTORE_SECTION_LINE = 15
 RUNBOOK_OBJECTIVE_LINE = 17
@@ -428,7 +427,7 @@ LINK_COUNT = owner_constant(LINKS_SUITE, 'LINK_COUNT')
 LINK_COUNT_BEFORE = 1409
 LINKS_THIS_DELIVERY_ADDS = 42
 LINKS_AFTER_THIS_DELIVERY = 17
-LINKS_ADDED_SINCE_MEASUREMENT = 65
+LINKS_ADDED_SINCE_MEASUREMENT = 58
 ADR_COUNT = owner_constant(LINKS_SUITE, 'ADR_COUNT')
 SUITE_LINE_COUNT = owner_constant(LINKS_SUITE, 'SUITE_LINE_COUNT')
 DOCS_MARKDOWN_COUNT = owner_constant(MIGRATION_SUITE, 'DOCS_MARKDOWN_COUNT')
@@ -733,8 +732,7 @@ class RecordTests(SimpleTestCase):
         self.assertEqual([path.name for path in all_records if path.name > ADR.name],
                          ['0242-price-observation-publication.md',
                           '0243-clinical-editorial-publication-lifecycle.md',
-                         '0244-ci-supply-chain-plan.md',
-                         '0245-price-update-pipeline.md'],
+                         '0244-ci-supply-chain-plan.md'],
                          'a record appeared after this one that is not accounted for')
         self.assertEqual(ADR_COUNT, RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the record total moved and its owner pin was not updated')
@@ -1464,7 +1462,6 @@ class PinRecountTests(SimpleTestCase):
         self.assertEqual(SUITE_LINE_COUNT, 32 + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the number of records naming a suite moved and its owner pin was not '
                          'updated')
-        # The price-update pipeline (ADR 0245 and the plan recounts it forced) added 7 links.
         # The price observation slice added 17 links, clinical editorial publication added 24,
         # the CI and supply-chain plan and its record added 14, and the API permission plan's
         # recount of `auth_permission` rows and `CHECK` constraints added the 2 that name them. The
@@ -1500,7 +1497,7 @@ class PinRecountTests(SimpleTestCase):
     def test_the_neighbouring_tree_pins_are_recounted(self):
         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
                          'the hosting suite still pins the tracked total from before this delivery')
-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 553,
+        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 548,
                          'the non-document population this suite joins was not recounted')
         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),

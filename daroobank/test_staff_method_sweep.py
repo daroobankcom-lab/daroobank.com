@@ -131,11 +131,11 @@ class StaffMethodSweepTests(TestCase):
         groups = {}
         for name, _kwargs, kind in self.all_routes():
             groups.setdefault(self.group_of(name), []).append(name)
-        self.assertEqual(len(groups['safe-only']), 33)
-        self.assertEqual(len(groups['dual']), 12)
-        self.assertEqual(len(groups['post-only']), 11)
+        self.assertEqual(len(groups['safe-only']), 31)
+        self.assertEqual(len(groups['dual']), 13)
+        self.assertEqual(len(groups['post-only']), 9)
         self.assertEqual(sorted(groups['staff_login'] + groups['staff_logout']), list(AUTH_ROUTES))
-        self.assertEqual(sum(len(value) for value in groups.values()), 58)
+        self.assertEqual(sum(len(value) for value in groups.values()), 55)
 
     def test_no_route_accepts_a_destructive_method(self):
         login = reverse('staff_login')

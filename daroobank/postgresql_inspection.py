@@ -5,7 +5,7 @@ import re
 from django.apps import apps
 from django.db import connection
 from django.db.migrations.recorder import MigrationRecorder
-from django.db.models import AutoField, BigAutoField, CheckConstraint, Index, Q, SmallAutoField, UniqueConstraint
+from django.db.models import AutoField, BigAutoField, CheckConstraint, Index, SmallAutoField, UniqueConstraint
 
 
 def expected_tables():
@@ -41,24 +41,6 @@ def _supported_unique_constraint(constraint):
             and constraint.nulls_distinct is None and constraint.deferrable is None)
 
 
-# AI-02's final IRC guard: exactly one *unacknowledged* holder per IRC value.
-# This is the one conditional unique key the inspection verifies (with its
-# exact predicate); every other conditional unique remains unsupported.
-IRC_HOLDER_PARTIAL_UNIQUE = ('catalog_ircholder', 'catalog_ircholder_single_unacknowledged',
-                             ('irc_normalized',), '(ack_token IS NULL)')
-
-
-def _known_partial_unique_predicate(meta, constraint):
-    table, name, fields, predicate = IRC_HOLDER_PARTIAL_UNIQUE
-    if (meta.db_table != table or type(constraint) is not UniqueConstraint or constraint.name != name
-            or tuple(constraint.fields or ()) != fields or constraint.expressions or constraint.include
-            or constraint.opclasses or constraint.nulls_distinct is not None
-            or constraint.deferrable is not None
-            or constraint.condition != Q(ack_token__isnull=True)):
-        return None
-    return predicate
-
-
 def expected_unique_keys():
     """Selected simple managed-model unique keys; unsupported variants are counted separately."""
     result = set()
@@ -68,34 +50,67 @@ def expected_unique_keys():
             continue
         for field in meta.local_fields:
             if field.unique and field.column:
-                result.add((meta.db_table, (field.column,), bool(field.primary_key), ''))
+                result.add((meta.db_table, (field.column,), bool(field.primary_key)))
         for group in meta.unique_together:
-            result.add((meta.db_table, tuple(meta.get_field(name).column for name in group), False, ''))
+            result.add((meta.db_table, tuple(meta.get_field(name).column for name in group), False))
         for constraint in meta.constraints:
             if _supported_unique_constraint(constraint):
-                result.add((meta.db_table, tuple(meta.get_field(name).column for name in constraint.fields), False, ''))
-            else:
-                predicate = _known_partial_unique_predicate(meta, constraint)
-                if predicate is not None:
-                    result.add((meta.db_table, tuple(meta.get_field(name).column for name in constraint.fields),
-                                False, predicate))
+                result.add((meta.db_table, tuple(meta.get_field(name).column for name in constraint.fields), False))
     recorder = MigrationRecorder.Migration._meta
     if recorder.pk.column:
-        result.add((recorder.db_table, (recorder.pk.column,), True, ''))
+        result.add((recorder.db_table, (recorder.pk.column,), True))
     return sorted(result)
 
 
 def unsupported_unique_constraints():
-    """Named model unique declarations excluded from the selected key comparison."""
+    """Named model unique declarations excluded from the selected key comparison.
+
+    Partial (conditional) declarations are no longer counted here: they are verified
+    by :func:`expected_partial_unique_indexes` instead, because a constraint the
+    project relies on must be inspected rather than merely *not* compared.
+    """
+    partial = {(table, name) for table, name, _columns in expected_partial_unique_indexes()}
     result = set()
     for model in apps.get_models(include_auto_created=True):
         meta = model._meta
         if not meta.managed or meta.proxy or meta.swapped:
             continue
         for constraint in meta.constraints:
-            if (isinstance(constraint, UniqueConstraint) and not _supported_unique_constraint(constraint)
-                    and _known_partial_unique_predicate(meta, constraint) is None):
+            if isinstance(constraint, UniqueConstraint) and not _supported_unique_constraint(constraint):
+                if (meta.db_table, constraint.name) in partial:
+                    continue
                 result.add((meta.db_table, constraint.name))
+    return sorted(result)
+
+
+def expected_partial_unique_indexes():
+    """Named model unique declarations that carry a predicate (N-5).
+
+    These are the constraints that are *deliberately* conditional: uniqueness holds
+    only among the rows that match the condition. AI-02's ``catalog_ircholder`` is
+    the case that matters — exactly one presentation may hold an IRC without an
+    acknowledgement token, and any number of acknowledged duplicates may sit beside
+    it. A plain unique key cannot express that, and a partial index that no one
+    inspects is indistinguishable from an accidental one.
+
+    The inspector therefore verifies the promise: an index with this name, on this
+    table, unique, valid, with a predicate (``indpred IS NOT NULL``) and exactly
+    these key columns in this order. The declaration stays visible as its own counted
+    entry in the report instead of being folded into the "unsupported declaration"
+    bucket.
+    """
+    result = set()
+    for model in apps.get_models(include_auto_created=True):
+        meta = model._meta
+        if not meta.managed or meta.proxy or meta.swapped:
+            continue
+        for constraint in meta.constraints:
+            if (type(constraint) is UniqueConstraint and bool(constraint.fields)
+                    and constraint.condition is not None and not constraint.expressions
+                    and not constraint.include and not constraint.opclasses
+                    and constraint.nulls_distinct is None and constraint.deferrable is None):
+                result.add((meta.db_table, constraint.name,
+                            tuple(meta.get_field(name).column for name in constraint.fields)))
     return sorted(result)
 
 
@@ -198,7 +213,7 @@ def expected_named_indexes():
 
 
 def inspect_schema(table_names, foreign_keys=(), unique_keys=(), check_constraints=(), columns=(), field_indexes=(),
-                   named_indexes=(), unsupported_uniques=(), auto_fields=()):
+                   named_indexes=(), unsupported_uniques=(), auto_fields=(), partial_unique_indexes=()):
     """Return aggregate clues from one PostgreSQL statement, never catalog names or data.
 
     Resolution follows the active search path. This is not a comparison to the
@@ -228,8 +243,8 @@ def inspect_schema(table_names, foreign_keys=(), unique_keys=(), check_constrain
                 WHERE pg_catalog.cardinality(c.conkey) = 1 AND pg_catalog.cardinality(c.confkey) = 1
                   AND a.attname = f.col AND b.attname = f.dst_col
             ), expected_unique AS (
-                SELECT pg_catalog.to_regclass(pg_catalog.format('%%I', name)) AS table_oid, columns, is_primary, predicate
-                FROM pg_catalog.jsonb_to_recordset(%s::jsonb) AS u(name text, columns jsonb, is_primary boolean, predicate text)
+                SELECT pg_catalog.to_regclass(pg_catalog.format('%%I', name)) AS table_oid, columns, is_primary
+                FROM pg_catalog.jsonb_to_recordset(%s::jsonb) AS u(name text, columns jsonb, is_primary boolean)
             ), expected_checks AS (
                 SELECT pg_catalog.to_regclass(pg_catalog.format('%%I', table_name)) AS table_oid, constraint_name
                 FROM pg_catalog.jsonb_to_recordset(%s::jsonb) AS c(table_name text, constraint_name text)
@@ -249,6 +264,9 @@ def inspect_schema(table_names, foreign_keys=(), unique_keys=(), check_constrain
             ), expected_auto AS (
                 SELECT pg_catalog.to_regclass(pg_catalog.format('%%I', table_name)) AS table_oid, column_name, supported
                 FROM pg_catalog.jsonb_to_recordset(%s::jsonb) AS a(table_name text, column_name text, supported boolean)
+            ), expected_partial AS (
+                SELECT pg_catalog.to_regclass(pg_catalog.format('%%I', table_name)) AS table_oid, index_name, columns
+                FROM pg_catalog.jsonb_to_recordset(%s::jsonb) AS p(table_name text, index_name text, columns jsonb)
             )
             SELECT
                 (SELECT COUNT(*) FROM names),
@@ -279,11 +297,7 @@ def inspect_schema(table_names, foreign_keys=(), unique_keys=(), check_constrain
                       AND i.indimmediate AND am.amname = 'btree'
                       -- The catalog field was introduced in PostgreSQL 15; absent means the older default.
                       AND NOT COALESCE((pg_catalog.to_jsonb(i)->>'indnullsnotdistinct')::boolean, false)
-                      AND (NOT u.is_primary OR i.indisprimary)
-                      AND ((u.predicate IS NULL AND i.indpred IS NULL)
-                           OR (u.predicate IS NOT NULL
-                               AND pg_catalog.pg_get_expr(i.indpred, i.indrelid) = u.predicate))
-                      AND i.indexprs IS NULL
+                      AND (NOT u.is_primary OR i.indisprimary) AND i.indpred IS NULL AND i.indexprs IS NULL
                       AND i.indnkeyatts = pg_catalog.jsonb_array_length(u.columns)
                       AND (SELECT pg_catalog.count(*) = i.indnkeyatts AND pg_catalog.bool_and(opc.opcdefault)
                            FROM pg_catalog.unnest(i.indclass::oid[]) WITH ORDINALITY AS c(opclass_oid, ordinal)
@@ -388,13 +402,27 @@ def inspect_schema(table_names, foreign_keys=(), unique_keys=(), check_constrain
                     JOIN pg_catalog.pg_sequence s ON s.seqrelid = pg_catalog.pg_get_serial_sequence(
                         pg_catalog.format('%%I.%%I', n.nspname, c.relname), a.attname)::regclass
                     WHERE e.supported AND (s.seqincrement <= 0 OR s.seqmin < 1 OR s.seqcycle)),
+                (SELECT COUNT(*) FROM expected_partial),
+                (SELECT COUNT(*) FROM expected_partial e WHERE NOT EXISTS (
+                    SELECT 1 FROM pg_catalog.pg_index i
+                    JOIN pg_catalog.pg_class idx ON idx.oid = i.indexrelid
+                    JOIN pg_catalog.pg_am am ON am.oid = idx.relam
+                    WHERE i.indrelid = e.table_oid AND idx.relname = e.index_name AND am.amname = 'btree'
+                      AND i.indisunique AND i.indisvalid AND i.indisready AND i.indislive
+                      AND i.indpred IS NOT NULL AND i.indexprs IS NULL
+                      AND i.indnkeyatts = pg_catalog.jsonb_array_length(e.columns)
+                      AND i.indnatts = i.indnkeyatts
+                      AND (SELECT pg_catalog.array_agg(a.attname::text ORDER BY k.ordinal)
+                           FROM pg_catalog.unnest(i.indkey::smallint[]) WITH ORDINALITY AS k(attnum, ordinal)
+                           JOIN pg_catalog.pg_attribute a ON a.attrelid = i.indrelid AND a.attnum = k.attnum
+                           WHERE k.ordinal <= i.indnkeyatts)
+                          = ARRAY(SELECT pg_catalog.jsonb_array_elements_text(e.columns)))),
                 (SELECT COUNT(*) FROM matching_check_expressions WHERE expression IN ('true', 'NULL::boolean')),
                 (SELECT COUNT(*) FROM matching_check_expressions WHERE expression = 'false')
         ''', [table_names,
               json.dumps([dict(zip(('src', 'col', 'dst', 'dst_col'), item)) for item in foreign_keys]),
-              json.dumps([{'name': item[0], 'columns': item[1], 'is_primary': item[2],
-                           'predicate': item[3] or None}
-                          for item in (tuple(key) + ('',) * (4 - len(key)) for key in unique_keys)]),
+              json.dumps([{'name': table, 'columns': columns, 'is_primary': primary}
+                          for table, columns, primary in unique_keys]),
               json.dumps([{'table_name': table, 'constraint_name': name} for table, name in check_constraints]),
               json.dumps([{'table_name': table, 'column_name': name, 'not_null': not_null,
                            'expected_type': data_type, 'skip_type': skip_type}
@@ -404,7 +432,9 @@ def inspect_schema(table_names, foreign_keys=(), unique_keys=(), check_constrain
                            'descending': descending, 'supported': supported}
                           for table, name, keys, descending, supported in named_indexes]),
               json.dumps([{'table_name': table, 'column_name': column, 'supported': supported}
-                          for table, column, supported in auto_fields])])
+                          for table, column, supported in auto_fields]),
+              json.dumps([{'table_name': table, 'index_name': name, 'columns': list(columns)}
+                          for table, name, columns in partial_unique_indexes])])
         values = cursor.fetchone()
     keys = ('expected_tables', 'unresolved_tables', 'non_table_relations', 'unvalidated_constraints',
             'invalid_indexes', 'disabled_triggers', 'expected_foreign_keys', 'missing_foreign_keys',
@@ -415,6 +445,7 @@ def inspect_schema(table_names, foreign_keys=(), unique_keys=(), check_constrain
             'expected_field_indexes', 'missing_field_indexes', 'expected_named_indexes', 'unsupported_named_indexes',
             'missing_named_indexes', 'expected_auto_fields', 'unsupported_auto_fields', 'missing_auto_generation',
             'trigger_session_mismatches', 'session_replication_role_replica', 'nonpositive_or_cycling_auto_sequences',
+            'expected_partial_unique_indexes', 'missing_partial_unique_indexes',
             'canonical_accept_all_named_checks', 'canonical_reject_all_named_checks')
     result = dict(zip(keys, values))
     # This is a model-metadata coverage count, not a separate database query.
@@ -427,5 +458,6 @@ def inspect_schema(table_names, foreign_keys=(), unique_keys=(), check_constrain
         'canonical_accept_all_named_checks', 'canonical_reject_all_named_checks', 'missing_columns',
         'column_nullability_mismatches', 'unsupported_column_types', 'column_type_mismatches',
         'missing_field_indexes', 'unsupported_named_indexes', 'missing_named_indexes', 'unsupported_auto_fields',
-        'missing_auto_generation', 'nonpositive_or_cycling_auto_sequences')) else 'no_selected_issues')
+        'missing_auto_generation', 'nonpositive_or_cycling_auto_sequences',
+        'missing_partial_unique_indexes')) else 'no_selected_issues')
     return result

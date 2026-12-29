@@ -181,13 +181,13 @@ REPLAY = {'stale bytes': 136001, 'fresh bytes': 136541, 'stale dump seconds': 0.
           'source reviews': 2}
 # Current live-schema expectations for StaleArchiveReplayTests after ADRs 0242 and 0243, the
 # catalog 0009 manual-entry delivery, the catalog 0010 identity-package IRC projection
-# (one column, its index and that index's LIKE partner), the catalog 0011 IRC registry
-# (two tables, three functions, five triggers) and the price-update pipeline slice
-# (pricing 0004-0006: the anomaly-reasons snapshot table).
-REPLAY_LIVE_SHAPE = {'toc entries': 398, 'header toc entries': 402, 'table data': 43, 'tables': 43,
-                     'sequences': 40, 'sequence sets': 40, 'indexes': 86, 'constraints': 68,
-                     'foreign key constraints': 70, 'acl entries': 0, 'public tables': 43,
-                     'applied migrations': 40, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
+# (one column, its index and that index's LIKE partner), and the AI-02 Stage-A-D IRC guard
+# migrations 0011-0015 (two registry tables, their sequences/indexes/constraints, and the
+# guard functions/triggers), measured from a pg_dump TOC of the final tree.
+REPLAY_LIVE_SHAPE = {'toc entries': 399, 'header toc entries': 403, 'table data': 42, 'tables': 42,
+                     'sequences': 39, 'sequence sets': 39, 'indexes': 86, 'constraints': 66,
+                     'foreign key constraints': 69, 'acl entries': 0, 'public tables': 43,
+                     'applied migrations': 41, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
                      'stale reviews': 1, 'source packages': 2, 'source reviews': 2}
 REPLAY_STAMP = '; Archive created at 2026-11-26 23:37:44 UTC'
 SECOND_RESTORE_ERROR = 'ERROR:  relation "auth_group" already exists'
@@ -205,7 +205,7 @@ GUIDE_PROTECTIONS = ('set -C', 'umask 077', 'An absolute archive path is require
                      'A simple synthetic database name is required.', '-le 63')
 # The flags a recovery into an existing database would need, and the only documents that name them.
 LIVE_RESTORE_TOKENS = ('--clean', '--if-exists', '--create', 'dropdb', 'DROP DATABASE')
-DOCS_MARKDOWN_COUNT = 287
+DOCS_MARKDOWN_COUNT = 286
 DRILL_LINES = 315
 ENCRYPTED_DRILL_LINES = 225
 FIXTURE_LINES = 273
@@ -249,20 +249,20 @@ IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'Dockerfile.production': {'python:3.11-slim': 1}}
 CI_GATE_FACTS = {'STEP_COUNT': 31, 'RUN_STEP_COUNT': 23, 'USES_COUNT': 8, 'ERROR_ANNOTATIONS': 10,
                  'RUNNER_TEMP_REFERENCES': 37}
-CURRENT_SCHEMA = {'tables': 43, 'columns': 393, 'indexes': 154, 'constraints': 196,
-                  'foreign keys': 70, 'applied migrations': 40}
+CURRENT_SCHEMA = {'tables': 43, 'columns': 395, 'indexes': 152, 'constraints': 193,
+                  'foreign keys': 69, 'applied migrations': 41}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
 SCHEMA_TABLE_COUNT = 43
 UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynonym', 'catalog.FormulationComponent',
-                       'ingestion.ImportReceiptItem', 'pricing.PriceObservationAnomalyReasonsSnapshot',
-                       'staff_security.StaffLoginWindow', 'staff_security.PublicReadWindow',
-                       'catalog.IrcHolder', 'catalog.IrcAcknowledgement')
-PROJECT_MODEL_COUNT = 34
+                       'ingestion.ImportReceiptItem', 'staff_security.StaffLoginWindow',
+                       'staff_security.PublicReadWindow', 'catalog.IrcHolder',
+                       'catalog.IrcAcknowledgement')
+PROJECT_MODEL_COUNT = 33
 ATTRIBUTED_MODEL_COUNT = 25
 POPULATED_TABLES = 34
-POPULATED_ROWS = 45
-MIGRATION_MODULES = 25
-APPLIED_MIGRATIONS = 40
+POPULATED_ROWS = 40
+MIGRATION_MODULES = 26
+APPLIED_MIGRATIONS = 41
 COMMAND_COUNT = 13
 REQUIREMENTS_LINES = 94
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
@@ -669,9 +669,9 @@ class PinnedInventoryTests(SimpleTestCase):
         audit = read(READ_AUDIT_PLAN)
         for path, text in ((MFA_PLAN, mfa), (READ_AUDIT_PLAN, audit)):
             with self.subTest(suite=path.name):
-                self.assertIn("CURRENT_SCHEMA = {'tables': 43, 'columns': 393, 'indexes': 154, "
-                              "'constraints': 196,\n                  'foreign keys': 70, "
-                              "'applied migrations': 40}", text,
+                self.assertIn("CURRENT_SCHEMA = {'tables': 43, 'columns': 395, 'indexes': 152, "
+                              "'constraints': 193,\n                  'foreign keys': 69, "
+                              "'applied migrations': 41}", text,
                               'the measured schema a new table would move changed on its own')
         self.assertIn("'tables': 33, 'columns': 283, 'indexes': 113", audit,
                       'the read-audit prototype measurement the plan prices option C against moved')
@@ -682,8 +682,8 @@ class PinnedInventoryTests(SimpleTestCase):
         self.assertEqual(len([name for name in names
                               if re.search(r'(?i)backup|dump|archive|recover', name)]), 0)
         flat_plan = flat(read(PLAN))
-        self.assertIn('43 tables', flat_plan)
-        self.assertIn('393', flat_plan)
+        self.assertIn('40 tables', flat_plan)
+        self.assertIn('376', flat_plan)
         self.assertIn('283 columns and 113 indexes', flat_plan)
 
     def test_the_attribution_and_rollback_pins_a_backup_record_would_move(self):

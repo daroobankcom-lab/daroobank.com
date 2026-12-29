@@ -8,12 +8,12 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Group, Permission
 from django.core import signing
 from django.core.management import call_command, CommandError
-from django.db import connection
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from .irc_guard import acknowledging_duplicates
 from .models import ProductPresentation
+from .normalization import normalize_search
+from .testing_irc import duplicate_allowed, triggers_disabled
 from .quality import BATCH_SIZE, MAX_PK, inspect_batch
 from .quality_irc import CURSOR_SALT, InvalidIRCCursor, QualityAnchorNotFound, inspect_irc
 
@@ -26,8 +26,9 @@ class CatalogIRCInspectionTests(TestCase):
                           manufacturer='سازنده فرضی', strength='۵ میلی‌گرم', dosage_form='قرص',
                           package_description='۱۰ عدد', irc='۰۰۱', source_name='منبع ساختگی',
                           source_url='https://example.org/private', verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
-        cls.anchor = ProductPresentation.objects.create(**cls.fields, published=True)
-        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001', duplicate_pks=[cls.anchor.pk]):
+        # The second row repeats the anchor's IRC (persian digits, same code).
+        with duplicate_allowed(normalize_search(cls.fields['irc'])):
+            cls.anchor = ProductPresentation.objects.create(**cls.fields, published=True)
             cls.other = ProductPresentation.objects.create(**{**cls.fields, 'irc': '001'}, published=False)
         User = get_user_model()
         cls.viewer = User.objects.create_user('irc-viewer', password='test-only-password', is_staff=True)
@@ -47,7 +48,10 @@ class CatalogIRCInspectionTests(TestCase):
         return reverse('staff_catalog_quality_irc', args=[self.anchor.pk if pk is None else pk])
 
     def add_indexed(self, n):
-        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001', duplicate_pks=[self.anchor.pk]):
+        # These rows deliberately repeat the anchor's code: acknowledging the
+        # duplicate is what a legitimate writer does, and the derived projection is
+        # still the one the inspector indexes on.
+        with duplicate_allowed(normalize_search(self.fields['irc'])):
             return ProductPresentation.objects.bulk_create([
                 ProductPresentation(**{**self.fields, 'name_fa': f'نمونه محرمانه {i}'},
                                     irc_normalized='001', published=(i % 2 == 0)) for i in range(n)
@@ -59,7 +63,7 @@ class CatalogIRCInspectionTests(TestCase):
             ProductPresentation(**{**self.fields, 'irc': ''}, irc_normalized='', published=False)
             for _ in range(BATCH_SIZE)
         ])
-        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001', duplicate_pks=[self.anchor.pk]):
+        with duplicate_allowed(normalize_search(self.fields['irc'])):
             late = ProductPresentation.objects.create(**self.fields, published=False)
         first_batch = inspect_batch()
         self.assertNotIn('duplicate_irc_in_batch', first_batch['rows'][0]['issues'])
@@ -99,7 +103,7 @@ class CatalogIRCInspectionTests(TestCase):
         code = 'SECRET-<script>alert(1)</script>'
         self.anchor.irc = code
         self.anchor.save(update_fields=['irc'])
-        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized=code.lower(), duplicate_pks=[self.anchor.pk]):
+        with duplicate_allowed(normalize_search(code)):
             ProductPresentation.objects.bulk_create([
                 ProductPresentation(**{**self.fields, 'irc': code}, irc_normalized=code.lower(), published=False)
                 for _ in range(BATCH_SIZE + 1)
@@ -142,10 +146,13 @@ class CatalogIRCInspectionTests(TestCase):
             self.assertNotContains(r, self.fields['source_url'])
 
     def test_inconsistent_matching_index_is_not_reported_as_a_valid_clue(self):
-        ProductPresentation.objects.filter(pk=self.other.pk).update(irc='002')
-        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001', duplicate_pks=[self.anchor.pk]):
+        # A stale index is unreachable through an ordinary write on Stage-A-D: the
+        # trigger derives it. It is still reachable in a database that predates the
+        # trigger, so the damage is written here with the triggers off.
+        with triggers_disabled():
+            ProductPresentation.objects.filter(pk=self.other.pk).update(irc='002')
             damaged = ProductPresentation.objects.create(**self.fields, published=False)
-        ProductPresentation.objects.filter(pk=damaged.pk).update(irc='bad\x01irc')
+            ProductPresentation.objects.filter(pk=damaged.pk).update(irc='bad\x01irc')
         report = inspect_irc(anchor_id=self.anchor.pk)
         self.assertEqual(report['consistent'], 0)
         self.assertEqual(report['inconsistent'], 2)
@@ -161,16 +168,8 @@ class CatalogIRCInspectionTests(TestCase):
         for irc, projection, state in [('', '', 'empty'), ('\u200d', '', 'empty'), ('001', '', 'invalid'),
                                        ('x\x01y', '001', 'invalid'), ('ﬃ' * 40, '001', 'invalid')]:
             with self.subTest(irc=ascii(irc)):
-                # Every subcase manufactures a pre-guard legacy/corrupt row; the
-                # projection and holder triggers otherwise (correctly) refuse
-                # some of these states, so apply them with triggers bypassed
-                # for this transaction-local update only.
-                with connection.cursor() as cursor:
-                    cursor.execute("SET LOCAL session_replication_role = 'replica'")
-                    try:
-                        ProductPresentation.objects.filter(pk=self.anchor.pk).update(irc=irc, irc_normalized=projection)
-                    finally:
-                        cursor.execute("SET LOCAL session_replication_role = 'origin'")
+                with triggers_disabled():
+                    ProductPresentation.objects.filter(pk=self.anchor.pk).update(irc=irc, irc_normalized=projection)
                 report = inspect_irc(anchor_id=self.anchor.pk)
                 self.assertEqual(report['status'], state)
                 self.assertEqual(report['rows'], [])
@@ -181,7 +180,8 @@ class CatalogIRCInspectionTests(TestCase):
                 self.assertContains(response, 'نبود نتیجه به معنی یکتایی نیست' if state == 'empty' else 'بررسی متوقف شد')
 
     def test_missing_or_stale_indexes_are_not_silently_claimed_to_be_complete(self):
-        ProductPresentation.objects.filter(pk=self.other.pk).update(irc_normalized='other')
+        with triggers_disabled():
+            ProductPresentation.objects.filter(pk=self.other.pk).update(irc_normalized='other')
         report = inspect_irc(anchor_id=self.anchor.pk)
         self.assertEqual(report['rows'], [])
         self.client.force_login(self.viewer)
@@ -206,7 +206,10 @@ class CatalogIRCInspectionTests(TestCase):
                     inspect_irc(anchor_id=self.anchor.pk, cursor=forged)
             ProductPresentation.objects.filter(pk=self.anchor.pk).update(irc='002', irc_normalized='002')
             with self.assertRaises(InvalidIRCCursor): inspect_irc(anchor_id=self.anchor.pk, cursor=token)
-            with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001', duplicate_pks=[self.other.pk]):
+            # Moving the anchor back onto a code another row holds is a new claim and
+            # therefore needs a new acknowledgement, even though the earlier one was
+            # acknowledged too: an acknowledgement authorises one write, not a row.
+            with duplicate_allowed('001'):
                 ProductPresentation.objects.filter(pk=self.anchor.pk).update(irc='001', irc_normalized='001')
         with patch('django.core.signing.time.time', return_value=4601):
             with self.assertRaises(InvalidIRCCursor): inspect_irc(anchor_id=self.anchor.pk, cursor=token)
@@ -222,7 +225,12 @@ class CatalogIRCInspectionTests(TestCase):
         self.add_indexed(50)
         report = inspect_irc(anchor_id=self.anchor.pk)
         last = report['rows'][-1]['id']
-        ProductPresentation.objects.filter(pk=last).delete()
+        # The indexed rows above are acknowledged duplicates, and an acknowledged
+        # duplicate cannot be deleted while its evidence exists (the database refuses
+        # the cascade). Delete a plain continuation row instead: this test is about
+        # the cursor surviving a deleted row, not about deleting evidence.
+        plain = ProductPresentation.objects.create(**{**self.fields, 'irc': '', 'name_fa': 'ادامه'}, published=False)
+        ProductPresentation.objects.filter(pk=plain.pk).delete()
         self.assertEqual(inspect_irc(anchor_id=self.anchor.pk, cursor=report['next_cursor'])['scanned'], 1)
         for value in [0, -1, MAX_PK + 1, True, None, '1', 99999999]:
             with self.subTest(value=value), self.assertRaises(QualityAnchorNotFound): inspect_irc(anchor_id=value)

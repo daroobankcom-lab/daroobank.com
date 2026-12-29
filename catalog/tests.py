@@ -3,8 +3,8 @@ from django.core.exceptions import ValidationError
 from django.test import TestCase
 from django.urls import reverse
 from .models import ProductPresentation
-from .irc_guard import acknowledging_duplicates
 from .normalization import normalize_search
+from .testing_irc import duplicate_allowed
 
 class SearchNormalizationTests(TestCase):
     def test_normalizes_character_digits_and_spacing(self):
@@ -14,8 +14,12 @@ class SearchNormalizationTests(TestCase):
 class ProductSearchTests(TestCase):
     def setUp(self):
         self.data = dict(name_fa='داروی آزمایشی', name_en='Synthetic product', manufacturer='شرکت نمونه', strength='۵ میلی‌گرم', dosage_form='قرص', package_description='۱۰ عدد', irc='001234', source_name='منبع آزمایشی', source_url='https://example.org/product', verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
-        first = ProductPresentation.objects.create(**self.data, published=True)
-        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized=self.data['irc'], duplicate_pks=[first.pk]):
+        # Two rows deliberately share one IRC (a published and an unpublished twin).
+        # Stage-A-D requires that duplicate to be acknowledged, so the fixture
+        # acknowledges it the way a real writer would instead of the guard being
+        # weakened for tests.
+        with duplicate_allowed(normalize_search(self.data['irc'])):
+            ProductPresentation.objects.create(**self.data, published=True)
             ProductPresentation.objects.create(**{**self.data, 'name_fa': 'محرمانه'}, published=False)
 
     def test_published_only_and_no_query_enumeration(self):
@@ -44,9 +48,8 @@ class ProductSearchTests(TestCase):
             ProductPresentation.objects.create(**{**self.data, 'source_url': 'javascript:alert(1)'}, published=True)
 
     def test_api_bounds_results_and_filters_unsafe_source_after_bulk_write(self):
-        first = ProductPresentation.objects.get(name_fa=self.data['name_fa'])
-        for i in range(35):
-            with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized=self.data['irc'], duplicate_pks=[first.pk]):
+        with duplicate_allowed(normalize_search(self.data['irc'])):
+            for i in range(35):
                 ProductPresentation.objects.create(**{**self.data, 'name_fa': f'محصول نمونه {i}'}, published=True)
         draft = ProductPresentation.objects.get(published=False)
         ProductPresentation.objects.filter(pk=draft.pk).update(published=True, source_url='javascript:alert(1)')

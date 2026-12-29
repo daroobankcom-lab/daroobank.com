@@ -61,6 +61,7 @@ urlpatterns = [
     path('staff/catalog/manual/new/', manual_views.create, name='staff_catalog_manual_create'),
     path('staff/catalog/manual/import/', manual_views.csv_import, name='staff_catalog_manual_import'),
     path('staff/catalog/manual/import/cancel/', manual_views.csv_cancel, name='staff_catalog_manual_import_cancel'),
+    path('staff/catalog/manual/swap/', manual_views.swap, name='staff_catalog_manual_swap'),
     path('staff/catalog/manual/<int:pk>/edit/', manual_views.edit, name='staff_catalog_manual_edit'),
     path('staff/catalog/manual/<int:pk>/', manual_views.detail, name='staff_catalog_manual_detail'),
     path('staff/products/', product_staff_views.candidates, name='staff_products'),

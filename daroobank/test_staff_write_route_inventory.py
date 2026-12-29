@@ -36,6 +36,7 @@ COVERED_WRITE_ROUTES = {
     'staff_catalog_manual_create': 'daroobank/test_staff_inflight_manual_writes.py',
     'staff_catalog_manual_edit': 'daroobank/test_staff_inflight_manual_writes.py',
     'staff_catalog_manual_import': 'daroobank/test_staff_inflight_manual_writes.py',
+    'staff_catalog_manual_swap': 'catalog/test_manual_workflow_ui.py',
 }
 
 # Route name -> why no in-flight write test applies.

@@ -12,8 +12,8 @@ from django.urls import reverse
 
 from .comparisons import MAX_COMPARISONS, product_comparison_context
 from .intake import fingerprint, stage_products
-from .irc_guard import acknowledging_duplicates
 from .normalization import normalize_search
+from .testing_irc import duplicate_allowed, triggers_disabled
 from .models import ProductCandidate, ProductCandidateReview, ProductPresentation
 from .test_intake import make_csv
 
@@ -39,18 +39,17 @@ class ProductComparisonTests(TestCase):
         return ProductCandidate.objects.get(source_url=source_url, source_record_id=row['source_record_id'],
                                             payload_sha256=fingerprint(source_name, source_url, row))
 
-    def product(self, *, name='محصول منتشرشده', published=True, irc='001234', acknowledge=False, **kwargs):
+    def product(self, *, name='محصول منتشرشده', published=True, irc='001234', **kwargs):
         values = dict(name_fa=name, manufacturer='شركت فرضی', strength='5 mg', dosage_form='قرص',
                       package_description='20 عدد', irc=irc, source_name='منبع ساختگی',
                       source_url='https://example.org/product', verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
                       published=published)
         values.update(kwargs)
-        if acknowledge:
-            normalized = normalize_search(irc)
-            existing = list(ProductPresentation.objects.filter(irc_normalized=normalized).values_list('pk', flat=True))
-            with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized=normalized, duplicate_pks=existing):
-                return ProductPresentation.objects.create(**values)
-        return ProductPresentation.objects.create(**values)
+        # This module exists to check that comparisons assume *no* uniqueness: several
+        # synthetic presentations deliberately carry the same IRC. Acknowledging the
+        # duplicate keeps that intent under Stage-A-D's registry.
+        with duplicate_allowed(normalize_search(values['irc'])):
+            return ProductPresentation.objects.create(**values)
 
     def test_revision_and_normalized_irc_comparison_is_advisory(self):
         older = self.stage()
@@ -58,7 +57,7 @@ class ProductComparisonTests(TestCase):
         other = self.stage({**self.row, 'source_record_id': 'other-1', 'name_fa': '<b>نام دیگر</b>', 'irc': '001234'},
                            source_url='https://example.org/other')
         public = self.product()
-        self.product(name='داده خصوصی کاتالوگ', published=False, acknowledge=True)
+        self.product(name='داده خصوصی کاتالوگ', published=False)
         self.client.force_login(self.viewer)
         with self.assertNumQueries(3):
             context = product_comparison_context(newer)
@@ -111,9 +110,12 @@ class ProductComparisonTests(TestCase):
         other = self.stage({**self.row, 'source_record_id': 'other', 'name_fa': 'محرمانه نامعتبر'})
         ProductCandidate.objects.filter(pk=other.pk).update(source_fields={**other.source_fields, 'irc': '999'})
         good = self.product()
-        stale = self.product(name='نمایه خراب', acknowledge=True)
-        ProductPresentation.objects.filter(pk=stale.pk).update(irc='999')
-        unsafe = self.product(name='منبع خراب', acknowledge=True)
+        stale = self.product(name='نمایه خراب')
+        # A stale index is unreachable through an ordinary write on Stage-A-D; the
+        # damage is written with the triggers off, as a pre-guard database would hold.
+        with triggers_disabled():
+            ProductPresentation.objects.filter(pk=stale.pk).update(irc='999')
+        unsafe = self.product(name='منبع خراب')
         ProductPresentation.objects.filter(pk=unsafe.pk).update(source_url='https://user:secret@example.org')
         context = product_comparison_context(candidate)
         self.assertEqual(context['candidate_matches'], [])
@@ -133,7 +135,7 @@ class ProductComparisonTests(TestCase):
         for i in range(MAX_COMPARISONS + 1):
             self.stage({**self.row, 'strength': f'{i} mg'})
             self.stage({**self.row, 'source_record_id': f'other-{i}'})
-            self.product(name=f'محصول فرضی {i}', acknowledge=True)
+            self.product(name=f'محصول فرضی {i}')
         context = product_comparison_context(candidate)
         self.assertEqual(len(context['revisions']), MAX_COMPARISONS)
         self.assertEqual(len(context['candidate_matches']), MAX_COMPARISONS)

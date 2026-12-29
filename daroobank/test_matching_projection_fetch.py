@@ -8,8 +8,9 @@ from django.urls import reverse
 
 from catalog import test_comparisons as product_fixtures
 from catalog.comparisons import product_comparison_context
-from catalog.irc_guard import acknowledging_duplicates
 from catalog.models import ProductPresentation
+from catalog.normalization import normalize_search
+from catalog.testing_irc import duplicate_allowed
 from pricing import test_workflow as price_fixtures
 from pricing.importer import MAX_MATCH_CANDIDATES, stage_csv, suggest_product
 from pricing.models import PriceCandidate, PriceCandidateReview
@@ -75,8 +76,9 @@ class PriceMatchingProjectionTests(TestCase):
             irc_normalized=self.product.irc_normalized, source_name='نمونه',
             source_url='https://example.org/product', search_text='sentinel-canary' + 'آ' * 100_000)
             for i in range(MAX_MATCH_CANDIDATES)]
-        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی',
-                                  irc_normalized=self.product.irc_normalized, duplicate_pks=[self.product.pk]):
+        # These copies deliberately repeat the anchor's code: the acknowledgement is
+        # what a legitimate writer needs for the second claim onward on Stage-A-D.
+        with duplicate_allowed(normalize_search(self.product.irc)):
             ProductPresentation.objects.bulk_create(copies)
         with transaction.atomic(), CaptureQueriesContext(connection) as queries:
             result = suggest_product(self.row, lock=True)
@@ -95,7 +97,7 @@ class ProductComparisonProjectionTests(TestCase):
 
     def test_product_clues_and_sentinel_do_not_transfer_projection(self):
         candidate = self.stage()
-        products = [self.product(name=f'فرآورده ساختگی {i}', acknowledge=True) for i in range(11)]
+        products = [self.product(name=f'فرآورده ساختگی {i}') for i in range(11)]
         ProductPresentation.objects.filter(pk__in=[p.pk for p in products]).update(
             search_text='comparison-projection-canary' + 'آ' * 100_000)
         with CaptureQueriesContext(connection) as queries:

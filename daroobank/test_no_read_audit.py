@@ -62,23 +62,49 @@ RECORD_WORDS = ('access', 'audit', 'event', 'log', 'track', 'visit')
 REVISION_TABLES = ('catalog_formulationrevision', 'catalog_identitypackagerevision',
                    'catalog_ingredientrevision', 'catalog_productrevision')
 CAMEL = re.compile(r'[A-Z][a-z0-9]*')
-SCHEMA_TABLES = (
-    'auth_group', 'auth_group_permissions', 'auth_permission', 'auth_user', 'auth_user_groups',
-    'auth_user_user_permissions', 'catalog_formulationcomponent', 'catalog_formulationdraft',
-    'catalog_formulationrevision', 'catalog_identitypackagedraft', 'catalog_identitypackagereview',
-    'catalog_identitypackagerevision', 'catalog_identityproductdraft', 'catalog_ingredientdraft',
-    'catalog_ingredientrevision', 'catalog_presentationrevision', 'catalog_presentationsynonym',
-    'catalog_productcandidate', 'catalog_productcandidatereview',
-    'catalog_productpresentation', 'catalog_productrevision', 'clinical_clinicaldraft',
-    'clinical_clinicaldraftreview', 'clinical_clinicalperiodicreview',
-    'clinical_clinicalpublication', 'clinical_clinicalpublicationwithdrawal',
-    'clinical_clinicalreferenceassertion', 'django_content_type',
-    'django_migrations', 'django_session', 'ingestion_importreceipt',
-    'ingestion_importreceiptitem', 'pricing_pricecandidate', 'pricing_pricecandidatereview',
-    'pricing_priceobservation', 'pricing_priceobservationdecision',
-    'sources_sourceclaim', 'sources_sourceclaimreview', 'staff_security_publicreadwindow',
-    'staff_security_staffloginwindow',
-)
+SCHEMA_TABLES = ('auth_group',
+                'auth_group_permissions',
+                'auth_permission',
+                'auth_user',
+                'auth_user_groups',
+                'auth_user_user_permissions',
+                'catalog_formulationcomponent',
+                'catalog_formulationdraft',
+                'catalog_formulationrevision',
+                'catalog_identitypackage_irc_census',
+                'catalog_identitypackagedraft',
+                'catalog_identitypackagereview',
+                'catalog_identitypackagerevision',
+                'catalog_identityproductdraft',
+                'catalog_ingredientdraft',
+                'catalog_ingredientrevision',
+                'catalog_ircacknowledgement',
+                'catalog_ircholder',
+                'catalog_presentationrevision',
+                'catalog_presentationsynonym',
+                'catalog_productcandidate',
+                'catalog_productcandidatereview',
+                'catalog_productpresentation',
+                'catalog_productrevision',
+                'clinical_clinicaldraft',
+                'clinical_clinicaldraftreview',
+                'clinical_clinicalperiodicreview',
+                'clinical_clinicalpublication',
+                'clinical_clinicalpublicationwithdrawal',
+                'clinical_clinicalreferenceassertion',
+                'django_content_type',
+                'django_migrations',
+                'django_session',
+                'ingestion_importreceipt',
+                'ingestion_importreceiptitem',
+                'pricing_pricecandidate',
+                'pricing_pricecandidatereview',
+                'pricing_priceobservation',
+                'pricing_priceobservationdecision',
+                'sources_sourceclaim',
+                'sources_sourceclaimreview',
+                'staff_security_publicreadwindow',
+                'staff_security_staffloginwindow')
 MISSING_PK = 999_999_999
 KIND = 'ingredient'
 SESSION_TABLE = 'django_session'
@@ -175,7 +201,7 @@ class ReadAuditAbsenceTests(SimpleTestCase):
 
 class ReadAuditSchemaTests(TestCase):
     def test_no_project_model_is_named_like_an_access_record(self):
-        self.assertEqual(len(project_models()), 31)
+        self.assertEqual(len(project_models()), 33)
         matched = sorted({label for label in project_models()
                           for word in RECORD_WORDS if word in camel_tokens(label)})
         self.assertEqual(matched, [], 'a model appeared whose name suggests it records access')

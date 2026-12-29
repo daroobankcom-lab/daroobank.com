@@ -4,7 +4,18 @@
 {% block content %}<section class="staff-section"><div class="container"><p><a href="{% url 'staff_catalog_manual_list' %}">بازگشت ←</a></p>
 <h1>{% if presentation %}ویرایش دستی دارو{% else %}ثبت دستی دارو{% endif %}</h1>
 <div class="staff-alert">ورود دستی مدیر است؛ داده از هیچ منبع خارجی به‌صورت خودکار ساخته نمی‌شود. انتشار عمومی فقط با تاریخ راستی‌آزمایی ممکن است و جایگزین بازبینی بالینی نیست.</div>
-{% if duplicates %}<div class="staff-alert"><strong>رکورد مشابه دقیق یافت شد:</strong><ul>{% for item in duplicates %}<li>#{{ item.presentation.pk }} — {{ item.presentation.name_fa }} ({{ item.kind }})</li>{% endfor %}</ul>برای ادامه، گزینه آگاهی از موارد تکراری را در فرم تأیید کنید.</div>{% endif %}
+{% if duplicates %}<div class="staff-alert staff-alert-error"><strong>رکورد مشابه دقیق یافت شد؛ برای ادامه باید آگاهی خود را صریحاً تأیید کنید:</strong><ul>
+{% for item in duplicates %}<li><strong>#{{ item.presentation.pk }} — {{ item.presentation.name_fa }}</strong>{% if item.kind == 'irc' %} (کد IRC یکسان){% elif item.kind == 'identity' %} (هویت بسته یکسان){% else %} ({{ item.kind }}){% endif %}
+<br>کد IRC: {{ item.presentation.irc|default:'—' }} · تولیدکننده: {{ item.presentation.manufacturer }} · قدرت: {{ item.presentation.strength }} · شکل دارویی: {{ item.presentation.dosage_form }} · بسته: {{ item.presentation.package_description }}</li>{% endfor %}
+</ul>اگر این رکوردهای مشابه را دیده‌اید و با مسئولیت خود ادامه می‌دهید، گزینه آگاهی از موارد تکراری را در فرم زیر تأیید کنید؛ در غیر این صورت مقادیر هویتی را اصلاح کنید.</div>{% endif %}
+{% if identity_comparison %}<div class="staff-panel manual-compare">
+<h2>مقایسه هویت فعلی با مقادیر فرم</h2>
+<p>ردیف‌های مشخص‌شده با «تغییرکرده» نسبت به مقدار ذخیره‌شده در پایگاه‌داده تفاوت دارند. پیش از ذخیره، اصلاح هویت (نام، تولیدکننده، قدرت، شکل، بسته یا IRC) را با همین جدول بازبینی کنید.</p>
+<div class="manual-table-wrap" tabindex="0"><table class="manual-table">
+<thead><tr><th>فیلد</th><th>مقدار فعلی در پایگاه‌داده</th><th>مقدار فرم</th><th>وضعیت</th></tr></thead>
+<tbody>
+{% for row in identity_comparison %}<tr{% if row.changed %} class="manual-changed"{% endif %}><th scope="row">{{ row.label }}</th><td>{{ row.old|default:'—' }}</td><td>{{ row.new|default:'—' }}</td><td>{% if row.changed %}تغییرکرده{% else %}بدون تغییر{% endif %}</td></tr>{% endfor %}
+</tbody></table></div></div>{% endif %}
 {% include 'staff/form_error_summary.html' %}
 <div class="staff-panel"><form method="post" action="{{ request.get_full_path }}" class="staff-review-form">{% csrf_token %}{{ form.non_field_errors }}
 {% for field in form %}<label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}{{ field.errors }}{% endfor %}

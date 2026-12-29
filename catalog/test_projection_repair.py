@@ -7,10 +7,12 @@ from unittest.mock import patch
 
 from django.core import signing
 from django.core.management import CommandError, call_command
+from django.db import IntegrityError, transaction
 from django.db.models.query import QuerySet
 from django.test import TestCase, override_settings
 
 from .models import ProductPresentation
+from .irc_guard import is_projection_length_violation
 from .normalization import normalize_search
 from .projection_repair import (MAX_PK, MAX_SEARCH_LENGTH, SALT, ProjectionRepairError,
                                 apply_projection, preview_projection)
@@ -31,6 +33,9 @@ class ProjectionRepairTests(TestCase):
             verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc), published=True)
 
     def damage(self):
+        # A raw IRC edit: the database derives ``irc_normalized`` itself (migration
+        # 0012), so the only projection left stale is the Python-derived
+        # ``search_text``. That is what the repair tool is for.
         ProductPresentation.objects.filter(pk=self.product.pk).update(irc='۰۰۲', strength='20 mg')
 
     def preview(self):
@@ -43,7 +48,10 @@ class ProjectionRepairTests(TestCase):
         self.damage()
         before = ProductPresentation.objects.values().get(pk=self.product.pk)
         plan = self.preview()
-        self.assertEqual((plan['status'], plan['fields']), ('needs_repair', ['search_text', 'irc_normalized']))
+        # N-2: the database owns ``irc_normalized`` and has already derived it at the
+        # moment of the raw write, so the repair plans only the app-owned field.
+        self.assertEqual((plan['status'], plan['fields']), ('needs_repair', ['search_text']))
+        self.assertNotIn('deferred', plan)
         self.assertEqual(ProductPresentation.objects.values().get(pk=self.product.pk), before)
         body = json.dumps(plan, ensure_ascii=False)
         decoded = base64.urlsafe_b64decode(plan['token'].split(':')[0] + '===').decode()
@@ -60,25 +68,40 @@ class ProjectionRepairTests(TestCase):
         with self.assertRaises(ProjectionRepairError): self.apply(plan['token'])
         self.assertNotIn('irc_projection', inspect_batch()['rows'][0]['issues'])
 
-    def test_search_and_price_match_can_change_after_repair(self):
+    def test_identity_projection_is_immediate_and_search_projection_needs_the_repair(self):
+        # Two different projections, two different owners. ``irc_normalized`` is
+        # derived by the database (0012), so price matching by IRC sees a raw edit
+        # immediately, with no repair at all. ``search_text`` is still a Python
+        # projection maintained by ``ProductPresentation.save()``; a raw edit leaves
+        # it stale, which is exactly what this repair tool exists to fix. The test
+        # pins both halves so neither can regress silently.
         self.damage()
-        match = dict(irc='002', manufacturer='شرکت فرضی', strength='20 mg', dosage_form='قرص', package_description='10 عدد')
-        self.assertEqual(suggest_product(match), ('unmatched', None))
-        self.assertEqual(search_product_page('002')[0], [])
-        self.apply(self.preview()['token'])
+        match = dict(irc='002', manufacturer='شرکت فرضی', strength='20 mg', dosage_form='قرص',
+                     package_description='10 عدد')
         status, product = suggest_product(match)
         self.assertEqual((status, product.pk), ('suggested', self.product.pk))
+        self.assertEqual([p.pk for p in search_product_page('002')[0]], [])
+        self.assertEqual(sorted(self.apply(self.preview()['token'])['fields']), ['search_text'])
+        self.assertEqual(suggest_product(match)[0], 'suggested')
         self.assertEqual([p.pk for p in search_product_page('002')[0]], [self.product.pk])
 
-    def test_single_projection_drift_and_blank_irc(self):
+    def test_raw_projection_write_cannot_create_drift_and_blank_irc_stays_blank(self):
+        # The 0011 guard only refused an *empty* projection; a non-empty stale value
+        # survived, which is what this test used to repair. The derived projection
+        # removes the state: a raw writer that names ``irc_normalized`` is overruled.
         ProductPresentation.objects.filter(pk=self.product.pk).update(irc_normalized='wrong')
-        plan = self.preview()
-        self.assertEqual(plan['fields'], ['irc_normalized'])
-        self.assertEqual(self.apply(plan['token'])['fields'], ['irc_normalized'])
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.irc_normalized, '001')
+        self.assertEqual(self.preview()['status'], 'consistent')
         ProductPresentation.objects.filter(pk=self.product.pk).update(irc='', irc_normalized='wrong')
+        self.product.refresh_from_db()
+        self.assertEqual(self.product.irc_normalized, '')
+        # A blank IRC is not an identity, so the registry holds no claim for it and
+        # only the app-owned projection needs attention.
         plan = self.preview()
-        self.assertEqual(plan['fields'], ['search_text', 'irc_normalized'])
-        self.apply(plan['token'])
+        self.assertEqual(plan['status'], 'needs_repair')
+        self.assertEqual(plan['fields'], ['search_text'])
+        self.assertEqual(self.apply(plan['token'])['status'], 'repaired')
         self.product.refresh_from_db()
         self.assertEqual(self.product.irc_normalized, '')
 
@@ -109,7 +132,14 @@ class ProjectionRepairTests(TestCase):
         with self.assertRaises(ProjectionRepairError): self.apply(plan['token'])
 
     def test_invalid_identity_is_skipped_without_echo_or_writes(self):
-        for changes in [dict(name_fa='\x01secret'), dict(manufacturer='\u200c'), dict(irc='ﬃ' * 40),
+        # A 40-character ``ﬃ`` IRC normalizes to 120 characters and no longer fits the
+        # 80-character projection column. The database refuses it by name at write
+        # time (``catalog_irc_projection_length``) instead of storing a truncated
+        # projection, so it cannot become an "unsafe row" to skip any more.
+        with self.assertRaises(IntegrityError) as caught, transaction.atomic():
+            ProductPresentation.objects.filter(pk=self.product.pk).update(irc='ﬃ' * 40)
+        self.assertTrue(is_projection_length_violation(caught.exception))
+        for changes in [dict(name_fa='\x01secret'), dict(manufacturer='\u200c'),
                         dict(search_text='x' * (MAX_SEARCH_LENGTH + 1))]:
             with self.subTest(changes=changes):
                 ProductPresentation.objects.filter(pk=self.product.pk).update(**changes)

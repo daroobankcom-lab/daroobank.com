@@ -28,7 +28,9 @@ class ProjectionRepairStdinTests(TestCase):
             source_name='منبع ساختگی', source_url='https://example.org/synthetic')
 
     def setUp(self):
-        ProductPresentation.objects.filter(pk=self.product.pk).update(irc='002')
+        # The drift this tool can repair on Stage-A-D is the app-owned
+        # ``search_text``: a raw IRC edit re-derives ``irc_normalized`` itself.
+        ProductPresentation.objects.filter(pk=self.product.pk).update(irc='002', search_text='stale-projection')
         self.token = preview_projection(presentation_id=self.product.pk)['token']
 
     def call(self, **kwargs):
@@ -39,7 +41,8 @@ class ProjectionRepairStdinTests(TestCase):
     def test_commit_with_stdin_token_and_optional_single_line_ending(self):
         for ending in ('', '\n', '\r\n'):
             with self.subTest(ending=repr(ending)):
-                ProductPresentation.objects.filter(pk=self.product.pk).update(irc='002', irc_normalized='001')
+                ProductPresentation.objects.filter(pk=self.product.pk).update(
+                    irc='002', irc_normalized='001', search_text='stale-projection')
                 token = preview_projection(presentation_id=self.product.pk)['token']
                 with patch('sys.stdin', io.StringIO(token + ending)):
                     result = self.call(commit=True, confirm_synthetic=True, token_stdin=True)
@@ -142,7 +145,7 @@ class ProjectionRepairStdinCliTests(TransactionTestCase):
             name_fa='محصول ساختگی', name_en='Synthetic', manufacturer='سازنده ساختگی',
             strength='5 mg', dosage_form='قرص', package_description='10 عدد', irc='001',
             source_name='منبع ساختگی', source_url='https://example.org/synthetic')
-        ProductPresentation.objects.filter(pk=product.pk).update(irc='002')
+        ProductPresentation.objects.filter(pk=product.pk).update(irc='002', search_text='stale-projection')
         token = preview_projection(presentation_id=product.pk)['token']
         env = {key: os.environ[key] for key in ('PATH', 'HOME', 'LANG') if key in os.environ}
         env.update(DJANGO_SETTINGS_MODULE='daroobank.synthetic_test_settings', DAROOBANK_DEBUG='1',

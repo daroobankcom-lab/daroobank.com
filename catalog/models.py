@@ -415,8 +415,23 @@ class PresentationSynonym(models.Model):
         constraints = [models.UniqueConstraint(fields=['presentation', 'term_normalized'],
                                                name='catalog_synonym_unique_per_presentation')]
 
-    def save(self, *args, **kwargs):
+    def clean(self):
+        """N-3: reject a term whose *normalized* form cannot fit the column.
+
+        NFKC can expand a short term: 12 x U+FDFA is 12 characters in and 216 out,
+        so a raw-length check alone lets a database ``DataError`` through. The
+        bound is checked on the normalized value at the model, at the service
+        (``validate_synonyms``) and in the database (migration ``0013``).
+        """
+        super().clean()
         self.term_normalized = normalize_search(self.term)
+        if len(self.term_normalized) > 200:
+            raise ValidationError({'term': 'مترادف پس از نرمال‌سازی بیش از ۲۰۰ نویسه می‌شود.'})
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        if len(self.term_normalized) > 200:      # defensive: clean() already refuses
+            raise ValidationError('مترادف پس از نرمال‌سازی بیش از ۲۰۰ نویسه می‌شود.')
         return super().save(*args, **kwargs)
 
 
@@ -444,3 +459,67 @@ class PresentationRevision(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValidationError('Revision records cannot be deleted through this model.')
+
+
+class IrcHolder(models.Model):
+    """One row per presentation that claims an IRC identity.
+
+    The unique index on this table (``irc_normalized`` where ``ack_token`` is
+    NULL) is what makes an *unacknowledged* duplicate impossible: exactly one
+    presentation may hold an IRC without an acknowledgement token, while any
+    number of acknowledged duplicates may sit beside it. The row is written by a
+    database trigger, so every write path is covered, including raw SQL.
+    """
+    irc_normalized = models.CharField(max_length=80)
+    presentation = models.OneToOneField(ProductPresentation, on_delete=models.CASCADE,
+                                        related_name='irc_claim')
+    ack_token = models.CharField(max_length=200, null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'catalog_ircholder'
+        constraints = [models.UniqueConstraint(fields=['irc_normalized'], condition=models.Q(ack_token__isnull=True),
+                                               name='catalog_ircholder_single_unacknowledged')]
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError('IRC claims are maintained by the database trigger.')
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError('IRC claims are maintained by the database trigger.')
+
+
+class IrcAcknowledgement(models.Model):
+    """Append-only evidence that a duplicate was acknowledged before it existed.
+
+    Written by the same trigger that writes :class:`IrcHolder`, inside the
+    writing transaction, so the evidence cannot be separated from the row it
+    describes — including when the writer was raw SQL.
+    """
+    # PROTECT, not CASCADE: the evidence must not disappear with the row it
+    # describes. A claim in ``catalog_ircholder`` follows its row (it cannot outlive
+    # the thing it claims), but an acknowledgement is a decision, and deleting the
+    # decision by deleting its subject is the one operation this table exists to
+    # prevent. The database refusal is a trigger (migration 0014); this is the same
+    # rule at the collector level, so an ORM delete fails with ``ProtectedError``
+    # instead of an ``IntegrityError`` from a cascade.
+    presentation = models.ForeignKey(ProductPresentation, on_delete=models.PROTECT, related_name='irc_acknowledgements')
+    irc_normalized = models.CharField(max_length=80)
+    token = models.CharField(max_length=200)
+    actor = models.CharField(max_length=100)
+    txid = models.CharField(max_length=32)
+    duplicate_of = models.BigIntegerField(null=True, blank=True)
+    recorded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        db_table = 'catalog_ircacknowledgement'
+        ordering = ['-pk']
+
+    def save(self, *args, **kwargs):
+        if self.pk:
+            raise ValidationError('Acknowledgement evidence cannot be edited.')
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValidationError('Acknowledgement evidence cannot be deleted through this model.')

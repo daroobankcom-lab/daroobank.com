@@ -10,6 +10,8 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from .models import ProductPresentation
+from .normalization import normalize_search
+from .testing_irc import duplicate_allowed
 from .quality import BATCH_SIZE, MAX_PK, QualityError, inspect_batch
 
 
@@ -21,8 +23,10 @@ class CatalogQualityTests(TestCase):
                           strength='۵ میلی‌گرم', dosage_form='قرص', package_description='۱۰ عدد', irc='۰۰۱',
                           source_name='منبع', source_url='https://example.org/item',
                           verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
-        cls.public = ProductPresentation.objects.create(**cls.fields, published=True)
-        cls.draft = ProductPresentation.objects.create(**{**cls.fields, 'name_fa': 'پیش‌نویس محرمانه'}, published=False)
+        # Two rows share one IRC on purpose (public twin and private draft).
+        with duplicate_allowed(normalize_search(cls.fields['irc'])):
+            cls.public = ProductPresentation.objects.create(**cls.fields, published=True)
+            cls.draft = ProductPresentation.objects.create(**{**cls.fields, 'name_fa': 'پیش‌نویس محرمانه'}, published=False)
         cls.user = get_user_model().objects.create_user('quality', password='test-password-123', is_staff=True)
         cls.user.user_permissions.add(Permission.objects.get(codename='view_productpresentation'))
         cls.candidate_user = get_user_model().objects.create_user('candidate', password='test-password-123', is_staff=True)
@@ -55,7 +59,9 @@ class CatalogQualityTests(TestCase):
             name_fa='نام تغییر یافته', irc='009', source_url='https://example.org/item?token=hidden')
         row = inspect_batch()['rows'][0]
         self.assertEqual(row['public_filter'], 'passes')  # internal source hygiene is a stricter diagnostic only
-        self.assertEqual(row['issues'], ['search_projection', 'irc_projection', 'weak_source_url'])
+        # Stage-A-D derives the identity projection on the raw write, so only the
+        # app-owned search projection and the source hygiene are left to report.
+        self.assertEqual(row['issues'], ['search_projection', 'weak_source_url'])
         ProductPresentation.objects.filter(pk=self.public.pk).update(source_name=' ')
         row = inspect_batch()['rows'][0]
         self.assertEqual(row['public_filter'], 'blocked')
@@ -74,10 +80,11 @@ class CatalogQualityTests(TestCase):
         self.assertContains(response, 'نامشخص')
 
     def test_bounded_forward_scan_and_parameter_validation(self):
-        ProductPresentation.objects.bulk_create([
-            ProductPresentation(**{**self.fields, 'name_fa': f'fixture-{i}'}, published=False)
-            for i in range(BATCH_SIZE)
-        ])
+        with duplicate_allowed(normalize_search(self.fields['irc'])):
+            ProductPresentation.objects.bulk_create([
+                ProductPresentation(**{**self.fields, 'name_fa': f'fixture-{i}'}, published=False)
+                for i in range(BATCH_SIZE)
+            ])
         first = inspect_batch()
         self.assertEqual(first['scanned'], BATCH_SIZE)
         self.assertEqual(first['next_after'], first['rows'][-1]['id'])
@@ -140,7 +147,8 @@ class CatalogQualityTests(TestCase):
         self.draft.save(update_fields=['irc'])
         for i in range(BATCH_SIZE - 2):
             ProductPresentation.objects.create(**{**self.fields, 'name_fa': f'fixture-{i}', 'irc': ''}, published=False)
-        late = ProductPresentation.objects.create(**self.fields, published=False)
+        with duplicate_allowed(normalize_search(self.fields['irc'])):
+            late = ProductPresentation.objects.create(**self.fields, published=False)
         first = inspect_batch()
         self.assertNotIn('duplicate_irc_in_batch', first['rows'][0]['issues'])
         second = inspect_batch(after=first['next_after'])

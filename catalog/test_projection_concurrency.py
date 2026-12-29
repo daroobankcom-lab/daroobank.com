@@ -230,7 +230,11 @@ class ProjectionConcurrencyTests(TransactionTestCase):
         from .quality import inspect_batch
         ProductPresentation.objects.filter(pk=self.product.pk).update(irc='002', strength='20 mg')
         damaged = inspect_batch()['rows'][0]
-        self.assertIn('irc_projection', damaged['issues'])
+        # Stage-A-D: the database derives ``irc_normalized`` from the IRC on the raw
+        # write itself, so only the app-owned search projection is left stale. The
+        # bypass this test documents still exists — it just no longer reaches the
+        # identity projection.
+        self.assertNotIn('irc_projection', damaged['issues'])
         self.assertIn('search_projection', damaged['issues'])
         # A later controlled partial save refreshes both projections, but this is
         # not an automatic repair for arbitrary bypassed writes.

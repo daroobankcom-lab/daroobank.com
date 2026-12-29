@@ -8,6 +8,7 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
+from catalog.testing_irc import create_presentation
 from catalog.models import ProductPresentation
 from .comparisons import MAX_REVISIONS, price_revision_context
 from .importer import ImportValidationError, MAX_MATCH_CANDIDATES, stage_csv, suggest_product
@@ -37,7 +38,7 @@ class PriceComparisonTests(TestCase):
         return PriceCandidate.objects.filter(source_url=source, source_record_id=row['source_record_id']).order_by('-pk').first()
 
     def product(self, *, manufacturer='شرکت نمونه'):
-        return ProductPresentation.objects.create(name_fa='محصول ساختگی', manufacturer=manufacturer, strength='5 mg',
+        return create_presentation(name_fa='محصول ساختگی', manufacturer=manufacturer, strength='5 mg',
             dosage_form='قرص', package_description='10 عدد', irc='001234', source_name='ساختگی',
             source_url='https://example.org/product', verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
 

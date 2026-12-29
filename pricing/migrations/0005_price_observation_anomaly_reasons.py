@@ -45,5 +45,5 @@ class Migration(migrations.Migration):
             name='anomaly_reasons',
             field=models.JSONField(blank=True, default=list),
         ),
-        migrations.RunPython(restore_anomaly_reasons, snapshot_anomaly_reasons),
+        migrations.RunPython(restore_anomaly_reasons, reverse_code=snapshot_anomaly_reasons),
     ]

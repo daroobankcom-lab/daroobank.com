@@ -226,14 +226,14 @@ MEASURED_PLAN = ['0.345 s', '50,000 rows', '1,344 bytes', '1,408 bytes', '0.007 
                  '28 unresolved tables', '49 missing foreign keys', '239 missing columns',
                  '1 unresolved table', '3 missing foreign keys', '10 missing columns']
 # The inventory a migration change would move, quoted by four other suites as well as by this plan.
-CURRENT_SCHEMA = {'tables': 43, 'columns': 395, 'indexes': 152, 'constraints': 193,
-                  'foreign keys': 69, 'applied migrations': 41}
+CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 196,
+                  'foreign keys': 70, 'applied migrations': 44}
 SCHEMA_SUITES = (MFA_PLAN, READ_AUDIT_PLAN, BACKUP_SUITE)
 DJANGO_MIGRATIONS = {'auth': 12, 'contenttypes': 2, 'sessions': 1}
 CONTENTTYPES_CASCADE = {'auth': 12, 'contenttypes': 2, 'catalog': 13, 'clinical': 3, 'ingestion': 2,
-                        'pricing': 2, 'sources': 1}
+                        'pricing': 5, 'sources': 1}
 CONTENTTYPES_CASCADE_COUNT = sum(CONTENTTYPES_CASCADE.values())
-AUTH_CASCADE_PROJECT = {'catalog': 13, 'clinical': 3, 'ingestion': 2, 'pricing': 2, 'sources': 1}
+AUTH_CASCADE_PROJECT = {'catalog': 13, 'clinical': 3, 'ingestion': 2, 'pricing': 5, 'sources': 1}
 # What survives `migrate contenttypes zero`, and what survives rolling all six project apps back.
 SURVIVORS = ['catalog_productpresentation', 'django_migrations', 'pricing_pricecandidate',
              'staff_security_publicreadwindow', 'staff_security_staffloginwindow']
@@ -250,8 +250,8 @@ COMMAND_COUNT = 13
 PROJECT_MODEL_COUNT = 33
 REQUIREMENTS_LINES = 94
 SETTINGS_MODULES = 4
-DOCS_MARKDOWN_COUNT = 286
-TEST_MODULE_COUNT = 258
+DOCS_MARKDOWN_COUNT = 287
+TEST_MODULE_COUNT = 263
 WORKFLOW_MIGRATE_STEPS = ['python manage.py migrate --noinput', 'python manage.py check',
                           'python manage.py makemigrations --check --dry-run',
                           'python manage.py inspect_postgresql_schema']
@@ -581,7 +581,7 @@ class PinnedInventoryTests(SimpleTestCase):
                          'the single-app cascade the reversibility suite pins moved')
         self.assertEqual(sum(assignment(read(DRILL), 'POPULATED').values()), sum(POPULATED.values()),
                          'the drill fixture the plan quotes rows from moved')
-        self.assertEqual(sum(POPULATED.values()), 40, 'the drill no longer fills 40 rows')
+        self.assertEqual(sum(POPULATED.values()), 45, 'the drill no longer fills 45 rows')
         self.assertEqual(sorted(POPULATED), sorted(assignment(read(DRILL), 'POPULATED')),
                          'the drill fixture and the plan quote different tables')
         for value in ('43 tables', '395 columns', '152 indexes', '193 constraints',
@@ -709,7 +709,7 @@ class DerivedCascadeTests(TransactionTestCase):
             per_app[app] = per_app.get(app, 0) + 1
         self.assertEqual(per_app, dict(CATALOG_CASCADE),
                          'the single-app cascade the plan and the reversibility suite pin moved')
-        self.assertEqual(len(catalog), 19, 'rolling catalog back is no longer 19 migrations')
+        self.assertEqual(len(catalog), 22, 'rolling catalog back is no longer 22 migrations')
 
         sessions = rollback_plan('default', 'sessions')
         self.assertEqual(len(sessions), 1, 'a session rollback stopped being one migration')
@@ -722,7 +722,7 @@ class DerivedCascadeTests(TransactionTestCase):
         self.assertEqual(counts, CONTENTTYPES_CASCADE,
                          'the contenttypes cascade the plan quotes moved')
         self.assertEqual(len(contenttypes), CONTENTTYPES_CASCADE_COUNT)
-        self.assertEqual(len(contenttypes) - counts['contenttypes'], 33,
+        self.assertEqual(len(contenttypes) - counts['contenttypes'], 36,
                          'rolling contenttypes back no longer takes 33 migrations with it')
         self.assertGreater(len(contenttypes), len(catalog),
                            'the plan says a Django app rollback is wider than a catalog one')

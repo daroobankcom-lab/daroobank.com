@@ -327,7 +327,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             gone = sorted(set(before) - set(after))
             self.assertEqual([name for name in gone if not name.startswith(CATALOG_CASCADE_TABLES)], [],
                              'a table outside the cascade disappeared')
-            self.assertEqual(len(gone), 23, 'catalog, pricing and one ingestion table should be gone')
+            self.assertEqual(len(gone), 24, 'catalog, pricing and one ingestion table should be gone')
             self.assertEqual(sum(after.values()), sum(before.values()) - destroyed,
                              'rows outside the cascade were destroyed too')
             self.assertEqual(after['ingestion_importreceipt'], 1,
@@ -464,7 +464,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             # Steps one to four had already committed; step five died dropping a table whose
             # foreign key points at the locked row, because dropping a child table locks its
             # parent too.
-            self.assertEqual(len(applied(alias)), 36, 'a blocked rollback unapplied nothing')
+            self.assertEqual(len(applied(alias)), 40, 'a blocked rollback unapplied nothing')
             self.assertEqual(sorted(set(plan) - set(applied(alias))), sorted(plan[:4]),
                              'the blocked plan should have undone only the migrations before the lock')
             self.assertNotIn('pricing_priceobservation', tables(alias))

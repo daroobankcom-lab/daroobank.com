@@ -7,7 +7,7 @@ exact duplicates. External-source candidates remain a separate workflow.
 from django.contrib.auth import HASH_SESSION_KEY
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.http import Http404, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
@@ -17,6 +17,7 @@ from .intake import IntakeError, parse_product_csv
 from .manual_entry import (ADD, CHANGE, VIEW, DuplicateAcknowledgementRequired, ManualEntryError,
                            create_presentation, import_rows, swap_irc, update_presentation, validate_entry_data)
 from .intake import require_staff
+from .irc_guard import is_duplicate_violation
 from .manual_forms import LABELS, ManualCsvImportForm, PresentationEntryForm
 from .models import PRESENTATION_EDITABLE_FIELDS, ProductPresentation
 from .normalization import normalize_search
@@ -144,7 +145,9 @@ def _add_manual_error(form, exc):
     a raw driver/constraint name, so no database exception can reach the page.
     """
     text = str(exc)
-    if '۸۰ نویسه' in text:
+    if isinstance(exc, IntegrityError):
+        form.add_error(None, 'ذخیره رکورد ممکن نشد؛ مقادیر را بررسی و دوباره تلاش کنید.')
+    elif '۸۰ نویسه' in text:
         form.add_error('irc', text)
     elif '۲۰۰ نویسه' in text or text.startswith('مترادف'):
         form.add_error('synonyms', text)
@@ -178,6 +181,8 @@ def create(request):
             return _form_response(request, form, duplicates=exc.duplicates, status=409)
         except ManualEntryError as exc:
             _add_manual_error(form, exc)
+        except IntegrityError as exc:
+            _add_manual_error(form, exc)
         else:
             return redirect('staff_catalog_manual_detail', pk=presentation.pk)
     return _form_response(request, form)
@@ -200,6 +205,8 @@ def edit(request, pk):
             except DuplicateAcknowledgementRequired as exc:
                 return _form_response(request, form, duplicates=exc.duplicates, status=409, presentation=presentation)
             except ManualEntryError as exc:
+                _add_manual_error(form, exc)
+            except IntegrityError as exc:
                 _add_manual_error(form, exc)
             else:
                 return redirect('staff_catalog_manual_detail', pk=presentation.pk)
@@ -252,6 +259,13 @@ def swap(request):
             exchange = swap_irc(actor=request.user, first=first, second=second,
                                 reason=(request.POST.get('reason') or '').strip(),
                                 session_auth_hash=request.session.get(HASH_SESSION_KEY))
+        except IntegrityError as exc:
+            # A third holder of one code (for example an acknowledged
+            # duplicate of it) makes the exchange inadmissible; the service
+            # refuses at the database guard. Show a Persian refusal, never
+            # the driver error.
+            error = ('جابه‌جایی ممکن نشد؛ کد یکی از رکوردها نزد رکورد دیگری نیز ثبت شده است.'
+                     if is_duplicate_violation(exc) else 'جابه‌جایی ممکن نشد؛ دوباره تلاش کنید.')
         except ManualEntryError as exc:
             text = str(exc)
             if any(marker in text for marker in ('catalog_', 'IntegrityError', 'duplicate key', 'violates')):

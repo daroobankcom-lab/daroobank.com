@@ -501,7 +501,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                 if re.search(r'published\s*=\s*True|verified_at\s*=', line):
                     writers.append(('%s:%d' % (path, number), line.strip()))
         self.assertEqual([site for site, _ in writers], ['catalog/manual_forms.py:39',
-                                                         'catalog/manual_views.py:68',
+                                                         'catalog/manual_views.py:69',
                                                          'catalog/models.py:44',
                                                          'catalog/services.py:67',
                                                          'daroobank/demo_data.py:46',

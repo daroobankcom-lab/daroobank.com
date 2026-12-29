@@ -425,6 +425,34 @@ class ManualWorkflowUiTests(TestCase):
         first.refresh_from_db()
         self.assertEqual(first.irc, 'UI-SWAPX-A1')
 
+    def test_swap_with_third_holder_is_a_persian_refusal_not_a_500(self):
+        # Browser-found edge (final tree): swapping the IRC of an acknowledged
+        # duplicate with a clean record is inadmissible because a third
+        # record still holds the first code. The database guard refuses the
+        # second write; the view must show a Persian refusal on the form,
+        # never an IntegrityError page, and write nothing.
+        draft = create_presentation(actor=self.owner, reason=REASON,
+                                     data={**DATA, 'name_fa': 'دارنده اول کد ساختگی', 'irc': 'UI-SWAP3-X1'})
+        dupe = create_presentation(actor=self.owner, reason=REASON,
+                                    data={**DATA, 'name_fa': 'دارنده دوم کد ساختگی', 'irc': 'UI-SWAP3-X1'},
+                                    acknowledge_duplicates=True)
+        clean = create_presentation(actor=self.owner, reason=REASON,
+                                     data={**DATA, 'name_fa': 'رکورد پاک کد ساختگی', 'irc': 'UI-SWAP3-Y9'})
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse('staff_catalog_manual_swap'),
+                                    {'first': dupe.pk, 'second': clean.pk,
+                                     'reason': 'جابه‌جایی با دارنده سوم ساختگی'})
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'جابه‌جایی ممکن نشد')
+        self.assertNotContains(response, 'IntegrityError')
+        self.assertNotContains(response, 'catalog_ircholder')
+        dupe.refresh_from_db()
+        clean.refresh_from_db()
+        draft.refresh_from_db()
+        self.assertEqual(dupe.irc, 'UI-SWAP3-X1')
+        self.assertEqual(clean.irc, 'UI-SWAP3-Y9')
+        self.assertEqual(draft.irc, 'UI-SWAP3-X1')
+
     def test_repair_command_genericizes_database_guard_refusals(self):
         product = ProductPresentation.objects.create(
             name_fa='فرآورده ساختگی ترمیم', manufacturer='سازنده فرضی', strength='5 mg',

@@ -4,12 +4,13 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import OuterRef, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
-from django.http import Http404, HttpResponseBadRequest
+from django.http import Http404
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from daroobank.account_checks import current_accounts
 from daroobank.candidate_content_bounds import bounded_candidates, materialize_candidate
 from daroobank.candidate_review_scan_views import scan_response
+from daroobank.error_views import bad_request
 from daroobank.review_history import recent_reviews_with_reviewers
 from daroobank.sample_downloads import synthetic_sample_response
 from sources.services import related_claims
@@ -33,7 +34,7 @@ def candidates(request):
     require_staff(request.user, VIEW)
     status = request.GET.get('status', '')
     if status not in ('', 'pending', 'further_review', 'reject', 'defer'):
-        return HttpResponseBadRequest('Invalid filter.')
+        return bad_request(request)
     latest = ProductCandidateReview.objects.filter(candidate_id=OuterRef('pk')).order_by('-pk').values('decision')[:1]
     rows = ProductCandidate.objects.annotate(latest_decision=Subquery(latest)).order_by('-pk')
     if status == 'pending':
@@ -154,5 +155,5 @@ def review(request, pk):
         candidate = get_candidate(pk)
         return detail_response(request, candidate, form=form, status=409)
     except ProductCandidate.DoesNotExist:
-        return HttpResponseBadRequest('Candidate no longer exists.')
+        return bad_request(request)
     return redirect('staff_product_detail', pk=pk)

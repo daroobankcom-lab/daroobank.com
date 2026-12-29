@@ -24,20 +24,20 @@ What is measured here, and what the plan says because of it:
 * one replay, performed on synthetic data in throwaway databases, shows what that leaves unproven. Two
   dumps of one database taken 0.071 s and 0.053 s apart carry the same one-second stamp, so the older
   archive is distinguishable only by its bytes; restoring it exits 0 in 0.163 s printing 0 bytes; the
-  target comes back with 38 tables and 34 applied migrations on the current schema (33 and 32 in the
+  target comes back with 38 tables and 35 applied migrations on the current schema (33 and 32 in the
   2026-11-26 ADR 0232 replay), 2 accounts, 0 sessions, 1 package and 1 review while the source holds 2
   and 2; and `manage.py check`, `migrate --check`, `inspect_postgresql_schema` and the drill's own
   ORM verification all exit 0 in 1.673 s in that replay, because they verify a fixture the dumping
   process wrote;
 * a restore brings back no privileges and every credential. On the current 38-table schema, a dump
-  carries `TOC Entries: 351` and 347 selected entries — 38 `TABLE`, 38 `TABLE DATA`, 77 `INDEX`,
+  carries `TOC Entries: 353` and 349 selected entries — 38 `TABLE`, 38 `TABLE DATA`, 79 `INDEX`,
   35 `SEQUENCE` and 35 `SEQUENCE SET`, 60 `CONSTRAINT` and 64 `FK CONSTRAINT` (291 / 287 in the
   2026-11-26 replay) — none is an ACL, an OWNER or a GRANT, because the dump is taken with
   `--no-owner --no-acl`, and four of the `TABLE DATA` entries are
   `auth_user`, `auth_user_groups`, `auth_user_user_permissions` and `django_session`;
 * restoring over a populated database fails and its fix is written down nowhere. A second restore of
   the same archive exits 1 in 0.006 s on `ERROR:  relation "auth_group" already exists`; adding
-  `--clean --if-exists` makes it exit 0 in 0.209 s, and of the 284 markdown documents in `docs/` only
+  `--clean --if-exists` makes it exit 0 in 0.209 s, and of the 285 markdown documents in `docs/` only
   the plan and its decision record name either flag;
 * the envelope drill mints its own keys and destroys them. `openssl req -x509 -newkey rsa:2048 -nodes
   -days 1 -subj /CN=synthetic-only`, files `O_EXCL` at `0600` inside a `0700` temporary directory that
@@ -61,20 +61,25 @@ leaves open, and no test can make them.
 """
 import os
 import re
+import secrets
+import shlex
 import shutil
 import stat
 import subprocess
 import sys
 import tempfile
 import time
+from io import StringIO
 from pathlib import Path
 from unittest import skipUnless
 from uuid import uuid4
 
 from django.apps import apps
 from django.conf import settings
+from django.contrib.auth import get_user_model
+from django.core.management import call_command
 from django.db import connection
-from django.test import SimpleTestCase, TransactionTestCase, override_settings
+from django.test import Client, SimpleTestCase, TransactionTestCase, override_settings
 
 ROOT = Path(__file__).resolve().parent.parent
 PLAN = ROOT / 'docs' / 'BACKUP_RECOVERY_PLAN.md'
@@ -174,11 +179,13 @@ REPLAY = {'stale bytes': 136001, 'fresh bytes': 136541, 'stale dump seconds': 0.
           'acl entries': 0, 'public tables': 33, 'applied migrations': 32, 'accounts': 2,
           'sessions': 0, 'stale packages': 1, 'stale reviews': 1, 'source packages': 2,
           'source reviews': 2}
-# Current live-schema expectations for StaleArchiveReplayTests after ADRs 0242 and 0243.
-REPLAY_LIVE_SHAPE = {'toc entries': 347, 'header toc entries': 351, 'table data': 38, 'tables': 38,
-                     'sequences': 35, 'sequence sets': 35, 'indexes': 77, 'constraints': 60,
-                     'foreign key constraints': 64, 'acl entries': 0, 'public tables': 38,
-                     'applied migrations': 34, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
+# Current live-schema expectations for StaleArchiveReplayTests after ADRs 0242 and 0243, the
+# catalog 0009 manual-entry delivery and the catalog 0010 identity-package IRC projection
+# (one column, its index and that index's LIKE partner).
+REPLAY_LIVE_SHAPE = {'toc entries': 368, 'header toc entries': 372, 'table data': 40, 'tables': 40,
+                     'sequences': 37, 'sequence sets': 37, 'indexes': 84, 'constraints': 63,
+                     'foreign key constraints': 67, 'acl entries': 0, 'public tables': 40,
+                     'applied migrations': 36, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
                      'stale reviews': 1, 'source packages': 2, 'source reviews': 2}
 REPLAY_STAMP = '; Archive created at 2026-11-26 23:37:44 UTC'
 SECOND_RESTORE_ERROR = 'ERROR:  relation "auth_group" already exists'
@@ -186,7 +193,8 @@ CREDENTIAL_TABLE_DATA = ('auth_user', 'auth_user_groups', 'auth_user_user_permis
                          'django_session')
 GUIDE_TRACE = ('dump', 'list', 'createdb', 'restore', 'migrate', 'check')
 GUIDE_LISTING = 'pg_restore --list --no-password -- "$SYNTHETIC_DUMP_FILE" > /dev/null'
-GUIDE_DUMP = ('pg_dump --no-password --format=custom --no-owner --no-acl --dbname="$POSTGRES_DB" '
+GUIDE_DUMP = ('pg_dump --no-password --format=custom --no-owner --no-acl '
+              '--exclude-table-data=django_session --dbname="$POSTGRES_DB" '
               '> "$SYNTHETIC_DUMP_FILE"')
 GUIDE_CREATEDB = 'createdb --no-password daroobank_restore_drill'
 GUIDE_RESTORE = ('pg_restore --no-password --exit-on-error --single-transaction --no-owner --no-acl '
@@ -195,7 +203,7 @@ GUIDE_PROTECTIONS = ('set -C', 'umask 077', 'An absolute archive path is require
                      'A simple synthetic database name is required.', '-le 63')
 # The flags a recovery into an existing database would need, and the only documents that name them.
 LIVE_RESTORE_TOKENS = ('--clean', '--if-exists', '--create', 'dropdb', 'DROP DATABASE')
-DOCS_MARKDOWN_COUNT = 284
+DOCS_MARKDOWN_COUNT = 286
 DRILL_LINES = 315
 ENCRYPTED_DRILL_LINES = 225
 FIXTURE_LINES = 273
@@ -207,6 +215,7 @@ OPT_IN_SWITCHES = {'DAROOBANK_RESTORE_TESTS': 'daroobank/test_synthetic_restore.
                    'DAROOBANK_ENCRYPTED_RESTORE_TESTS': 'daroobank/test_synthetic_encrypted_restore.py',
                    'DAROOBANK_BROWSER_TESTS': 'daroobank/test_browser.py',
                    'DAROOBANK_SEARCH_BENCHMARK': 'catalog/test_synthetic_search_benchmark.py'}
+# The three drill modules only; the replay in this file is one more test in the same CI step.
 DRILL_TOTAL = 16
 # The envelope drill builds its openssl commands as argument lists, so they are pinned as source.
 ENVELOPE_COMMANDS = ["'openssl', 'req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '1'",
@@ -229,30 +238,31 @@ WORKFLOW_SHIM = ('exec docker run --rm --network host -v /tmp:/tmp -v "$RUNNER_T
                  '-e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE -e PGSSLMODE '
                  '--entrypoint $tool postgres:16 "\\$@"')
 WORKFLOW_FACTS = {'postgres:16': 2, 'python:3.11-slim': 0, '@sha256:': 0, 'secrets.': 0,
-                  '::error::': 10, 'RUNNER_TEMP': 35, 'GITHUB_PATH': 1, 'GITHUB_OUTPUT': 0,
+                  '::error::': 10, 'RUNNER_TEMP': 37, 'GITHUB_PATH': 1, 'GITHUB_OUTPUT': 0,
                   'needs:': 0, 'environment:': 0}
-# The four mutable base-image references ADR 0226 counted, by file.
+# The four mutable base-image references ADR 0226 counted and the production image's, by file.
 IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'compose.yaml': {'postgres:16': 1},
-                    'Dockerfile': {'python:3.11-slim': 1}}
-CI_GATE_FACTS = {'STEP_COUNT': 22, 'RUN_STEP_COUNT': 17, 'USES_COUNT': 5, 'ERROR_ANNOTATIONS': 10,
-                 'RUNNER_TEMP_REFERENCES': 35}
-CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, 'constraints': 180,
-                  'foreign keys': 64, 'applied migrations': 34}
+                    'Dockerfile': {'python:3.11-slim': 1},
+                    'Dockerfile.production': {'python:3.11-slim': 1}}
+CI_GATE_FACTS = {'STEP_COUNT': 31, 'RUN_STEP_COUNT': 23, 'USES_COUNT': 8, 'ERROR_ANNOTATIONS': 10,
+                 'RUNNER_TEMP_REFERENCES': 37}
+CURRENT_SCHEMA = {'tables': 40, 'columns': 376, 'indexes': 147, 'constraints': 188,
+                  'foreign keys': 67, 'applied migrations': 36}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
-SCHEMA_TABLE_COUNT = 38
-UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.FormulationComponent',
+SCHEMA_TABLE_COUNT = 40
+UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynonym', 'catalog.FormulationComponent',
                        'ingestion.ImportReceiptItem', 'staff_security.StaffLoginWindow',
                        'staff_security.PublicReadWindow')
-PROJECT_MODEL_COUNT = 29
-ATTRIBUTED_MODEL_COUNT = 24
-POPULATED_TABLES = 29
-POPULATED_ROWS = 36
-MIGRATION_MODULES = 19
-APPLIED_MIGRATIONS = 34
-COMMAND_COUNT = 12
+PROJECT_MODEL_COUNT = 31
+ATTRIBUTED_MODEL_COUNT = 25
+POPULATED_TABLES = 31
+POPULATED_ROWS = 38
+MIGRATION_MODULES = 21
+APPLIED_MIGRATIONS = 36
+COMMAND_COUNT = 13
 REQUIREMENTS_LINES = 94
-DIRECT_REQUIREMENTS = ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
+DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
 BACKUP_WORDS = r'(?i)backup|restore|recover|dump|archive|snapshot|replica'
 # The only project modules named like a restore today, both of them drill support rather than a
@@ -516,8 +526,11 @@ class DocumentedRestorePathTests(SimpleTestCase):
                      'DAROOBANK_ENCRYPTED_RESTORE_TESTS'):
             with self.subTest(step=step):
                 self.assertIn(step, read(WORKFLOW))
-        self.assertIn('daroobank.test_synthetic_restore --settings=daroobank.restore_test_settings',
-                      read(WORKFLOW))
+        # The replay below skips itself unless a step opts in and names it (issue #31), so the
+        # step must name both the drill and the replay, on one command.
+        self.assertIn('daroobank.test_synthetic_restore '
+                      f'{StaleArchiveReplayTests.__module__}.{StaleArchiveReplayTests.__qualname__} '
+                      '--settings=daroobank.restore_test_settings', read(WORKFLOW))
 
 
 class ArchiveContentsTests(SimpleTestCase):
@@ -611,16 +624,16 @@ class EnvelopeAndCustodyTests(SimpleTestCase):
                     self.assertEqual(text.count(image), count,
                                      'a mutable base-image reference moved')
                     total += count
-        self.assertEqual(total, 4, 'the four mutable references ADR 0226 counted changed')
+        self.assertEqual(total, 5, 'the mutable base-image references changed')
         self.assertEqual(read(ROOT / 'Dockerfile').count('@sha256:'), 0)
         gate = read(CI_GATE)
         self.assertEqual(constant(gate, 'STEP_COUNT'), CI_GATE_FACTS['STEP_COUNT'])
         self.assertEqual(constant(gate, 'RUN_STEP_COUNT'), CI_GATE_FACTS['RUN_STEP_COUNT'])
         self.assertEqual(constant(gate, 'USES_COUNT'), CI_GATE_FACTS['USES_COUNT'])
-        self.assertIn("MUTABLE_IMAGES = {'postgres:16': 3, 'python:3.11-slim': 1}", gate,
+        self.assertIn("MUTABLE_IMAGES = {'postgres:16': 3, 'python:3.11-slim': 2}", gate,
                       'the mutable base-image inventory the plan quotes moved')
         flat_plan = flat(read(PLAN))
-        self.assertIn('four mutable base-image references', flat_plan)
+        self.assertIn('five mutable base-image references', flat_plan)
         self.assertIn('not part of the repository', flat_plan)
 
 
@@ -629,7 +642,8 @@ class RecordedAbsenceTests(SimpleTestCase):
         self.assertEqual(settings.LOGGING, {}, 'a logging configuration appeared')
         importers = sorted(str(path.relative_to(ROOT)) for path in project_modules()
                            if re.search(r'^\s*(import logging|from logging)', read(path), re.M))
-        self.assertEqual(importers, [], 'an application module started logging')
+        self.assertEqual(importers, ['daroobank/log_format.py'],
+                         'only the event formatter may import logging, and it emits nothing')
         self.assertEqual(read(DRILL).count('listed.stdout'), 0)
         models = [model for model in apps.get_models() if model._meta.app_label in PROJECT_APPS]
         self.assertEqual(len(models), PROJECT_MODEL_COUNT, 'the project model count moved')
@@ -642,8 +656,8 @@ class RecordedAbsenceTests(SimpleTestCase):
                           if re.search(r'(?i)backup|dump|restore|recover|archive', name)], [],
                          'a backup or restore command appeared')
         flat_plan = flat(read(PLAN))
-        self.assertIn('`LOGGING` is `{}`', flat_plan)
-        self.assertIn('daroobank/test_secret_rotation_plan.py', flat_plan)
+        self.assertIn('`LOGGING` is `{}` in debug', flat_plan)
+        self.assertIn('daroobank/log_format.py', flat_plan)
 
 
 class PinnedInventoryTests(SimpleTestCase):
@@ -652,9 +666,9 @@ class PinnedInventoryTests(SimpleTestCase):
         audit = read(READ_AUDIT_PLAN)
         for path, text in ((MFA_PLAN, mfa), (READ_AUDIT_PLAN, audit)):
             with self.subTest(suite=path.name):
-                self.assertIn("CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, "
-                              "'constraints': 180,\n                  'foreign keys': 64, "
-                              "'applied migrations': 34}", text,
+                self.assertIn("CURRENT_SCHEMA = {'tables': 40, 'columns': 376, 'indexes': 147, "
+                              "'constraints': 188,\n                  'foreign keys': 67, "
+                              "'applied migrations': 36}", text,
                               'the measured schema a new table would move changed on its own')
         self.assertIn("'tables': 33, 'columns': 283, 'indexes': 113", audit,
                       'the read-audit prototype measurement the plan prices option C against moved')
@@ -665,8 +679,8 @@ class PinnedInventoryTests(SimpleTestCase):
         self.assertEqual(len([name for name in names
                               if re.search(r'(?i)backup|dump|archive|recover', name)]), 0)
         flat_plan = flat(read(PLAN))
-        self.assertIn('38 tables', flat_plan)
-        self.assertIn('355', flat_plan)
+        self.assertIn('40 tables', flat_plan)
+        self.assertIn('376', flat_plan)
         self.assertIn('283 columns and 113 indexes', flat_plan)
 
     def test_the_attribution_and_rollback_pins_a_backup_record_would_move(self):
@@ -853,6 +867,38 @@ class StaleArchiveReplayTests(TransactionTestCase):
             return done, time.monotonic() - started
         return run
 
+    def revoked_session_stays_revoked(self, run, source, target, directory, restored_env):
+        """A session revoked after the backup must not work again once the backup is restored."""
+        password = secrets.token_hex(16)
+        get_user_model().objects.create_user('synthetic-leaver', password=password, is_staff=True)
+        browser = Client()
+        browser.post('/staff/login/', {'username': 'synthetic-leaver', 'password': password})
+        self.assertEqual(browser.get('/staff/').status_code, 200, 'the synthetic sign-in failed')
+        cookie = browser.cookies[settings.SESSION_COOKIE_NAME].value
+        documented = shlex.split(GUIDE_DUMP.partition(' --dbname=')[0])
+        self.assertIn('--exclude-table-data=django_session', documented)
+        dumps = {'documented': documented,
+                 'with sessions': [part for part in documented if 'django_session' not in part]}
+        for name, command in dumps.items():
+            dumped, _seconds = run([*command, '--file', str(directory / name), '--dbname', source])
+            self.assertEqual(dumped.returncode, 0, 'Session replay pg_dump failed')
+        call_command('revoke_staff_sessions', '--username', 'synthetic-leaver', '--apply', stdout=StringIO())
+        self.assertEqual(browser.get('/staff/').status_code, 302, 'the session was not revoked')
+        script = ("import os; from django.test import Client; c = Client(headers={'host': 'localhost'}); "
+                  "c.cookies[os.environ['SYNTHETIC_COOKIE_NAME']] = os.environ['SYNTHETIC_COOKIE']; "
+                  "print('status', c.get('/staff/').status_code)")
+        env = {**restored_env, 'DAROOBANK_SECRET_KEY': settings.SECRET_KEY,
+               'SYNTHETIC_COOKIE_NAME': settings.SESSION_COOKIE_NAME, 'SYNTHETIC_COOKIE': cookie}
+        # The second archive is the control: it shows that the excluded rows are what matters.
+        for name, status in (('documented', b'status 302'), ('with sessions', b'status 200')):
+            restored, _seconds = run(['pg_restore', '--no-password', '--clean', '--if-exists', '--exit-on-error',
+                                      '--single-transaction', '--no-owner', '--no-acl',
+                                      '--dbname', target, '--', str(directory / name)])
+            self.assertEqual(restored.returncode, 0, 'Session replay restore failed')
+            answer, _seconds = run([sys.executable, 'manage.py', 'shell', '-v', '0', '-c', script], env)
+            with self.subTest(archive=name):
+                self.assertEqual(answer.stdout.strip(), status, 'a revoked session changed state after a restore')
+
     def test_a_stale_archive_passes_every_verification_the_repository_has(self):
         import psycopg
         self.assertTrue(getattr(settings, 'DAROOBANK_RESTORE_ISOLATED', False),
@@ -894,8 +940,6 @@ class StaleArchiveReplayTests(TransactionTestCase):
             created = True
             with tempfile.TemporaryDirectory(prefix='daroobank-stale-replay-') as directory:
                 self.assertEqual(stat.S_IMODE(os.stat(directory).st_mode), 0o700)
-                if time.time() % 1 > 0.35:
-                    time.sleep(1.01 - (time.time() % 1))
                 stale = Path(directory) / 'stale.dump'
                 os.close(os.open(stale, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
                 dumped, _seconds = run(['pg_dump', '--no-password', '--format=custom', '--no-owner',
@@ -945,14 +989,20 @@ class StaleArchiveReplayTests(TransactionTestCase):
                 listed_fresh, _seconds = run(['pg_restore', '--list', '--no-password', '--',
                                               str(fresh)])
                 self.assertEqual(listed_fresh.returncode, 0)
-                fresh_stamps = [line.strip() for line in listed_fresh.stdout.decode().splitlines()
+                fresh_header = listed_fresh.stdout.decode()
+                fresh_stamps = [line.strip() for line in fresh_header.splitlines()
                                 if 'Archive created at' in line]
-                # The two archives differ only by their bytes: the stamp cannot tell them apart.
+                # The listing tells them apart by a stamp of whole seconds and by nothing else, so
+                # two dumps taken in the same second look the same. No clock timing is assumed.
                 self.assertNotEqual(stale.read_bytes(), fresh.read_bytes(),
                                     'two dumps of one database were byte-identical')
-                self.assertEqual(fresh_stamps, stamps,
-                                 'the archive stamp became able to distinguish two dumps taken in '
-                                 'the same second, which closes the freshness gap the plan prices')
+                self.assertEqual(len(fresh_stamps), 1)
+                for stamp in stamps + fresh_stamps:
+                    self.assertRegex(stamp, r'^; Archive created at \d{4}-\d\d-\d\d \d\d:\d\d:\d\d \S+$',
+                                     'the archive stamp became able to distinguish two dumps taken in '
+                                     'the same second, which closes the freshness gap the plan prices')
+                self.assertEqual(fresh_header.replace(fresh_stamps[0], ''), header.replace(stamps[0], ''),
+                                 'the listing gained something that tells two dumps apart')
 
                 restored_env = {**child, 'POSTGRES_DB': target, 'PGDATABASE': target,
                                 'SYNTHETIC_PACKAGE_ID': str(package.pk),
@@ -1014,6 +1064,7 @@ class StaleArchiveReplayTests(TransactionTestCase):
                     check, _seconds = run([sys.executable, 'manage.py', *args], restored_env)
                     with self.subTest(verification=args[0]):
                         self.assertEqual(check.returncode, 0)
+                self.revoked_session_stays_revoked(run, source, target, Path(directory), restored_env)
         finally:
             # Only the database this test created is ever removed.
             if created:

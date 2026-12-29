@@ -99,6 +99,8 @@ class StaffMethodSweepTests(TestCase):
             'staff_identity_revise_component': {'kind': 'ingredient', 'pk': rows.ingredient.pk},
             'staff_identity_review': {'pk': rows.package.pk},
             'staff_catalog_quality_irc': {'pk': rows.presentation.pk},
+            'staff_catalog_manual_detail': {'pk': rows.presentation.pk},
+            'staff_catalog_manual_edit': {'pk': rows.presentation.pk},
             'staff_import_receipt_detail': {'pk': rows.receipt.pk},
             'staff_import_manifest_inspection': {'pk': rows.receipt.pk},
         }
@@ -129,11 +131,11 @@ class StaffMethodSweepTests(TestCase):
         groups = {}
         for name, _kwargs, kind in self.all_routes():
             groups.setdefault(self.group_of(name), []).append(name)
-        self.assertEqual(len(groups['safe-only']), 29)
-        self.assertEqual(len(groups['dual']), 9)
-        self.assertEqual(len(groups['post-only']), 8)
+        self.assertEqual(len(groups['safe-only']), 31)
+        self.assertEqual(len(groups['dual']), 12)
+        self.assertEqual(len(groups['post-only']), 9)
         self.assertEqual(sorted(groups['staff_login'] + groups['staff_logout']), list(AUTH_ROUTES))
-        self.assertEqual(sum(len(value) for value in groups.values()), 48)
+        self.assertEqual(sum(len(value) for value in groups.values()), 54)
 
     def test_no_route_accepts_a_destructive_method(self):
         login = reverse('staff_login')

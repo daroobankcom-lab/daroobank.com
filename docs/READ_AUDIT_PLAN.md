@@ -2,7 +2,7 @@
 
 This document is a **proposal**, not an implemented or approved control. Nothing in this
 application records that a read happened: [ADR 0221](ARCHITECTURE_DECISIONS/0221-no-read-audit.md)
-measured that from four directions — `LOGGING` is `{}`, no project module imports `logging`, the
+measured that from four directions — `LOGGING` is `{}` in debug, no project module emits a log line, the
 middleware entries set headers, delete sessions and, since
 [ADR 0228](ARCHITECTURE_DECISIONS/0228-public-read-limit.md), count reads for an opt-in limiter,
 but write no record; the tables include no access-like table; and sweeping all 43 staff routes and
@@ -92,8 +92,8 @@ The approved price observation slice of
 [ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md) and the clinical
 editorial publication lifecycle of
 [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md) then moved the
-same inventory on this tree to 38 tables, 355 columns, 137 indexes, 180 constraints, 64 foreign
-keys and 34 applied migrations, which `manage.py inspect_postgresql_schema` still reports as
+same inventory on this tree to 40 tables, 376 columns, 147 indexes, 188 constraints, 67 foreign
+keys and 36 applied migrations, which `manage.py inspect_postgresql_schema` still reports as
 `no_selected_issues`.
 
 So the price of the mechanism is not the model; it is that five accepted records measured a system

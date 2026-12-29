@@ -6,6 +6,7 @@ actually named in the test module claimed to cover it. It says nothing about the
 quality of those tests, and the guards themselves remain partial mitigations
 (ADR 0191-0198).
 """
+from collections import Counter
 from pathlib import Path
 
 from django.test import SimpleTestCase
@@ -30,6 +31,9 @@ COVERED_WRITE_ROUTES = {
     'staff_identity_review': 'daroobank/test_staff_inflight_identity_writes.py',
     'staff_identity_revise': 'daroobank/test_staff_inflight_revision_writes.py',
     'staff_identity_revise_component': 'daroobank/test_staff_inflight_revision_writes.py',
+    'staff_catalog_manual_create': 'daroobank/test_staff_inflight_manual_writes.py',
+    'staff_catalog_manual_edit': 'daroobank/test_staff_inflight_manual_writes.py',
+    'staff_catalog_manual_import': 'daroobank/test_staff_inflight_manual_writes.py',
 }
 
 # Route name -> why no in-flight write test applies.
@@ -61,6 +65,9 @@ NON_WRITE_ROUTES = {
     'staff_identity_lineage': 'read-only lineage',
     'staff_catalog_quality': 'read-only quality queue',
     'staff_catalog_quality_irc': 'read-only IRC inspection',
+    'staff_catalog_manual_list': 'read-only list',
+    'staff_catalog_manual_detail': 'read-only detail',
+    'staff_catalog_manual_import_cancel': 'session-only preview teardown, no database write',
     'staff_import_receipts': 'read-only receipt list',
     'staff_import_receipt_detail': 'read-only receipt detail',
     'staff_import_manifest_inspection': 'read-only manifest inspection',
@@ -83,6 +90,13 @@ class StaffWriteRouteInventoryTests(SimpleTestCase):
         self.assertEqual(classified - names, set(),
                          'Classified staff routes no longer exist; update the inventory.')
         self.assertEqual(set(COVERED_WRITE_ROUTES) & set(NON_WRITE_ROUTES), set())
+
+    def test_every_route_is_registered_once(self):
+        # Two branches adding the same line merge without a conflict, and the lookup
+        # above holds one entry per name, so it cannot see the second registration.
+        patterns = get_resolver().url_patterns
+        for values in ([entry.name for entry in patterns], [str(entry.pattern) for entry in patterns]):
+            self.assertEqual([value for value, count in Counter(values).items() if count > 1], [])
 
     def test_covered_routes_are_named_by_their_claimed_test_module(self):
         for route, relative in sorted(COVERED_WRITE_ROUTES.items()):

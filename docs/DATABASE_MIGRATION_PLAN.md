@@ -20,7 +20,7 @@ migrations"* in Phase 1, and `docs/PHASE1_RELEASE_EVIDENCE.md` carries the subje
 *"a staging upgrade and rollback **plan** — environment, order, backup and restore step, owner and
 authorization for a destructive operation."*
 
-So the repository has 19 migration modules across six apps, two drills that measure the rollback
+So the repository has 20 migration modules across six apps, two drills that measure the rollback
 direction on synthetic databases, and one deployment paragraph about lock timeouts — and no answer to
 the four questions a staging migration actually raises: **which environment, in which order, with
 what copied beforehand, and who says go?**
@@ -51,21 +51,22 @@ throwaway databases that each experiment created and dropped. Durations and byte
 
 ### What the tree migrates
 
-* **19 project migration modules in six linear chains, and 15 more from Django.** `catalog` 8,
+* **21 project migration modules in six linear chains, and 15 more from Django.** `catalog` 10,
   `clinical` 3, `ingestion` 2, `pricing` 3, `sources` 1, `staff_security` 2 — the counts
   `daroobank/test_migration_reversibility.py` pins as `MIGRATION_COUNTS` — plus `auth` 12,
-  `contenttypes` 2 and `sessions` 1, which is the 34 rows a freshly migrated `django_migrations`
-  holds. The schema they produce is 38 tables, 355 columns, 137 indexes, 180 constraints and 64
+  `contenttypes` 2 and `sessions` 1, which is the 36 rows a freshly migrated `django_migrations`
+  holds. The schema they produce is 40 tables, 376 columns, 147 indexes, 188 constraints and 67
   foreign keys.
 * **Every migration is atomic, so none of them can hold a concurrent index build.** The string
-  `atomic = False` appears in **zero** of the 19 modules, and `CREATE INDEX CONCURRENTLY` inside a
+  `atomic = False` appears in **zero** of the 21 modules, and `CREATE INDEX CONCURRENTLY` inside a
   transaction is refused by PostgreSQL itself — measured as
   `ActiveSqlTransaction: CREATE INDEX CONCURRENTLY cannot run inside a transaction block`. Run
   outside a transaction on the same 2-row table it took 0.003 s and blocked no writer.
-* **Two data operations exist and both reverse to nothing.** `catalog 0002` and `catalog 0004` are
-  the only `RunPython` modules in the tree, and both pass `migrations.RunPython.noop` as their
-  reverse, which the reversibility suite names explicitly: rolling them back keeps the column and
-  loses the normalization it wrote.
+* **Three data operations exist and all reverse to nothing.** `catalog 0002`, `catalog 0004` and
+  `catalog 0010` are the only `RunPython` modules in the tree, and all three pass
+  `migrations.RunPython.noop` as their reverse, which the reversibility suite names explicitly:
+  rolling 0002 or 0004 back keeps its column and loses the normalization it wrote, while 0009's
+  column is removed with the field its own reverse drops.
 * **One migration reads data, and it is the one the guide warns about.** `catalog 0008` is a single
   `AddConstraint` for `catalog_published_requires_verified`; PostgreSQL validates a check constraint
   against every existing row while holding `AccessExclusiveLock`.
@@ -295,7 +296,7 @@ option below is contingent on the decisions it names, and none of them is answer
    50,031 rows is 1,186,535 bytes and 0.154 s, and restores in 0.327 s with its sequences intact; a
    copy of only the tables a cascade will drop is what `docs/DEPLOYMENT.md` asks for and is what ADR
    0225 showed needs `setval` to replay.
-4. **Who authorizes a destructive migration, and how is that recorded?** `LOGGING` is `{}`, no model
+4. **Who authorizes a destructive migration, and how is that recorded?** No command logs who ran it, no model
    among the 29 can hold a migration record, and ADR 0232 measured that nothing records a dump or a
    restore either. The gate asks for an owner and an authorization; this document names neither.
 5. **What is the acceptable lock wait, and what happens to requests during it?** A metadata change
@@ -311,7 +312,7 @@ option below is contingent on the decisions it names, and none of them is answer
    forward took 0.198 s and returned an identical schema with 29 of 31 rows; restoring back is the
    0.327 s restore above, into a database whose target shape no document names.
 8. **Which migrations may never be rolled back in place?** All 19 modules are atomic, so none can host
-   a `CREATE INDEX CONCURRENTLY`; two data operations reverse to no-ops, so their rollback is a silent
+   a `CREATE INDEX CONCURRENTLY`; three data operations reverse to no-ops, so their rollback is a silent
    loss of normalized data; and one validated constraint migration refuses to apply while a single
    violating row exists, which is a forward failure an operator has to fix in data, not in schema.
 
@@ -361,12 +362,12 @@ Prices are counted from the pins and files above, not prototyped.
   statement, the writer stall under load, the validated constraint migration at 200,000 rows and its
   refusal against one violating row, the three Django-app cascades, the half-undone command table and
   the dump and restore at volume.
-- Confirm that a blocked rollback still leaves 33 of 34 migrations applied and 34 of 36 rows across
+- Confirm that a blocked rollback still leaves 34 of 35 migrations applied and 36 of 38 rows across
   36 tables (31 of 32 migrations and 29 rows in the 2026-11-28 ADR 0233 run) with the first migration
   of the cascade — `ingestion 0002` — already committed, that `check`, `makemigrations --check` and
   `showmigrations` still exit 0 on it, and that repairing forward still restores the schema without
   restoring a row.
-- Confirm that no migration module has gained `atomic = False`, that the two `RunPython` reverses are
+- Confirm that no migration module has gained `atomic = False`, that the three `RunPython` reverses are
   still no-ops, that `db_options` is still `{'connect_timeout': 5}`, and that no staging environment,
   migration-order control or copy step has appeared.
 - Confirm that the two existing drills still pass unchanged — 14 tests, about 32 s against the

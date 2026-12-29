@@ -26,8 +26,8 @@ throttling, [the network and TLS plan](NETWORK_TLS_PLAN.md)
 `docs/DEPLOYMENT.md`: *"Rate and size limits still have to be provisioned by the reverse proxy, a CDN
 or the host before this service faces the public internet"*.
 
-So the repository has a 63-route URL surface with zero view-level permission decorators, 17 declared
-staff permissions out of 72 `auth_permission` rows, a static OpenAPI 3.0.3 file for 5 read-only
+So the repository has a 69-route URL surface with zero view-level permission decorators, 19 declared
+staff permissions out of 80 `auth_permission` rows, a static OpenAPI 3.0.3 file for 5 read-only
 endpoints, extensive route-parity and header suites, and an unowned judgement table — and until this
 plan, no end-to-end measurement of what sits outside those parity suites: **where view code delegates
 authorization to helpers or services rather than decorators, how OpenAPI diverges from live
@@ -56,16 +56,16 @@ no OpenAPI schema change, no database `CHECK` trigger on actor/reviewer separati
 
 Counted and measured on this tree by reading the live URL resolver, view ASTs, `docs/openapi.json`,
 `docs/API_DESIGN.md`, `daroobank/settings.py`, `daroobank/middleware.py`,
-`daroobank/session_guard.py`, `daroobank/signed_cursors.py`, the 123 non-test project modules and the
+`daroobank/session_guard.py`, `daroobank/signed_cursors.py`, the 124 non-test project modules and the
 12 management commands, and by executing live HTTP, ORM and two-connection concurrency probes against
 the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are pinned by
 `daroobank/test_api_permissions_plan.py` (12 database-free checks plus 2 live PostgreSQL tests).
 
 ### The URL surface, decorator enforcement versus test-asserted authorization, and login behavior
 
-* **63 named routes across exactly two surfaces.** The live resolver exposes 48 `staff_*` routes
+* **69 named routes across exactly two surfaces.** The live resolver exposes 54 `staff_*` routes
   (all gated by `STAFF_PORTAL_ENABLED = DEBUG` in `daroobank/middleware.py`) across `daroobank` (1:
-  `staff_workspace`), `sources` (6), `catalog` (15: 6 intake, 7 identity, 2 quality), `pricing` (8:
+  `staff_workspace`), `sources` (6), `catalog` (21: 6 intake, 7 identity, 2 quality, 6 manual entry), `pricing` (8:
   6 candidate routes plus the 2 auth CBVs), `clinical` (14) and `ingestion` (4); and 15 non-staff
   routes: 2 `health_*` probes (`health_live` `/health/live/`, `health_ready` `/health/ready/`, gated
   by `DAROOBANK_HEALTH_PROBES_ENABLED`), 5 `/api/v1/*` JSON routes (`search_api`,
@@ -74,14 +74,14 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   `clinical_monograph_detail`, `prices`, `about`, `robots`, `sitemap`).
   `daroobank/test_no_django_admin.py` pins the absence of `django.contrib.admin`, so no third
   administrative surface exists.
-* **Code declares zero permission decorators; all 46 matrix routes rely on test-pinned code guards.**
-  AST inspection of all 63 callbacks shows **0** uses of `@permission_required` or
-  `@staff_member_required`. All 46 matrix function views carry only
+* **Code declares zero permission decorators; all 52 matrix routes rely on test-pinned code guards.**
+  AST inspection of all 69 callbacks shows **0** uses of `@permission_required` or
+  `@staff_member_required`. All 52 matrix function views carry only
   `@login_required(login_url='staff_login')` and an HTTP method decorator (`29` `@require_safe`, `9`
   `@require_http_methods(['GET', 'POST'])`, `8` `@require_POST`); their permission requirements are
   asserted uniformly against the resolver only by `daroobank/test_staff_authorization_matrix.py`
   (`ROUTES | AUTH_ROUTES`) and enforced in Python code through three patterns:
-  * **41 views check permissions inline at or near the top of the view function**: 37 call
+  * **47 views check permissions inline at or near the top of the view function**: 43 call
     `require_staff(...)` or `_require_permission(...)` as statement 1, 2 check `is_active`,
     `is_staff` and (for `staff_ingestion_window`) `any(user.has_perm(...))` inline
     (`daroobank/staff_views.py` `staff_workspace`; `ingestion/staff_views.py`
@@ -98,7 +98,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
     (`ingestion/staff_views.py` -> `ingestion/manifest_inspection.py:inspect_manifest`), where
     `manifest_inspection` even parses `after` (`daroobank/scan_input.py:parse_scan_after`) and
     reads `category` before calling `inspect_manifest(actor=request.user, ...)`. Measured live, a
-    permissionless `bare` staff account still receives the canonical `403` (`135` bytes) across all
+    permissionless `bare` staff account still receives the canonical `403` page across all
     3 even with malformed queries (`?cursor=bad` or `?after=abc&category=%00`) because each service
     checks `require_staff` or `visible_kinds` before validation or DB lookup.
   * **Decorator-free endpoints and middleware gates**: `staff_login` and `staff_logout` are
@@ -111,14 +111,14 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
     `_bind_fingerprint` to `user_logged_in` on module import by `daroobank/middleware.py`, so a
     test or command session bound before middleware loads omits `staff_auth_fingerprint` and is
     flushed by `StaffSessionGuardMiddleware` on its first staff hit.
-* **The 46 matrix routes use 17 permissions, while `auth_permission` holds 72 rows.** Excluding
-  `staff_login` and `staff_logout`, 41 staff routes require `all of` their listed permissions, 4
+* **The 52 matrix routes use 19 permissions, while `auth_permission` holds 80 rows.** Excluding
+  `staff_login` and `staff_logout`, 47 staff routes require `all of` their listed permissions, 4
   routes require `any of` a cross-domain view set (`staff_import_receipts`,
   `staff_import_receipt_detail`, `staff_import_manifest_inspection` across catalog/pricing view;
   `staff_ingestion_window` across catalog/pricing/sources view), and 1 route (`staff_workspace`)
-  requires `is_staff` with no specific permission. `ALL_PERMISSIONS` checks 17 permissions (6 in
+  requires `is_staff` with no specific permission. `ALL_PERMISSIONS` checks 19 permissions (6 in
   `VIEW_PERMISSIONS`, 4 add, 5 review, `clinical.publish_clinicaldraft` and
-  `catalog.view_productpresentation`), leaving 55 rows in `auth_permission` — including stock `add`,
+  `catalog.view_productpresentation`), leaving 61 rows in `auth_permission` — including stock `add`,
   `change`, `delete` and `view` permissions on `auth.User`, `auth.Group`, `sessions.Session`,
   `catalog.ProductPresentation`, new clinical publication tables and `staff_security` models —
   unreferenced by any route.
@@ -141,7 +141,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   (`staff_workspace`, HTTP 302). `StaffLoginView` accepts `GET, POST, PUT, HEAD, OPTIONS`; an empty
   `PUT` returns HTTP 200 without authenticating (`_auth_user_id` absent from session) while still
   counting toward the opt-in login window. A superuser with `is_staff=False` loads `GET /staff/login/`
-  with HTTP 200, cannot reach any protected route, and receives HTTP 403 on all 46 matrix routes.
+  with HTTP 200, cannot reach any protected route, and receives HTTP 403 on all 52 matrix routes.
 
 ### Denial shapes, identifier and query parity, CSRF gate, method sweep and closed header inventory
 
@@ -150,8 +150,8 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   `Location: /staff/login/?next=<url>`, `11` headers: the 7 pinned staff security/privacy headers,
   `Content-Type: text/html; charset=utf-8`, `Content-Length: 0`, `Vary: Cookie`, no `Expires`). Every
   active unauthorized account shape (`outsider`, `bare`, `view-only`, `is_staff=False` superuser)
-  receives a byte-identical HTTP `403` (`135` bytes: Django's minimal `<h1>403 Forbidden</h1><p></p>`
-  HTML page, identical status, body and headers minus `3` `VOLATILE_HEADERS` = `date`,
+  receives a byte-identical HTTP `403` (the fixed Persian page from `daroobank/error_views.py`, rendered
+  without the request or the account, identical status, body and headers minus `3` `VOLATILE_HEADERS` = `date`,
   `set-cookie`, `expires`) on both existing rows and missing PK `999_999_999` across all `27`
   `OBJECT_ROUTES` — and across view-inline, `scan_response`-delegated and downstream-service routes
   alike. A previously logged-in full-permission account whose `is_active` is flipped to `False` has
@@ -174,9 +174,9 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   (`daroobank/test_staff_csrf_gate.py`).** Across all `48` `staff_*` routes, POSTs with `5` failure
   modes (missing token, empty token, mangled token, foreign cookie token, cross-origin `Origin: https://evil.example`) fail identically with
   HTML `403` regardless of account or permission — even on routes that otherwise answer `405`. The
-  CSRF body depends solely on whether a CSRF cookie is present and on `DEBUG` (`3,174` bytes
-  without cookie / `2,504` bytes with cookie in `DEBUG=True`, vs `1,709` / `1,040` bytes in
-  `DEBUG=False`), whereas presenting a valid same-session token separates `29` safe-only `405`
+  CSRF body is one fixed Persian page in `DEBUG=False`, with or without a CSRF cookie; only Django's
+  own page in `DEBUG=True` still differs (`3,174` bytes without cookie / `2,504` bytes with
+  cookie), whereas presenting a valid same-session token separates `29` safe-only `405`
   routes, `9` dual-method `200` form renders and `8` POST-only `400` review validations.
 * **Method sweep and closed header inventory (`daroobank/test_staff_method_sweep.py`,
   `daroobank/test_staff_header_inventory.py`).** Sweeping `6` methods (`GET`, `HEAD`, `OPTIONS`, `PUT`,
@@ -184,7 +184,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   `PATCH` or `DELETE` (empty `405`), `18` routes (`9` dual + `8` POST-only + `staff_logout`) answer
   `405` to `HEAD`, `StaffLoginView` routes `PUT` to `post`, and `Allow` takes values strictly from
   the `5` strings in `EXPECTED_ALLOW` (`GET, HEAD`, `GET, POST`, `POST`, `POST, OPTIONS`,
-  `GET, POST, PUT, HEAD, OPTIONS`). Across `1,344` responses (`48` routes × `7` methods × `4` accounts),
+  `GET, POST, PUT, HEAD, OPTIONS`). Across `1,512` responses (`54` routes × `7` methods × `4` accounts),
   only `ALLOWED_STATUSES = {200, 302, 400, 403, 404, 405, 409}` occur; every response emits all `7`
   `PINNED_HEADERS` (`cache-control: private, no-store, max-age=0`, `pragma: no-cache`,
   `x-robots-tag: noindex, nofollow`, `referrer-policy: same-origin`,
@@ -217,7 +217,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   Unsupported methods (`POST`, `PUT`, `PATCH`, `DELETE`, `OPTIONS`) on all `/api/v1/*` routes return HTTP 405
   with `text/html; charset=utf-8`, a `0`-byte body and `Allow: GET, HEAD` when CSRF is unforced, while
   unsafe methods (`POST`, `PUT`, `PATCH`, `DELETE`) without a CSRF token under `enforce_csrf_checks=True`
-  return HTTP 403 with `text/html; charset=utf-8` (`1,709` bytes) before `@require_safe` executes. When
+  return HTTP 403 with `text/html; charset=utf-8` (the fixed CSRF page) before `@require_safe` executes. When
   `PUBLIC_READ_LIMIT_ENABLED` is turned on, requests 1–120 to `/api/v1/search/` return HTTP 200 and
   request 121 returns HTTP 429 with `0` body bytes, `text/html; charset=utf-8`, `Retry-After: 60` and
   the same 7 privacy/security headers — rather than an `Error` JSON payload.
@@ -235,8 +235,8 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   `4,300`-digit ID all match `<int:pk>` and return HTTP 404 `application/json`
   (`{"error": {"code": "not_found", "message": "Presentation not found."}}`). A `4,301`-digit ID hits
   Python's `sys.get_int_max_str_digits()` (`4300`) inside `<int:pk>`, skips the view with
-  `Resolver404`, and returns HTTP 404 `text/html; charset=utf-8` — `179` bytes in `DEBUG=False`, or
-  Django's `27,656`-byte technical 404 page exposing URL patterns in `DEBUG=True`.
+  `Resolver404`, and returns HTTP 404 `text/html; charset=utf-8` — the `3,258`-byte Persian 404 page in `DEBUG=False`, or
+  Django's `28,919`-byte technical 404 page exposing URL patterns in `DEBUG=True`.
 * **Cursor and token shapes: 4 signed cursors, 1 repair token, 3 unsigned cursors, 0 API tokens.**
   All 4 pagination/lineage cursors share `daroobank/signed_cursors.py:loads_nonfuture`
   (`CURSOR_MAX_AGE = 3600` s, rejecting compressed `.`-prefixed tokens and future timestamps via base62
@@ -261,21 +261,21 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
 ### Superuser bypass, group grants, single-user accumulation and separation-of-duties boundaries
 
 * **An active staff superuser bypasses every declared route permission (`46/46`).** Measured on a
-  `is_staff=True, is_superuser=True` account with `0` `user_permissions` and `0` `groups`: all 46
+  `is_staff=True, is_superuser=True` account with `0` `user_permissions` and `0` `groups`: all 52
   matrix routes succeed (`0` 403 denials, returning 200 or 400). This directly contradicts the target
   in `docs/SECURITY.md` (*"Super administrator | Manage roles/security configuration; no automatic
-  clinical approval bypass"*). Only `is_staff=False, is_superuser=True` is blocked (`46/46` 403).
+  clinical approval bypass"*). Only `is_staff=False, is_superuser=True` is blocked (`52/52` 403).
 * **Group grants match direct grants sequentially, with no exclusivity or lock guard.** In
-  `daroobank/test_staff_grant_paths.py`, `auth.Group` grants (`grants-full` 46/46, `grants-view`
+  `daroobank/test_staff_grant_paths.py`, `auth.Group` grants (`grants-full` 52/52, `grants-view`
   27/27) match direct `user_permissions` and sequential `user.groups.remove` makes `recheck_actor`
   deny a stale in-memory user object; yet no exclusivity rule limits `auth_group_permissions`, no
   audit records group changes, `55` of `72` `auth_permission` rows remain unexercised by route or
   group parity tests, and `recheck_actor(..., lock=True)` locks only `auth_user` — not
   `auth_user_groups` or `auth_group_permissions`.
-* **One account can hold all 17 permissions, and 0 of 56 database `CHECK` constraints cover SoD.**
+* **One account can hold all 19 permissions, and 0 of 58 database `CHECK` constraints cover SoD.**
   Neither `auth_permission` assignment nor any view checks role exclusivity: a single account held
   all 17 matrix permissions at once, able to stage/author and to review colleagues' work across every
-  domain. Inspecting `pg_constraint` across schema `public` counts 56 `CHECK` constraints, **0** of
+  domain. Inspecting `pg_constraint` across schema `public` counts 58 `CHECK` constraints, **0** of
   which reference any user, author, recorder, stager or reviewer column — all separation of duties
   lives in Python services and views.
 * **Row-level self-review fails closed on all 5 domains, except across revisions and CLI rows.** On
@@ -295,10 +295,11 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
 
 ### In-flight locking, ADR 0191 blockers, proxy `REMOTE_ADDR`, CLI and audit boundaries
 
-* **18 of 19 `recheck_actor` sites run `lock=False`, leaving a measured concurrency window.** Across 8
-  non-test modules (`catalog/identity.py` ×7, `catalog/intake.py` ×2, `clinical/services.py` ×2,
-  `clinical/evidence.py` ×1, `clinical/publications.py` ×3, `pricing/importer.py` ×1,
-  `pricing/reviews.py` ×1, `sources/services.py` ×2), only `sources/services.py:113` (`record_claim`)
+* **22 of 23 `recheck_actor` sites run `lock=False`, leaving a measured concurrency window.** Across 9
+  non-test modules (`catalog/identity.py` ×7, `catalog/intake.py` ×2, `catalog/manual_entry.py` ×4,
+  `clinical/services.py` ×2, `clinical/evidence.py` ×1, `clinical/publications.py` ×3,
+  `pricing/importer.py` ×1, `pricing/reviews.py` ×1, `sources/services.py` ×2), only
+  `sources/services.py:113` (`record_claim`)
   calls `recheck_actor(..., lock=True)`. A live
   two-connection test confirms `lock=True` blocks concurrent
   `User.objects.filter(...).update(is_active=False)` with PostgreSQL lock-timeout `SQLSTATE 55P03`
@@ -325,7 +326,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   is read by 0 non-test modules. Behind an un-rewritten reverse proxy, every caller collapses onto the
   proxy peer address for both login and public-read throttles. Trusting proxy headers and edge
   isolation are owned and priced in `docs/NETWORK_TLS_PLAN.md` and are not re-priced here.
-* **6 of 12 management commands operate with `DEBUG=False`, outside web RBAC and receipts.** While
+* **6 of 13 management commands operate with `DEBUG=False`, outside web RBAC and receipts.** While
   `inspect_postgresql_access`, `inspect_postgresql_schema`, `repair_catalog_projection`,
   `cleanup_staff_login_windows`, `list_staff_sessions` and `revoke_staff_sessions` raise
   `CommandError` under `DEBUG=False`, the other 6 (`stage_price_csv`, `list_price_candidates`,
@@ -334,8 +335,8 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   `settings.DEBUG`. With `DEBUG=False`, `stage_price_csv --commit --attest-authorized` writes a
   `PriceCandidate` with `staged_by_id=None`, `0` `ImportReceipt` rows and `0` `ImportReceiptItem`
   rows, and `list_price_candidates` prints the full JSON payload to stdout.
-* **Authorization decisions leave 0 in-application audit records.** `settings.LOGGING == {}`, **0** of
-  the 123 non-test project modules import `logging`, `MIDDLEWARE` holds 13 entries in `DEBUG=True`
+* **Authorization decisions leave 0 in-application audit records.** `settings.LOGGING == {}` in debug, only the
+  event formatter among the 127 non-test project modules imports `logging`, `MIDDLEWARE` holds 13 entries in `DEBUG=True`
   (14 in `DEBUG=False` with `XFrameOptionsMiddleware` inserted), and neither HTTP 403 denials,
   superuser bypasses, permission grants/revocations nor non-review staff actions write an audit row.
 
@@ -343,9 +344,9 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
 
 The measured boundary is 48 debug-gated staff routes (0 permission decorators; 41 inline, 2 helper
 and 3 downstream-service guards pinned only by suites) plus 15 non-staff routes, 17 checked permissions
-out of 72 `auth_permission` rows bypassed completely by active staff superusers, immediate-only SoD
+out of 80 `auth_permission` rows bypassed completely by active staff superusers, immediate-only SoD
 that crosses neither revision chains nor DB constraints, 4 signed cursors alongside 0 API tokens,
-ADR 0191's residual blockers and 5,000-row session scan cap, 18 unlocked in-flight rechecks, 6
+ADR 0191's residual blockers and 5,000-row session scan cap, 22 unlocked recheck sites, 6
 non-debug management commands outside web RBAC, and a 5-path OpenAPI document whose headers,
 403/405/429 responses and input bounds diverge from live HTTP responses. Everything below requires
 owner decisions, and none of them is answered here. (`REMOTE_ADDR` reverse-proxy handling stays with
@@ -361,13 +362,13 @@ lane 2 in `docs/NETWORK_TLS_PLAN.md`.)
    rules remain undesigned.
 3. **Settle whether `is_superuser` keeps its staff bypass, or must clinical, source and catalog
    review deny superusers without explicit scoped grants?** Today zero explicit grants suffice for
-   46/46 routes (`docs/SECURITY.md` proposes no automatic clinical approval bypass).
+   52/52 routes (`docs/SECURITY.md` proposes no automatic clinical approval bypass).
 4. **May one account accumulate author and reviewer permissions (directly or via groups), or must
    mutually exclusive roles be enforced at grant time and in the database?** Today one user or group
    can hold all 17 matrix permissions at once.
 5. **Should separation of duties extend across revision lineages and into PostgreSQL constraints, or
    stay bound to immediate drafts and graphs?** Today Author A can review `v2` of A's own `v1` draft or
-   package, and 0 of 56 `CHECK` constraints enforce actor separation.
+   package, and 0 of 58 `CHECK` constraints enforce actor separation.
 6. **Reconcile OpenAPI (`docs/openapi.json`) against live error, header and throttle behavior — or
    defer contract alignment?** Today `<int:pk>` overflows (>4300 digits), CSRF rejections (`403`),
    `405`s and throttled `429`s return HTML rather than `Error` JSON, `q` drops controls past character
@@ -375,9 +376,9 @@ lane 2 in `docs/NETWORK_TLS_PLAN.md`.)
 7. **Which authentication scheme, scoping and revocation boundary applies to institutional and mobile
    API clients?** Today zero token models and zero `HTTP_AUTHORIZATION`/`Bearer` readers exist.
 8. **How are ADR 0191's residual blockers (dormant sessions beyond 5,000 rows, unlocked in-flight
-   rechecks), unauthenticated non-debug CLI commands and missing audit logs closed?** Today 18/19
-   rechecks run unlocked, `django_session` scans stop at 5,000 rows, 6 commands run under
-   `DEBUG=False`, and `LOGGING` is `{}`.
+   rechecks), unauthenticated non-debug CLI commands and missing audit logs closed?** Today 22/23
+   recheck sites run unlocked, `django_session` scans stop at 5,000 rows, 6 commands run under
+   `DEBUG=False`, and `LOGGING` records no decision.
 
 ## Options and what each costs
 
@@ -385,24 +386,24 @@ Prices are counted from the pins and files above, not prototyped.
 
 | Option | What changes | Price, counted | What it still does not answer |
 | --- | --- | --- | --- |
-| **A. Leave the API and permission boundary as documented** | nothing | 0 code files, 0 OpenAPI changes, 0 migrations and 0 pins move; `docs/openapi.json` (5 paths), 0 permission decorators, the 46/46 superuser bypass, 17-permission user/group accumulation, immediate-only revision SoD, 18 unlocked rechecks, 5,000-row session scan cap and 6 un-gated CLI commands stay as measured | decisions 1–8 and the unsigned `docs/AUTHORIZATION_REVIEW.md` table that keeps `API and permissions` **Open** in `docs/PHASE1_RELEASE_EVIDENCE.md` |
+| **A. Leave the API and permission boundary as documented** | nothing | 0 code files, 0 OpenAPI changes, 0 migrations and 0 pins move; `docs/openapi.json` (5 paths), 0 permission decorators, the 52/52 superuser bypass, 19-permission user/group accumulation, immediate-only revision SoD, 22 unlocked recheck sites, 5,000-row session scan cap and 6 un-gated CLI commands stay as measured | decisions 1–8 and the unsigned `docs/AUTHORIZATION_REVIEW.md` table that keeps `API and permissions` **Open** in `docs/PHASE1_RELEASE_EVIDENCE.md` |
 | **B. Keep the 5 read endpoints only and reconcile `docs/openapi.json` against live error, header and throttle behavior** | update `docs/openapi.json` (`q` `maxLength: 120`, `id` `maximum: 9223372036854775807`, `Error.error.code` enum, documented 8 headers and `403`/`405`/`429` responses), move `catalog/views.py` `MAX_QUERY_LENGTH` slicing after control-char validation, add a regex/JSON 404 handler for >4300-digit `/api/v1/products/` IDs, and emit JSON on API `405`/`429` paths | `docs/openapi.json` (624 lines, 5 paths, 9 responses, 7 schemas), `catalog/views.py`, `clinical/views.py`, `daroobank/urls.py`, `daroobank/middleware.py`, `docs/API_DESIGN.md`, and 6 test suites (`catalog/test_api_contract.py`, `catalog/test_public_read_privacy.py`, `catalog/test_search_invalid_query.py`, `catalog/test_public_detail_id.py`, `daroobank/test_public_route_privacy_matrix.py`, `daroobank/test_public_read_limit.py`); 0 migrations and 0 dependency changes (`36` tables, `325` columns, `33` applied migrations intact) | decisions 1 (staff gate & 11 sketched routes), 2–5, 7 and 8 (`REMOTE_ADDR` throttle proxy trust stays priced in `docs/NETWORK_TLS_PLAN.md`) |
 | **C. Settle `is_superuser` bypass, block user/group add+review accumulation, harden `StaffLoginView` and promote downstream service guards to view entry** | replace default `ModelBackend` or route-level `has_perm` superuser shortcut on staff review/write routes, reject incompatible add+review direct/group grants, move `inspect_lineage`/`inspect_manifest` checks ahead of view-level parsing or into uniform wrappers, disable `PUT` on `StaffLoginView`, and align `settings.LOGIN_REDIRECT_URL` with `staff_workspace` | `daroobank/settings.py` (`AUTHENTICATION_BACKENDS` currently unset, `LOGIN_REDIRECT_URL = 'staff_prices'`), `pricing/staff_views.py` (`StaffLoginView`), `clinical/staff_views.py`, `catalog/identity_views.py`, `ingestion/staff_views.py`, `daroobank/test_staff_grant_paths.py` (`test_a_superuser_reaches_every_route_without_any_explicit_grant`), `daroobank/test_staff_method_sweep.py` (login `PUT`), `daroobank/test_staff_header_inventory.py`, `daroobank/test_authorization_review_drift.py`, `daroobank/test_mfa_implementation_plan.py` (which pins `AUTHENTICATION_BACKENDS` unset) and `daroobank/test_secret_rotation_plan.py` | decisions 5, 6 and 7: historical revision lineage SoD, PostgreSQL constraints, unlocked `recheck_actor` races and public API contract drift |
-| **D. Enforce lineage-wide separation of duties, lock-ordered `recheck_actor` across user/group tables, and PostgreSQL `CHECK` or trigger constraints** | traverse ancestor creators in `clinical/services.py` and `catalog/identity.py` review checks, review lock order across `auth_user`, `auth_user_groups`, `auth_group_permissions` and multi-table graphs so `18` `lock=False` `recheck_actor` sites serialize account/group/permission changes safely, and add database constraints/triggers beyond today's `48` `public` `CHECK` constraints (`164` total constraints) | `daroobank/actor_recheck.py` plus the 5 domain review/service modules, `1`–`5` migrations (`18` → `19+` project migrations, `33` → `34+` applied) moving schema pins in `daroobank/test_migration_reversibility.py`, `daroobank/test_populated_rollback_drill.py`, `daroobank/test_postgresql_inspection.py`, `daroobank/test_mfa_implementation_plan.py`, `daroobank/test_read_audit_plan.py`, `daroobank/test_backup_recovery_plan.py` and `docs/PHASE1_RELEASE_EVIDENCE.md`, plus concurrency suites under `catalog/`, `clinical/`, `pricing/` and `sources/` | decisions 1, 3, 6 and 7: what replaces `STAFF_PORTAL_ENABLED = DEBUG`, future API tokens, OpenAPI drift and whether DB triggers hold under bulk/ORM repair |
+| **D. Enforce lineage-wide separation of duties, lock-ordered `recheck_actor` across user/group tables, and PostgreSQL `CHECK` or trigger constraints** | traverse ancestor creators in `clinical/services.py` and `catalog/identity.py` review checks, review lock order across `auth_user`, `auth_user_groups`, `auth_group_permissions` and multi-table graphs so `22` `lock=False` `recheck_actor` sites serialize account/group/permission changes safely, and add database constraints/triggers beyond today's `50` `public` `CHECK` constraints (`172` total constraints) | `daroobank/actor_recheck.py` plus the 5 domain review/service modules, `1`–`5` migrations (`18` → `19+` project migrations, `33` → `34+` applied) moving schema pins in `daroobank/test_migration_reversibility.py`, `daroobank/test_populated_rollback_drill.py`, `daroobank/test_postgresql_inspection.py`, `daroobank/test_mfa_implementation_plan.py`, `daroobank/test_read_audit_plan.py`, `daroobank/test_backup_recovery_plan.py` and `docs/PHASE1_RELEASE_EVIDENCE.md`, plus concurrency suites under `catalog/`, `clinical/`, `pricing/` and `sources/` | decisions 1, 3, 6 and 7: what replaces `STAFF_PORTAL_ENABLED = DEBUG`, future API tokens, OpenAPI drift and whether DB triggers hold under bulk/ORM repair |
 | **E. Expose the sketched institutional/v1 endpoints with scoped tokens and endpoint/object permission enforcement** | introduce token persistence/scopes/revocation, Bearer/header authentication middleware, endpoint and object-level permission checks on new API routes, `securitySchemes` in `docs/openapi.json`, and new paths from `docs/API_DESIGN.md` | at least 1 new model (`27` → `28+` project models, `36` → `37+` tables), new middleware (`13`/`14` entries), new `requirements.in` package if JWT/asymmetric signing is selected (`4` → `5+` direct pins, moving `requirements.txt` `94` lines / `7` names / `78` hashes and `pip-audit --strict`), `docs/openapi.json`, and moving resolver-count pins (`63` routes) in `daroobank/test_no_django_admin.py`, `daroobank/test_authorization_review_drift.py`, `daroobank/test_public_route_privacy_matrix.py`, `daroobank/test_staff_header_inventory.py`, `docs/SECRET_ROTATION_PLAN.md` and `docs/READ_AUDIT_PLAN.md` | decisions 3–5 and 8: who issues/revokes institutional keys, how key rotation interacts with tokens, and internal staff RBAC |
 | **F. Decouple staff portal activation from `DEBUG` and close ADR 0191's residual gaps, the 5,000-row scan bound and CLI bypass** | replace `STAFF_PORTAL_ENABLED = DEBUG` with an explicit gate and readiness rule, replace fixed 5,000-row scan limits in `list_staff_sessions`/`revoke_staff_sessions`, tie session invalidation to DB-backed generation counters or explicit revocation on off/on transitions, gate or require actor attribution on the `6` un-gated management commands, and add request/permission audit logging | new environment variable(s) moving `daroobank/test_environment_documentation.py` (`16` read vars), `.env.example` (`12`), `compose.yaml` (`6`), `daroobank/management/commands/check_deployment_readiness.py` and `daroobank/test_deployment_readiness.py`; `daroobank/test_staff_disabled_boundary.py` and `daroobank/test_authorization_review_drift.py` (`DEBUG-only`); `daroobank/test_command_documentation.py` (`12` commands) and `daroobank/test_attribution_gap_plan.py`; plus `daroobank/test_no_read_audit.py` and `docs/READ_AUDIT_PLAN.md` if `LOGGING` becomes non-empty | decisions 3–7: replacing `DEBUG` without first resolving MFA, SoD, superuser bypass and read/write audit opens production exposure prematurely |
 | **G. Defer authenticated APIs and production staff portal out of Phase 1, leaving only the 5 read endpoints** | record in `docs/API_DESIGN.md`, `docs/AUTHORIZATION_REVIEW.md`, `docs/SECURITY.md` and `docs/PHASE1_RELEASE_EVIDENCE.md` that institutional/write APIs and any non-debug staff portal are deferred out of Phase 1, leaving only the 5 public `/api/v1/*` read routes | 4 documents reworded, `daroobank/test_authorization_review_drift.py` updated if open questions are closed, `0` schema/code/dependency changes | decision 6 on whether the 5 remaining public API endpoints require Option B contract hardening and lane 2's edge rate limits (`docs/NETWORK_TLS_PLAN.md`) before exposure |
 
 ## Required behavior before any enablement
 
-1. **Eliminate superuser and single-user/group role accumulation bypasses.** Replace implicit 46/46
+1. **Eliminate superuser and single-user/group role accumulation bypasses.** Replace implicit 52/52
    superuser permission grant with explicit, least-privilege permission enforcement on review/approval
    paths, prevent one account or group from accumulating incompatible author and reviewer permissions
-   across all 17 matrix grants, and remove reliance on view-absent downstream service guards.
+   across all 19 matrix grants, and remove reliance on view-absent downstream service guards.
 2. **Extend separation of duties across revision lineages and PostgreSQL.** Ensure clinical and
    identity package review checks reject ancestors in the revision chain — not only immediate draft or
    4-node graph authors — and enforce actor/reviewer separation with database constraints rather than
-   Python checks alone (`0` of `56` `CHECK` constraints enforce it today).
+   Python checks alone (`0` of `58` `CHECK` constraints enforce it today).
 3. **Close the OpenAPI contract against every live response.** Reconcile `docs/openapi.json` (`5` paths,
    `0` documented response headers, missing parameter bounds and `Error.error.code` enum) with live
    headers, JSON `403`/`405`/`429` error envelopes, >4300-digit `/api/v1/products/{id}/` resolution and
@@ -410,7 +411,7 @@ Prices are counted from the pins and files above, not prototyped.
 4. **Remove login-method and redirect drift.** Disable unintended `PUT` handling on `StaffLoginView`
    and align `settings.LOGIN_REDIRECT_URL` (`'staff_prices'`) with
    `StaffLoginView.get_default_redirect_url()` (`staff_workspace`).
-5. **Close unlocked `recheck_actor` races across account and group tables.** Move the `18`
+5. **Close unlocked `recheck_actor` races across account and group tables.** Move the `22`
    `lock=False` service rechecks onto lock-ordered verification covering `auth_user`,
    `auth_user_groups`, `auth_group_permissions` and `auth_user_user_permissions` so an active-status,
    group or permission revocation between check and commit cannot persist a write.
@@ -420,7 +421,7 @@ Prices are counted from the pins and files above, not prototyped.
    any production exposure with MFA and replay controls.
 7. **Gate CLI tools, record authorization audit events and pair with lane 2's proxy controls.**
    Reconcile the 6 management commands that operate under `DEBUG=False` without web RBAC or import
-   receipts, establish handler-backed audit logging (`LOGGING` is `{}` today) for grants,
+   receipts, establish handler-backed audit logging (`LOGGING` records none today) for grants,
    revocations, denials and superuser actions, and resolve `REMOTE_ADDR` reverse-proxy trust under
    [the network and TLS plan](NETWORK_TLS_PLAN.md) before enabling any rate-limited endpoint.
 
@@ -428,16 +429,16 @@ Prices are counted from the pins and files above, not prototyped.
 
 - Re-run the resolver, view-AST, OpenAPI, parity/header/cursor/token and HTTP probes on synthetic
   data in throwaway PostgreSQL 16.2 databases and verify every measured count in this plan: `63`
-  routes (`48` staff, `15` non-staff), `0` view permission decorators (`41` inline, `2` `scan_response`
+  routes (`48` staff, `15` non-staff), `0` view permission decorators (`47` inline, `2` `scan_response`
   helper, `3` downstream service), `46` matrix routes (`41` `all of`, `4` `any of`, `1` `is_staff`),
-  `72` `auth_permission` rows vs `17` `ALL_PERMISSIONS`, `27` `OBJECT_ROUTES`, `13` identifier shapes,
-  `9` query shapes, `1,344` closed-header responses, `4` `loads_nonfuture` signed cursors + `1` repair
+  `72` `auth_permission` rows vs `17` `ALL_PERMISSIONS`, `29` `OBJECT_ROUTES`, `13` identifier shapes,
+  `9` query shapes, `1,512` closed-header responses, `4` `loads_nonfuture` signed cursors + `1` repair
   token + `0` API tokens, `5` OpenAPI paths, `8` undocumented live `200` headers, HTML
   `405`/`403`/`429` bodies, `120`-character query truncation preceding `\x00` filtering, and JSON vs
   HTML split at `4,300` vs `4,301` digits on `/api/v1/products/{id}/`.
-- Re-verify the permission, group and concurrency measurements: active superuser `46/46` access,
-  non-staff superuser `46/46` `403` refusal, `StaffLoginView` `PUT` HTTP 200 and `/staff/` redirect,
-  group parity (`46/46` and `27/27`) and sequential `recheck_actor` refusal on group removal, `0` of
+- Re-verify the permission, group and concurrency measurements: active superuser `52/52` access,
+  non-staff superuser `52/52` `403` refusal, `StaffLoginView` `PUT` HTTP 200 and `/staff/` redirect,
+  group parity (`52/52` and `29/29`) and sequential `recheck_actor` refusal on group removal, `0` of
   `56` PostgreSQL `CHECK` constraints covering actor separation, `clinical` v1-author reviewing `v2`,
   `identity` v1-package author reviewing `pkg_v2`, and the unlocked `sources.review_claim` race
   committing after reviewer deactivation and password invalidation.

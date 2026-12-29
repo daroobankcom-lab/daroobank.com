@@ -68,6 +68,18 @@ class IdentityTests(TestCase):
         with self.assertRaises(ValidationError): self.ingredient.save()
         with self.assertRaises(ValidationError): event.delete()
         self.assertEqual(ProductPresentation.objects.count(), 0)
+        # The raw IRC stays exactly as asserted (leading zeros and Persian
+        # digits included); only the indexed lookup copy is normalized, and
+        # it never enters the graph snapshot the digest is taken over.
+        self.assertEqual(self.package.irc_normalized, '')
+        coded = create_package(actor=self.author,
+                               data={**PACKAGE, 'description': 'بسته فرضی با IRC', 'irc': '۰۰۱۲۳'},
+                               product_id=self.product.pk)
+        self.assertEqual((coded.irc, coded.irc_normalized), ('۰۰۱۲۳', '00123'))
+        self.assertEqual(list(IdentityPackageDraft.objects.filter(irc_normalized='00123')), [coded])
+        coded_graph = package_snapshot(coded)
+        self.assertEqual(coded_graph['irc'], '۰۰۱۲۳')
+        self.assertNotIn('irc_normalized', coded_graph)
 
     def test_validation_permissions_and_atomicity(self):
         with self.assertRaises(PermissionDenied): create_ingredient(actor=self.viewer, data=INGREDIENT)
@@ -319,11 +331,15 @@ class IdentityTests(TestCase):
         self.client.force_login(self.regular)
         self.assertEqual(self.client.get(path, {'before': '1'}).status_code, 403)
         self.client.force_login(self.viewer)
+        bodies = set()
         for value in ['-1', '0', '1.0', '١', '9'*20, str(9223372036854775808), 'secret']:
             response = self.client.get(path, {'before': value})
             self.assertEqual(response.status_code, 400)
             self.assertIn('no-store', response['Cache-Control'])
-            self.assertNotContains(response, value, status_code=400)
+            bodies.add(response.content)
+        # One body for every value: the page cannot be repeating any of them.
+        self.assertEqual(len(bodies), 1)
+        self.assertNotIn(b'secret', bodies.pop())
         response = self.client.get(path, {'before': '1'})
         self.assertContains(response, 'بازبینی قدیمی‌تری در این بخش یافت نشد')
         self.assertNotContains(response, 'بازبینی‌ای ثبت نشده است')

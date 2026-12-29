@@ -3,6 +3,14 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 
+CATEGORY_LABELS = {
+    'official_consumer': 'مصرف‌کننده اعلام‌شده', 'retail': 'خرده‌فروشی',
+    'manufacturer': 'تولیدکننده', 'wholesale': 'عمده‌فروشی', 'unit': 'واحد',
+}
+UNIT_LABELS = {'package': 'بسته', 'tablet': 'قرص', 'capsule': 'کپسول', 'ampoule': 'آمپول', 'vial': 'ویال', 'ml': 'میلی‌لیتر'}
+CURRENCY_LABELS = {'RIAL': 'ریال', 'TOMAN': 'تومان'}
+
+
 class PriceCandidate(models.Model):
     """A staged source assertion, never an approved or publicly visible price."""
     MATCH_SUGGESTED = 'suggested'
@@ -205,6 +213,27 @@ class PriceObservation(models.Model):
                 name='observation_comparable_order',
             ),
         ]
+
+    # Display only: a value without a label is shown as unknown, never guessed.
+    @property
+    def category_label(self):
+        return CATEGORY_LABELS.get(self.price_category, 'نامشخص')
+
+    @property
+    def unit_label(self):
+        return UNIT_LABELS.get(self.unit, 'نامشخص')
+
+    @property
+    def currency_label(self):
+        return CURRENCY_LABELS.get(self.declared_currency, 'واحد پول نامشخص')
+
+    @property
+    def amount_rial_grouped(self):
+        return f'{self.amount_rial:,}'
+
+    @property
+    def previous_amount_grouped(self):
+        return '' if self.previous_amount is None else f'{self.previous_amount:,}'
 
 
 class PriceObservationDecision(models.Model):

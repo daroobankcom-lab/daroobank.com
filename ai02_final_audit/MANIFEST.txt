@@ -6,7 +6,7 @@ Evidence commit   : the branch tip containing this file (no application path dif
 
 Contents
 --------
-  AI02_FINAL_AUDIT_REPORT.md                                        29160 bytes
+  AI02_FINAL_AUDIT_REPORT.md                                        29368 bytes
   evidence/attribution-probe.json                                    1239 bytes
   evidence/contract-dump.json                                        3162 bytes
   evidence/f7-repair-decimal.txt                                      788 bytes
@@ -17,6 +17,7 @@ Contents
   evidence/series-compare.tsv                                        2550 bytes
   evidence/suite-canonical-catalog.log                              23010 bytes
   evidence/suite-canonical-full.log                                 24977 bytes
+  evidence/suite-final-catalog.log                                    872 bytes
   evidence/suite-final-commit.log                                    2846 bytes
   evidence/suite-pins-after-keyed-site-fix.log                       1090 bytes
   evidence/suite-pins-worktree.log                                    611 bytes
@@ -55,7 +56,7 @@ Contents
   harness/restore_drill.sh                                           4967 bytes
   harness/run_probes.sh                                              1598 bytes
   harness/run_suite.sh                                                864 bytes
-  logs/WORKLOG.tsv                                                   7734 bytes
+  logs/WORKLOG.tsv                                                   8762 bytes
 
 Provenance of the seven patches compared against the canonical tree
 -----------------------------------------------------------------

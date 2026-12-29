@@ -1,4 +1,4 @@
-fa8519c2f680b9ae9dee88ac2c7a03fe9cf8bc332ef854a79e9401339abc988a  ./AI02_FINAL_AUDIT_REPORT.md
+a7a3b12a0837386044e6790eca7138a201cbc9e4cf3d9a0b64b14f738d1e095d  ./AI02_FINAL_AUDIT_REPORT.md
 83e04606ee440363e116df7e3ab7e07607a2b85ab50f3b15a377b2a81c0d6935  ./evidence/attribution-probe.json
 c71a867946e72fe099495b942fee81a67bc9292b7d4563113a0df05479e48b8d  ./evidence/contract-dump.json
 5ff232a419c9d80dc958a4f8d0cd1a7a55da06ef00180815cb765dc064b685c4  ./evidence/f7-repair-decimal.txt
@@ -31,6 +31,7 @@ ef811f9504e01edb32378cbc0e20546ff6207db5afb999f9e1bc7d344331de68  ./evidence/res
 3b51d141b9f4af05e33e022fb94e8ea96f06cdcb9610c554e6de33fb0b1df78d  ./evidence/series-compare.tsv
 4ffb3374b386af55d6dc5783d876759c85aee9703f7454e3cf10d0cd5980f4da  ./evidence/suite-canonical-catalog.log
 738a8d1cb4e9ddee3822e93dc957ad693bed2debf47b70eca6de89ce06deb02f  ./evidence/suite-canonical-full.log
+62048e940c3dfb311793ac81f714283eda36d8355981648536e805c7f1f7b7a7  ./evidence/suite-final-catalog.log
 a34c9ffa165ff41c00ac59ab8083b4d84210bb4def6e4a6a394800c6d1fe144a  ./evidence/suite-final-commit.log
 7fa1737590aa6f074e46029890d665de19f7a8a43b90064489b06e4d2eef0cb8  ./evidence/suite-pins-after-keyed-site-fix.log
 9101a00d3aaef97641af7fe93f7aee62c736a4b274bb361f66c43c3b84d155d3  ./evidence/suite-pins-worktree.log
@@ -47,4 +48,4 @@ f37a4130cc0bacffd1a9d88d572c84d7280b3566049718e4f9e330fea7566515  ./harness/race
 cda8c2baeb76c202a8905ea01d8cf370a14fbb3d43eed6b45216f50865847ef1  ./harness/restore_drill.sh
 c252a5dd3f61f1c791cb1430598e6115e5c58bd53ba0c611b5c84474a8ecc74e  ./harness/run_probes.sh
 49cc541c0a1906fd994d63e5776ed9c6b9ec7663bca84bd3d8c2be151f62c71c  ./harness/run_suite.sh
-12537e1ef532ec00a6826df5204e3cc707faad46c168637479e76952ec291ece  ./logs/WORKLOG.tsv
+af1b642142ecaf7261fbf824c339e19a2453dc54dee44fb26d17a71fb847fc70  ./logs/WORKLOG.tsv

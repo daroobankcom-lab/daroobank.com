@@ -112,13 +112,14 @@ regression. No test was skipped beyond the baseline's 10 (1 in the catalog app).
 | Check | Result | Log |
 |---|---|---|
 | full synthetic suite on the exact final commit | **`Ran 2257 tests in 997.644s`, `OK (skipped=10)`**, exit 0 at `2026-12-29T09:44:17Z` | `evidence/suite-final-commit.log` |
+| `catalog` app alone on the final commit | **`Ran 483 tests in 210.939s`, `OK (skipped=1)`**, exit 0 | `evidence/suite-final-catalog.log` |
 | the three pin suites alone (tree, tracked files, test modules) | `Ran 124 tests`, `OK` | `evidence/suite-pins-worktree.log` |
 | `daroobank.test_secret_rotation_plan` after the keyed-site reconciliation | `Ran 35 tests`, `OK` (the 36th "test" in that log is a typo in the probe label, not a test) | `evidence/suite-pins-after-keyed-site-fix.log` |
 | integration probe (import + repair), canonical | import: 1 created, 1 skipped-`duplicate`, evidence delta **0**; repair: `TypeError: Unexpected snapshot value` on a row with `package_quantity = 10.0000` | `evidence/integration-probe-canonical.json` |
 | integration probe (import + repair), fixed | identical import result; repair `needs_repair ['search_text']` → `repaired`, `irc_normalized` still database-derived (`rep-…`), tampered token refused with `ProjectionRepairError` | `evidence/integration-probe-fixed.json` |
 
 2257 = the canonical 2276 minus AI-01's 21 tests that are not on this branch, plus the 2 new repair
-tests. The import half of the probe is byte-for-byte the same on both trees, which is what shows the
+tests; 483 catalog tests = the patch-replay baseline 481 plus the same 2. The import half of the probe is byte-for-byte the same on both trees, which is what shows the
 fix touched nothing else.
 
 Two measurements worth recording, because both cost a suite run to learn:

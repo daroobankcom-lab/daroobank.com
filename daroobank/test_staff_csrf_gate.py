@@ -132,6 +132,7 @@ class StaffCsrfGateTests(TestCase):
                           'staff_identity_revise_component', 'staff_catalog_manual_create',
                           'staff_catalog_manual_edit', 'staff_catalog_manual_import',
                           'staff_catalog_manual_import_cancel', 'staff_catalog_manual_swap',
+                          'staff_price_observation_action', 'staff_price_promote',
                           'staff_login', 'staff_logout'})
         self.assertEqual(len(POST_ONLY_ROUTES), 11)
         self.assertEqual(len(DUAL_METHOD_ROUTES), 13)

@@ -299,7 +299,7 @@ class PlanStructureTests(SimpleTestCase):
         flat_plan = flat(text)
         for token in ('69 named routes', '54 `staff_*` routes', '15 non-staff routes',
                       '47 staff routes require `all of`', '4 routes require `any of`',
-                      '19 permissions', '88 rows', '61 rows',
+                      '19 permissions', '92 rows', '61 rows',
                       '52/52', '58 `CHECK` constraints', '22 of 23 `recheck_actor` sites',
                       '5,000', '6 of 13 management commands', '120', '4,300', '4,301',
                       '3,258', '28,919', '3,174', 'Retry-After: 60', 'LOGGING == {}',
@@ -326,7 +326,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         self.assertEqual(len(entries), 74)
         self.assertEqual(len(staff_names), 59)
         self.assertEqual(len(public_names), 15)
-        self.assertEqual(len(ROUTES), 53)
+        self.assertEqual(len(ROUTES), 57)
         self.assertEqual(len(ALL_PERMISSIONS), 19)
         self.assertEqual(len(VIEW_PERMISSIONS), 6)
 
@@ -436,7 +436,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         self.assertEqual((len(RESOLVING), len(NON_MATCHING)), (4, 9))
         self.assertEqual(len(QUERY_VARIANTS), 9)
         self.assertEqual(KIND_FILTER_ROUTE, 'staff_import_receipts')
-        self.assertEqual((len(POST_ONLY_ROUTES), len(DUAL_METHOD_ROUTES)), (9, 13))
+        self.assertEqual((len(POST_ONLY_ROUTES), len(DUAL_METHOD_ROUTES)), (11, 13))
         self.assertEqual(len(ROUTES) - len(POST_ONLY_ROUTES) - len(DUAL_METHOD_ROUTES), 31)
         self.assertEqual(METHODS, ('GET', 'HEAD', 'OPTIONS', 'PUT', 'PATCH', 'DELETE'))
         self.assertEqual(DESTRUCTIVE, ('PUT', 'PATCH', 'DELETE'))

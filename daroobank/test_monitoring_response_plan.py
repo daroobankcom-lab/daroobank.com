@@ -366,7 +366,7 @@ DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && py
 # own to move, so the sweep walks the table inventory minus that one relation.
 SWEEP_VIEWS = 1
 SWEEP_TABLES = 43
-ANONYMOUS_STATUSES = {200: 10, 302: 53, 404: 6, 405: 1}
+ANONYMOUS_STATUSES = {200: 10, 302: 57, 404: 6, 405: 1}
 AUTHENTICATED_STATUSES = {200: 33, 404: 27, 405: 10}
 ANONYMOUS_RECORDS = 7
 AUTHENTICATED_RECORDS = 37

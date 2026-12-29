@@ -321,7 +321,7 @@ class MeasuredTreeTests(TestCase):
                       flat(design))
         self.assertIn('supplemental `static/css/staff.css`', design)
         patterns = get_resolver().url_patterns
-        self.assertEqual(len(patterns), 70, 'the route count moved')
+        self.assertEqual(len(patterns), 74, 'the route count moved')
         staff = [p for p in patterns if str(p.pattern).startswith('staff')]
         self.assertEqual(len(staff), 55, 'the staff route count moved')
         self.assertEqual(len(patterns) - len(staff), 15, 'the public route count moved')

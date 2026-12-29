@@ -4,6 +4,7 @@ import re
 import time
 import unicodedata
 from datetime import datetime
+from decimal import Decimal
 
 from django.conf import settings
 from django.core import signing
@@ -88,6 +89,12 @@ def _json_default(value):
         # DjangoJSONEncoder truncates datetimes to milliseconds, losing changes
         # within a millisecond; retain the complete database microsecond value.
         return {'datetime': value.isoformat(timespec='microseconds')}
+    if isinstance(value, Decimal):
+        # ``package_quantity`` is numeric with four decimals and is non-null on every
+        # record the manual-entry flow writes with a stated quantity. Serialise the
+        # exact decimal rather than a float, so two previews of the same row hash the
+        # same state and no precision is invented into the signed payload.
+        return {'decimal': format(value, 'f')}
     raise TypeError('Unexpected snapshot value')
 
 

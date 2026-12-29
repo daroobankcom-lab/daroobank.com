@@ -1,0 +1,5 @@
+Operations to perform:
+  Target specific migration: 0009_manual_entry, from catalog
+Running migrations:
+  Rendering model states... DONE
+  Unapplying catalog.0010_identitypackage_irc_normalized... OK

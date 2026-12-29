@@ -1,0 +1,67 @@
+{
+ "label": "candidate-20261229T081714Z",
+ "tree": "/tmp/sa/canon",
+ "database": "probe_race-and-latency-probe",
+ "time": "2026-12-29T08:17:14Z",
+ "latency": {
+  "create_median_ms": 2.102,
+  "create_p95_ms": 2.333,
+  "update_median_ms": 0.647,
+  "update_p95_ms": 0.736,
+  "iterations": 150
+ },
+ "races": [
+  {
+   "created": 1,
+   "duplicate_refused": 15,
+   "other_error": 0,
+   "errors": {},
+   "wall_ms": 81.0,
+   "threads": 16,
+   "claims": 1
+  },
+  {
+   "created": 1,
+   "duplicate_refused": 15,
+   "other_error": 0,
+   "errors": {},
+   "wall_ms": 77.0,
+   "threads": 16,
+   "claims": 1
+  },
+  {
+   "created": 1,
+   "duplicate_refused": 15,
+   "other_error": 0,
+   "errors": {},
+   "wall_ms": 82.6,
+   "threads": 16,
+   "claims": 1
+  },
+  {
+   "created": 1,
+   "duplicate_refused": 15,
+   "other_error": 0,
+   "errors": {},
+   "wall_ms": 76.7,
+   "threads": 16,
+   "claims": 1
+  },
+  {
+   "created": 1,
+   "duplicate_refused": 15,
+   "other_error": 0,
+   "errors": {},
+   "wall_ms": 81.0,
+   "threads": 16,
+   "claims": 1
+  }
+ ],
+ "ack_race": {
+  "acknowledged": 16,
+  "refused": 0,
+  "errors": {},
+  "evidence_rows": 16,
+  "threads": 16
+ }
+}

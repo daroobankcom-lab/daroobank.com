@@ -1,0 +1,123 @@
+{
+ "catalog.duplicates.find_duplicates": {
+  "kind": "function",
+  "signature": "(values, *, exclude_pk=None)"
+ },
+ "catalog.duplicates.blocking_duplicates": {
+  "kind": "function",
+  "signature": "(values, *, exclude_pk=None)"
+ },
+ "catalog.irc_guard.acknowledging_duplicates": {
+  "kind": "class",
+  "__init__": "(self, *, actor, reason, irc_normalized, duplicate_pks)",
+  "bases": [
+   "object"
+  ],
+  "enter": "(self)",
+  "exit": "(self, *exc_info)"
+ },
+ "catalog.irc_guard.clearing_acknowledgement": {
+  "kind": "class",
+  "__init__": "(self, /, *args, **kwargs)",
+  "bases": [
+   "object"
+  ],
+  "enter": "(self)",
+  "exit": "(self, *exc_info)"
+ },
+ "catalog.irc_guard.make_token": {
+  "kind": "function",
+  "signature": "(*, actor, reason, irc_normalized, duplicate_pks)"
+ },
+ "catalog.irc_guard.is_duplicate_violation": {
+  "kind": "function",
+  "signature": "(exc)"
+ },
+ "catalog.irc_guard.is_synonym_length_violation": {
+  "kind": "function",
+  "signature": "(exc)"
+ },
+ "catalog.irc_guard.is_projection_length_violation": {
+  "kind": "function",
+  "signature": "(exc)"
+ },
+ "catalog.manual_entry.create_presentation": {
+  "kind": "function",
+  "signature": "(*, actor, data, synonyms=(), reason, acknowledge_duplicates=False, session_auth_hash=None)"
+ },
+ "catalog.manual_entry.update_presentation": {
+  "kind": "function",
+  "signature": "(*, actor, presentation, data, synonyms=None, reason, acknowledge_duplicates=False, session_auth_hash=None)"
+ },
+ "catalog.manual_entry.swap_irc": {
+  "kind": "function",
+  "signature": "(*, actor, first, second, reason, session_auth_hash=None)"
+ },
+ "catalog.manual_entry.import_rows": {
+  "kind": "function",
+  "signature": "(*, actor, rows, source_name, source_url, reason, session_auth_hash=None)"
+ },
+ "catalog.manual_entry.validate_entry_data": {
+  "kind": "function",
+  "signature": "(data)"
+ },
+ "catalog.projection_repair.preview_projection": {
+  "kind": "function",
+  "signature": "(*, presentation_id)"
+ },
+ "catalog.projection_repair.apply_projection": {
+  "kind": "function",
+  "signature": "(*, presentation_id, token, synthetic_confirmed=False)"
+ },
+ "exc:ManualEntryError": {
+  "mro": [
+   "ManualEntryError",
+   "ValueError",
+   "Exception",
+   "BaseException"
+  ]
+ },
+ "exc:DuplicateAcknowledgementRequired": {
+  "mro": [
+   "DuplicateAcknowledgementRequired",
+   "ManualEntryError",
+   "ValueError",
+   "Exception"
+  ]
+ },
+ "exc:ProjectionRepairError": {
+  "mro": [
+   "ProjectionRepairError",
+   "ValueError",
+   "Exception",
+   "BaseException"
+  ]
+ },
+ "exc:ProjectionRepairConflict": {
+  "mro": [
+   "ProjectionRepairConflict",
+   "ProjectionRepairError",
+   "ValueError",
+   "Exception"
+  ]
+ },
+ "constants": {
+  "ACK_SETTING": "daroobank.irc_ack",
+  "DUPLICATE_CONSTRAINT": "catalog_ircholder_single_unacknowledged",
+  "SYNONYM_LENGTH_CONSTRAINT": "catalog_synonym_normalized_length",
+  "PROJECTION_LENGTH_CONSTRAINT": "catalog_irc_projection_length"
+ },
+ "duplicates_constants": {
+  "MAX_DUPLICATE_CANDIDATES": 50,
+  "IDENTITY_FIELDS": [
+   "name_fa",
+   "manufacturer",
+   "strength",
+   "dosage_form",
+   "package_description"
+  ]
+ },
+ "manual_constants": {
+  "MAX_REASON": 1000
+ }
+}

@@ -85,8 +85,32 @@ with clearing_acknowledgement():
   exits clears the outer one's token too. If you need two writes acknowledged, either put both in
   one `acknowledging_duplicates` block or open one block per write.
 * The acknowledgement is a **convention between your code and the trigger, not a cryptographic
-  boundary**. Any session that can execute `set_config` can claim any actor name; §7 lists the
+  boundary**. Any session that can execute `set_config` can admit a duplicate; §7 lists the
   privileges that make that true and what the production role design does about it.
+* The token is a **one-way digest** (sha256 of actor pk, reason, normalized IRC, duplicate pks and a
+  uuid, truncated to 40 hex characters). It is stored verbatim as evidence, but it cannot be inverted
+  to name the actor, and the evidence row's `actor` column is PostgreSQL's `session_user` — the
+  database login, not the Django user. Do not present the token as proof of *who* acknowledged; see
+  §12 for what does attribute it.
+
+## 4b. The service entry points, as signatures
+
+These are the four writers AI-01 calls; each is `@transaction.atomic`, so the revision row and the
+acknowledgement evidence land in one transaction.
+
+```python
+create_presentation(*, actor, data, synonyms=(), reason,
+                    acknowledge_duplicates=False, session_auth_hash=None)
+update_presentation(*, actor, presentation, data, synonyms=None, reason,
+                    acknowledge_duplicates=False, session_auth_hash=None)
+swap_irc(*, actor, first, second, reason, session_auth_hash=None)
+import_rows(*, actor, rows, source_name, source_url, reason, session_auth_hash=None)
+```
+
+`data` must contain exactly `PRESENTATION_EDITABLE_FIELDS`; `validate_entry_data(data)` is the
+validator both writers run. When the owner acknowledged duplicates, the revision's
+`changes['duplicates_acknowledged']` records the pks that were shown — that entry, together with
+`editor`, is what actually attributes the decision (see §12).
 
 ## 5. `swap_irc`
 
@@ -108,12 +132,18 @@ Exchanges the IRC of two presentations as one acknowledged, audited edit. Return
   would exempt those rows from the partial unique index for ever.
 * Atomic: all of it is one `@transaction.atomic`, so a failure leaves neither a half-swap nor a
   stray evidence row.
+* **It does not translate the database's refusal.** If a *third* presentation already holds one of the
+  two codes, the guard refuses the swap and `swap_irc` raises the raw `IntegrityError` (constraint
+  `catalog_ircholder_single_unacknowledged`) — unlike `create_presentation`/`update_presentation`,
+  which raise `DuplicateAcknowledgementRequired`. Catch it and use `is_duplicate_violation(exc)`
+  before showing anything to a user; the staff views do exactly that. This is audit finding F-3 in
+  `ai02_final_audit/AI02_FINAL_AUDIT_REPORT.md`.
 
 ## 6. `ProjectionRepairConflict` and the repair path
 
 ```python
 preview_projection(*, presentation_id) -> dict     # read-only, returns a short-lived token
-apply_projection(*, presentation_id, token, synthetic_confirmed) -> dict
+apply_projection(*, presentation_id, token, synthetic_confirmed=False) -> dict
 ```
 
 `preview_projection` returns `{'id', 'status', 'fields', 'token'}` plus `'deferred'` when the
@@ -200,3 +230,33 @@ the trigger, sets `session_replication_role = 'replica'`, truncates the tables o
 `PresentationRevision` row and the acknowledgement token your code mints, not from
 `session_user`. The production role split that bounds this is specified in
 `AI02_STAGEA_ACK_PROTOCOL.md` §5 and is **not** implemented in this candidate.
+
+## 12. Audit corrections (2026-12-29, canonical `20aeea3`)
+
+An independent audit of the integrated protocol found three statements in this document that were
+wrong or incomplete. They are corrected here rather than in a footnote, because AI-01 builds against
+this text. The full audit is `ai02_final_audit/AI02_FINAL_AUDIT_REPORT.md`.
+
+**C-1 — attribution.** Earlier text said the token "carries actor, reason, normalized IRC and
+duplicate pks, and the trigger copies it into `catalog_ircacknowledgement`". The trigger copies the
+*token*; the evidence row's `actor` is `session_user`. Measured: a Django user named
+`attribution-auditor` acknowledging a duplicate produces an evidence row whose `actor` is the
+database login (`ai02admin`), and no column links that row to a revision. What attributes the
+decision is the **revision row**: `editor`, `reason`, and `changes['duplicates_acknowledged']`,
+written by the service in the same transaction. The evidence row is what proves the *transaction*,
+the code and the other presentation.
+
+**C-2 — `swap_irc` refusals.** `swap_irc` does not translate the guard's `IntegrityError`; every
+caller must catch it and use `is_duplicate_violation(exc)`. See §5.
+
+**C-3 — enforcement scope.** The database enforces **IRC** uniqueness only. "Exact package identity"
+blocking is Python over `search_text` (`catalog/duplicates.py` → `blocking_duplicates`), and
+`search_text` is deliberately application-owned. A write path that bypasses `save()` — raw SQL,
+`COPY`, `bulk_create` — can therefore create an identity duplicate with a *different* IRC that the
+trigger never sees. The honest sentence is: *the database prevents two unacknowledged holders of one
+normalized IRC; the service prevents unacknowledged package-identity duplicates, for writes that
+pass through it.*
+
+Two smaller corrections: `apply_projection` takes `synthetic_confirmed=False`, and
+`catalog/management/commands/repair_catalog_projection.py` is the only supported caller of the
+preview/apply pair from a shell.

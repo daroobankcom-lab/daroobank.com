@@ -1,0 +1,5 @@
+Operations to perform:
+  Target specific migration: 0014_irc_legacy_projection_backfill, from catalog
+Running migrations:
+  Rendering model states... DONE
+  Unapplying catalog.0015_acknowledgement_evidence_protected... OK

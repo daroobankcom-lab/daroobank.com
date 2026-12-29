@@ -1,0 +1,194 @@
+[
+ {
+  "case": "persian_digits",
+  "input_codepoints": "U+06F1 U+06F2 U+06F3 U+06F4 U+06F5 U+06F6 U+06F7 U+06F8 U+06F9",
+  "python": "123456789",
+  "sql": "123456789",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "arabic_indic_digits",
+  "input_codepoints": "U+0661 U+0662 U+0663 U+0664 U+0665 U+0666 U+0667 U+0668 U+0669",
+  "python": "123456789",
+  "sql": "123456789",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "mixed_digits",
+  "input_codepoints": "U+0049 U+0052 U+0043 U+002D U+06F1 U+06F2 U+0033 U+0664",
+  "python": "irc-1234",
+  "sql": "irc-1234",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "arabic_yeh_kaf",
+  "input_codepoints": "U+064A U+0649 U+0643",
+  "python": "ییک",
+  "sql": "ییک",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "persian_yeh_kaf",
+  "input_codepoints": "U+06CC U+06CC U+06A9",
+  "python": "ییک",
+  "sql": "ییک",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "teh_marbuta",
+  "input_codepoints": "U+0629 U+06C0",
+  "python": "هه",
+  "sql": "هه",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "tatweel",
+  "input_codepoints": "U+0627 U+0627 U+0627 U+0640 U+0627",
+  "python": "اااا",
+  "sql": "اااا",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "zwnj",
+  "input_codepoints": "U+0633 U+0627 U+0632 U+0646 U+062F U+0647 U+200C U+0641 U+0631 U+0636 U+06CC",
+  "python": "سازنده فرضی",
+  "sql": "سازنده فرضی",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "zwj",
+  "input_codepoints": "U+0061 U+200D U+0062",
+  "python": "a b",
+  "sql": "a b",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "nfd_e_acute",
+  "input_codepoints": "U+0065 U+0301",
+  "python": "é",
+  "sql": "é",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "nfc_e_acute",
+  "input_codepoints": "U+00E9",
+  "python": "é",
+  "sql": "é",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "sharp_s",
+  "input_codepoints": "U+0053 U+0074 U+0072 U+0061 U+00DF U+0065",
+  "python": "strasse",
+  "sql": "strasse",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "ligature_fdfa_x12",
+  "input_codepoints": "U+FDFA U+FDFA U+FDFA U+FDFA U+FDFA U+FDFA U+FDFA U+FDFA U+FDFA U+FDFA U+FDFA U+F",
+  "python": "صلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلم",
+  "sql": "صلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلمصلی الله علیه وسلم",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "ligature_ffi",
+  "input_codepoints": "U+006F U+FB03 U+0063 U+0065",
+  "python": "office",
+  "sql": "office",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "cyrillic_ext_c_skew",
+  "input_codepoints": "U+1E030",
+  "python": "𞀰",
+  "sql": "𞀰",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "greek_ypogegrammeni",
+  "input_codepoints": "U+1FBE",
+  "python": "ι",
+  "sql": "ι",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "arabic_digit_in_word",
+  "input_codepoints": "U+062F U+0627 U+0631 U+0648 U+06F1 U+06F2 U+06F3",
+  "python": "دارو123",
+  "sql": "دارو123",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "fullwidth_digits",
+  "input_codepoints": "U+FF11 U+FF12 U+FF13",
+  "python": "123",
+  "sql": "123",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "superscript_two",
+  "input_codepoints": "U+0078 U+00B2",
+  "python": "x2",
+  "sql": "x2",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "nbsp",
+  "input_codepoints": "U+0061 U+00A0 U+0062",
+  "python": "a b",
+  "sql": "a b",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "pua_sentinel",
+  "input_codepoints": "U+E100",
+  "python": "",
+  "sql": null,
+  "equal": false,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "control_char",
+  "input_codepoints": "U+0061 U+0001 U+0062",
+  "python": "a\u0001b",
+  "sql": "a\u0001b",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "turkish_dotless_i",
+  "input_codepoints": "U+0131",
+  "python": "ı",
+  "sql": "ı",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ },
+ {
+  "case": "kelvin_sign",
+  "input_codepoints": "U+212A",
+  "python": "k",
+  "sql": "k",
+  "equal": true,
+  "unicode_version": "14.0.0"
+ }
+]

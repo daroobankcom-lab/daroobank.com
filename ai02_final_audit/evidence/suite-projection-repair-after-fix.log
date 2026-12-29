@@ -1,0 +1,11 @@
+suite start 2026-12-29T08:42:15Z tree=/home/user/daroobank.com db=repairefix2 args=catalog.test_projection_repair
+Creating test database for alias 'default'...
+................
+----------------------------------------------------------------------
+Ran 16 tests in 0.810s
+
+OK
+Destroying test database for alias 'default'...
+Found 16 test(s).
+System check identified no issues (0 silenced).
+suite exit 0 2026-12-29T08:42:18Z

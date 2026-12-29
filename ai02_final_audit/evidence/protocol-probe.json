@@ -1,0 +1,60 @@
+{
+ "irc": "probe-079565",
+ "A_unacknowledged_second_claim": "refused by catalog_ircholder_single_unacknowledged",
+ "A2_service_unacknowledged": "refused with DuplicateAcknowledgementRequired",
+ "claims_after_acknowledgement": [
+  {
+   "presentation": 1,
+   "ack_token": ""
+  },
+  {
+   "presentation": 3,
+   "ack_token": "ack:f5077d40"
+  }
+ ],
+ "evidence_after_acknowledgement": [
+  {
+   "id": 1,
+   "presentation": 3,
+   "actor": "ai02admin",
+   "txid": "76123",
+   "duplicate_of": 1
+  }
+ ],
+ "B_delete_original": "refused by catalog_ircholder_presentation_id_ae9e02b9_fk_catalog_p",
+ "B_third_claim_after_original_gone": "refused by catalog_ircholder_single_unacknowledged",
+ "claims_after_third_attempt": [
+  {
+   "presentation": 1,
+   "ack_token": ""
+  },
+  {
+   "presentation": 3,
+   "ack_token": "ack:f5077d40"
+  }
+ ],
+ "C_delete_acknowledged_row": "refused by catalog_presentation_presentation_id_9afd0d72_fk_catalog_p",
+ "D_evidence_update": "refused by catalog_ircacknowledgement_immutable",
+ "D_evidence_delete": "refused by catalog_ircacknowledgement_immutable",
+ "E_clear_token_with_sql": "refused by catalog_ircholder_single_unacknowledged: clearing it would leave two unacknowledged claims",
+ "F_hand_written_setting": "admitted a duplicate and wrote 1 evidence row(s); the evidence names the session user, not the caller",
+ "final_claims": [
+  {
+   "presentation": 1,
+   "ack_token": ""
+  },
+  {
+   "presentation": 3,
+   "ack_token": "ack:f5077d40"
+  }
+ ],
+ "final_evidence": [
+  {
+   "id": 1,
+   "presentation": 3,
+   "actor": "ai02admin",
+   "txid": "76123",
+   "duplicate_of": 1
+  }
+ ]
+}

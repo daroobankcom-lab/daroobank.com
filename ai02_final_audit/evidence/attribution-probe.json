@@ -1,0 +1,60 @@
+{
+ "session": {
+  "current_user": "ai02admin",
+  "session_user": "ai02admin"
+ },
+ "evidence": [
+  {
+   "presentation_id": 2,
+   "irc_normalized": "audit-9f9b3b7e",
+   "token": "ack:a23d06ddfa9fb7770f8164a30222eb9871bb01d6",
+   "actor": "ai02admin",
+   "txid": "71990",
+   "duplicate_of": 1
+  }
+ ],
+ "revisions": [
+  {
+   "presentation_id": 1,
+   "editor_id": 1,
+   "action": "create",
+   "reason": "audit: first claim",
+   "created_at": "2026-12-29 08:18:01.883550+00:00"
+  },
+  {
+   "presentation_id": 2,
+   "editor_id": 1,
+   "action": "create",
+   "reason": "audit: who is recorded?",
+   "created_at": "2026-12-29 08:18:01.893420+00:00"
+  }
+ ],
+ "claims": [
+  {
+   "presentation_id": 1,
+   "irc_normalized": "audit-9f9b3b7e",
+   "ack_token": null
+  },
+  {
+   "presentation_id": 2,
+   "irc_normalized": "audit-9f9b3b7e",
+   "ack_token": "ack:a23d06ddfa9fb7770f8164a30222eb9871bb01d6"
+  }
+ ],
+ "django_actor": {
+  "pk": 1,
+  "username": "attribution-auditor"
+ },
+ "presentations": [
+  1,
+  2
+ ],
+ "findings": {
+  "evidence_actor_is_session_user": true,
+  "evidence_actor_is_django_user": false,
+  "token_is_stored_verbatim": true,
+  "token_is_reversible": false,
+  "evidence_has_no_revision_fk": true,
+  "revision_has_no_txid": true
+ }
+}

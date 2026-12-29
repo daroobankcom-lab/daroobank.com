@@ -1,0 +1,5 @@
+Operations to perform:
+  Target specific migration: 0013_synonym_length_and_package_census, from catalog
+Running migrations:
+  Rendering model states... DONE
+  Unapplying catalog.0014_irc_legacy_projection_backfill... OK

@@ -1,0 +1,10 @@
+== canonical 20aeea3 (before the fix): preview of a row that states a package quantity
+  File "/usr/lib/python3.11/json/encoder.py", line 258, in iterencode
+    return _iterencode(o, 0)
+           ^^^^^^^^^^^^^^^^^
+  File "/tmp/sa/canon/catalog/projection_repair.py", line 91, in _json_default
+    raise TypeError('Unexpected snapshot value')
+TypeError: Unexpected snapshot value
+
+== branch arena/dff1448a-daroobank-com (after the fix): same row
+{"fields": ["search_text"], "id": 1, "status": "needs_repair", "token": "eyJpZCI6MSwic3RhdGUiOiI5M2IwODI4ODJkZmEzNmQwYzgwNjQ5NGE0OGNmZWYwOTViNWI4OGIxM2UzY2NhOGIzNTkxYjBiZjEyYzY5YTJlIiwiZGF0YWJhc2UiOiJlNzA5NDMxMDU2OWIxYTM0M2NkMjJiNTI3OTNiNTM4NjE2ZDVjYTJlZDA2MGFhYTA2ZDYyMjc3NmY4MzM3ODIzIn0:1xiSmr:onRnTEzfyS-0mxJSrqwVwe_grabnbiovwX8ObOqFTvY"}

@@ -224,7 +224,7 @@ MEASURED = [
     '(7 tests)', '**145,667** bytes', '<insufficient privilege>', 'pg_signal_backend',
     '9,312 kB', '9,320 kB', '4,664 kB', '**25 ms**', '**48 ms**', '400–440 ms', '13–14 ms',
     '**65 s**', '10,050 dead tuples', '`vacuum_threshold` 50 + `vacuum_scale_factor` 0.2 × 50,000',
-    '**0** unindexed foreign keys', 'all **67** of them', 'Execution Time 2.666 ms',
+    '**0** unindexed foreign keys', 'all **69** of them', 'Execution Time 2.666 ms',
     'shared hit=319', 'Rows Removed by Filter: 49990', 'wall 3.14 ms', 'Execution Time 0.068 ms',
     'shared hit=13 read=2', 'wall 0.48 ms', '**3.51 ms**', '**0.77 ms**', '**17–18 ms**',
     '**480 kB**', '39× on execution time', '4.6× for one cascading delete', '2,619,752 bytes',
@@ -260,8 +260,8 @@ DOC_TOKEN_COUNTS = {'statement_timeout': 6, 'replica': 13, 'superuser': 23, 'VAC
                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 3}
 ABSENT_DOC_TOKENS = ('max_connections', 'autovacuum', 'pooler', 'read replica')
 ABSENT_TREE_TOKENS = ('pgbouncer', 'pgpool', 'psycopg_pool', 'HAProxy', 'pg_stat_statements')
-TREE_FILE_COUNT = 828
-PROJECT_MODULE_COUNT = 131
+TREE_FILE_COUNT = 839
+PROJECT_MODULE_COUNT = 134
 SET_LOCAL_MODULES = {'daroobank/health.py': 1,
                      'staff_security/management/commands/cleanup_staff_login_windows.py': 2,
                      'staff_security/read_limit.py': 2,
@@ -271,7 +271,7 @@ LOCK_TIMEOUT_COUNT = 3
 STATEMENT_TIMEOUT_COUNT = 4
 IDLE_TRANSACTION_COUNT = 0
 TEST_TIMEOUT_MENTIONS = {'lock_timeout': 132, 'statement_timeout': 77, 'SET LOCAL': 62,
-                         'set_config': 12, 'connect_timeout': 6}
+                         'set_config': 17, 'connect_timeout': 6}
 REQUIREMENTS_LINES = {'requirements.in': 4, 'requirements.txt': 94, 'requirements-build.txt': 9}
 # 46 since the database service gained the line that asks for UTF-8 explicitly.
 COMPOSE_LINES = 46
@@ -288,9 +288,9 @@ SETTINGS_ENVIRONMENT = ('DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK
                         'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_SSLMODE')
 SETTINGS_ENVIRONMENT_READS = 16
 COMMAND_COUNT = 13
-PROJECT_MODEL_COUNT = 31
+PROJECT_MODEL_COUNT = 33
 DATABASE_ALIASES = ('default',)
-FOREIGN_KEYS = 67
+FOREIGN_KEYS = 69
 UNINDEXED_FOREIGN_KEYS = 0
 EXTENSIONS_FORBIDDEN = ('pg_stat_statements', 'pgcrypto', 'pg_trgm', 'btree_gin', 'pg_buffercache')
 
@@ -703,12 +703,12 @@ class MeasuredNumberTests(SimpleTestCase):
                               'the open cell stopped saying what the plan does not settle')
         plan = flat(read(PLAN))
         for phrase in ('40 tables (33 in the 2026-11-28 measurement)',
-                       'All 67 foreign keys are indexed today (50 in the 2026-11-28 measurement)',
+                       'All 69 foreign keys are indexed today (50 in the 2026-11-28 measurement)',
                        're-pins its 285 documents'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, plan, 'the plan dropped a reconciled live count')
         # The sentences ADR 0233 put in this row are pinned by its own suite and must survive.
-        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '30 migrations', '26 migrations', '1,186,535',
+        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '35 migrations', '26 migrations', '1,186,535',
                        'DATABASE_MIGRATION_PLAN.md', '0233-database-migration-plan.md'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, measured + open_cell,

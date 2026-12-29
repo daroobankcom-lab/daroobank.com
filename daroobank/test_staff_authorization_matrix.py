@@ -93,6 +93,7 @@ ROUTES = (
     ('staff_catalog_manual_edit', {'pk': 1}, 'GET', ('all', PRESENTATION, 'catalog.change_productpresentation')),
     ('staff_catalog_manual_import', {}, 'GET', ('all', PRESENTATION, 'catalog.add_productpresentation')),
     ('staff_catalog_manual_import_cancel', {}, 'POST', ('all', PRESENTATION, 'catalog.add_productpresentation')),
+    ('staff_catalog_manual_swap', {}, 'GET', ('all', PRESENTATION, 'catalog.change_productpresentation')),
     ('staff_import_receipts', {}, 'GET', ('any', PRODUCT, PRICE)),
     ('staff_import_receipt_detail', {'pk': 1}, 'GET', ('any', PRODUCT, PRICE)),
     ('staff_import_manifest_inspection', {'pk': 1}, 'GET', ('any', PRODUCT, PRICE)),
@@ -143,7 +144,7 @@ class StaffAuthorizationMatrixTests(TestCase):
     def test_matrix_shape_is_not_vacuous(self):
         # Exact counts keep the matrix honest: if a requirement is weakened or a
         # route is dropped, one of these numbers moves and must be reviewed.
-        self.assertEqual(len(ROUTES), 52)
+        self.assertEqual(len(ROUTES), 53)
         self.assertEqual(sum(1 for row in ROUTES if satisfies(self.bare, row[3])), 1)
         self.assertEqual(sum(1 for row in ROUTES if satisfies(self.viewer, row[3])), 29)
         self.assertEqual(sum(1 for row in ROUTES if satisfies(self.full, row[3])), len(ROUTES))

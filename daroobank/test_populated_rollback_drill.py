@@ -72,6 +72,9 @@ POPULATED = {
     'catalog_productcandidate': 1,
     'catalog_productcandidatereview': 1,
     'catalog_productpresentation': 2,
+    'catalog_ircholder': 2,
+    'catalog_ircacknowledgement': 0,
+    'catalog_identitypackage_irc_census': 0,
     'catalog_productrevision': 1,
     'clinical_clinicaldraft': 1,
     'clinical_clinicaldraftreview': 1,
@@ -90,6 +93,10 @@ POPULATED = {
     'staff_security_publicreadwindow': 1,
     'staff_security_staffloginwindow': 1,
 }
+# Two of these counts are not written by the fixture: the Stage-A guard (``catalog`` 0011) writes
+# one ``catalog_ircholder`` row for each of the two presentations it sees, and the census in
+# ``catalog`` 0013 is a view, so it holds no rows of its own.
+POPULATED_ROWS = sum(POPULATED.values())
 CATALOG_CASCADE_TABLES = ('catalog_', 'pricing_', 'ingestion_importreceiptitem')
 LOCK_TIMEOUT = '2s'
 
@@ -278,8 +285,8 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             populate(alias)
             counts = row_counts(alias)
             self.assertEqual(counts, POPULATED, 'the drill fixture no longer fills the schema it measures')
-            self.assertEqual(len(counts), 31)
-            self.assertEqual(total(alias), sum(POPULATED.values()))
+            self.assertEqual(len(counts), 34)
+            self.assertEqual(total(alias), POPULATED_ROWS)
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues',
                              'the populated database does not match the models')
 
@@ -290,7 +297,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
             destroyed = sum(count for table, count in before.items()
                             if table.startswith(CATALOG_CASCADE_TABLES))
-            self.assertEqual(len(applied(alias)), 36)
+            self.assertEqual(len(applied(alias)), 41)
 
             migrate(alias, 'catalog', 'zero')
 
@@ -299,7 +306,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             gone = sorted(set(before) - set(after))
             self.assertEqual([name for name in gone if not name.startswith(CATALOG_CASCADE_TABLES)], [],
                              'a table outside the cascade disappeared')
-            self.assertEqual(len(gone), 20, 'catalog, pricing and one ingestion table should be gone')
+            self.assertEqual(len(gone), 23, 'catalog, pricing and one ingestion table should be gone')
             self.assertEqual(sum(after.values()), sum(before.values()) - destroyed,
                              'rows outside the cascade were destroyed too')
             self.assertEqual(after['ingestion_importreceipt'], 1,
@@ -320,7 +327,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             migrate(alias)
             user, _published, _candidate = populate(alias)
             before = total(alias)
-            self.assertEqual(before, sum(POPULATED.values()))
+            self.assertEqual(before, POPULATED_ROWS)
 
             for app in reversed(PROJECT_APPS):
                 migrate(alias, app, 'zero')
@@ -348,7 +355,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             self.assertEqual(row_counts(alias), {table: 0 for table in POPULATED},
                              'a table came back with rows in it')
             self.assertEqual(total(alias), 0, 'reapplying migrations restored data')
-            self.assertEqual(before, sum(POPULATED.values()),
+            self.assertEqual(before, POPULATED_ROWS,
                              'the drill should quantify what was lost, and it lost nothing to count')
 
     def test_only_a_copy_taken_beforehand_brings_rows_back(self):
@@ -408,7 +415,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
             schema_before = inventory(alias)
             plan = rollback_plan(alias, 'catalog')
-            self.assertEqual(len(plan), 14, 'the cascade ADR 0216 measured changed length')
+            self.assertEqual(len(plan), 19, 'the cascade ADR 0216 measured changed length')
             # The plan is not ordered by app: pricing's observation tables go first, then
             # ingestion, then the rest of pricing and catalog.
             self.assertEqual(plan[:3], [('pricing', '0003_priceobservation_'
@@ -437,15 +444,15 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             # Step one had already committed; step two died dropping a table whose foreign key
             # points at the locked row, because dropping a child table locks its parent too.
-            self.assertEqual(len(applied(alias)), 35, 'a blocked rollback unapplied nothing')
+            self.assertEqual(len(applied(alias)), 40, 'a blocked rollback unapplied nothing')
             self.assertEqual(sorted(set(plan) - set(applied(alias))), [plan[0]],
                              'the blocked plan should have undone only its first migration')
             self.assertNotIn('pricing_priceobservation', tables(alias))
             self.assertNotIn('pricing_priceobservationdecision', tables(alias))
             self.assertIn('ingestion_importreceiptitem', tables(alias))
             self.assertIn('catalog_productpresentation', tables(alias))
-            self.assertEqual(len(tables(alias)), 38)
-            self.assertEqual(len(foreign_keys(alias)), 61)
+            self.assertEqual(len(tables(alias)), 41)
+            self.assertEqual(len(foreign_keys(alias)), 63)
             after = row_counts(alias)
             self.assertEqual(sum(after.values()), sum(before.values()) - 2,
                              'the blocked rollback destroyed something other than the observations')
@@ -490,7 +497,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             migrate(alias)
 
-            self.assertEqual(len(applied(alias)), 36)
+            self.assertEqual(len(applied(alias)), 41)
             self.assertEqual(inventory(alias), schema_before, 'forward migrate did not restore the schema')
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues')
             after = row_counts(alias)

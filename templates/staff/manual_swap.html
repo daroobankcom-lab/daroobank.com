@@ -1,0 +1,12 @@
+{% extends 'base.html' %}{% load static %}
+{% block extra_styles %}<link rel="stylesheet" href="{% static 'css/staff.css' %}">{% endblock %}
+{% block content %}<section class="staff-section"><div class="container"><p><a href="{% url 'staff_catalog_manual_list' %}">بازگشت ←</a></p>
+<h1>جابه‌جایی کد IRC میان دو رکورد</h1>
+<div class="staff-alert">کد IRC دو رکورد با هم جابه‌جا می‌شود و هر دو تغییر در تاریخچه ویرایش ثبت می‌شود. شماره رکوردها همان شماره نمایش‌داده‌شده در فهرست و جزئیات است. اگر یکی از رکوردها وجود نداشته باشد یا هر دو شماره یکی باشند، چیزی نوشته نمی‌شود.</div>
+{% if error %}<div class="staff-alert staff-alert-error">{{ error }}</div>{% endif %}
+<div class="staff-panel"><form method="post" class="staff-review-form">{% csrf_token %}
+<label for="first">شماره رکورد اول</label><input id="first" name="first" inputmode="numeric" autocomplete="off" value="{{ first_pk }}" required>
+<label for="second">شماره رکورد دوم</label><input id="second" name="second" inputmode="numeric" autocomplete="off" value="{{ second_pk }}" required>
+<label for="reason">دلیل جابه‌جایی</label><textarea id="reason" name="reason" rows="2" maxlength="1000" required>{{ reason_value }}</textarea>
+<button class="staff-button" type="submit">جابه‌جایی کدها</button></form></div>
+</div></section>{% endblock %}

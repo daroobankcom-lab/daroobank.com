@@ -12,6 +12,8 @@ from django.urls import reverse
 
 from .comparisons import MAX_COMPARISONS, product_comparison_context
 from .intake import fingerprint, stage_products
+from .normalization import normalize_search
+from .testing_irc import duplicate_allowed, triggers_disabled
 from .models import ProductCandidate, ProductCandidateReview, ProductPresentation
 from .test_intake import make_csv
 
@@ -43,7 +45,11 @@ class ProductComparisonTests(TestCase):
                       source_url='https://example.org/product', verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
                       published=published)
         values.update(kwargs)
-        return ProductPresentation.objects.create(**values)
+        # This module exists to check that comparisons assume *no* uniqueness: several
+        # synthetic presentations deliberately carry the same IRC. Acknowledging the
+        # duplicate keeps that intent under Stage-A-D's registry.
+        with duplicate_allowed(normalize_search(values['irc'])):
+            return ProductPresentation.objects.create(**values)
 
     def test_revision_and_normalized_irc_comparison_is_advisory(self):
         older = self.stage()
@@ -105,7 +111,10 @@ class ProductComparisonTests(TestCase):
         ProductCandidate.objects.filter(pk=other.pk).update(source_fields={**other.source_fields, 'irc': '999'})
         good = self.product()
         stale = self.product(name='نمایه خراب')
-        ProductPresentation.objects.filter(pk=stale.pk).update(irc='999')
+        # A stale index is unreachable through an ordinary write on Stage-A-D; the
+        # damage is written with the triggers off, as a pre-guard database would hold.
+        with triggers_disabled():
+            ProductPresentation.objects.filter(pk=stale.pk).update(irc='999')
         unsafe = self.product(name='منبع خراب')
         ProductPresentation.objects.filter(pk=unsafe.pk).update(source_url='https://user:secret@example.org')
         context = product_comparison_context(candidate)

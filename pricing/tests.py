@@ -16,6 +16,7 @@ from django.db import connection, transaction
 from django.test import TestCase
 from django.urls import reverse
 
+from catalog.testing_irc import create_presentation
 from catalog.models import ProductPresentation
 from ingestion.receipts import stage_price_with_receipt
 from .importer import FIELDS, ImportValidationError, amount_to_rial, stage_csv
@@ -33,7 +34,7 @@ class PriceImportTests(TestCase):
             irc='001234', source_name='نمونه', source_url='https://example.org/product',
             verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc), published=True,
         )
-        self.product = ProductPresentation.objects.create(**self.product_data)
+        self.product = create_presentation(**self.product_data)
         self.row = dict(
             source_record_id='sample-1', irc='۰۰۱۲۳۴', manufacturer='شركت نمونه',
             strength='5 میلی گرم', dosage_form='قرص', package_description='10 عدد',
@@ -134,7 +135,7 @@ class PriceImportTests(TestCase):
         self.write_csv([{**self.row, 'package_description': '20 عدد'}])
         self.assertEqual(self.stage(commit=True)['unmatched'], 1)
         self.assertIsNone(PriceCandidate.objects.get().suggested_product)
-        ProductPresentation.objects.create(**self.product_data)
+        create_presentation(**self.product_data)
         self.write_csv([{**self.row, 'source_record_id': 'sample-2'}])
         self.assertEqual(self.stage(commit=True)['ambiguous'], 1)
         candidate = PriceCandidate.objects.get(source_record_id='sample-2')
@@ -294,7 +295,7 @@ class PriceObservationEndToEndTests(TestCase):
         cls.reviewer.user_permissions.add(*Permission.objects.filter(
             content_type__app_label='pricing',
             codename__in=['view_pricecandidate', 'review_pricecandidate']))
-        cls.product = ProductPresentation.objects.create(
+        cls.product = create_presentation(
             name_fa='فرآورده ساختگی', manufacturer='شرکت فرضی', strength='۵ میلی گرم',
             dosage_form='قرص', package_description='۱۰ عدد', irc='0000777',
             source_name='نمونه', source_url='https://example.org/product')

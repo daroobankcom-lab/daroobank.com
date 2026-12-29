@@ -128,6 +128,7 @@ WRITTEN_FILES = NEW_FILES + tuple(path.relative_to(ROOT).as_posix()
 DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
+    'docs/ARCHITECTURE_DECISIONS/0245-price-update-pipeline.md',
 )
 # Later documents that are not decision records, kept apart because the tuple above counts records.
 PLANS_ADDED_SINCE_MEASUREMENT = ('docs/LOCAL_REVIEW.md', 'docs/PRODUCTION_DEPLOYMENT_PLAN.md')
@@ -336,7 +337,7 @@ GUARD_CALL_COMMAND = 3
 MODULES_WITH_PERMISSION_READS = 21
 
 # ── the record census ──
-RECORD_COUNT = 243
+RECORD_COUNT = 242
 LEGACY_RECORDS = 209
 CURRENT_RECORDS = 33
 HIGHEST_LEGACY_NUMBER = '0209'

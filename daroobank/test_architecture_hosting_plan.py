@@ -114,7 +114,7 @@ ACCEPTED_PLANS_AFTER = ACCEPTED_PLANS + 1
 # off-host destination and so names providers, regions and deployment; and ADR 0242, whose own
 # path carries the word and whose context says deployment.
 RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 3
-STATUS_LINES_SAYING_DEVELOPMENT = 201
+STATUS_LINES_SAYING_DEVELOPMENT = 200
 STATUS_LINES_DISCLAIMING_DEPLOYMENT = 23
 DIAGRAM_NODES = ['Browser / future mobile', 'SSR web / versioned REST API', 'PostgreSQL',
                  'Authorized admin', 'Scheduler', 'Redis queue',
@@ -278,7 +278,7 @@ RECORDS_AFTER_THIS_ONE = (
     '0244-ci-supply-chain-plan.md',
     '0245-price-update-pipeline.md',
 )
-RECORDS_ADDED_SINCE_THE_PLAN = 4
+RECORDS_ADDED_SINCE_THE_PLAN = 3
 COMMAND_COUNT = owner_constant(BACKUP_SUITE, 'COMMAND_COUNT')
 PROJECT_MODEL_COUNT = owner_constant(BACKUP_SUITE, 'PROJECT_MODEL_COUNT')
 MIGRATION_MODULES = owner_constant(BACKUP_SUITE, 'MIGRATION_MODULES')
@@ -719,7 +719,7 @@ class DecisionRecordTests(SimpleTestCase):
         self.assertEqual(without, [FIRST_RECORD.name],
                          'a record gained or lost its Status line')
         self.assertEqual(len(without), RECORDS_WITHOUT_A_STATUS_LINE)
-        self.assertEqual(len(found) - len(without), 242,
+        self.assertEqual(len(found) - len(without), 241,
                          'the number of records with a line-level status moved')
         self.assertEqual(len(found) - len(without) - RECORDS_ADDED_SINCE_THE_PLAN, 238,
                          'the plan quotes the 238 measured before 0240 and 0241 gained their own')
@@ -1337,7 +1337,7 @@ class RelationTests(SimpleTestCase):
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.
         self.assertEqual(COMMAND_COUNT, 13, 'the command count moved')
-        self.assertEqual(MIGRATION_MODULES, 22, 'the migration-module count moved')
+        self.assertEqual(MIGRATION_MODULES, 25, 'the migration-module count moved')
         login_tokens = 'staff' + '_login|Staff' + 'LoginView|staff' + '/login'
         self.assertNotRegex(read(Path(__file__)), login_tokens,
                             'this suite named the login route, which moves the MFA suite\'s pin '

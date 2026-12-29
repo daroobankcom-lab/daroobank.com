@@ -225,6 +225,15 @@ check('the corrected tree carries no node_modules', 'node_modules' not in git('l
 check('the report names the final-tip run 52570531834', '52570531834' in R7)
 check('the report names the final branch tip 601872b', '601872b' in R7)
 
+
+# 14. The register table in the report against the log it was taken from.
+import re as _re
+table_rows = _re.findall(r'^\| \d+\. \| `(test_[a-z_]+)` \|$', R7, _re.M)
+measured_rows = [l.strip() for l in pathlib.Path('/tmp/ai06g-register-list.txt').read_text().splitlines() if l.strip()]
+check('the report table lists the twenty-five measured tests in order', table_rows == measured_rows and len(table_rows) == 25)
+check('the working tree is clean and the branch matches the remote',
+      git('status', '--porcelain') == '' and git('rev-parse', 'HEAD') == git('rev-parse', 'origin/arena/4155a4b9-daroobank-com'))
+
 failed = [c for c in checks if not c[1]]
 for name, ok, detail in checks:
     print(('ok   ' if ok else 'FAIL ') + name + (f'   [{detail}]' if detail and not ok else ''))

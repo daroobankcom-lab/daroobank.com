@@ -133,7 +133,7 @@ started at 04:53:24Z and the rest followed it so nothing shared a database with 
 
 | Check | How | Result |
 |---|---|---|
-| Full synthetic suite | `manage.py test --settings=daroobank.synthetic_test_settings --noinput` | **`Ran 2227 tests in 1199.487s` — `OK (skipped=10)`** at 05:13:17Z |
+| Full synthetic suite | `manage.py test --settings=daroobank.synthetic_test_settings --noinput` | **`Ran 2227 tests in 1199.487s` — `OK (skipped=10)`** at 05:13:17Z, and again after every other check had run: **`Ran 2227 tests in 1189.579s` — `OK (skipped=10)`** at 06:31Z |
 | `.env` shapes | the port of the changed functions beside an independent Compose implementation | **49 checks: 48 agree, 1 divergence**, which is the duplicate name the script now refuses |
 | Database encoding, new-style cluster | `SHOW server_encoding`, `pg_database` | `UTF8`, collation and ctype `C.UTF-8 / C.UTF-8` |
 | The image's gate, UTF-8 database | `python -m tools.wait_for_database` | exit **0**, prints `Database encoding: UTF8.` |
@@ -371,7 +371,7 @@ has no such failures.
 |---|---|---|
 | Current directory | `/tmp/ai06e`, a worktree at `3752aaeb` with only the patch applied | `/home/user/daroobank.com` at `277658a` |
 | Tests run | 2227 | 2227 |
-| Duration | 1199.487 s | 1221.457 s |
+| Duration | 1199.487 s, and 1189.579 s on the second run | 1221.457 s |
 | Result | **`OK (skipped=10)`** | `FAILED (failures=21, skipped=10)` |
 | Failing tests | none | 21, all in the population families: `the_tracked_population_is_what_the_plan_says`, `the_document_totals_move_by_exactly_this_delivery`, `the_document_counts_the_plan_quotes_are_reproducible` (3), `the_paired_counts_are_reproducible` (3), `the_five_empty_nodes_are_still_empty`, `the_tree_still_contains_no_pooler`, `the_named_role_exists_only_in_a_document`, `the_envelope_key_is_made_and_destroyed_by_the_test`, `the_pin_constants_are_read_from_their_owners`, and six more of the same kind |
 
@@ -407,9 +407,9 @@ branch, and it disappears on the tree AI-00 takes.
 | §3 `.env` correctness: `export`, quotes, BOM, CRLF, case-sensitive names, duplicates refused, stale demo flag, invalid demo configuration | §3, §4 | 49 checks; 48 agree with Compose; the 49th is the refusal |
 | §4 Windows and Docker tests: PS 5.1, PS 7, real Compose, real PostgreSQL, UTF-8 init, `SQL_ASCII` refusal, Persian round-trip, seed, seed twice, stop/restart, volume persistence, occupied port, missing Docker, interrupted start | §4, §4.1, §4.3, §4.4, §7.1 | all covered — locally where possible, in CI for the container and PowerShell side; the exact split is in the tables |
 | §4 "Re-run on the clean application candidate; do not change pins until the exact final tree has been counted" | §4, §4.2, §7.2 | the suite on `a2993b35…` is green with the pins as they are |
-| §5 Owner's local review: one documented process, eight steps, demo banner, fabricated labels, separate demo database, no real price or clinical content | §5, §5.1 | done; the repository's own browser harness passes |
+| §5 Owner's local review: one documented process, eight steps, demo banner, fabricated labels, separate demo database, no real price or clinical content | §5, §5.1, §5.2 | done; the repository's own browser harness passes and the screenshots show the banner |
 | §6 Production image: pin a tested base digest, rebuild, scan Python and OS packages, report every remaining finding, no publication | §6, §6.1, §6.2 | **partly** — the image is built and scanned in CI with 234 findings reported; **the base digest is not pinned** and that is stated as an open item |
-| §7 Deliverables | §7 | all listed, with the patch checksum and the final tree |
+| §7 Deliverables, and report-only files kept out of the application tree | §7, §7.1 | all listed; the integrated tree contains no report, log or screenshot |
 | §8 ≥7,200 s of genuine active work, append-only log with UTC, epoch and monotonic seconds | `ai06e-worklog.md` | see the log's last row |
 | §9 Boundaries: no `main`, no PR #36, no destructive cleanup of the owner's database, no deployment | §1, §5.2, §7.2 | observed; the one volume-removing script is CI-only and guarded, with its blind spot reported (§8) |
 

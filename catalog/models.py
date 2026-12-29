@@ -415,13 +415,22 @@ class PresentationSynonym(models.Model):
         constraints = [models.UniqueConstraint(fields=['presentation', 'term_normalized'],
                                                name='catalog_synonym_unique_per_presentation')]
 
-    def save(self, *args, **kwargs):
+    def clean(self):
+        """N-3: reject a term whose *normalized* form cannot fit the column.
+
+        NFKC can expand a short term: 12 x U+FDFA is 12 characters in and 216 out,
+        so a raw-length check alone lets a database ``DataError`` through. The
+        bound is checked on the normalized value at the model, at the service
+        (``validate_synonyms``) and in the database (migration ``0013``).
+        """
+        super().clean()
         self.term_normalized = normalize_search(self.term)
-        # NFKC can expand: 12 x U+FDFA (12 characters in, 216 out) would reach a
-        # varchar(200) column as a database error instead of a field error. The
-        # service validates this, but the model is written directly by scripts,
-        # tests and future code, so the bound belongs here as well.
         if len(self.term_normalized) > 200:
+            raise ValidationError({'term': 'مترادف پس از نرمال‌سازی بیش از ۲۰۰ نویسه می‌شود.'})
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        if len(self.term_normalized) > 200:      # defensive: clean() already refuses
             raise ValidationError('مترادف پس از نرمال‌سازی بیش از ۲۰۰ نویسه می‌شود.')
         return super().save(*args, **kwargs)
 

@@ -1,0 +1,70 @@
+AI-02 final audit bundle — manifest
+
+Audited base      : 20aeea391d92dc73d1dc7e1f62bddd52a36ae334 (tree ca0ea1fd7b9d75a42aba4568250a9e224b08764a)
+Application commit: d150075 (fix 997065d + keyed-site reconciliation)
+Evidence commit   : the branch tip containing this file (no application path differs from d150075)
+
+Contents
+--------
+  AI02_FINAL_AUDIT_REPORT.md                                        29160 bytes
+  evidence/attribution-probe.json                                    1239 bytes
+  evidence/contract-dump.json                                        3162 bytes
+  evidence/f7-repair-decimal.txt                                      788 bytes
+  evidence/integration-probe-canonical.json                           400 bytes
+  evidence/integration-probe-fixed.json                               620 bytes
+  evidence/normalization-parity.json                                 4990 bytes
+  evidence/protocol-probe.json                                       1605 bytes
+  evidence/series-compare.tsv                                        2550 bytes
+  evidence/suite-canonical-catalog.log                              23010 bytes
+  evidence/suite-canonical-full.log                                 24977 bytes
+  evidence/suite-final-commit.log                                    2846 bytes
+  evidence/suite-pins-after-keyed-site-fix.log                       1090 bytes
+  evidence/suite-pins-worktree.log                                    611 bytes
+  evidence/suite-projection-repair-after-fix.log                      423 bytes
+  evidence/migrations/backward-0009.log                               200 bytes
+  evidence/migrations/backward-0010.log                               216 bytes
+  evidence/migrations/backward-0011.log                               208 bytes
+  evidence/migrations/backward-0012.log                               213 bytes
+  evidence/migrations/backward-0013.log                               221 bytes
+  evidence/migrations/backward-0014.log                               222 bytes
+  evidence/migrations/backward-0015.log                               152 bytes
+  evidence/migrations/drill-summary.txt                               468 bytes
+  evidence/migrations/forward-all.log                                2500 bytes
+  evidence/migrations/forward-from-0009.log                           523 bytes
+  evidence/migrations/inspection-after-drill.json                    1177 bytes
+  evidence/migrations/migrate-audit-protocol.log                     2500 bytes
+  evidence/probes/irc_normalize_probe.json                            421 bytes
+  evidence/probes/n1_projection_probe.json                           1947 bytes
+  evidence/probes/n3_synonym_probe.json                              5271 bytes
+  evidence/probes/race_and_latency_probe.json                        1147 bytes
+  evidence/restore/drillencrypted-refusal.txt                         158 bytes
+  evidence/restore/drillrestored-refusal.txt                          158 bytes
+  evidence/restore/evidence-md5-restored.txt                           33 bytes
+  evidence/restore/evidence-md5-source.txt                             33 bytes
+  evidence/restore/holders-md5-restored.txt                            33 bytes
+  evidence/restore/holders-md5-source.txt                              33 bytes
+  harness/attribution_probe.py                                       4768 bytes
+  harness/integration_probe.py                                       7001 bytes
+  harness/irc_normalize_probe.py                                     4665 bytes
+  harness/make_manifest.py                                           1812 bytes
+  harness/migration_drill.sh                                         2144 bytes
+  harness/n1_projection_probe.py                                     7928 bytes
+  harness/n3_synonym_probe.py                                        5760 bytes
+  harness/protocol_probe.py                                          9278 bytes
+  harness/race_and_latency_probe.py                                  6352 bytes
+  harness/restore_drill.sh                                           4967 bytes
+  harness/run_probes.sh                                              1598 bytes
+  harness/run_suite.sh                                                864 bytes
+  logs/WORKLOG.tsv                                                   7734 bytes
+
+Provenance of the seven patches compared against the canonical tree
+-----------------------------------------------------------------
+  c4f084605bcbad843348c748531075da6dad836dec2a62251870852626864374  ai02_stageA_evidence/patches/05_irc_acknowledgement_registry.patch
+  6e3a4ecdcdebcf1bc1691cee859ba84bb976b397fcda408e15291bf2dd79db9c  ai02_stageA_evidence/patches/06_irc_projection_derived.patch
+  17812a526e70693507b286885713a70c93450fc0713f7a6c155f9e63181a5e3f  ai02_stageA_evidence/patches/07_synonym_bound_and_package_census.patch
+  f664869db1e7c7b0cf1af91d1451f49db7449d0bb185eebdc5640e5af1357ba0  ai02_stageA_evidence/patches/08_legacy_backfill_evidence_guards.patch
+  f4da75d9e277e1ecf6e048ba30b075a56838eed25914410723f5128f784b79fb  ai02_stageA_evidence/patches/09_repair_swap_and_inspection_policy.patch
+  881736ca2660aefce667b95d7bf2fbbdea6676f7e61d2cdb5a2890ca3698139c  ai02_stageA_evidence/patches/10_stage_a_d_tests_and_fixtures.patch
+  40498b4d8b014b8049006338422aa36cda9c43566a81e3d1137d5eadf2fba71f  ai02_stageA_evidence/patches/11_evidence_protect_and_pin_reconciliation.patch
+
+Verify   : (cd ai02_final_audit && sha256sum -c SHA256SUMS.txt)

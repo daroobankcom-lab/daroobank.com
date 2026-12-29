@@ -278,7 +278,7 @@ class StaffSessionGuardTests(TestCase):
             after[name] = response.status_code
             self.assertEqual(response.status_code, 302, name)
             self.assertTrue(response['Location'].startswith(login), response['Location'])
-        self.assertEqual(len(after), 53)
+        self.assertEqual(len(after), 57)
         self.assertEqual(set(after.values()), {302})
 
     def test_public_read_paths_are_not_guarded(self):

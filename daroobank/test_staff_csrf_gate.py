@@ -75,6 +75,9 @@ class StaffCsrfGateTests(TestCase):
             'staff_price_detail': {'pk': rows.price.pk},
             'staff_price_review_inspection': {'pk': rows.price.pk},
             'staff_price_review': {'pk': rows.price.pk},
+            'staff_price_observation_detail': {'pk': rows.observation.pk},
+            'staff_price_observation_action': {'pk': rows.observation.pk},
+            'staff_price_promote': {'pk': rows.price_obs_candidate.pk},
             'staff_clinical_detail': {'pk': rows.draft.pk},
             'staff_clinical_review_inspection': {'pk': rows.draft.pk},
             'staff_clinical_lineage': {'pk': rows.draft.pk},
@@ -217,11 +220,8 @@ class StaffCsrfGateTests(TestCase):
             with self.subTest(route=name):
                 self.assertIn('no-store', response['Cache-Control'])
                 if name in POST_ONLY_ROUTES:
-                    # An empty submission reaches form handling and fails validation, except the
-                    # observation action, whose permission check passes for a full account and
-                    # whose missing observation then answers 404 before any form exists.
-                    self.assertEqual(response.status_code,
-                                     404 if name == 'staff_price_observation_action' else 400)
+                    # An empty submission reaches form handling and fails validation.
+                    self.assertEqual(response.status_code, 400)
                 elif name in DUAL_METHOD_ROUTES or name == 'staff_login':
                     self.assertIn(response.status_code, (200, 400))
                 elif name == 'staff_logout':

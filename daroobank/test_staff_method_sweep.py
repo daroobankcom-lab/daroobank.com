@@ -133,7 +133,7 @@ class StaffMethodSweepTests(TestCase):
             groups.setdefault(self.group_of(name), []).append(name)
         self.assertEqual(len(groups['safe-only']), 33)
         self.assertEqual(len(groups['dual']), 13)
-        self.assertEqual(len(groups['post-only']), 9)
+        self.assertEqual(len(groups['post-only']), 11)
         self.assertEqual(sorted(groups['staff_login'] + groups['staff_logout']), list(AUTH_ROUTES))
         self.assertEqual(sum(len(value) for value in groups.values()), 55)
 

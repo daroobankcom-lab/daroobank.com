@@ -98,7 +98,7 @@ class StaffSessionLifecycleTests(TestCase):
 
     def test_the_walk_covers_every_matrix_route(self):
         self.assertEqual(len(ROUTES), 57)
-        self.assertEqual(len({name for name, _kwargs, _method, _requirement in ROUTES}), 53)
+        self.assertEqual(len({name for name, _kwargs, _method, _requirement in ROUTES}), 57)
         self.assertNotIn(LOGIN, {name for name, _kwargs, _method, _requirement in ROUTES})
         self.assertNotIn(LOGOUT, {name for name, _kwargs, _method, _requirement in ROUTES})
 

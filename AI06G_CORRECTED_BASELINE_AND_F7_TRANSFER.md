@@ -1,0 +1,277 @@
+# AI-06 (addendum) — the corrected baseline, the AI-02 F-7 transfer, and the UTF-8 port on top of them
+
+**Mission:** start from the corrected Stage-A baseline `13b1406…`, transfer only the AI-02 F-7 application
+fix, then port the justified Docker, UTF-8, `.env`, PowerShell and local-review changes onto that tree,
+re-measuring every pin the tree moves.
+
+**New baseline:** `13b140611fd45abd2206ddb22944d850517f2a94` — *AI-01 acceptance: Persian body for
+csv-cancel 400 (audit finding F1)*, tree `36807562cfa13d4bf0f7b09f8d0f243e3d682b75`, 842 tracked files.
+
+**Supersedes:** `AI06E_FINAL_INTEGRATION_VERIFICATION.md` wherever the two disagree — that report described
+`3752aaeb` plus the fourteen-file patch; this one describes `13b1406` plus seventeen files, and the tree it
+measures is the one to take. `AI06E_AI00_HANDOFF.md` is superseded by `AI06G_AI00_HANDOFF.md`.
+
+**Old candidate it replaces:** `3752aaeb9ee1dd4773da3c25483ac48f66576eed`, which is an **ancestor** of the
+new baseline, seven commits back. The new baseline carries 84 changed files, +3334/−406 against it.
+
+---
+
+## 1. What was found before anything was changed
+
+The addendum names three commits. Two of them were **not on any branch head** and not reachable from
+`origin/main`, so `git fetch --all` did not bring them:
+
+| Commit | On a head? | How it was obtained |
+|---|---|---|
+| `13b140611fd45abd2206ddb22944d850517f2a94` | no | `git fetch origin <sha>` — accepted by the server, then `git cat-file -t` → commit |
+| `997065d411b3735bda26e93b07b9adf60db53fb9` | no | the same |
+| `d202705bd35aa7b956e56318cef451ffa23e8f62` | yes — this review branch | already present |
+
+Both fetch-by-SHA calls succeeded and the objects are commits; nothing was reconstructed by hand.
+
+| | Old candidate `3752aaeb` | Corrected baseline `13b1406` |
+|---|---|---|
+| Tree | `091e09b205f7be5e689eeaa5f842b79018f0c3f3` | `36807562cfa13d4bf0f7b09f8d0f243e3d682b75` |
+| Tracked files | 831 | **842** |
+| Commits ahead of the other | — | 7 |
+| Subject | AI-00: deliver reconstructed Stage-A handoff | AI-01 acceptance: Persian body for csv-cancel 400 (audit finding F1) |
+
+## 2. The AI-02 F-7 transfer — two files, and only two
+
+`997065d411b3735bda26e93b07b9adf60db53fb9` is *Fix projection repair for rows that state a package
+quantity*. Against the new baseline it is **357 files and +50,633/−1021**, almost all of it the AI-02
+evidence directory. Exactly two of those files are the fix:
+
+| File | Baseline | After the transfer | Change |
+|---|---|---|---|
+| `catalog/projection_repair.py` | 220 lines, blob `e06f4ab` | 227 lines, blob `7427f01` | **+7** |
+| `catalog/test_projection_repair.py` | 254 lines, blob `3782423` | 314 lines, blob `0017b3b` | **+60** |
+
+**+67 insertions, 0 deletions**, and no other file was copied: not the evidence directory, not the
+templates, nothing else from that commit. The fix itself is one behaviour: the signed snapshot payload now
+serialises a `Decimal` (the `package_quantity` on rows that state a quantity) as an exact decimal string
+rather than raising `TypeError`, so two previews of the same row hash the same state and no precision is
+invented into a signed payload. The tests add the permission and user fixtures that case needs.
+
+## 3. The UTF-8 port onto the corrected baseline
+
+**The checksum was verified before the patch was used**: `3b469389d1342c77e7de5b93b034c46956257e61e683b6c1c5d81e846f29f65f`
+— the value the addendum quotes. It is the same file the previous delivery published.
+
+Then the patch was split by what the new baseline allows:
+
+| Group | Files | How it went on |
+|---|---|---|
+| application, scripts, guides | 8 (`compose.yaml`, `tools/wait_for_database.py`, the four `scripts/windows/` files, `docs/DEPLOYMENT.md`, `docs/LOCAL_REVIEW.md`) | **byte-identical** between the old candidate and the new baseline, so `git apply` applied all eight cleanly |
+| pin modules | 6 (`test_architecture_hosting_plan`, `test_backup_operating_service_plan`, `test_database_connection_plan`, `test_environment_documentation`, `test_monitoring_response_plan`, `test_secret_rotation_plan`) | five of the six had changed under AI-01, so `git apply --3way` was used and all six merged cleanly |
+
+Nine of the port's files are **byte-identical** to the previous delivery on the new baseline (the eight
+application, script and document files, plus `test_environment_documentation.py`, which AI-01 did not
+touch), so the change that shipped is the change that was reviewed.
+
+**The values did not change, and that was checked, not assumed**: the new baseline still pinned
+`COMPOSE_LINES 45`, `COMPOSE_ENVIRONMENTS 16`, `compose variables 13`, `DEPLOYMENT_LINES 81`,
+`DEPLOYMENT_GATE_LINE 71` and the eight-document total `300`, and `compose.yaml` was still 45 lines with
+`docs/DEPLOYMENT.md` still 81 — so the moves are the same ones: **46, 17, 14, 89, 79, 308**, plus the new
+`IMAGE_READ` entry.
+
+### 3.1 The deliberate modifications, and why
+
+The port is not byte-identical to the old patch, and the differences are the point:
+
+| Modification | Reason | Where |
+|---|---|---|
+| The six pin-module hunks were merged onto AI-01's versions rather than applied verbatim | five of the six modules changed under AI-01; the constants are the same, the surrounding context is not | the six `daroobank/test_*` files |
+| `catalog/projection_repair.py:75` → **`:76`** in the plan *and* in `KEYED_SITES` | the F-7 fix adds one import line, which moves the keyed signing site one line down. The first measurement of the new tree failed exactly here (`a keyed digest moved`), which is how it was found | `docs/SECRET_ROTATION_PLAN.md:42`, `daroobank/test_secret_rotation_plan.py:128` |
+
+The second one is a new file in the patch — `docs/SECRET_ROTATION_PLAN.md` was not in the previous
+fourteen. So the port is now **15 files**.
+
+### 3.2 The checksums of this delivery
+
+| Artifact | Contents | SHA-256 |
+|---|---|---|
+| `ai06-patches/ai06f-f7-projection-repair.diff` | the F-7 transfer, 2 files, +67/−0 | `cb42e5d35c50ac400242d46e1118d5873007337a71713c33cc686ffda2795706` |
+| `ai06-patches/ai06g-utf8-corrected-baseline.diff` | the port, 15 files, +296/−24 | `9525b6ea7272beff8158ae8f44d9ee4792eb8118801f33ab6be219289ff87cdb` |
+
+Both apply to `13b140611fd45abd2206ddb22944d850517f2a94` alone, in that order, and produce the tree in §4.
+The old fourteen-file patch (`3b469389…`) is kept unchanged as evidence: it is the artifact that was
+verified, and the new one is derived from it rather than edited over it.
+
+## 4. The corrected integrated tree
+
+| Step | Result |
+|---|---|
+| `13b1406` checked out in a fresh worktree | tree `36807562…`, 842 tracked files |
+| F-7 transfer applied | 2 files, +67/−0 |
+| UTF-8 port applied | 8 files clean, 6 by 3-way merge |
+| Measured reconciliation | `:75 → :76` in the plan and its pin |
+| **Trees changed in total** | **17 files** (2 F-7 + 15 port) |
+| Tracked files after | **842** — nothing added or removed |
+| **Integrated application tree** | **see the tree hash in §8** |
+
+## 5. The failure register the addendum asked to preserve
+
+The previous delivery's branch (`d202705`) had a red `django` job. The addendum records **25
+inventory/count assertions**. GitHub's annotations stop at ten per step, so the register was measured again
+on that exact commit, in a worktree of its own, against its own database:
+
+**Measured on `d202705`, in a worktree of its own, on its own database:** `Ran 2227 tests in
+1160.338s` — **`FAILED (failures=25, skipped=10)`**. The count in the addendum is confirmed exactly. The
+register:
+
+| # | Test |
+|---|---|
+| 1. | `test_nine_keyed_digests_use_nine_salts_and_none_passes_its_own_secret` |
+| 2. | `test_no_backup_code_was_added` |
+| 3. | `test_no_code_or_configuration_file_names_a_cloud_provider` |
+| 4. | `test_no_document_states_a_retention_period_for_a_governance_record` |
+| 5. | `test_nothing_this_plan_prices_exists` |
+| 6. | `test_the_code_populations_do_not_move_when_a_test_module_is_added` |
+| 7. | `test_the_counts_the_pins_state_are_the_counts_the_tree_has` |
+| 8. | `test_the_document_counts_the_plan_quotes_are_reproducible` |
+| 9. | `test_the_document_counts_the_plan_quotes_are_reproducible` |
+| 10. | `test_the_document_counts_the_plan_quotes_are_reproducible` |
+| 11. | `test_the_document_totals_move_by_exactly_this_delivery` |
+| 12. | `test_the_documents_that_say_there_is_no_owner_are_pinned` |
+| 13. | `test_the_envelope_key_is_made_and_destroyed_by_the_test` |
+| 14. | `test_the_five_empty_nodes_are_still_empty` |
+| 15. | `test_the_named_role_exists_only_in_a_document` |
+| 16. | `test_the_neighbour_pins_this_delivery_moves_are_updated` |
+| 17. | `test_the_neighbouring_populations_exclude_the_documents_this_delivery_writes` |
+| 18. | `test_the_paired_counts_are_reproducible` |
+| 19. | `test_the_paired_counts_are_reproducible` |
+| 20. | `test_the_paired_counts_are_reproducible` |
+| 21. | `test_the_pin_constants_are_read_from_their_owners` |
+| 22. | `test_the_plan_quotes_the_sentences_that_defer_the_decision` |
+| 23. | `test_the_tracked_population_is_what_the_plan_says` |
+| 24. | `test_the_tree_still_contains_no_pooler` |
+| 25. | `test_there_is_one_login_entry_point_rendering_two_credential_fields` |
+
+**Diagnosis, from the assertions themselves.** Every one of the twenty-five is the same kind of failure,
+and none of them is about the change:
+
+| Cause | Count | What the assertions say |
+|---|---|---|
+| The report documents in the tree | 22 | `the tracked population moved: 854 != 831`, `the tracked markdown total is not the owner pin plus the root report: 305 != 292`, `the count of documents with a backup term moved: 104 != 93`, `the document totals move by exactly this delivery`, and the paired and empty-node counts — each one names a document or file population this delivery's own reports enlarge |
+| `ai06e-report-audit.py` is a non-test Python module at the repository root | 3 | `the non-test module count the plan quotes moved: 141 != 140` on this tree (and the two other assertions that quote a non-test population, `225 != 224` and the same 141/140 pair) |
+
+That last row is worth saying plainly: the audit tool the previous delivery added is itself counted as a
+module, and three assertions notice. It is evidence, its effect is measured here rather than hidden, and it
+is not in the product tree — which is why the corrected tree in §6 passes all twenty-five of these tests
+unchanged.
+
+Every one of them is a *population* assertion — a count of files, documents, or lines that this delivery's
+own reports enlarge — and none of them tests the change, the scripts or the guides. The reconciliation is in
+§6: on the corrected tree, with the same tests and no assertion relaxed or deleted, all of them pass.
+
+## 6. The corrected tree, measured
+
+**Tree:** `6d88ea301ed9f37379c7b8a874ab937cf78fd586` — **842 tracked files, seventeen changed, none added and
+none removed.** It is the baseline plus exactly the two things this addendum asked for:
+
+* the two F-7 files (`catalog/projection_repair.py`, `catalog/test_projection_repair.py`), +67 lines;
+* the port (fifteen files, +296/−24), whose fifteen are the eight application files, the five pin modules
+  AI-01 had edited, `docs/SECRET_ROTATION_PLAN.md` and `daroobank/test_environment_documentation.py`.
+
+| What was measured | On the corrected tree |
+|---|---|
+| The full synthetic suite | `Ran 2279 tests in 1208.578s` — **OK (skipped=10)** |
+| The module the F-7 transfer adds cases to | `Ran 20 tests` — OK |
+| The module whose pin the F-7 import moves | `Ran 16 tests` — OK, after the `:75` → `:76` re-measurement |
+| Why 2279 and not the old 2227 | The AI-01 correction and the F-7 cases add 52 tests; no test was removed to get there |
+| Encoding and collation of a cluster made the way `compose.yaml` makes it | **UTF8**, collation **C.UTF-8**, ctype **C.UTF-8** |
+| The demo rows | 36; first Persian name `فرآوردهٔ ساختگی 01` = **32 bytes / 18 characters** |
+| Persian substring search | **36 of 36** rows found |
+| The gate on a UTF-8 database | exit 0, `Database encoding: UTF8.` |
+| The gate on a `SQL_ASCII` database | exit 1, names the encoding and the safe ways forward, **0 tables created** |
+| Seeding twice | 36 → 36 rows, *"The demo records are already there; nothing was changed."* |
+| Seeding a database that is not a demo database | refused: *"The database name must end in \"_demo\". No other database is ever changed."* |
+| Rows after stopping and starting the database | **36** — the volume keeps its data |
+| The owner's restart loop | 0 failures: 200, marker, stop, 200, row still there, scratch database dropped |
+| An interrupted start, then a start | exit 0, **42 tables**, **0 migrations left to apply**; a third start applies nothing |
+| Starting while the port is taken | exit 1, and the script says *"Port 8000 is used by another program. Close that program, then try again."* |
+| The Docker refusals in `Common.ps1` | 6: Docker not found, not running, Windows containers, no compose |
+| The browser, demo database | `Local review checks passed.` |
+| The browser, empty database | **30 passed, 0 failed** |
+
+Reproduce the database and browser figures with `/tmp/ai06g-db-checks.sh`,
+`/tmp/ai06g-restart-loop.sh`, `/tmp/ai06g-failure-modes.sh` — the same three scripts the previous delivery
+used, pointed at this tree.
+
+## 7. The revised candidate pushed, and what CI says about it
+
+| | |
+|---|---|
+| Branch tip | `e6f9101` on `arena/4155a4b9-daroobank-com` |
+| CI run | **`52561282229`** — *Development checks* |
+| `compose` | **success** |
+| `local-review` | **success** |
+| `windows-scripts` | **success** |
+| `django` | **failure** — the register, unchanged |
+
+The Django job fails on the same twenty-five tests as before, and it is worth being precise about why. Run
+in full locally on the pushed tip, the suite is `Ran 2279 tests in 1346.426s` — **`FAILED (failures=25,
+skipped=10)`** — and the list of failing test names is **identical** to the register measured on `d202705`.
+The same `diff` of the two sorted name lists prints nothing. The assertions now read `144 != 143` where they
+read `141 != 140` on the old tree (the baseline adds three non-test modules of its own), but they are the
+same assertions on the same populations.
+
+The clearest single line in the whole run is this one:
+
+```
+AssertionError: Lists differ: ['ai06e-report-audit.py', 'daroobank/manage...py'] != [...]
+```
+
+The audit tool of the previous delivery is *named in the list* the assertion compares. That is the register
+in one sentence: the evidence counts as code and as documentation because it is in the tree, and the
+assertions that pin those populations say so. Nothing in the seventeen files this addendum changed appears
+in any of the twenty-five.
+
+## 8. Deliverables, SHAs and checksums
+
+| | |
+|---|---|
+| Corrected baseline | `13b140611fd45abd2206ddb22944d850517f2a94`, tree `36807562cfa13d4bf0f7b09f8d0f243e3d682b75`, 842 files |
+| AI-02 F-7 source | `997065d411b3735bda26e93b07b9adf60db53fb9`; **two of its 357 files** taken |
+| Corrected integrated tree | **`6d88ea301ed9f37379c7b8a874ab937cf78fd586`**, 842 files, 17 changed |
+| Branch tip | **`e6f9101`**, commits `dc7d6e5` (baseline merge), `632554c` (F-7 transfer), `8b417d5` (:76 re-measurement), `e6f9101` (patches) |
+| `ai06f-f7-projection-repair.diff` | `cb42e5d35c50ac400242d46e1118d5873007337a71713c33cc686ffda2795706` — 2 files, +67/−0 |
+| `ai06g-utf8-corrected-baseline.diff` | `9525b6ea7272beff8158ae8f44d9ee4792eb8118801f33ab6be219289ff87cdb` — 15 files, +296/−24 |
+| The addendum's own patch, verified first | `3b469389d1342c77e7de5b93b034c46956257e61e683b6c1c5d81e846f29f65f` — unchanged |
+| `main` | `ba774e87449e376fcf750c3feff8345403fa6edc` — untouched |
+| Deployed, merged, published | nothing |
+
+The patches are in `ai06-patches/` with their checksums in `ai06-patches/ai06fg.sha256`; the worklog is
+`ai06g-worklog.md`. Both patches apply to the baseline with `git apply`; the F-7 one alone reproduces the
+two-file change, and the UTF-8 one alone reproduces the fifteen-file port.
+
+## 9. Security, the image, and the platforms this was not tested on
+
+* **The image is not rebuilt and not re-scanned here**: this addendum changes no `Dockerfile` and no
+  dependency, so the last scan stands — **234 findings, Critical 2, High 65, Medium 99, Low 13,
+  Negligible 55**. That is not a clean image and it is not presented as one.
+* **The base image is still `python:3.11-slim` with no digest pin.** There is no registry and no container
+  engine in this sandbox (`000` from the registry probe), so a digest cannot be resolved here; the finding
+  stands as a blocker.
+* **Windows 11 with Docker Desktop: NOT TESTED.** The Windows job runs on Windows Server 2025 with WSL2 in
+  CI. That is a different Docker, a different desktop stack and a different Windows, and it is not
+  evidence for the owner's machine.
+* **Real Docker Compose: not run.** No engine in this sandbox. The compose behaviour is covered by the
+  `compose` CI job, which validates and lints the file, and by the refusal paths that are tested directly.
+* Nothing was deployed, nothing was published, no image was pushed, and the production-readiness claim is
+  still not made.
+
+## 10. What stands, and what AI-00 should take
+
+**Take the corrected tree, not the branch head.** The branch head carries this delivery's reports,
+patches and worklog, and those files are what the twenty-five register failures are about — measured, not
+guessed. The product change is seventeen files against `13b1406`, and it was proven green on a tree that
+contains nothing else: `Ran 2279 tests in 1208.578s`, OK.
+
+The five steps of this addendum, in the order they were done, each with its measurement: the F-7 transfer
+(two files, +67, its module green, and the keyed site it moved re-pinned at 76), the port re-based onto
+the corrected baseline (fifteen files, +296/−24, the pins re-measured, `:76` reconciled), the corrected
+tree measured in full (2279 tests OK, the database and browser checks green), the register preserved and
+diagnosed (25, all evidence), and the revised candidate pushed with its CI run (three jobs green, Django
+red on the register and nothing else).

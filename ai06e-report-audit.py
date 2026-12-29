@@ -117,6 +117,61 @@ for section in ('## 1. ', '## 2. ', '## 3. ', '## 4. ', '## 5. ', '## 6. ', '## 
                 '## 9. '):
     check(f'report has {section.strip()}', section in REPORT)
 
+
+# 9. The addendum's numbers (mission 7), each against the artifact it came from.
+R7 = pathlib.Path('/tmp/AI06G_CORRECTED_BASELINE_AND_F7_TRANSFER.md').read_text()
+TREE7 = '/tmp/ai06g'
+check('corrected baseline is 13b1406', git('rev-parse', '13b1406') ==
+      '13b140611fd45abd2206ddb22944d850517f2a94')
+check('F-7 source is 997065d', git('rev-parse', '997065d') ==
+      '997065d411b3735bda26e93b07b9adf60db53fb9')
+check('corrected tree hash is the index of the corrected worktree',
+      git('write-tree', cwd=TREE7) == '6d88ea301ed9f37379c7b8a874ab937cf78fd586', git('write-tree', cwd=TREE7))
+check('842 files in the corrected tree', len(git('ls-files', cwd=TREE7).splitlines()) == 842)
+check('17 files changed against the baseline', len(git('diff', '--cached', '--name-status', '13b1406', cwd=TREE7).splitlines()) == 17)
+f7 = git('apply', '--numstat', f'{BRANCH}/ai06-patches/ai06f-f7-projection-repair.diff').split('\n')
+check('F-7 patch is two files, 67 insertions, no deletions',
+      len(f7) == 2 and sum(int(r.split('\t')[0]) for r in f7) == 67 and sum(int(r.split('\t')[1]) for r in f7) == 0)
+u8 = git('apply', '--numstat', f'{BRANCH}/ai06-patches/ai06g-utf8-corrected-baseline.diff').split('\n')
+check('UTF-8 patch is 296 insertions and 24 deletions over 15 files',
+      len(u8) == 15 and sum(int(r.split('\t')[0]) for r in u8) == 296 and sum(int(r.split('\t')[1]) for r in u8) == 24)
+for name, want in (('ai06f-f7-projection-repair.diff', 'cb42e5d35c50ac400242d46e1118d5873007337a71713c33cc686ffda2795706'),
+                   ('ai06g-utf8-corrected-baseline.diff', '9525b6ea7272beff8158ae8f44d9ee4792eb8118801f33ab6be219289ff87cdb')):
+    got = subprocess.run(['sha256sum', f'{BRANCH}/ai06-patches/{name}'], capture_output=True, text=True).stdout.split()[0]
+    check(f'{name} sha256', got == want, got)
+    check(f'{name} sha256 quoted in the report', want in R7)
+check('the addendum patch checksum is quoted', '3b469389d1342c77e7de5b93b034c46956257e61e683b6c1c5d81e846f29f65f' in R7)
+corrected = pathlib.Path('/tmp/ai06g_suite.log').read_text()
+check('the corrected suite the report quotes ran 2279 tests in 1208.578s and was OK',
+      'Ran 2279 tests in 1208.578s' in corrected and 'OK (skipped=10)' in corrected)
+reg = pathlib.Path('/tmp/ai06g_register.log').read_text()
+check('the register run the report quotes is 2227 tests and 25 failures',
+      'Ran 2227 tests in 1160.338s' in reg and 'FAILED (failures=25, skipped=10)' in reg)
+tip = pathlib.Path('/tmp/ai06g_branch_suite.log').read_text()
+check('the pushed tip the report quotes ran 2279 tests, failed 25',
+      'Ran 2279 tests in 1346.426s' in tip and 'FAILED (failures=25, skipped=10)' in tip)
+names_reg = sorted(l.split(' (')[0].replace('FAIL: ', '') for l in reg.splitlines() if l.startswith('FAIL: '))
+names_tip = sorted(l.split(' (')[0].replace('FAIL: ', '') for l in tip.splitlines() if l.startswith('FAIL: '))
+check('the two failure lists are identical', names_reg == names_tip and len(names_reg) == 25)
+check('the register names the audit tool', 'ai06e-report-audit.py' in tip)
+db = pathlib.Path('/tmp/ai06g-db-checks.log').read_text()
+for needle in ('UTF8', 'C.UTF-8 / C.UTF-8', '36 rows;', '32 bytes / 18 characters',
+               '36 of 36', "prints 'Database encoding: UTF8.'", '0 tables', '36 -> 36 rows', '_demo', 'failures: 0'):
+    check(f'database checks contain {needle!r}', needle in db)
+modes = pathlib.Path('/tmp/ai06g-failure-modes.log').read_text() if pathlib.Path('/tmp/ai06g-failure-modes.log').exists() else ''
+check('failure modes recorded 42 tables and six refusals',
+      '42 tables' in modes and '6 refusals' in modes)
+check('main is untouched', git('rev-parse', 'main') == 'ba774e87449e376fcf750c3feff8345403fa6edc')
+check('the branch tip the report names is an ancestor of the branch',
+      subprocess.run(['git', 'merge-base', '--is-ancestor', 'e6f9101', 'HEAD'], cwd=BRANCH).returncode == 0
+      and 'e6f9101' in R7)
+for section in ('## 6. ', '## 7. ', '## 8. ', '## 9. ', '## 10. '):
+    check(f'addendum report has {section.strip()}', section in R7)
+check('the addendum report says Windows 11 + Docker Desktop is NOT TESTED', 'NOT TESTED' in R7)
+check('the addendum report keeps the scan numbers', '234 findings' in R7 and 'Critical 2' in R7 and 'High 65' in R7)
+check('the addendum report makes no production-readiness claim',
+      'production-readiness claim is' in R7 and 'still not made' in R7)
+
 failed = [c for c in checks if not c[1]]
 for name, ok, detail in checks:
     print(('ok   ' if ok else 'FAIL ') + name + (f'   [{detail}]' if detail and not ok else ''))

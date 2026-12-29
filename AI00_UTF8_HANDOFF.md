@@ -3,7 +3,7 @@
 **From:** AI-06 continuation, branch `arena/4155a4b9-daroobank-com`
 **To:** AI-00
 **Base:** `3752aaeb9ee1dd4773da3c25483ac48f66576eed` (tree `091e09b205f7be5e689eeaa5f842b79018f0c3f3`)
-**Patch:** `ai06-patches/ai06c-utf8-and-env-fixes.diff`, 14 files, +263/−21,
+**Patch:** `ai06-patches/ai06c-utf8-and-env-fixes.diff`, 14 files, **+294/−22**,
 `sha256 3b469389d1342c77e7de5b93b034c46956257e61e683b6c1c5d81e846f29f65f`
 
 ## Two lines for AI-00's copy of the owner's handoff

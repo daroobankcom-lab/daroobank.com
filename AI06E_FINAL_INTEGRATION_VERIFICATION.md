@@ -6,7 +6,7 @@ AI-05 application candidate, and re-run the Docker, Windows and owner checks on 
 **Base candidate:** `3752aaeb9ee1dd4773da3c25483ac48f66576eed`, tree
 `091e09b205f7be5e689eeaa5f842b79018f0c3f3`, 831 tracked files.
 
-**Patch:** `ai06-patches/ai06c-utf8-and-env-fixes.diff`, 14 files, +263/−21,
+**Patch:** `ai06-patches/ai06c-utf8-and-env-fixes.diff`, 14 files, **+294/−22**,
 `sha256 3b469389d1342c77e7de5b93b034c46956257e61e683b6c1c5d81e846f29f65f` — the mission's own checksum,
 recomputed here before anything was applied.
 
@@ -103,6 +103,16 @@ carries **fourteen**, because it updates **six** test modules, not five:
 `test_environment_documentation`, `test_monitoring_response_plan`, `test_secret_rotation_plan`. The
 checksum in the mission is the one this file has, so the fourteen-file patch is the intended one; the
 count in the prose is one short. Nothing was added to or removed from the file list here.
+
+
+### 2.2 A correction to a figure this delivery had wrong
+
+Earlier drafts of this report described the patch as `+263/−21`. `git apply --stat` on the patch file
+itself says **14 files changed, 294 insertions(+), 22 deletions(-)**, and `git diff --numstat 3752aaeb HEAD`
+over the same fourteen paths agrees. The smaller figure came from counting `^+[^+]` in the diff, which
+silently skips **added blank lines** — there are 31 of them, and 263 + 31 = 294. Nothing else changes: the
+checksum `3b469389…` is the same file, and the same count appears in the patch's own headers. The two older
+documents on this branch were corrected the same way.
 
 ## 3. `.env`, read the way Compose reads it
 
@@ -283,7 +293,7 @@ machine that can reach the registry is in the handoff, §7.
 
 | Deliverable | Where it is |
 |---|---|
-| Patch, exact checksum | `ai06-patches/ai06c-utf8-and-env-fixes.diff`, `sha256 3b469389d1342c77e7de5b93b034c46956257e61e683b6c1c5d81e846f29f65f`, 14 files, +263/−21 |
+| Patch, exact checksum | `ai06-patches/ai06c-utf8-and-env-fixes.diff`, `sha256 3b469389d1342c77e7de5b93b034c46956257e61e683b6c1c5d81e846f29f65f`, 14 files, **+294/−22** |
 | Base candidate and its tree | `3752aaeb9ee1dd4773da3c25483ac48f66576eed`, tree `091e09b205f7be5e689eeaa5f842b79018f0c3f3`, 831 tracked |
 | Final candidate tree | **`a2993b353f1a2a05f43c17ecfd617631e6c558ae`** — the base plus the patch, nothing else |
 | Docker and Windows test matrix | §4, §4.1–§4.4, and §7.1 |

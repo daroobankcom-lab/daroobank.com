@@ -316,7 +316,7 @@ sets and that nothing here could test.
 
 ## 10. The patch
 
-The change is published as `ai06-patches/ai06c-utf8-and-env-fixes.diff` — 14 files, **+263/−21**,
+The change is published as `ai06-patches/ai06c-utf8-and-env-fixes.diff` — 14 files, ****+294/−22****,
 `sha256 ef59e598e34877a295ed07d17360b0a00e99d8abdbeb2869e413ecdee1853d7f` — with the same value beside it in
 `ai06c-utf8-and-env-fixes.diff.sha256`. It applies to `3752aaeb` alone: applied to a second, fresh worktree
 at that commit it changed exactly fourteen files, left `git ls-files | wc -l` at 831, and produced files

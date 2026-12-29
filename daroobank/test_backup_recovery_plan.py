@@ -253,7 +253,8 @@ CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 1
                   'foreign keys': 70, 'applied migrations': 44}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
 SCHEMA_TABLE_COUNT = 44
-UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynonym', 'catalog.FormulationComponent',
+UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynonym',
+                       'pricing.PriceObservationAnomalyReasonsSnapshot', 'catalog.FormulationComponent',
                        'ingestion.ImportReceiptItem', 'staff_security.StaffLoginWindow',
                        'staff_security.PublicReadWindow', 'catalog.IrcHolder',
                        'catalog.IrcAcknowledgement')
@@ -262,7 +263,7 @@ ATTRIBUTED_MODEL_COUNT = 26
 POPULATED_TABLES = 35
 POPULATED_ROWS = 45
 MIGRATION_MODULES = 29
-APPLIED_MIGRATIONS = 41
+APPLIED_MIGRATIONS = 44
 COMMAND_COUNT = 13
 REQUIREMENTS_LINES = 94
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',

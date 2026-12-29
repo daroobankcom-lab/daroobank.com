@@ -107,7 +107,7 @@ PROJECT_MODULE_COUNT = 145
 TEST_MODULE_COUNT = 262
 LOGIN_ROUTE_TESTS = 48
 ROUTE_COUNT = 74
-STAFF_ROWS = 55
+STAFF_ROWS = 59
 PUBLIC_ROWS = 15
 USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'first_name',
                 'last_name', 'email', 'is_staff', 'is_active', 'date_joined']

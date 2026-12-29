@@ -131,7 +131,7 @@ class StaffMethodSweepTests(TestCase):
         groups = {}
         for name, _kwargs, kind in self.all_routes():
             groups.setdefault(self.group_of(name), []).append(name)
-        self.assertEqual(len(groups['safe-only']), 31)
+        self.assertEqual(len(groups['safe-only']), 33)
         self.assertEqual(len(groups['dual']), 13)
         self.assertEqual(len(groups['post-only']), 9)
         self.assertEqual(sorted(groups['staff_login'] + groups['staff_logout']), list(AUTH_ROUTES))

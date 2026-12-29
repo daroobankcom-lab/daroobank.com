@@ -217,8 +217,11 @@ class StaffCsrfGateTests(TestCase):
             with self.subTest(route=name):
                 self.assertIn('no-store', response['Cache-Control'])
                 if name in POST_ONLY_ROUTES:
-                    # An empty submission reaches form handling and fails validation.
-                    self.assertEqual(response.status_code, 400)
+                    # An empty submission reaches form handling and fails validation, except the
+                    # observation action, whose permission check passes for a full account and
+                    # whose missing observation then answers 404 before any form exists.
+                    self.assertEqual(response.status_code,
+                                     404 if name == 'staff_price_observation_action' else 400)
                 elif name in DUAL_METHOD_ROUTES or name == 'staff_login':
                     self.assertIn(response.status_code, (200, 400))
                 elif name == 'staff_logout':

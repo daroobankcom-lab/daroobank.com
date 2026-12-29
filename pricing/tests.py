@@ -18,6 +18,7 @@ from django.urls import reverse
 
 from catalog.irc_guard import acknowledging_duplicates
 from catalog.models import ProductPresentation
+from catalog.testing_irc import triggers_disabled
 from ingestion.receipts import stage_price_with_receipt
 from .importer import FIELDS, ImportValidationError, amount_to_rial, stage_csv
 from .models import PriceCandidate
@@ -269,17 +270,11 @@ class PriceImportTests(TestCase):
 
     def test_backfill_handles_persian_digits_without_truncation(self):
         # Manufacture the legacy state the backfill repairs (raw IRC, empty
-        # projection). Today's guard refuses that write, so suspend only the
-        # projection trigger for this one update and restore it immediately.
-        with connection.cursor() as cursor:
-            cursor.execute('ALTER TABLE catalog_productpresentation '
-                           'DISABLE TRIGGER catalog_irc_projection_required_update')
-        try:
+        # projection). The derived-projection sync would otherwise refill the
+        # projection on any ordinary write, so the stale row is written with
+        # row triggers off, exactly as a pre-guard writer could have left it.
+        with triggers_disabled():
             ProductPresentation.objects.filter(pk=self.product.pk).update(irc='۰۰۱۲۳۴', irc_normalized='')
-        finally:
-            with connection.cursor() as cursor:
-                cursor.execute('ALTER TABLE catalog_productpresentation '
-                               'ENABLE TRIGGER catalog_irc_projection_required_update')
         migration = importlib.import_module('catalog.migrations.0002_productpresentation_irc_normalized')
         migration.backfill_irc(apps, SimpleNamespace(connection=connection))
         self.product.refresh_from_db()

@@ -9,6 +9,7 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from catalog.irc_guard import acknowledging_duplicates
+from catalog.testing_irc import triggers_disabled
 from catalog.models import ProductPresentation
 from ingestion.receipts import stage_price_with_receipt
 from .importer import _load_irc_index, stage_csv, suggest_product
@@ -82,7 +83,10 @@ class CorruptPresentationMatchingTests(TestCase):
             self.assertIsNone(_load_irc_index('001'))
 
     def test_stale_irc_projection_is_still_skipped_not_repaired(self):
-        ProductPresentation.objects.filter(pk=self.product.pk).update(irc='other')
+        # The stale projection (raw 'other', normalized still '001') can only be
+        # written with row triggers off; the sync would otherwise re-derive it.
+        with triggers_disabled():
+            ProductPresentation.objects.filter(pk=self.product.pk).update(irc='other')
         self.assertEqual(suggest_product(self.row), ('unmatched', None))
         self.assertEqual(ProductPresentation.objects.get(pk=self.product.pk).irc_normalized, '001')
 

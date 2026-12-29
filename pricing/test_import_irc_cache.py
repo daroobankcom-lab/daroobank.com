@@ -10,6 +10,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from catalog.irc_guard import acknowledging_duplicates
+from catalog.testing_irc import triggers_disabled
 from catalog.models import ProductPresentation
 from catalog.normalization import normalize_search
 from pricing.importer import (IDENTITY_FIELDS, MAX_CACHED_IRCS, MAX_MATCH_CANDIDATES, MAX_ROWS,
@@ -97,7 +98,10 @@ class PriceIRCMatchCacheTests(TestCase):
         self.assertEqual((counts['suggested'], counts['unmatched']), (1, 1))
         with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001234', duplicate_pks=[self.product.pk]):
             stale = ProductPresentation.objects.create(**{**self.product_data, 'strength': '888 mg'})
-        ProductPresentation.objects.filter(pk=stale.pk).update(irc='not-the-index')
+        # Raw diverges from the index only if the sync cannot re-derive the
+        # projection, so the stale row is written with row triggers off.
+        with triggers_disabled():
+            ProductPresentation.objects.filter(pk=stale.pk).update(irc='not-the-index')
         self.assertEqual(self.reference_match(self.row), ('ambiguous', None))
         self.assertEqual(self.reference_match(unmatched), ('ambiguous', None))
         with patch('pricing.importer._load_irc_index', wraps=_load_irc_index) as loads:

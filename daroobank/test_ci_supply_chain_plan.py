@@ -519,9 +519,10 @@ class PinReadingTests(SimpleTestCase):
         self.assertIn('CI_SUPPLY_CHAIN_PLAN.md', joined)
         self.assertEqual(governance.SUITES_ADDED_SINCE_MEASUREMENT, 7,
                          'the governance suite count moved with this delivery')
-        # The record number queue: 0243 is the clinical record, 0244 is this delivery.
+        # The record number queue: 0243 is the clinical record, 0244 is this delivery,
+        # and 0245 is the price-update pipeline record that followed it.
         numbers = [int(match.group(1)) for match in re.finditer(
             r'(?m)^- \[(\d{4}):', read(ADR_INDEX))]
         self.assertEqual(numbers, list(range(1, len(numbers) + 1)),
                          'the record numbers are not contiguous')
-        self.assertEqual(numbers[-1], 244, 'this delivery is not the highest record')
+        self.assertEqual(numbers[-1], 245, 'the price-update pipeline record is not the highest record')

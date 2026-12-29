@@ -56,7 +56,7 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ### The two header profiles
 
-* **The route surface is 69 routes: 15 public and 54 staff.** Counted from the live URL resolver in
+* **The route surface is 73 routes: 15 public and 58 staff.** Counted from the live URL resolver in
   one run, matching the sweep sizes `daroobank/test_no_read_audit.py` pins (9×200 and 6×404 for the
   public fifteen when health probes are off).
 * **Debug-import profile, 13 middleware entries.** A fresh process started with `DAROOBANK_DEBUG=1`
@@ -161,7 +161,7 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ### Templates, stylesheets and the workflow
 
-* **74 HTML templates:** 12 in `templates/`, 59 under `templates/staff/` and 3 in
+* **76 HTML templates:** 12 in `templates/`, 61 under `templates/staff/` and 3 in
   `templates/partials/`.
 * **Two stylesheets:** `static/css/site.css` is 27,970 bytes and `static/css/staff.css` is 9,636
   bytes. `docs/DESIGN_SYSTEM.md` says *"The shared stylesheet `static/css/site.css` is used by

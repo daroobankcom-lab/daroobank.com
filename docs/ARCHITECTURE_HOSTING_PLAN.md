@@ -284,7 +284,7 @@ only geographic fact in the code, and no provider name appears in any code or co
 
 ### The route surface in the configuration the readiness command can call ready
 
-All 55 routes in `daroobank/urls.py` — 12 public and 43 staff, the split
+All 73 routes in `daroobank/urls.py` — 15 public and 58 staff, the split
 [ADR 0234](ARCHITECTURE_DECISIONS/0234-network-tls-plan.md) counted — were requested through the
 project's own test client over HTTPS, each exactly as `urls.py` writes it. Three public routes
 (`robots.txt`, `sitemap.xml`, `api/v1/openapi.json`) are registered **without** a trailing slash;

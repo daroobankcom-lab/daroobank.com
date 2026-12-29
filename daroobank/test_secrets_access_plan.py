@@ -356,7 +356,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = frozenset({
     'docs/LOCAL_REVIEW.md',
 })
 AUTHORIZATION_REVIEW_ABSENT = ('SECRET_KEY', 'secret', 'PostgreSQL role', 'collaborator', 'GitHub')
-AUTHORIZATION_REVIEW_LINES = 221
+AUTHORIZATION_REVIEW_LINES = 225
 CUSTODY_TRIGGER = re.compile(r'who holds the key|key custody|SECRET_KEY|push access|who can push|'
                              r'collaborator', re.I)
 CUSTODY_INSTRUCTION = re.compile(r'\bmust\b|\bshould\b|\bdefine\b|\bschedule\b|\bquarterl|'

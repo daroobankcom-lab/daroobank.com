@@ -240,7 +240,7 @@ check('the working tree is clean and the branch matches the remote',
 # 15. The handoff, checked against the same artifacts.
 H7 = pathlib.Path('/tmp/AI06G_AI00_HANDOFF.md').read_text()
 for needle in ('52d3c9927d6bce9236974ec6e6353b01e970dd9e', 'eighteen', '+67', '+299', '2279',
-               'Ran 2279 tests in 1208.578s', 'NOT TESTED', '234 findings', 'ba774e8', ':75', '76'):
+               'Ran 2279 tests in 1237.164s', 'NOT TESTED', '234 findings', 'ba774e8', ':75', '76'):
     check(f'handoff states {needle!r}', needle in H7)
 check('the handoff names the two patches', 'ai06f-f7-projection-repair.diff' in H7 and
       'ai06g-utf8-corrected-baseline.diff' in H7)
@@ -249,6 +249,15 @@ check('the handoff tells AI-00 not to merge the branch',
 check('the handoff says the product files give the measured tree', 'byte-identical' in H7)
 check('the handoff does not claim production readiness',
       'production-readiness' not in H7.lower() or 'not to be claimed' in H7 or 'not proven' in H7.lower())
+
+
+# 16. The delivered tree's own suite and the closing section.
+fin16 = pathlib.Path('/tmp/ai06g_suite16.log').read_text()
+check('the delivered tree ran 2279 tests in 1237.164s and was OK',
+      'Ran 2279 tests in 1237.164s' in fin16 and 'OK (skipped=10)' in fin16)
+check('the report quotes that run', 'Ran 2279 tests in 1237.164s' in R7)
+check('the report has a closing section with a verdict', '## 12. Closing' in R7 and 'Verdict: COMPLETE' in R7)
+check('the handoff quotes the delivered tree run', '1237.164s' in H7)
 
 failed = [c for c in checks if not c[1]]
 for name, ok, detail in checks:

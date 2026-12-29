@@ -3,7 +3,7 @@
 **One paragraph.** The addendum's premise was right: the delivery needed the corrected Stage-A baseline,
 the AI-02 F-7 fix alone, and the UTF-8 port re-based onto them. That is now built, measured and pushed.
 Take **the corrected tree**, not the branch head: `13b1406` plus eighteen changed files, tree
-`52d3c9927d6bce9236974ec6e6353b01e970dd9e`, 842 files, green in full (`Ran 2279 tests in 1208.578s`, OK).
+`52d3c9927d6bce9236974ec6e6353b01e970dd9e`, 842 files, green in full (`Ran 2279 tests in 1237.164s` on the delivered tree, OK).
 The branch head additionally carries this delivery's reports, patches and worklog, and *those* are the
 twenty-five Django failures — measured, not assumed, and unchanged from the register you already have.
 
@@ -15,8 +15,8 @@ twenty-five Django failures — measured, not assumed, and unchanged from the re
    files, 50,633 lines) was taken, and its evidence directory was not copied.
 2. **The UTF-8 port, sixteen files, +299/−24**, on top of the corrected baseline: `compose.yaml`,
    `tools/wait_for_database.py`, the four PowerShell scripts, `check_stack.sh`, `docs/LOCAL_REVIEW.md`,
-   `docs/DEPLOYMENT.md`, `docs/SECRET_ROTATION_PLAN.md`, `test_environment_documentation.py`, and the five
-   pin modules AI-01 had edited. Nine of these files are byte-identical to the previous delivery; the five
+   `docs/DEPLOYMENT.md`, `docs/SECRET_ROTATION_PLAN.md`, `AI00_LOCAL_REVIEW_HANDOFF.md` (three lines pointing
+   at the encoding section), `test_environment_documentation.py`, and the five pin modules AI-01 had edited. Nine of these files are byte-identical to the previous delivery; the five
    pin modules carry the same constants; one pin genuinely changed and was re-measured (`:75` → `:76`).
 
 ## The one real conflict, and how it was settled

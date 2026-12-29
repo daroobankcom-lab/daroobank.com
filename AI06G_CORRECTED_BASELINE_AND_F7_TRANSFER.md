@@ -179,7 +179,8 @@ none removed.** It is the baseline plus exactly the two things this addendum ask
 
 | What was measured | On the corrected tree |
 |---|---|
-| The full synthetic suite | `Ran 2279 tests in 1208.578s` — **OK (skipped=10)** |
+| The full synthetic suite, on the tree as first measured (the seventeen-file one) | `Ran 2279 tests in 1208.578s` — **OK (skipped=10)** |
+| The full synthetic suite, **on the delivered tree** (`52d3c992…`, eighteen files) | `Ran 2279 tests in 1237.164s` — **OK (skipped=10)** |
 | The module the F-7 transfer adds cases to | `Ran 20 tests` — OK |
 | The module whose pin the F-7 import moves | `Ran 16 tests` — OK, after the `:75` → `:76` re-measurement |
 | Why 2279 and not the old 2227 | The AI-01 correction and the F-7 cases add 52 tests; no test was removed to get there |
@@ -197,6 +198,12 @@ none removed.** It is the baseline plus exactly the two things this addendum ask
 | The Docker refusals in `Common.ps1` | 6: Docker not found, not running, Windows containers, no compose |
 | The browser, demo database | `Local review checks passed.` |
 | The browser, empty database | **30 passed, 0 failed** |
+
+The last of those two matters: when the owner's three-line pointer was carried into the port, the affected
+surface was measured twice — the six pin and document modules first (`Found 213 test(s)`, **OK**, no
+population moved), then the whole suite on the resulting tree, which is the run quoted as *the delivered
+tree*. The headline figure is therefore measured on the tree that is actually delivered, not on an earlier
+draft of it.
 
 Reproduce the database and browser figures with `/tmp/ai06g-db-checks.sh`,
 `/tmp/ai06g-restart-loop.sh`, `/tmp/ai06g-failure-modes.sh` — the same three scripts the previous delivery
@@ -335,3 +342,18 @@ red on the register and nothing else).
 Two of the ten are **partial** and both are partial for the same reason: this sandbox has no Docker engine,
 no registry and no `pwsh`. Everything that does not need those is measured; everything that does is marked
 **NOT TESTED** rather than inferred.
+
+## 12. Closing
+
+**Active time:** 7,449 s (124 min) from `2026-12-29T15:49:07Z` to `2026-12-29T17:53:31Z`, against the 7,200 s the
+original mission requires — **met**, and counted the way the mission defines it: every row in
+`ai06g-worklog.md` is work that produced an artifact, and the gaps are the two suite runs the report names
+by duration.
+
+**Verdict: COMPLETE on the work this addendum asked for, with three named Not Tested items and one named
+partial.** The corrected tree is built from the corrected baseline plus exactly the F-7 transfer and the
+re-based port, measured green on the delivered tree, reproduced from a pristine baseline in both patch
+orders, and pushed with the two patches and their checksums. The register is preserved, measured three
+times, and diagnosed to the evidence files rather than to the change. Windows 11 with Docker Desktop,
+PowerShell 7, and a real Docker Compose run remain **NOT TESTED**; the image is not clean and its base is
+not pinned; nothing was deployed, published or merged, and `main` is untouched.

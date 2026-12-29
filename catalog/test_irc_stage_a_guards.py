@@ -11,7 +11,7 @@ import importlib
 
 from django.contrib.auth.models import User
 from django.core.exceptions import ValidationError
-from django.db import IntegrityError, close_old_connections, connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.test import TestCase, TransactionTestCase
 
 from .irc_guard import (acknowledging_duplicates, clearing_acknowledgement, is_duplicate_violation,

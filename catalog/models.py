@@ -497,7 +497,14 @@ class IrcAcknowledgement(models.Model):
     writing transaction, so the evidence cannot be separated from the row it
     describes — including when the writer was raw SQL.
     """
-    presentation = models.ForeignKey(ProductPresentation, on_delete=models.CASCADE, related_name='irc_acknowledgements')
+    # PROTECT, not CASCADE: the evidence must not disappear with the row it
+    # describes. A claim in ``catalog_ircholder`` follows its row (it cannot outlive
+    # the thing it claims), but an acknowledgement is a decision, and deleting the
+    # decision by deleting its subject is the one operation this table exists to
+    # prevent. The database refusal is a trigger (migration 0014); this is the same
+    # rule at the collector level, so an ORM delete fails with ``ProtectedError``
+    # instead of an ``IntegrityError`` from a cascade.
+    presentation = models.ForeignKey(ProductPresentation, on_delete=models.PROTECT, related_name='irc_acknowledgements')
     irc_normalized = models.CharField(max_length=80)
     token = models.CharField(max_length=200)
     actor = models.CharField(max_length=100)

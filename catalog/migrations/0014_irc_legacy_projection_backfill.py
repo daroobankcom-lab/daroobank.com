@@ -68,8 +68,8 @@ CREATE OR REPLACE FUNCTION catalog_ircacknowledgement_no_delete() RETURNS trigge
 LANGUAGE plpgsql AS $$
 BEGIN
     -- Append-only evidence: a row that could be deleted could not be cited later.
-    -- This does not stop a superuser from disabling the trigger or truncating the
-    -- table; that residual boundary is documented, not claimed away.
+    -- This does not stop the cluster's owner from disabling the trigger or
+    -- truncating the table; that residual boundary is documented, not claimed away.
     RAISE EXCEPTION 'acknowledgement evidence cannot be deleted'
         USING ERRCODE = '23514',
               CONSTRAINT = 'catalog_ircacknowledgement_immutable';

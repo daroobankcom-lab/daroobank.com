@@ -14,6 +14,7 @@ assertion in the same transaction cannot be admitted by accident.
 from contextlib import contextmanager
 
 from .irc_guard import acknowledging_duplicates
+from .normalization import normalize_search as normalize
 
 REASON = 'synthetic test fixture: deliberate duplicate'
 
@@ -49,3 +50,19 @@ def triggers_disabled():
     finally:
         with connection.cursor() as cursor:
             cursor.execute("SELECT set_config('session_replication_role', 'origin', true)")
+
+
+def create_presentation(**values):
+    """``ProductPresentation.objects.create`` for fixtures that may repeat a code.
+
+    The acknowledgement is transaction-local, so this helper opens its own atomic
+    block: a caller running in autocommit (a worker thread, a plain script) would
+    otherwise see PostgreSQL end the implicit transaction — and drop the setting —
+    before the ``INSERT``.
+    """
+    from django.db import transaction
+
+    from .models import ProductPresentation
+
+    with transaction.atomic(), duplicate_allowed(normalize(values.get('irc') or '')):
+        return ProductPresentation.objects.create(**values)

@@ -8,6 +8,7 @@ from django.contrib.auth.models import Permission
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from catalog.testing_irc import create_presentation, triggers_disabled
 from catalog.models import ProductPresentation
 from ingestion.receipts import stage_price_with_receipt
 from .importer import _load_irc_index, stage_csv, suggest_product
@@ -30,7 +31,7 @@ class CorruptPresentationMatchingTests(TestCase):
         cls.product_data = dict(name_fa='فرآورده ساختگی', manufacturer='سازنده فرضی', strength='5 mg',
             dosage_form='قرص', package_description='10 عدد', irc='001',
             source_name='منبع ساختگی', source_url='https://example.org/synthetic')
-        cls.product = ProductPresentation.objects.create(**cls.product_data)
+        cls.product = create_presentation(**cls.product_data)
         cls.row = dict(source_record_id='test', irc='001', manufacturer='سازنده فرضی', strength='5 mg',
             dosage_form='قرص', package_description='10 عدد', amount='100', currency='RIAL', category='retail',
             unit='package', effective_date='', source_published_date='')
@@ -57,7 +58,7 @@ class CorruptPresentationMatchingTests(TestCase):
                 ProductPresentation.objects.filter(pk=self.product.pk).update(**self.product_data)
 
     def test_invalid_duplicate_cannot_be_ignored_to_claim_unique_match(self):
-        duplicate = ProductPresentation.objects.create(**self.product_data)
+        duplicate = create_presentation(**self.product_data)
         ProductPresentation.objects.filter(pk=duplicate.pk).update(name_fa='bad-name\x1bcanary')
         self.assertEqual(suggest_product(self.row), ('ambiguous', None))
         # A different identity on the same IRC does not poison this matching key.
@@ -66,7 +67,7 @@ class CorruptPresentationMatchingTests(TestCase):
 
     def test_invalid_first_match_stays_ambiguous_after_later_valid_match(self):
         ProductPresentation.objects.filter(pk=self.product.pk).update(name_fa='invalid\x1bname')
-        ProductPresentation.objects.create(**self.product_data)
+        create_presentation(**self.product_data)
         self.assertEqual(suggest_product(self.row), ('ambiguous', None))
 
     def test_non_string_identity_makes_group_ambiguous_without_guessing(self):
@@ -79,7 +80,12 @@ class CorruptPresentationMatchingTests(TestCase):
             self.assertIsNone(_load_irc_index('001'))
 
     def test_stale_irc_projection_is_still_skipped_not_repaired(self):
-        ProductPresentation.objects.filter(pk=self.product.pk).update(irc='other')
+        # A stale index cannot be produced by an ordinary write on Stage-A-D (the
+        # trigger derives it), but the pricing code must still be defensive about a
+        # database that predates the trigger, so the state is written with the
+        # triggers off — the same way such a row exists in the wild.
+        with triggers_disabled():
+            ProductPresentation.objects.filter(pk=self.product.pk).update(irc='other')
         self.assertEqual(suggest_product(self.row), ('unmatched', None))
         self.assertEqual(ProductPresentation.objects.get(pk=self.product.pk).irc_normalized, '001')
 

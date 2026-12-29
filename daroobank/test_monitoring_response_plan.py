@@ -314,10 +314,10 @@ PUBLIC_ROUTE_COUNT = 8
 URLS_LINES = 85
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
-PROJECT_MODULE_COUNT = 131
+PROJECT_MODULE_COUNT = 134
 MIDDLEWARE_COUNT = 13
 PROJECT_MIDDLEWARE_COUNT = 8
-PROJECT_MODEL_COUNT = 31
+PROJECT_MODEL_COUNT = 33
 RECORD_LIKE_TOKENS = ['audit', 'access', 'request', 'event', 'metric', 'session', 'record', 'track',
                       'visit']
 COUNTER_MODELS = ['PublicReadWindow', 'StaffLoginWindow']
@@ -362,7 +362,10 @@ WORKFLOW_LINES = 251
 WORKFLOW_CURLS = 2
 DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')
-SWEEP_TABLES = 40
+# The census `catalog` 0013 adds is a view rather than a table: it has no row count of its
+# own to move, so the sweep walks the table inventory minus that one relation.
+SWEEP_VIEWS = 1
+SWEEP_TABLES = 42
 ANONYMOUS_STATUSES = {200: 10, 302: 52, 404: 6, 405: 1}
 AUTHENTICATED_STATUSES = {200: 32, 404: 27, 405: 10}
 ANONYMOUS_RECORDS = 7
@@ -1055,7 +1058,7 @@ class SharedPinTests(SimpleTestCase):
                          'the non-test module pin disagrees with its owner')
         self.assertEqual(PROJECT_MODEL_COUNT, pin(read(BACKUP_SUITE), 'PROJECT_MODEL_COUNT'),
                          'the project model pin disagrees with its owner')
-        self.assertEqual(SWEEP_TABLES, pin(read(BACKUP_SUITE), 'SCHEMA_TABLE_COUNT'),
+        self.assertEqual(SWEEP_TABLES + SWEEP_VIEWS, pin(read(BACKUP_SUITE), 'SCHEMA_TABLE_COUNT'),
                          'the table pin disagrees with its owner')
         self.assertIn('LOGIN_ROUTE_TESTS = 48', read(MFA_SUITE),
                       'the login-route pin moved again, and not by the record that recounts it here')

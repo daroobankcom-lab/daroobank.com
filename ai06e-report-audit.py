@@ -184,7 +184,7 @@ check('compose declares the UTF8 / C.UTF-8 initdb arguments', '"--encoding=UTF8 
 check('compose declares one named volume', compose.count('  postgres_data:') == 1)
 added_names = [l.split('\t')[1] for l in
                git('diff', '--name-status', '13b1406', 'HEAD').splitlines() if l.startswith('A')]
-check('the branch adds 29 evidence files', len(added_names) == 29, len(added_names))
+check('the branch adds 31 evidence files', len(added_names) == 31, len(added_names))
 branch_blobs = {l.split('\t')[1]: l.split('\t')[0].split()[2] for l in git('ls-tree', '-r', 'HEAD').splitlines()}
 corr_blobs = {l.split('\t')[1]: l.split('\t')[0].split()[2]
               for l in git('ls-tree', '-r', '52d3c9927d6bce9236974ec6e6353b01e970dd9e', cwd=TREE7).splitlines()}

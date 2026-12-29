@@ -51,7 +51,7 @@ round-trip and search, the refusal of a `SQL_ASCII` database before any write, i
 surviving a stop and a start, an interrupted start recovering, a taken port refused with a sentence a
 pharmacist can act on; the demo site passing the browser checks and the empty site passing 30 of 30.
 
-Also measured: the branch tip minus the **29 evidence files** it adds is **byte-identical** to the
+Also measured: the branch tip minus the **31 evidence files** it adds is **byte-identical** to the
 corrected tree — 842 files, zero differing blobs — so taking the branch's product files gives you exactly
 the tree that was measured.
 

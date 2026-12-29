@@ -291,7 +291,7 @@ work is committed and pushed to this branch, on top of the reviewed candidate, a
 instruction is not what carries it. Everything else in that mission is done or marked Not Tested above.
 
 **The product part of this branch *is* the corrected tree.** Take the branch tip, remove the
-**29 evidence files** it adds against the baseline, and every one of the remaining **842** blobs is
+**31 evidence files** it adds against the baseline, and every one of the remaining **842** blobs is
 identical to the corrected tree — measured by comparing the tree objects, not by inspection, with zero
 files differing. So AI-00 can take either the patches or the branch's product files, and either way gets
 the tree that was measured green.
@@ -371,7 +371,7 @@ scan either. The CI `compose` job can, and it did, on the final commit:
 |---|---|
 | Workflow run | **`52579628117`** |
 | Job | `compose` — **`162692838398`**, **success**, `2026-12-29T17:53:56Z` → `17:56:37Z` |
-| Commit | `fd02a553e595e32b27969542359ae3d79bd5093a` (the final tip) |
+| Commit | `fd02a553e595e32b27969542359ae3d79bd5093a` — the tip when the scan ran |
 | Steps that did the work | *Validate and start development stack* ✅ · *Build and probe the production image* ✅ · *Audit Python packages installed in both images* ✅ · *Scan the production image's system packages* ✅ · *Check volume survives normal shutdown* ✅ |
 | Raw scan text, retained | `ai06-image/ci-image-scan-52579628117.txt`, sha256 `5fa12bdd559668f1994b19f981264568e4f2823683da65a1d92b1753d4acf9a9` |
 

@@ -355,6 +355,30 @@ and normalisation must happen in the application — which is what `normalize_se
 **Python/DB consistency:** on the ten non-`U+000D` control vectors and on the Persian set, `normalize_search`
 and the installed SQL function agree. On `U+000D` they do not — D-1.
 
+### 7a. Independent full-suite verification on the exact tree
+
+Run here, not quoted from CI: fresh disposable database, the candidate's own
+`daroobank.synthetic_test_settings`, `--noinput`, from the clean worktree at `7cb7d224` (tree
+`77c04afd…`):
+
+```
+Found 2375 test(s).
+Ran 2375 tests in 1413.855s
+OK (skipped=10)
+```
+
+The ten skips are the repository's declared opt-in exercises, not silent gaps: `DAROOBANK_SEARCH_BENCHMARK`
+(synthetic search benchmark), `DAROOBANK_RESTORE_TESTS` (restore drill, also requires `pg_dump`),
+`DAROOBANK_ENCRYPTED_RESTORE_TESTS`, `DAROOBANK_BROWSER_TESTS` (Chromium). Their counts are in
+`catalog/test_synthetic_search_benchmark.py`, `daroobank/test_backup_recovery_plan.py`,
+`daroobank/test_synthetic_restore.py`, `daroobank/test_synthetic_encrypted_restore.py`,
+`daroobank/test_browser.py`.
+
+**What that green run does and does not tell you.** It says the inventory pins agree with this tree — the
+mission's §2 question is answered by the pins' own test, run here and in CI on the same SHA. It does **not**
+say the IRC normaliser is right: the suite is green *with* D-1 present, which is exactly what D-2 means, and
+the pin module written in §4 is red on this same tree (two failures) precisely where the suite is silent.
+
 **Does the candidate's UTF-8 implementation match the selected AI-06 changes?** Yes, for the eight files that
 carry it: `compose.yaml`, `tools/wait_for_database.py`, `check_stack.sh`, the three PowerShell scripts,
 `docs/LOCAL_REVIEW.md` and `test_environment_documentation.py` are byte-identical to the AI-06 delivery
@@ -514,6 +538,14 @@ powershell -ExecutionPolicy Bypass -File .\scripts\windows\Stop-DarooBank.ps1
 
 Synthetic data only. Never delete Docker volumes, never use `docker compose down -v` as routine shutdown,
 never delete `.env`, never overwrite a persistent database, never use production credentials.
+
+**What the candidate gets right here, quoted rather than summarised** — `docs/LOCAL_REVIEW.md` names
+`docker compose down -v` as *“the only command in this guide that removes data, and you have to type it
+yourself”* (`:62`), says *“a volume is not a backup”* (`:52`), documents that a `.env` line written as
+`export POSTGRES_DB="…"` and a file saved with a byte-order mark both work (`:54`), and gives the encoding
+refusal its own section with the exact message the start script prints (`:56–67`). The three owner-facing
+scripts contain no destructive command at all; `down -v` and `.env` removal exist only in the CI harnesses,
+which refuse to run beside an existing `.env`.
 
 ---
 

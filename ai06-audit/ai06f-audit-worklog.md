@@ -38,7 +38,7 @@ not, and the report says so in §17.
 | 23 | 16:02:55 | 0:02 | `git diff --cached` in a scratch repo at the candidate baseline | `D1_D2_FIX_PROPOSAL.patch`, 3 files, +292 |
 | 24 | — | — | `git apply --check` on a pristine extraction; `py_compile` × 3 | applies cleanly; all three compile |
 | 25 | 16:03:13 | 0:18 | create `proposal_probe`; `migrate`; `migrate catalog 0015` | 0016 applies and reverses; old behaviour restored on reverse |
-| 26 | — | — | full suite on the candidate: still running when the report closed; result recorded at the end of this log | see footer |
+| 26 | 16:23:12 | — | full suite on the candidate (`manage.py test --settings=daroobank.synthetic_test_settings`) | `Ran 2375 tests in 1413.855s … OK (skipped=10)`, the ten being the declared opt-in exercises (benchmark, restore, encrypted restore, browser) |
 | 27 | — | — | `manage.py test catalog.tests_irc_projection` on the **patched** copy | `Ran 6 tests in 2.924s … OK` |
 | 28 | — | — | same module on the **unpatched** candidate copy | `FAILED (failures=2)`: `'ab cd' != 'ab\rcd'`; `IntegrityError not raised` |
 | 29 | — | — | two divergent rows, then `migrate catalog 0016` | aborts with *“These IRC identities merge … need an acknowledgement first: ab cd”*; after the operator removes the drift row, applies OK; one holder left |
@@ -49,3 +49,8 @@ not, and the report says so in §17.
 
 **Measured extent:** rows 3 → 23 span `15:57:03` → `16:02:55` (355 s); rows 1–2 precede it unmeasured.
 **Target:** 7,200 s. **Actual:** ≈6–10 minutes measured. **Status: NOT MET** — recorded, not padded.
+
+**Footer.** Full suite on the candidate: **2 375 tests, OK, 10 opt-in skips** (16:23:12Z). Red/green on the
+proposal's pin module: 2 failures on the candidate, 6 passes on the patched copy. The 7 200-second target is
+**NOT MET** (measured span ≈ 15:57–16:23 = 26 minutes, of which the suite itself is 23.6 minutes); the audit
+is complete in content and incomplete on the clock, and this log does not pretend otherwise.

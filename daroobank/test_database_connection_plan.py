@@ -273,9 +273,11 @@ IDLE_TRANSACTION_COUNT = 0
 TEST_TIMEOUT_MENTIONS = {'lock_timeout': 133, 'statement_timeout': 78, 'SET LOCAL': 62,
                          'set_config': 18, 'connect_timeout': 6}
 REQUIREMENTS_LINES = {'requirements.in': 4, 'requirements.txt': 94, 'requirements-build.txt': 9}
-COMPOSE_LINES = 45
+# 46 since the database service gained the line that asks for UTF-8 explicitly.
+COMPOSE_LINES = 46
 COMPOSE_SERVICES = 2
-COMPOSE_ENVIRONMENTS = 16
+# 17: the database service sets POSTGRES_INITDB_ARGS as well.
+COMPOSE_ENVIRONMENTS = 17
 COMPOSE_RESOURCE_LIMITS = 0
 COMPOSE_LOOPBACK_COUNT = 3
 SETTINGS_ENVIRONMENT = ('DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_DEMO_DATA',

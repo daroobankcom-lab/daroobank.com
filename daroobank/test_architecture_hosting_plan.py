@@ -128,7 +128,9 @@ ARCHITECTURE_DOCUMENT_LINES = {'docs/SYSTEM_ARCHITECTURE.md': 31,
                                'docs/API_DESIGN.md': 36,
                                'docs/TECH_STACK_DECISIONS.md': 34,
                                'docs/DESIGN_SYSTEM.md': 29,
-                               'docs/DEPLOYMENT.md': 81,
+                               # 89: the database text encoding section, added with the
+                               # explicit UTF-8 requirement.
+                               'docs/DEPLOYMENT.md': 89,
                                'docs/OPERATIONS_RUNBOOK.md': 38}
 DAROObank_MODULES = 44
 IMPORT_EDGES = 25
@@ -142,7 +144,8 @@ TWO_WAY_PAIR_LIST = ['catalog|clinical', 'catalog|daroobank', 'catalog|ingestion
 ONE_WAY_PAIR_LIST = ['clinical|sources', 'pricing|sources', 'pricing|staff_security']
 HOSTING_FILES = 2
 DOCKERFILE_LINES = 10
-COMPOSE_LINES = 45
+# 46 since the database service gained the line that asks for UTF-8 explicitly.
+COMPOSE_LINES = 46
 DOCKERIGNORE_LINES = 22
 SETTINGS_LINES = 151
 DEBUG_GATED_SETTINGS_LINES = 10
@@ -805,7 +808,7 @@ class DiagramTests(SimpleTestCase):
                                  '%s changed length' % relative)
         self.assertFalse((ROOT / 'ARCHITECTURE.md').exists(),
                          'an ARCHITECTURE.md appeared beside the plan')
-        self.assertEqual(sum(ARCHITECTURE_DOCUMENT_LINES.values()), 300,
+        self.assertEqual(sum(ARCHITECTURE_DOCUMENT_LINES.values()), 308,
                          'the architecture documents total a different number of lines')
 
     def test_the_five_empty_nodes_are_still_empty(self):

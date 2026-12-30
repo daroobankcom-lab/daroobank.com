@@ -151,7 +151,7 @@ READINESS_CHECKS = ['debug_disabled', 'staff_portal_disabled', 'secret_key_shape
                     'allowed_hosts_explicit', 'cookies_secure', 'session_flags',
                     'ssl_redirect_enabled', 'migrations_applied', 'migration_history_consistent',
                     'database_reachable']
-LOCK_FACTS = {'names': 7, 'hashes': 78, 'template variables': 13, 'compose variables': 13}
+LOCK_FACTS = {'names': 7, 'hashes': 78, 'template variables': 13, 'compose variables': 14}
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
 KEY_MANAGEMENT_WORDS = ('argon2', 'cryptography', 'kms', 'vault', 'keyring', 'boto', 'secretmanager')

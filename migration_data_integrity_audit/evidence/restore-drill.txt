@@ -1,0 +1,18 @@
+== restore drill (encrypted + plain), databases: backupsrc -> restored_plain, restored_enc
+dump bytes: 227176  encrypted bytes: 227200
+plaintext sha256: cf4cf78c229d425513e6d80f012eb9cc48b161099d2d62109defd304fd9bc5c1
+decrypted sha256: cf4cf78c229d425513e6d80f012eb9cc48b161099d2d62109defd304fd9bc5c1
+backupsrc        2 rows, 2 claims, 1 evidence, 2 revisions, 9 triggers, 5 fns, holder md5 c998dc6d807665658fcd31eaa43c0eb5
+
+restored_plain   2 rows, 2 claims, 1 evidence, 2 revisions, 9 triggers, 5 fns, holder md5 c998dc6d807665658fcd31eaa43c0eb5
+
+restored_enc     2 rows, 2 claims, 1 evidence, 2 revisions, 9 triggers, 5 fns, holder md5 c998dc6d807665658fcd31eaa43c0eb5
+
+guard after restore (plain):
+ERROR:  IRC identity bk 001 is already held by presentation 1; an acknowledgement is required
+guard after restore (encrypted):
+ERROR:  IRC identity bk 001 is already held by presentation 1; an acknowledgement is required
+evidence immutability after restore (plain):
+ERROR:  acknowledgement evidence cannot be modified
+wrong passphrase:
+bad decrypt

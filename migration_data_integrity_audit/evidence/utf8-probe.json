@@ -1,0 +1,198 @@
+{
+ "server_encoding": "UTF8",
+ "client_encoding": "UTF8",
+ "db_collate": [
+  "C",
+  "C",
+  "c"
+ ],
+ "db_encoding": "UTF8",
+ "roundtrip": {
+  "zwnj_mi_khanam": {
+   "input_repr": "\\u0645\\u06cc\\u200c\\u062e\\u0648\\u0627\\u0646\\u0645",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u0645\\u06cc\\u200c\\u062e\\u0648\\u0627\\u0646\\u0645",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-zwnj_mi_khanam",
+   "python_normalized": "می خوانم"
+  },
+  "combining_fatha": {
+   "input_repr": "\\u0645\\u064f\\u062d\\u064e\\u0645\\u064e\\u0651\\u062f",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u0645\\u064f\\u062d\\u064e\\u0645\\u064e\\u0651\\u062f",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-combining_fatha",
+   "python_normalized": "محمد"
+  },
+  "persian_digits": {
+   "input_repr": "\\u06f1\\u06f2\\u06f3\\u06f4\\u06f5\\u06f6\\u06f7\\u06f8\\u06f9",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u06f1\\u06f2\\u06f3\\u06f4\\u06f5\\u06f6\\u06f7\\u06f8\\u06f9",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-persian_digits",
+   "python_normalized": "123456789"
+  },
+  "arabic_indic_digits": {
+   "input_repr": "\\u0661\\u0662\\u0663\\u0664\\u0665\\u0666\\u0667\\u0668\\u0669",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u0661\\u0662\\u0663\\u0664\\u0665\\u0666\\u0667\\u0668\\u0669",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-arabic_indic_digits",
+   "python_normalized": "123456789"
+  },
+  "rtl_marks": {
+   "input_repr": "\\u200f\\u062f\\u0627\\u0631\\u0648\\u200f \\u0633\\u06cc\\u0627\\u0647",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u200f\\u062f\\u0627\\u0631\\u0648\\u200f \\u0633\\u06cc\\u0627\\u0647",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-rtl_marks",
+   "python_normalized": "دارو سیاه"
+  },
+  "rtl_embedding": {
+   "input_repr": "\\u202b\\u062f\\u0627\\u0631\\u0648\\u202c",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u202b\\u062f\\u0627\\u0631\\u0648\\u202c",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-rtl_embedding",
+   "python_normalized": "دارو"
+  },
+  "tatweel": {
+   "input_repr": "\\u0645\\u0640\\u0627\\u062f\\u0647",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u0645\\u0640\\u0627\\u062f\\u0647",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-tatweel",
+   "python_normalized": "ماده"
+  },
+  "arabic_yeh": {
+   "input_repr": "\\u064a\\u0643",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u064a\\u0643",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-arabic_yeh",
+   "python_normalized": "یک"
+  },
+  "persian_yeh": {
+   "input_repr": "\\u06cc\\u06a9",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u06cc\\u06a9",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-persian_yeh",
+   "python_normalized": "یک"
+  },
+  "arabic_kaf": {
+   "input_repr": "\\u0643\\u062a\\u0627\\u0628",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u0643\\u062a\\u0627\\u0628",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-arabic_kaf",
+   "python_normalized": "کتاب"
+  },
+  "persian_kaf": {
+   "input_repr": "\\u06a9\\u062a\\u0627\\u0628",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u06a9\\u062a\\u0627\\u0628",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-persian_kaf",
+   "python_normalized": "کتاب"
+  },
+  "teh_marbuta": {
+   "input_repr": "\\u0629",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u0629",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-teh_marbuta",
+   "python_normalized": "ه"
+  },
+  "heh_yeh": {
+   "input_repr": "\\u06c0",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u06c0",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-heh_yeh",
+   "python_normalized": "ه"
+  },
+  "nfd_e_acute": {
+   "input_repr": "e\\u0301",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "e\\u0301",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-nfd_e_acute",
+   "python_normalized": "é"
+  },
+  "nfc_e_acute": {
+   "input_repr": "\\xe9",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\xe9",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-nfc_e_acute",
+   "python_normalized": "é"
+  },
+  "german_sharp_s": {
+   "input_repr": "\\xdf",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\xdf",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-german_sharp_s",
+   "python_normalized": "ss"
+  },
+  "ligature_ffi": {
+   "input_repr": "\\ufb03",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\ufb03",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-ligature_ffi",
+   "python_normalized": "ffi"
+  },
+  "arabic_ligature_fdfa": {
+   "input_repr": "\\ufdfa",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\ufdfa",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-arabic_ligature_fdfa",
+   "python_normalized": "صلی الله علیه وسلم"
+  },
+  "mixed_rtl_ltr": {
+   "input_repr": "\\u062f\\u0627\\u0631\\u0648 ABC 123",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u062f\\u0627\\u0631\\u0648 ABC 123",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-mixed_rtl_ltr",
+   "python_normalized": "دارو abc 123"
+  },
+  "bidi_isolate": {
+   "input_repr": "\\u2067\\u062f\\u0627\\u0631\\u0648\\u2069",
+   "stored_bytes_equal_input": true,
+   "stored_repr": "\\u2067\\u062f\\u0627\\u0631\\u0648\\u2069",
+   "search_text_has_normalized_name": true,
+   "irc_normalized": "u8-bidi_isolate",
+   "python_normalized": "دارو"
+  }
+ },
+ "server_side_roundtrip_identity": false,
+ "lengths": [
+  67,
+  34,
+  34
+ ],
+ "sql_normalize": "می خوانم محمد 1234 1234 دارو",
+ "py_normalize": "می خوانم محمد 1234 1234 دارو",
+ "sql_equals_py": true,
+ "sql_nfd_vs_nfc": [
+  "é",
+  "é"
+ ],
+ "sql_yeh_kaf": [
+  "یک",
+  "یک"
+ ],
+ "sql_persian_digits": "123",
+ "sql_arabic_digits": "123",
+ "ilike_with_zwnj_exact": 1,
+ "ilike_without_zwnj": 0,
+ "search_text_like_space_variant": 1,
+ "like_arabic_yeh_raw": 1,
+ "like_persian_yeh_raw": 1,
+ "like_persian_digits_in_projection": 0,
+ "like_ascii_digits_in_projection": 0
+}

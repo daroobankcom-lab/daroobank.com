@@ -1,0 +1,14 @@
+== settings declare one alias, no routers:
+104:DATABASES = {'default': {
+
+== migrate against a second alias:
+                         [app_label] [migration_name]
+manage.py migrate: error: argument --database: invalid choice: 'other' (choose from 'default')
+
+== .using() call sites take the alias as a parameter defaulting to 'default':
+catalog/projection_repair.py:26:DB_ALIAS = 'default'
+daroobank/health.py:17:        with transaction.atomic(using='default'):
+daroobank/test_account_ids.py:21:            self.assertEqual(current_account_ids([], using='default'), set())
+daroobank/test_account_ids.py:22:            self.assertEqual(current_account_ids([None, -1, 0, True, False, '1', 2**63], using='default'), set())
+daroobank/test_account_ids.py:27:            found = current_account_ids(iter(ids), using='default')
+daroobank/test_account_ids.py:38:            self.assertEqual(current_account_ids([self.active.pk], using='default'), {self.active.pk})

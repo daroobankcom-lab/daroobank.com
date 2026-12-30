@@ -1,0 +1,20 @@
+== inspect_postgresql_access (disposable superuser cluster)
+{"connection_transport": "tcp_without_tls", "database_create_privilege": true, "expected_relations": 43, "non_table_relations": 0, "public_schema_create_privilege": true, "role_bypass_rls": true, "role_create_database": true, "role_create_roles": true, "role_replication": true, "role_superuser": true, "role_switched": false, "selected_tables": 43, "session_bypass_rls": true, "session_create_database": true, "session_create_roles": true, "session_replication": true, "session_superuser": true, "tables_delete": 43, "tables_insert": 43, "tables_rls_enabled": 0, "tables_rls_forced": 0, "tables_select": 43, "tables_truncate": 43, "tables_update": 43, "transaction_read_only": false, "unresolved_relations": 0}
+
+== inspect_postgresql_schema
+{"canonical_accept_all_named_checks": 0, "canonical_reject_all_named_checks": 0, "column_nullability_mismatches": 0, "column_type_mismatches": 0, "disabled_triggers": 0, "expected_auto_fields": 40, "expected_check_constraints": 43, "expected_columns": 393, "expected_field_indexes": 78, "expected_foreign_keys": 70, "expected_named_indexes": 7, "expected_partial_unique_indexes": 1, "expected_tables": 43, "expected_unique_keys": 68, "invalid_indexes": 0, "missing_auto_generation": 0, "missing_check_constraints": 0, "missing_columns": 0, "missing_field_indexes": 0, "missing_foreign_keys": 0, "missing_named_indexes": 0, "missing_partial_unique_indexes": 0, "missing_unique_keys": 0, "non_table_relations": 0, "nondefault_action_foreign_keys": 0, "nondeferred_foreign_keys": 0, "nonpositive_or_cycling_auto_sequences": 0, "session_replication_role_replica": 0, "skipped_auto_m2m_pk_types": 3, "skipped_migration_pk_types": 1, "status": "no_selected_issues", "trigger_session_mismatches": 0, "unresolved_tables": 0, "unsupported_auto_fields": 0, "unsupported_column_types": 0, "unsupported_named_indexes": 0, "unsupported_unique_constraints": 0, "unvalidated_constraints": 0}
+
+== django check --deploy (DEBUG=0)
+System check identified some issues:
+
+WARNINGS:
+?: (security.W004) You have not set a value for the SECURE_HSTS_SECONDS setting. If your entire site is served only over SSL, you may want to consider setting a value and enabling HTTP Strict Transport Security. Be sure to read the documentation first; enabling HSTS carelessly can cause serious, irreversible problems.
+
+System check identified 1 issue (0 silenced).
+
+== staff portal and API with DEBUG=0
+DEBUG False | STAFF_PORTAL_ENABLED False
+/staff/                                      404 
+/staff/login/                                404 
+/search/?q=دارو                              200 
+/api/v1/search/?q=%D8%AF%D8%A7%D8%B1%D9%88   200 

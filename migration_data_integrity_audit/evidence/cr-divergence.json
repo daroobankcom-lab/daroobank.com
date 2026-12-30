@@ -1,0 +1,42 @@
+== CR divergence reproducer (deployed function vs Python)
+{
+ "'AB CD'": {
+  "python": "ab cd",
+  "sql": "ab cd",
+  "equal": true
+ },
+ "'AB\\rCD'": {
+  "python": "ab cd",
+  "sql": "ab\rcd",
+  "equal": false
+ },
+ "'\\r'": {
+  "python": "",
+  "sql": "\r",
+  "equal": false
+ },
+ "'A\\r\\rB'": {
+  "python": "a b",
+  "sql": "a\r\rb",
+  "equal": false
+ },
+ "holders": 3,
+ "holder_rows": [
+  [
+   1,
+   "zz 01",
+   true
+  ],
+  [
+   2,
+   "ab\rcd",
+   true
+  ],
+  [
+   3,
+   "qq 9",
+   true
+  ]
+ ],
+ "evidence_rows": 0
+}

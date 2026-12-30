@@ -1,0 +1,70 @@
+Operations to perform:
+  Target specific migration: 0014_irc_legacy_projection_backfill, from catalog
+Running migrations:
+  Rendering model states... DONE
+  Unapplying catalog.0015_acknowledgement_evidence_protected... OK
+Operations to perform:
+  Target specific migration: 0013_synonym_length_and_package_census, from catalog
+Running migrations:
+  Rendering model states... DONE
+  Unapplying catalog.0014_irc_legacy_projection_backfill... OK
+Operations to perform:
+  Target specific migration: 0012_irc_projection_derived, from catalog
+Running migrations:
+  Rendering model states... DONE
+  Unapplying catalog.0013_synonym_length_and_package_census... OK
+Operations to perform:
+  Target specific migration: 0011_irc_acknowledgement_registry, from catalog
+Running migrations:
+  Rendering model states... DONE
+  Unapplying catalog.0012_irc_projection_derived... OK
+Operations to perform:
+  Target specific migration: 0010_identitypackage_irc_normalized, from catalog
+Running migrations:
+  Rendering model states... DONE
+  Unapplying catalog.0011_irc_acknowledgement_registry... OK
+Operations to perform:
+  Target specific migration: 0009_manual_entry, from catalog
+Running migrations:
+  Rendering model states... DONE
+  Unapplying catalog.0010_identitypackage_irc_normalized... OK
+Operations to perform:
+  Target specific migration: 0015_acknowledgement_evidence_protected, from catalog
+Running migrations:
+  Applying catalog.0010_identitypackage_irc_normalized... OK
+  Applying catalog.0011_irc_acknowledgement_registry... OK
+  Applying catalog.0012_irc_projection_derived... OK
+  Applying catalog.0013_synonym_length_and_package_census... OK
+  Applying catalog.0014_irc_legacy_projection_backfill... OK
+  Applying catalog.0015_acknowledgement_evidence_protected... OK
+Operations to perform:
+  Target specific migration: 0002_alter_pricecandidate_options_and_more, from pricing
+Running migrations:
+  Rendering model states... DONE
+  Unapplying pricing.0006_alter_priceobservation_status_and_more... OK
+  Unapplying pricing.0005_price_observation_anomaly_reasons... OK
+  Unapplying pricing.0004_price_observation_anomaly_reasons_archive... OK
+  Unapplying pricing.0003_priceobservation_priceobservationdecision_and_more... OK
+Operations to perform:
+  Target specific migration: 0006_alter_priceobservation_status_and_more, from pricing
+Running migrations:
+  Applying pricing.0003_priceobservation_priceobservationdecision_and_more... OK
+  Applying pricing.0004_price_observation_anomaly_reasons_archive... OK
+  Applying pricing.0005_price_observation_anomaly_reasons... OK
+  Applying pricing.0006_alter_priceobservation_status_and_more... OK
+Operations to perform:
+  Target specific migration: 0007_formulationrevision_ingredientrevision_and_more, from catalog
+Running migrations:
+  Rendering model states... DONE
+  Unapplying pricing.0006_alter_priceobservation_status_and_more... OK
+  Unapplying pricing.0005_price_observation_anomaly_reasons... OK
+  Unapplying pricing.0004_price_observation_anomaly_reasons_archive... OK
+  Unapplying pricing.0003_priceobservation_priceobservationdecision_and_more... OK
+  Unapplying catalog.0015_acknowledgement_evidence_protected... OK
+  Unapplying catalog.0014_irc_legacy_projection_backfill... OK
+  Unapplying catalog.0013_synonym_length_and_package_census... OK
+  Unapplying catalog.0012_irc_projection_derived... OK
+  Unapplying catalog.0011_irc_acknowledgement_registry... OK
+  Unapplying catalog.0010_identitypackage_irc_normalized... OK
+  Unapplying catalog.0009_manual_entry... OK
+  Unapplying catalog.0008_presentation_published_date_constraint... OK

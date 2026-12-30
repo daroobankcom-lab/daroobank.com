@@ -1,0 +1,7 @@
+generated == frozen : False
+generated == db     : False
+frozen    == db     : True
+--- generated vs db: 0 diff lines
+
+--- frozen vs db: 0 diff lines
+

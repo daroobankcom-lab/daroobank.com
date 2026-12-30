@@ -1,0 +1,18 @@
+utc	epoch	uptime_s	event
+2026-12-30T12:48:12Z	1798634892	0	environment rebuilt: venv from requirements.txt (Django 5.2.20, psycopg 3.3.9), pgserver PostgreSQL 16.2 binaries installed
+2026-12-30T12:48:26Z	1798634906	14	disposable cluster initialised: initdb -E UTF8 --locale=C -U ai02admin, port 55490, trust auth
+2026-12-30T12:49:17Z	1798634957	65	A: makemigrations --check = No changes detected; fresh database migrated, 44 migrations applied, exit 0; MigrationLoader reports 44 disk migrations, 9 apps, no missing dependencies, 0 irreversible operations
+2026-12-30T12:49:29Z	1798634969	77	A: stepwise rewind catalog 0014..0009 (6 steps, exit 0), objects gone at 0009, re-forward to 0015 exit 0, 9 triggers and 5 functions restored
+2026-12-30T12:50:00Z	1798635000	108	A: migrate catalog 0007 with pricing 0006 applied unwinds pricing 0006-0003 first, exit 0, history consistent, migrate restores
+2026-12-30T12:50:11Z	1798635011	119	A: schema fingerprint before the rollback cycle (pg_dump --schema-only sha256 42e3b48b...)
+2026-12-30T12:50:13Z	1798635013	121	A: schema fingerprint after re-forward - identical to the before value, no drift
+2026-12-30T12:50:26Z	1798635026	134	A/C: deployed prosrc equals the frozen 0012 literal (sha256 31670a75...) but differs from function_sql() by exactly one character (U+000D vs U+000A)
+2026-12-30T12:51:34Z	1798635094	202	B: F-7 verified - single implementation, Decimal serialised exactly, tokens identical across two previews for 5 row shapes, used token refused on replay
+2026-12-30T12:51:57Z	1798635117	225	D: UTF8 server/client encoding; 20/20 Persian round-trip cases byte-identical; SQL==Python on the mixed probe; NFD/NFC and yeh/kaf unify; digits fold in the projection
+2026-12-30T12:54:13Z	1798635253	361	C/D-1: catalog_irc_normalize keeps U+000D where normalize_search deletes it; 816-probe character sweep finds exactly one divergent character
+2026-12-30T12:54:17Z	1798635257	365	F: custom dump and AES-256-CBC encrypted copy, wrong passphrase refused, decrypt byte-identical, both restores identical in rows and constraints, guard and evidence triggers still refuse after restore
+2026-12-30T12:54:21Z	1798635261	369	E: check --deploy clean apart from HSTS; inspect_postgresql_access shows a superuser role with DDL/TRUNCATE; inspect_postgresql_schema no_selected_issues; DEBUG=0 gives 404 for the staff portal
+2026-12-30T13:11:27Z	1798636287	1395	Full synthetic suite on the exact commit: Ran 2375 tests in 1358.660s, OK (skipped=10), exit 0 (log started 12:48:43Z, closed 13:11:27Z)
+2026-12-30T13:14:57Z	1798636497	1605	C/D-1: raw-writer bypass demonstrated - two unacknowledged holders of one Python-normalised code, 0 evidence rows; service path refuses the same input
+2026-12-30T13:15:01Z	1798636501	1609	A: one database alias, no routers; --database=other rejected by the command
+2026-12-30T13:15:57Z	1798636557	1665	report written from the measurements above; review stayed read-only (candidate worktree clean at the end)

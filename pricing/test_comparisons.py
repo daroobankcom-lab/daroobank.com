@@ -8,6 +8,7 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
 
+from catalog.irc_guard import acknowledging_duplicates
 from catalog.models import ProductPresentation
 from .comparisons import MAX_REVISIONS, price_revision_context
 from .importer import ImportValidationError, MAX_MATCH_CANDIDATES, stage_csv, suggest_product
@@ -37,9 +38,15 @@ class PriceComparisonTests(TestCase):
         return PriceCandidate.objects.filter(source_url=source, source_record_id=row['source_record_id']).order_by('-pk').first()
 
     def product(self, *, manufacturer='شرکت نمونه'):
-        return ProductPresentation.objects.create(name_fa='محصول ساختگی', manufacturer=manufacturer, strength='5 mg',
+        values = dict(name_fa='محصول ساختگی', manufacturer=manufacturer, strength='5 mg',
             dosage_form='قرص', package_description='10 عدد', irc='001234', source_name='ساختگی',
             source_url='https://example.org/product', verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+        existing = list(ProductPresentation.objects.filter(irc_normalized='001234').values_list('pk', flat=True))
+        if existing:
+            with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی',
+                                          irc_normalized='001234', duplicate_pks=existing):
+                return ProductPresentation.objects.create(**values)
+        return ProductPresentation.objects.create(**values)
 
     def assert_private(self, response):
         self.assertIn('private', response['Cache-Control'])

@@ -125,7 +125,7 @@ QUOTED_REQUIREMENTS = [
                 'reports'),
 ]
 # The nine keyed digests, and the nine salts between them. None of them passes its own secret.
-KEYED_SITES = ['catalog/identity_lineage.py:48', 'catalog/projection_repair.py:63',
+KEYED_SITES = ['catalog/identity_lineage.py:48', 'catalog/projection_repair.py:76',
                'catalog/quality_irc.py:45', 'catalog/services.py:36', 'clinical/lineage.py:35',
                'daroobank/session_guard.py:66',
                'staff_security/management/commands/list_staff_sessions.py:32',
@@ -144,14 +144,14 @@ SHAPE_FRAGMENTS = ['50 <= len(value) <= 512', 'len(set(value)) < 5',
                    'this cannot determine randomness or secrecy']
 # A shape-valid secret with no entropy at all: the shape check accepts it and says so.
 DICTIONARY_PHRASE = 'the-quick-brown-fox-jumps-over-the-lazy-dog-in-tehran'
-PROJECT_MODULE_COUNT = 140
-TEST_MODULE_COUNT = 255
+PROJECT_MODULE_COUNT = 145
+TEST_MODULE_COUNT = 262
 COMMAND_COUNT = 13
 READINESS_CHECKS = ['debug_disabled', 'staff_portal_disabled', 'secret_key_shape',
                     'allowed_hosts_explicit', 'cookies_secure', 'session_flags',
                     'ssl_redirect_enabled', 'migrations_applied', 'migration_history_consistent',
                     'database_reachable']
-LOCK_FACTS = {'names': 7, 'hashes': 78, 'template variables': 13, 'compose variables': 13}
+LOCK_FACTS = {'names': 7, 'hashes': 78, 'template variables': 13, 'compose variables': 14}
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
 KEY_MANAGEMENT_WORDS = ('argon2', 'cryptography', 'kms', 'vault', 'keyring', 'boto', 'secretmanager')

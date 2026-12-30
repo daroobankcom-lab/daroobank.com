@@ -16,7 +16,9 @@ from django.db import connection, transaction
 from django.test import TestCase
 from django.urls import reverse
 
+from catalog.irc_guard import acknowledging_duplicates
 from catalog.models import ProductPresentation
+from catalog.testing_irc import triggers_disabled
 from ingestion.receipts import stage_price_with_receipt
 from .importer import FIELDS, ImportValidationError, amount_to_rial, stage_csv
 from .models import PriceCandidate
@@ -134,7 +136,8 @@ class PriceImportTests(TestCase):
         self.write_csv([{**self.row, 'package_description': '20 عدد'}])
         self.assertEqual(self.stage(commit=True)['unmatched'], 1)
         self.assertIsNone(PriceCandidate.objects.get().suggested_product)
-        ProductPresentation.objects.create(**self.product_data)
+        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001234', duplicate_pks=[self.product.pk]):
+            ProductPresentation.objects.create(**self.product_data)
         self.write_csv([{**self.row, 'source_record_id': 'sample-2'}])
         self.assertEqual(self.stage(commit=True)['ambiguous'], 1)
         candidate = PriceCandidate.objects.get(source_record_id='sample-2')
@@ -266,7 +269,12 @@ class PriceImportTests(TestCase):
         self.assertEqual(self.stage()['unmatched'], 1)
 
     def test_backfill_handles_persian_digits_without_truncation(self):
-        ProductPresentation.objects.filter(pk=self.product.pk).update(irc='۰۰۱۲۳۴', irc_normalized='')
+        # Manufacture the legacy state the backfill repairs (raw IRC, empty
+        # projection). The derived-projection sync would otherwise refill the
+        # projection on any ordinary write, so the stale row is written with
+        # row triggers off, exactly as a pre-guard writer could have left it.
+        with triggers_disabled():
+            ProductPresentation.objects.filter(pk=self.product.pk).update(irc='۰۰۱۲۳۴', irc_normalized='')
         migration = importlib.import_module('catalog.migrations.0002_productpresentation_irc_normalized')
         migration.backfill_irc(apps, SimpleNamespace(connection=connection))
         self.product.refresh_from_db()

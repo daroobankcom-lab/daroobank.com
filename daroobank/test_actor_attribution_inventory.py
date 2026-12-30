@@ -37,6 +37,7 @@ from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from catalog.models import ProductPresentation
+from catalog.testing_irc import triggers_disabled
 from catalog.projection_repair import preview_projection
 from pricing.importer import FIELDS, stage_csv
 from pricing.models import PriceCandidate
@@ -105,11 +106,21 @@ CREATED = {
 UNATTRIBUTED = {
     'catalog.ProductPresentation': 'the published catalog record; manual entry is attributed through PresentationRevision',
     'catalog.PresentationSynonym': 'a child of ProductPresentation, attributed through its parent',
+    'pricing.PriceObservationAnomalyReasonsSnapshot': 'a snapshot written by the anomaly-reasons archive migration, attributed through the observation it snapshots',
     'catalog.FormulationComponent': 'a child of FormulationDraft, attributed through its parent',
     'ingestion.ImportReceiptItem': 'a child of ImportReceipt, attributed through its parent',
     'staff_security.StaffLoginWindow': 'a synthetic throttle row keyed by an address digest',
     'staff_security.PublicReadWindow': 'a synthetic read-counter row keyed by an address digest',
+    'catalog.IrcHolder': 'a uniqueness registry row the database trigger maintains, one per claim',
+    'catalog.IrcAcknowledgement': 'append-only evidence the same trigger writes; its actor is the '
+                                  'database session user rather than a project account',
 }
+# Two registry rows are stamped when the database writes them rather than by a project account:
+# `IrcHolder` and `IrcAcknowledgement` are maintained by the trigger in `catalog` 0011, so their
+# creation time is evidence about the write, not attribution of it.
+DATABASE_STAMPED = {'catalog.IrcHolder': 'created_at',
+                    'catalog.IrcAcknowledgement': 'recorded_at'}
+UNATTRIBUTED_UNSTAMPED = frozenset(set(UNATTRIBUTED) - set(DATABASE_STAMPED))
 PARENTS = {'catalog.FormulationComponent': ('formulation', 'catalog.FormulationDraft'),
            'ingestion.ImportReceiptItem': ('receipt', 'ingestion.ImportReceipt')}
 PRESENTATION_MODULES = frozenset({'catalog/models.py', 'catalog/services.py', 'catalog/quality.py',
@@ -160,7 +171,7 @@ def modules_naming(model_name):
 class ActorInventoryTests(SimpleTestCase):
     def test_the_actor_inventory_is_pinned(self):
         models_by_label = project_models()
-        self.assertEqual(len(models_by_label), 31, 'the project model count changed')
+        self.assertEqual(len(models_by_label), 34, 'the project model count changed')
         attributed = {label for label, model in models_by_label.items() if user_fields(model)}
         self.assertEqual(attributed, set(ACTORS))
         self.assertEqual(set(models_by_label) - attributed, set(UNATTRIBUTED))
@@ -187,10 +198,17 @@ class ActorInventoryTests(SimpleTestCase):
                 self.assertIsInstance(field, models.DateTimeField)
                 self.assertTrue(field.auto_now_add)
         self.assertEqual(set(CREATED), set(ACTORS))
-        for label in sorted(UNATTRIBUTED):
+        for label, name in sorted(DATABASE_STAMPED.items()):
+            with self.subTest(model=label):
+                field = project_models()[label]._meta.get_field(name)
+                self.assertIsInstance(field, models.DateTimeField)
+                self.assertTrue(field.auto_now_add)
+        self.assertEqual(set(DATABASE_STAMPED), set(UNATTRIBUTED) - set(UNATTRIBUTED_UNSTAMPED))
+        for label in sorted(UNATTRIBUTED_UNSTAMPED):
             with self.subTest(model=label):
                 self.assertEqual([field.name for field in project_models()[label]._meta.get_fields()
-                                  if isinstance(field, models.DateTimeField) and field.auto_now_add], [])
+                                  if isinstance(field, models.DateTimeField) and field.auto_now_add], [],
+                                 'a model with no project account started recording a creation time')
 
     def test_no_project_model_records_when_a_row_changed(self):
         changed = [f'{label}.{field.name}' for label, model in sorted(project_models().items())
@@ -229,7 +247,11 @@ class PublishedCatalogAttributionTests(TestCase):
             source_name='منبع ساختگی', source_url='https://example.org/synthetic',
             verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc), published=True)
         fields = [field.name for field in ProductPresentation._meta.get_fields() if field.concrete]
-        ProductPresentation.objects.filter(pk=presentation.pk).update(irc='002')
+        # A stale projection can no longer be written through an ordinary statement (the trigger in
+        # `catalog` 0012 derives it), so the row the repair command exists for is produced with the
+        # triggers off — the state a database migrated before 0012 still holds.
+        with triggers_disabled():
+            ProductPresentation.objects.filter(pk=presentation.pk).update(irc='002')
         before = ProductPresentation.objects.filter(pk=presentation.pk).values(*fields)[0]
         counts = {label: model.objects.count() for label, model in sorted(project_models().items())}
 
@@ -240,13 +262,26 @@ class PublishedCatalogAttributionTests(TestCase):
         report = json.loads(out.getvalue())
 
         self.assertEqual(report['status'], 'repaired')
-        self.assertEqual(set(report['fields']), {'irc_normalized', 'search_text'})
+        # Since `catalog` 0012 the projection is the database's: the command rewrites the search
+        # text it owns and *defers* `irc_normalized` to the trigger, which derives it from the raw
+        # IRC on the next write of that column. A stale projection is therefore a data repair
+        # (`0014`), not a synthetic one, and the tool says which it is instead of writing it.
+        self.assertEqual(set(report['fields']), {'search_text'})
+        self.assertEqual(report['deferred'], ['irc_normalized'])
+        self.assertEqual(ProductPresentation.objects.get(pk=presentation.pk).irc_normalized, '001',
+                         'the synthetic tool wrote a column the database owns')
         after = ProductPresentation.objects.filter(pk=presentation.pk).values(*fields)[0]
         self.assertEqual({key: after[key] for key in fields if key not in report['fields']}, 
                          {key: before[key] for key in fields if key not in report['fields']},
                          'the repair touched a source, identity or publication field')
         self.assertEqual({label: model.objects.count() for label, model in sorted(project_models().items())},
                          counts, 'the only write to the published catalog left a row somewhere')
+
+        # The deferred half is the database's: an ordinary write of the raw IRC derives it, which is
+        # the path `0014` used to bring pre-trigger rows onto the same rule.
+        ProductPresentation.objects.filter(pk=presentation.pk).update(irc='002')
+        self.assertEqual(ProductPresentation.objects.get(pk=presentation.pk).irc_normalized, '002',
+                         'an ordinary write no longer derives the projection')
 
 
 class CommandLineStagingAttributionTests(TestCase):

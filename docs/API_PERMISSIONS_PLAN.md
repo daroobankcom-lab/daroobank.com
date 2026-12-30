@@ -74,14 +74,14 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   `clinical_monograph_detail`, `prices`, `about`, `robots`, `sitemap`).
   `daroobank/test_no_django_admin.py` pins the absence of `django.contrib.admin`, so no third
   administrative surface exists.
-* **Code declares zero permission decorators; all 52 matrix routes rely on test-pinned code guards.**
-  AST inspection of all 69 callbacks shows **0** uses of `@permission_required` or
-  `@staff_member_required`. All 52 matrix function views carry only
-  `@login_required(login_url='staff_login')` and an HTTP method decorator (`29` `@require_safe`, `9`
+* **Code declares zero permission decorators; all 53 matrix routes rely on test-pinned code guards.**
+  AST inspection of all 70 callbacks shows **0** uses of `@permission_required` or
+  `@staff_member_required`. All 53 matrix function views carry only
+  `@login_required(login_url='staff_login')` and an HTTP method decorator (`29` `@require_safe`, `10`
   `@require_http_methods(['GET', 'POST'])`, `8` `@require_POST`); their permission requirements are
   asserted uniformly against the resolver only by `daroobank/test_staff_authorization_matrix.py`
   (`ROUTES | AUTH_ROUTES`) and enforced in Python code through three patterns:
-  * **47 views check permissions inline at or near the top of the view function**: 43 call
+  * **48 views check permissions inline at or near the top of the view function**: 44 call
     `require_staff(...)` or `_require_permission(...)` as statement 1, 2 check `is_active`,
     `is_staff` and (for `staff_ingestion_window`) `any(user.has_perm(...))` inline
     (`daroobank/staff_views.py` `staff_workspace`; `ingestion/staff_views.py`
@@ -111,7 +111,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
     `_bind_fingerprint` to `user_logged_in` on module import by `daroobank/middleware.py`, so a
     test or command session bound before middleware loads omits `staff_auth_fingerprint` and is
     flushed by `StaffSessionGuardMiddleware` on its first staff hit.
-* **The 52 matrix routes use 19 permissions, while `auth_permission` holds 80 rows.** Excluding
+* **The 57 matrix routes use 19 permissions, while `auth_permission` holds 92 rows.** Excluding
   `staff_login` and `staff_logout`, 47 staff routes require `all of` their listed permissions, 4
   routes require `any of` a cross-domain view set (`staff_import_receipts`,
   `staff_import_receipt_detail`, `staff_import_manifest_inspection` across catalog/pricing view;
@@ -141,7 +141,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   (`staff_workspace`, HTTP 302). `StaffLoginView` accepts `GET, POST, PUT, HEAD, OPTIONS`; an empty
   `PUT` returns HTTP 200 without authenticating (`_auth_user_id` absent from session) while still
   counting toward the opt-in login window. A superuser with `is_staff=False` loads `GET /staff/login/`
-  with HTTP 200, cannot reach any protected route, and receives HTTP 403 on all 52 matrix routes.
+  with HTTP 200, cannot reach any protected route, and receives HTTP 403 on all 53 matrix routes.
 
 ### Denial shapes, identifier and query parity, CSRF gate, method sweep and closed header inventory
 
@@ -260,11 +260,11 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
 
 ### Superuser bypass, group grants, single-user accumulation and separation-of-duties boundaries
 
-* **An active staff superuser bypasses every declared route permission (`46/46`).** Measured on a
-  `is_staff=True, is_superuser=True` account with `0` `user_permissions` and `0` `groups`: all 52
+* **An active staff superuser bypasses every declared route permission (`53/53`).** Measured on a
+  `is_staff=True, is_superuser=True` account with `0` `user_permissions` and `0` `groups`: all 53
   matrix routes succeed (`0` 403 denials, returning 200 or 400). This directly contradicts the target
   in `docs/SECURITY.md` (*"Super administrator | Manage roles/security configuration; no automatic
-  clinical approval bypass"*). Only `is_staff=False, is_superuser=True` is blocked (`52/52` 403).
+  clinical approval bypass"*). Only `is_staff=False, is_superuser=True` is blocked (`53/53` 403).
 * **Group grants match direct grants sequentially, with no exclusivity or lock guard.** In
   `daroobank/test_staff_grant_paths.py`, `auth.Group` grants (`grants-full` 52/52, `grants-view`
   27/27) match direct `user_permissions` and sequential `user.groups.remove` makes `recheck_actor`
@@ -429,7 +429,7 @@ Prices are counted from the pins and files above, not prototyped.
 
 - Re-run the resolver, view-AST, OpenAPI, parity/header/cursor/token and HTTP probes on synthetic
   data in throwaway PostgreSQL 16.2 databases and verify every measured count in this plan: `63`
-  routes (`48` staff, `15` non-staff), `0` view permission decorators (`47` inline, `2` `scan_response`
+  routes (`48` staff, `15` non-staff), `0` view permission decorators (`48` inline, `2` `scan_response`
   helper, `3` downstream service), `46` matrix routes (`41` `all of`, `4` `any of`, `1` `is_staff`),
   `72` `auth_permission` rows vs `17` `ALL_PERMISSIONS`, `29` `OBJECT_ROUTES`, `13` identifier shapes,
   `9` query shapes, `1,512` closed-header responses, `4` `loads_nonfuture` signed cursors + `1` repair

@@ -63,13 +63,13 @@ and `createdb` clients the `pgserver` wheel bundles. They are pinned by
   `--clean`, no `--if-exists`, no `--create`, no `dropdb` and no `DROP DATABASE`, and of the 285
   markdown documents in `docs/` the only two that name any of them are this plan and
   [its decision record](ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md).
-* **The dump is taken with `--no-owner --no-acl`.** On the current 40-table schema, the header counts `TOC Entries: 372`
-  and its listing prints 368 selected entries — 40 `TABLE`, 40 `TABLE DATA`, 84 `INDEX`,
-  37 `SEQUENCE` and 37 `SEQUENCE SET`, 63 `CONSTRAINT` and 67 `FK CONSTRAINT` (291 / 287 with 33 tables, 30 sequences, 60 indexes, 51 constraints and 50 FKs in the 2026-11-26 replay) — and among them
-  **zero** carry an ACL, an OWNER or a GRANT: a restore brings back 40 tables (33 in the replay) and no privileges, and
-  nothing in the guide, the runbook or the drill says who re-grants them. The 67 foreign-key
-  constraints match the 67 foreign keys `manage.py inspect_postgresql_schema` counts.
-* **A dump is a credential store.** Four of those 40 `TABLE DATA` entries are `auth_user`,
+* **The dump is taken with `--no-owner --no-acl`.** On the current 43-table schema, the header counts `TOC Entries: 410`
+  and its listing prints 406 selected entries — 43 `TABLE`, 43 `TABLE DATA`, 86 `INDEX`,
+  40 `SEQUENCE` and 40 `SEQUENCE SET`, 68 `CONSTRAINT` and 70 `FK CONSTRAINT` (291 / 287 with 33 tables, 30 sequences, 60 indexes, 51 constraints and 50 FKs in the 2026-11-26 replay) — and among them
+  **zero** carry an ACL, an OWNER or a GRANT: a restore brings back 43 tables (33 in the replay) and no privileges, and
+  nothing in the guide, the runbook or the drill says who re-grants them. The 70 foreign-key
+  constraints match the 70 foreign keys `manage.py inspect_postgresql_schema` counts.
+* **A dump is a credential store.** Four of those 43 `TABLE DATA` entries are `auth_user`,
   `auth_user_groups`, `auth_user_user_permissions` and `django_session`, so one archive (136,001 bytes in the 2026-11-26 replay)
   holds every password hash and every live session row. The guide's own dump now leaves the session rows out. Its protections are `umask 077`, an
   absolute-path requirement and `set -C`, which refuses to overwrite an existing archive; the drill's
@@ -222,7 +222,7 @@ Prices are counted from the pins and files above, not prototyped.
    fifteen-line comment header whose ten field lines cost 0.003 s to print and whose stamp has
    one-second resolution.
 3. **Expect no privileges to come back.** `--no-owner --no-acl` leaves 0 ACL, OWNER or GRANT entries
-   among 368 selected entries, so name who re-grants access to the restored database and
+   among 406 selected entries, so name who re-grants access to the restored database and
    how that is checked; the runbook already asks for *"authorized objects together, permissions"* and nothing tests either.
 4. **Treat the archive as a credential store.** It holds `auth_user` and `django_session` table data —
    every password hash and every live session row unless the dump excludes them, as the guide's does — in one file whose only measured protections are

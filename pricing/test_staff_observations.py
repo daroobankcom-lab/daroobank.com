@@ -146,6 +146,9 @@ class PublicationAuthorizationTests(PipelineFixtureMixin, TestCase):
     def setUpTestData(cls):
         cls.build_actors()
         cls.package = cls.build_package()
+        ProductPresentation.objects.filter(pk=cls.package.pk).update(
+            published=True, verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+        cls.package.refresh_from_db()
         User = get_user_model()
         cls.viewer = User.objects.create_user('publish-viewer', password='synthetic-only-password', is_staff=True)
         cls.viewer.user_permissions.add(cls.permission('view_pricecandidate'))

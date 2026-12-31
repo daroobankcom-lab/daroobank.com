@@ -306,6 +306,9 @@ class PriceObservationEndToEndTests(TestCase):
             name_fa='فرآورده ساختگی', manufacturer='شرکت فرضی', strength='۵ میلی گرم',
             dosage_form='قرص', package_description='۱۰ عدد', irc='0000777',
             source_name='نمونه', source_url='https://example.org/product')
+        ProductPresentation.objects.filter(pk=cls.product.pk).update(
+            published=True, verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+        cls.product.refresh_from_db()
 
     def stage(self, record_id, amount, effective, published):
         row = dict(source_record_id=record_id, irc='۰۰۰۰۷۷۷', manufacturer='شركت فرضی',

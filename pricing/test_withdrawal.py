@@ -5,12 +5,15 @@ author: the status leaves STATUS_PUBLISHED (so the public listing stops
 showing it), an append-only withdraw decision with a real reason is
 recorded, and the publication timestamps stay for the audit trail.
 """
+from datetime import datetime, timezone
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.core.exceptions import PermissionDenied
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
+from catalog.models import ProductPresentation
 from pricing.approvals import ObservationConflict, approve, publish, submit_for_review, withdraw
 from pricing.models import PriceObservation, PriceObservationDecision
 from pricing.pipeline import promote_accepted_candidate
@@ -26,6 +29,9 @@ class WithdrawalTests(PipelineFixtureMixin, TestCase):
     def setUpTestData(cls):
         cls.build_actors()
         cls.package = cls.build_package()
+        ProductPresentation.objects.filter(pk=cls.package.pk).update(
+            published=True, verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+        cls.package.refresh_from_db()
         cls.viewer = get_user_model().objects.create_user(
             'withdraw-viewer', password='synthetic-only-password', is_staff=True)
         cls.viewer.user_permissions.add(Permission.objects.get(

@@ -103,7 +103,7 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
                 'daroobank/management/commands/check_deployment_readiness.py',
                 'daroobank/session_guard.py',
                 'daroobank/settings.py']
-PROJECT_MODULE_COUNT = 145
+PROJECT_MODULE_COUNT = 146
 TEST_MODULE_COUNT = 262
 LOGIN_ROUTE_TESTS = 48
 ROUTE_COUNT = 74
@@ -113,8 +113,8 @@ USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'fir
                 'last_name', 'email', 'is_staff', 'is_active', 'date_joined']
 # The schema and migration counts the plan prices a factor table against, measured on this tree.
 CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 196,
-                  'foreign keys': 70, 'applied migrations': 44}
-MIGRATION_COUNTS = {'catalog': 15, 'clinical': 3, 'ingestion': 2, 'pricing': 6, 'sources': 1,
+                  'foreign keys': 70, 'applied migrations': 45}
+MIGRATION_COUNTS = {'catalog': 16, 'clinical': 3, 'ingestion': 2, 'pricing': 6, 'sources': 1,
                     'staff_security': 2}
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
@@ -465,8 +465,8 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         counts = {app: len(list((ROOT / app / 'migrations').glob('0*.py')))
                   for app in MIGRATION_COUNTS}
         self.assertEqual(counts, MIGRATION_COUNTS, 'the migration inventory changed')
-        self.assertEqual(sum(counts.values()), 29, 'the project migration count moved')
-        self.assertIn("the project's 29 migrations", plan)
+        self.assertEqual(sum(counts.values()), 30, 'the project migration count moved')
+        self.assertIn("the project's 30 migrations", plan)
         self.assertIn(MEASURED_SCHEMA_SENTENCE, plan,
                       'the plan quotes a schema sentence that is not the measured one')
         self.assertIn('project migrations 26 → 27', plan,

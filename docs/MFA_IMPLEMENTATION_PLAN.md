@@ -106,9 +106,9 @@ plus file reads. They are pinned by `daroobank/test_mfa_implementation_plan.py`.
   editorial publication lifecycle of
   [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md) landed, and
   the same inventory on this tree is now 44 tables, 399 columns, 154 indexes, 196 constraints,
-  70 foreign keys and 44 applied migrations, built by the project's 29 migrations (catalog 15,
+  70 foreign keys and 45 applied migrations, built by the project's 30 migrations (catalog 16,
   clinical 3, ingestion 2, pricing 6, sources 1, staff_security 2), so one more model would be
-  table 45 and would move project migrations 29 → 30 and applied 44 → 45.
+  table 45 and would move project migrations 30 → 31 and applied 45 → 46.
 
 ### Dependencies and configuration
 

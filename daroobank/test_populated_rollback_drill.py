@@ -318,7 +318,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
             destroyed = sum(count for table, count in before.items()
                             if table.startswith(CATALOG_CASCADE_TABLES))
-            self.assertEqual(len(applied(alias)), 44)
+            self.assertEqual(len(applied(alias)), 45)
 
             migrate(alias, 'catalog', 'zero')
 
@@ -436,7 +436,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
             schema_before = inventory(alias)
             plan = rollback_plan(alias, 'catalog')
-            self.assertEqual(len(plan), 22, 'the cascade ADR 0216 measured changed length')
+            self.assertEqual(len(plan), 23, 'the cascade ADR 0216 measured changed length')
             # The plan is not ordered by app: pricing's newest migrations go first, then
             # its observation tables, then ingestion, then the rest of pricing and catalog.
             self.assertEqual(plan[:3], [('pricing', '0006_alter_priceobservation_status_and_more'),
@@ -464,7 +464,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             # Steps one to four had already committed; step five died dropping a table whose
             # foreign key points at the locked row, because dropping a child table locks its
             # parent too.
-            self.assertEqual(len(applied(alias)), 40, 'a blocked rollback unapplied nothing')
+            self.assertEqual(len(applied(alias)), 41, 'a blocked rollback unapplied nothing')
             self.assertEqual(sorted(set(plan) - set(applied(alias))), sorted(plan[:4]),
                              'the blocked plan should have undone only the migrations before the lock')
             self.assertNotIn('pricing_priceobservation', tables(alias))
@@ -517,7 +517,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             migrate(alias)
 
-            self.assertEqual(len(applied(alias)), 44)
+            self.assertEqual(len(applied(alias)), 45)
             self.assertEqual(inventory(alias), schema_before, 'forward migrate did not restore the schema')
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues')
             after = row_counts(alias)

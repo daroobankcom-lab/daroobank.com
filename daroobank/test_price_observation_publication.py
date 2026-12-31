@@ -6,6 +6,7 @@ import re
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -546,6 +547,9 @@ class PublicationPageTests(ObservationFixtureMixin, TestCase):
     def setUpTestData(cls):
         cls.build_actors()
         cls.package = cls.build_package()
+        ProductPresentation.objects.filter(pk=cls.package.pk).update(
+            published=True, verified_at=datetime(2026, 1, 1, tzinfo=timezone.utc))
+        cls.package.refresh_from_db()
 
     def test_only_approved_and_published_observations_are_rendered(self):
         draft = self.draft(self.stage_candidate('page-1a', amount='۱۱۱'))
@@ -597,6 +601,47 @@ class PublicationPageTests(ObservationFixtureMixin, TestCase):
         observation = PriceObservation(price_category='other', unit='box', declared_currency='USD')
         self.assertEqual((observation.category_label, observation.unit_label, observation.currency_label),
                          ('نامشخص', 'نامشخص', 'واحد پول نامشخص'))
+
+    def test_ineligible_package_is_not_rendered_and_observation_is_unchanged(self):
+        observation = self.approved(self.stage_candidate('page-ineligible', amount='۴۴۴'))
+        publish(observation, actor=self.reviewer)
+        decisions = list(observation.decisions.order_by('pk').values_list('action', flat=True))
+        ProductPresentation.objects.filter(pk=self.package.pk).update(published=False)
+
+        response = Client().get(reverse('prices'))
+        self.assertNotContains(response, observation.source_record_id)
+        self.assertContains(response, 'هنوز قیمتی برای نمایش نداریم')
+        observation.refresh_from_db()
+        self.assertEqual(observation.status, PriceObservation.STATUS_PUBLISHED)
+        self.assertEqual(list(observation.decisions.order_by('pk').values_list('action', flat=True)), decisions)
+
+    def test_current_package_eligibility_is_rechecked_after_an_eligible_edit(self):
+        observation = self.approved(self.stage_candidate('page-eligible-edit', amount='۵۵۵'))
+        publish(observation, actor=self.reviewer)
+        decisions = list(observation.decisions.order_by('pk').values_list('action', flat=True))
+        ProductPresentation.objects.filter(pk=self.package.pk).update(strength='۶ میلی گرم')
+
+        response = Client().get(reverse('prices'))
+        self.assertContains(response, observation.source_record_id)
+        self.assertContains(response, '۶ میلی گرم')
+        observation.refresh_from_db()
+        self.assertEqual(observation.status, PriceObservation.STATUS_PUBLISHED)
+        self.assertEqual(list(observation.decisions.order_by('pk').values_list('action', flat=True)), decisions)
+        # This pins only the current read-side predicate, not a future edit/re-review policy.
+
+    def test_ineligible_rows_do_not_consume_the_display_limit(self):
+        eligible = self.approved(self.stage_candidate('page-limit-eligible', amount='۵۵۵'))
+        publish(eligible, actor=self.reviewer)
+        other = self.build_package(irc='0000456')
+        ineligible = self.approved(self.stage_candidate('page-limit-ineligible', amount='۶۶۶', irc='۰۰۰۰۴۵۶'))
+        publish(ineligible, actor=self.reviewer)
+
+        with patch('catalog.views.MAX_PUBLISHED_PRICES', 1):
+            response = Client().get(reverse('prices'))
+        self.assertEqual(response.context['observation_total'], 1)
+        self.assertContains(response, eligible.source_record_id)
+        self.assertNotContains(response, ineligible.source_record_id)
+        self.assertEqual(other.price_observations.get().status, PriceObservation.STATUS_PUBLISHED)
 
     def test_a_product_shows_only_its_own_published_prices(self):
         url = reverse('presentation_detail', args=[self.package.pk])

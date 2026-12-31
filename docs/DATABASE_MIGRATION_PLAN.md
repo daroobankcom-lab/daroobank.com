@@ -6,7 +6,7 @@ worker isolation"*, to *"Use expand/contract migrations and versioned API; snaps
 destructive change"* and to *"Define rollback including content/cache and migration compatibility
 before release"* — and then reports what
 [ADR 0225](ARCHITECTURE_DECISIONS/0225-populated-rollback-drill.md) measured: *"A measured rollback
-of this schema is not one command"*, the plan for `migrate catalog zero` *"is 22 migrations, is not
+of this schema is not one command"*, the plan for `migrate catalog zero` *"is 23 migrations, is not
 ordered by app (`pricing 0006` runs first) and commits each migration alone, so a block on any
 table it touches leaves the database half undone with rows already destroyed"*, and the instruction
 that follows is *"Set `lock_timeout`, stop the writers, copy the tables the cascade will drop before
@@ -339,7 +339,7 @@ Prices are counted from the pins and files above, not prototyped.
    seconds.** 0.096 s and 6,680 bytes of WAL removed 50,000 rows; 0.156 s removed every session;
    1.241 s removed 24 project migrations in that run by way of `contenttypes`.
 3. **Treat `migrate contenttypes zero` and `migrate auth zero` as destructive of project schema.** The
-   cascade is derived from the graph — 38 and 36 migrations long today (26 and 24 in the 2026-11-28 run) — leaving six tables before `django_session` is removed and five once it is.
+   cascade is derived from the graph — 39 and 37 migrations long today (26 and 24 in the 2026-11-28 run) — leaving six tables before `django_session` is removed and five once it is.
 4. **Decide the timeout before the incident, and decide what a cancelled migration means.** With no
    timeout a rewrite over 500,000 rows holds `AccessExclusiveLock` for 2.726 s while writers queue;
    with a 2 s timeout the same class of statement is cancelled and, in the rollback direction, leaves

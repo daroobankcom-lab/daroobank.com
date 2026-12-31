@@ -3,10 +3,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const zlib = require('node:zlib');
-const { execFileSync } = require('node:child_process');
-const { chromium } = require('playwright-core');
 const AxeBuilder = require('@axe-core/playwright').default;
+const { launch } = require('./launch.cjs');
 
 const base = process.env.BROWSER_BASE_URL;
 const author = process.env.BROWSER_AUTHOR;
@@ -448,31 +446,7 @@ async function run() {
   const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'daroobank-chromium-'));
   let browser;
   try {
-    // The npm package includes the libraries needed on lean Linux images. Extract
-    // to an isolated temporary directory; do not modify system libraries.
-    process.env.TMPDIR = temp;
-    const chromiumEntry = require.resolve('@sparticuz/chromium');
-    const archive = path.join(path.dirname(chromiumEntry), '..', 'bin', 'al2023.tar.br');
-    const libRoot = path.join(temp, 'al2023');
-    fs.mkdirSync(libRoot, {recursive: true});
-    const tar = path.join(temp, 'libraries.tar');
-    fs.writeFileSync(tar, zlib.brotliDecompressSync(fs.readFileSync(archive)));
-    execFileSync('tar', ['-xf', tar, '-C', libRoot]);
-    const libraryPath = path.join(libRoot, 'lib');
-    const packed = (await import('@sparticuz/chromium')).default;
-    // Keep normal same-origin enforcement. Browser sandbox is unavailable in this
-    // container; never use this development-only runner with real data.
-    const args = packed.args.filter(arg => !['--disable-web-security', '--allow-running-insecure-content',
-                                             '--disable-site-isolation-trials', '--single-process', '--no-zygote',
-                                             '--disable-features=AudioServiceOutOfProcess,IsolateOrigins,site-per-process',
-                                             '--in-process-gpu', '--ignore-gpu-blocklist', '--use-gl=angle',
-                                             '--use-angle=swiftshader', '--enable-unsafe-swiftshader'].includes(arg));
-    // This SSR smoke suite needs no GPU/WebGL. Software rendering avoided repeatable
-    // intermittent startup crashes in the local lean Linux container; it does not
-    // establish GPU rendering correctness or guarantee stability on other hosts.
-    args.push('--disable-gpu');
-    browser = await chromium.launch({executablePath: await packed.executablePath(), args, headless: true,
-      env: {...process.env, LD_LIBRARY_PATH: [libraryPath, process.env.LD_LIBRARY_PATH || ''].filter(Boolean).join(':')}});
+    browser = await launch(temp);
     const errors = [];
     await checkCsp(browser, errors);
     for (const width of [320, 390, 768, 1440]) {
@@ -622,8 +596,16 @@ async function run() {
       assert.equal(await page.locator('.result-card').count(), 1);
       response = await page.goto(base + '/prices/');
       assert.equal(response.status(), 200);
+      assert.equal(await page.locator('.price-observation').count(), 1);
+      assert.match(await page.locator('.price-observation').innerText(), /1,234,567/);
       await checkLayout(page, `prices ${width}`);
       if (width === 390) await auditAccessibility(page, 'prices');
+      response = await page.goto(base + '/missing-canary-page/?q=missing-canary');
+      assert.equal(response.status(), 404);
+      assert.match(await page.locator('h1').innerText(), /صفحه پیدا نشد/);
+      assert(!(await page.locator('main').innerText()).includes('missing-canary'));
+      await checkLayout(page, `not found ${width}`);
+      if (width === 390) await auditAccessibility(page, 'not found');
       response = await page.goto(base + '/about/');
       assert.equal(response.status(), 200);
       await checkLayout(page, `about ${width}`);
@@ -923,7 +905,7 @@ async function run() {
       await checkKeyboardFocus(page, '.staff-filter button', `quality submit ${width}`, '.staff-section');
       await Promise.all([page.waitForURL('**/staff/catalog/quality/?after=0'), page.keyboard.press('Enter')]);
       const qualityText = await page.locator('main').innerText();
-      assert.match(qualityText, /بررسی‌شده در این بخش: 1/);
+      assert.match(qualityText, /بررسی‌شده در این بخش: 2 · دارای هشدار: 1/);
       assert.match(qualityText, /شاخص جست‌وجو برای این بازرسی بیش از حد طولانی است/);
       assert.match(qualityText, /فیلتر فنی عمومی: نامشخص/);
       assert.doesNotMatch(qualityText, /browser-private-canary/);

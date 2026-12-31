@@ -7,7 +7,8 @@ from django.db import DatabaseError, connection
 
 from daroobank.postgresql_inspection import (expected_auto_fields, expected_check_constraints, expected_columns, expected_field_indexes,
                                              expected_foreign_keys, expected_named_indexes, expected_tables,
-                                             expected_unique_keys, inspect_schema, unsupported_unique_constraints)
+                                             expected_partial_unique_indexes, expected_unique_keys, inspect_schema,
+                                             unsupported_unique_constraints)
 
 
 class Command(BaseCommand):
@@ -19,7 +20,8 @@ class Command(BaseCommand):
         try:
             report = inspect_schema(expected_tables(), expected_foreign_keys(), expected_unique_keys(),
                                     expected_check_constraints(), expected_columns(), expected_field_indexes(),
-                                    expected_named_indexes(), unsupported_unique_constraints(), expected_auto_fields())
+                                    expected_named_indexes(), unsupported_unique_constraints(), expected_auto_fields(),
+                                    expected_partial_unique_indexes())
         except DatabaseError:
             # Do not chain driver details into an operator-facing traceback.
             raise CommandError('PostgreSQL catalog inspection could not be completed.') from None

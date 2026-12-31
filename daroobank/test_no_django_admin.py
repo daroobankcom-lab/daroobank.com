@@ -28,6 +28,7 @@ from django.test import Client, TestCase
 from django.urls import Resolver404, resolve
 
 from .authorization_review import public_rows, route_names
+from .error_views import page_not_found
 from .test_public_route_privacy_matrix import PUBLIC_ROUTES
 
 APP_LABELS = ('auth', 'contenttypes', 'sessions', 'staticfiles', 'catalog', 'pricing', 'sources',
@@ -69,7 +70,8 @@ class NoDjangoAdminTests(TestCase):
         for marker in (b'administrator', b'Django admin', b'Log in', b'csrfmiddlewaretoken', b'username'):
             with self.subTest(marker=marker):
                 self.assertNotIn(marker, anonymous.content, 'the 404 advertises an administrative login')
-        self.assertEqual(len(anonymous.content), 179, 'the not-found page changed shape')
+        self.assertEqual(anonymous.content, page_not_found(None).content,
+                         'the admin answer is not the ordinary not-found page')
 
     def test_no_admin_table_exists(self):
         with connection.cursor() as cursor:
@@ -86,7 +88,7 @@ class NoDjangoAdminTests(TestCase):
         self.assertEqual(django_tables, ['django_content_type', 'django_migrations', 'django_session'],
                          'django_admin_log appeared, so the admin app was installed and migrated')
         self.assertEqual(admin_tables, 0)
-        self.assertEqual(total, 38, 'the table inventory ADR 0216 / 0242 / 0243 pins changed')
+        self.assertEqual(total, 44, 'the table inventory ADR 0216 / 0242 / 0243 pins changed')
 
     def test_no_project_module_imports_the_admin(self):
         # Parsed imports rather than a text search, so this file's own prose about the
@@ -130,7 +132,7 @@ class NoDjangoAdminTests(TestCase):
         self.assertEqual({row['name'] for row in public_rows()}, public,
                          'the review lists a non-staff route the privacy matrix does not probe')
         staff = {name for name in names if name.startswith('staff_')}
-        self.assertEqual(len(staff), 48)
+        self.assertEqual(len(staff), 59)
         self.assertEqual(names - staff - public, set(),
                          'a route appeared that is neither a staff portal route nor a public one')
         self.assertEqual(staff & public, set())

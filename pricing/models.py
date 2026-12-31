@@ -3,6 +3,14 @@ from django.core.exceptions import ValidationError
 from django.db import models
 
 
+CATEGORY_LABELS = {
+    'official_consumer': 'مصرف‌کننده اعلام‌شده', 'retail': 'خرده‌فروشی',
+    'manufacturer': 'تولیدکننده', 'wholesale': 'عمده‌فروشی', 'unit': 'واحد',
+}
+UNIT_LABELS = {'package': 'بسته', 'tablet': 'قرص', 'capsule': 'کپسول', 'ampoule': 'آمپول', 'vial': 'ویال', 'ml': 'میلی‌لیتر'}
+CURRENCY_LABELS = {'RIAL': 'ریال', 'TOMAN': 'تومان'}
+
+
 class PriceCandidate(models.Model):
     """A staged source assertion, never an approved or publicly visible price."""
     MATCH_SUGGESTED = 'suggested'
@@ -97,6 +105,24 @@ class PriceCandidateReview(models.Model):
         raise ValidationError('Review records cannot be deleted through this model.')
 
 
+class FlagListField(models.JSONField):
+    """Recorded flag codes; a stored value that cannot be decoded loads as None.
+
+    Otherwise one corrupt row would raise in every query that reads it, the
+    public price list included. The column is an ordinary JSONField.
+    """
+
+    def from_db_value(self, value, expression, connection):
+        try:
+            return super().from_db_value(value, expression, connection)
+        except (ValueError, RecursionError):
+            return None
+
+    def deconstruct(self):
+        name, _path, args, kwargs = super().deconstruct()
+        return name, 'django.db.models.JSONField', args, kwargs
+
+
 class PriceObservation(models.Model):
     """An approved package-level price observation, never a staged assertion.
 
@@ -112,11 +138,13 @@ class PriceObservation(models.Model):
     STATUS_SUBMITTED = 'submitted'
     STATUS_APPROVED = 'approved'
     STATUS_PUBLISHED = 'published'
+    STATUS_WITHDRAWN = 'withdrawn'
     STATUS_CHOICES = [
         (STATUS_DRAFT, 'Draft'),
         (STATUS_SUBMITTED, 'Submitted for review'),
         (STATUS_APPROVED, 'Approved, not published'),
         (STATUS_PUBLISHED, 'Published'),
+        (STATUS_WITHDRAWN, 'Withdrawn from publication'),
     ]
 
     package = models.ForeignKey(
@@ -163,6 +191,11 @@ class PriceObservation(models.Model):
     previous_amount = models.PositiveBigIntegerField(null=True, blank=True)
     change_percent = models.DecimalField(max_digits=25, decimal_places=2, null=True, blank=True)
     anomaly_flagged = models.BooleanField(default=False)
+    # Machine-readable exception codes recorded at approval (see
+    # ``pricing.anomalies``). An empty list means approval found no exception;
+    # a non-empty list always has ``anomaly_flagged`` set, so a flagged
+    # observation can only be published with a recorded reason.
+    anomaly_reasons = FlagListField(default=list, blank=True)
 
     class Meta:
         constraints = [
@@ -206,19 +239,59 @@ class PriceObservation(models.Model):
             ),
         ]
 
+    # Display only: a value without a label is shown as unknown, never guessed.
+    @property
+    def category_label(self):
+        return CATEGORY_LABELS.get(self.price_category, 'نامشخص')
+
+    @property
+    def unit_label(self):
+        return UNIT_LABELS.get(self.unit, 'نامشخص')
+
+    @property
+    def currency_label(self):
+        return CURRENCY_LABELS.get(self.declared_currency, 'واحد پول نامشخص')
+
+    @property
+    def amount_rial_grouped(self):
+        return f'{self.amount_rial:,}'
+
+    @property
+    def previous_amount_grouped(self):
+        return '' if self.previous_amount is None else f'{self.previous_amount:,}'
+
+
+class PriceObservationAnomalyReasonsSnapshot(models.Model):
+    """Rollback-preserved copy of ``PriceObservation.anomaly_reasons``.
+
+    Migration pair 0004/0005 (AI-05 Stage-A repair): rolling ``pricing`` back
+    past the anomaly-reasons column snapshots current values here first, and
+    rolling forward again restores them, so the recorded anomaly history is
+    not destroyed by a rollback/reapply round trip. One row per observation;
+    the latest snapshot wins. PROTECT keeps a snapshot from vanishing with
+    its observation.
+    """
+
+    observation = models.OneToOneField(
+        PriceObservation, on_delete=models.PROTECT, related_name='anomaly_reasons_snapshot',
+    )
+    reasons = models.JSONField(default=list)
+
 
 class PriceObservationDecision(models.Model):
-    """An append-only submit, approve, reject or publish decision."""
+    """An append-only submit, approve, reject, publish or withdraw decision."""
 
     SUBMIT = 'submit'
     APPROVE = 'approve'
     REJECT = 'reject'
     PUBLISH = 'publish'
+    WITHDRAW = 'withdraw'
     ACTIONS = [
         (SUBMIT, 'Submit for review'),
         (APPROVE, 'Approve observation'),
         (REJECT, 'Reject and return to draft'),
         (PUBLISH, 'Publish observation'),
+        (WITHDRAW, 'Withdraw observation from publication'),
     ]
 
     observation = models.ForeignKey(

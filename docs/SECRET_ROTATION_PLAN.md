@@ -39,7 +39,7 @@ Counted on this tree with a live `django.setup()` under `daroobank.synthetic_tes
   secrecy"*.
 * **Every keyed digest in the project is keyed by that one secret.** Of the 127 non-test project
   modules, 9 call `django.utils.crypto.salted_hmac` — `catalog/identity_lineage.py:48`,
-  `catalog/projection_repair.py:61`, `catalog/quality_irc.py:45`, `catalog/services.py:36`,
+  `catalog/projection_repair.py:76`, `catalog/quality_irc.py:45`, `catalog/services.py:36`,
   `clinical/lineage.py:35`, `daroobank/session_guard.py:66`,
   `staff_security/management/commands/list_staff_sessions.py:32`, `staff_security/read_limit.py:42`
   and `staff_security/throttle.py:25` — and **none of the 9 passes an explicit `secret=`**, so all
@@ -64,13 +64,13 @@ Counted on this tree with a live `django.setup()` under `daroobank.synthetic_tes
   signature does not verify decodes to an empty dict, and Django logs `"Session data corrupted"` to
   the `django.security.SuspiciousSession` logger while it does so.
 * **Nothing else holds key material, and nothing rotates it.** `SECRET_KEY_FALLBACKS` is `[]` and no
-  project module mentions it; `argon2-cffi` and `cryptography` are not installed; the 12 management
+  project module mentions it; `argon2-cffi` and `cryptography` are not installed; the 13 management
   commands include no rotation or rekey command; `cleanup_staff_login_windows` is debug-only and
   deletes at most 500 login windows older than 24 hours, and no command names `PublicReadWindow` at
   all. The deployment readiness report's only secret check is `secret_key_shape`, which reports
   *"the secret has a supported non-debug shape; its entropy and secrecy are not measured here"*.
-* **A rotation would be recorded nowhere.** `LOGGING` is `{}`, no project module imports `logging`,
-  and the `django.security.SuspiciousSession` logger has no handlers — the absence ADR 0221
+* **A rotation would be recorded nowhere.** No project module emits a log line, and the
+  `django.security.SuspiciousSession` logger has no handlers of its own — the absence ADR 0221
   measured and `docs/READ_AUDIT_PLAN.md` priced.
 
 ### The cascade, measured on one real login
@@ -85,7 +85,7 @@ measured again.
   `_auth_user_backend`, `staff_auth_fingerprint`) are gone — so the same request that answered 200
   before the rotation answers **302 to the login page** after it, with no message and no error.
 * **One warning is emitted and nothing keeps it.** Exactly 1 record, `"Session data corrupted"`,
-  reaches `django.security.SuspiciousSession`; that logger has 0 handlers and `LOGGING` is `{}`, so
+  reaches `django.security.SuspiciousSession`; that logger has 0 handlers of its own, so
   the only trace of a mass invalidation is a line on a process's stderr.
 * **The rows survive, emptied.** The session row keeps its key and gains empty data and a refreshed
   expiry. `list_staff_sessions` then reports `scanned: 1, sessions_matched: 0, sessions_unbound: 0`
@@ -161,8 +161,8 @@ here.
    rows linger until their expiry and are invisible to both session commands.
 6. **How is a new key generated, and how is its entropy verified?** The only check in the tree is a
    shape check that says in its own docstring that it cannot determine randomness or secrecy.
-7. **What is recorded about a rotation?** `LOGGING` is `{}`, the one relevant warning has no
-   handlers, and ADR 0221 established that this application records no request at all, so any
+7. **What is recorded about a rotation?** Outside debug the one relevant warning
+   reaches stderr without naming a rotation, and ADR 0221 established that this application records no request at all, so any
    record of a rotation would have to come from outside the application or from a decision that
    `docs/READ_AUDIT_PLAN.md` prices.
 8. **What is the recovery path when the key is lost rather than rotated?** Sessions and signed

@@ -15,7 +15,7 @@ synthetic data, not an authorization design review.
 """
 import io
 import types
-from datetime import date, datetime, timezone as dt_timezone
+from datetime import date, datetime, timedelta, timezone as dt_timezone
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
@@ -132,7 +132,7 @@ def build_object_rows(author):
     rows.publication = publish_draft(
         actor=pub_publisher, draft_id=pub_draft.pk, expected_draft_hash=pub_draft.payload_sha256,
         expected_evidence_hash=pub_ev, expected_review_id=pub_review.pk,
-        scope_notice='دامنه آزمایشی ماتریس مجوز اشیاء.', next_review_due_on=date(2027, 1, 1),
+        scope_notice='دامنه آزمایشی ماتریس مجوز اشیاء.', next_review_due_on=date.today() + timedelta(days=90),
     )
     rows.ingredient, _part, _form, _product, rows.package = build(author)
     # The price-observation package above already holds IRC '001' in this fixture;

@@ -1,0 +1,820 @@
+[
+ {
+  "path": "/",
+  "label": "home",
+  "group": "public",
+  "status": 200,
+  "auth": "none",
+  "title": "داروبانک | مرجع اطلاعات دارویی",
+  "bytes": 2199
+ },
+ {
+  "path": "/search/?q=%D8%B3%D8%A7%D8%AE%D8%AA%DA%AF%DB%8C",
+  "label": "search results",
+  "group": "public",
+  "status": 200,
+  "auth": "none",
+  "title": "جست‌وجوی دارو | داروبانک",
+  "bytes": 8228
+ },
+ {
+  "path": "/search/?q=",
+  "label": "search empty",
+  "group": "public",
+  "status": 200,
+  "auth": "none",
+  "title": "جست‌وجوی دارو | داروبانک",
+  "bytes": 947
+ },
+ {
+  "path": "/products/1/",
+  "label": "product detail",
+  "group": "public",
+  "status": 200,
+  "auth": "none",
+  "title": "فرآوردهٔ ساختگی 01 | داروبانک",
+  "bytes": 1441
+ },
+ {
+  "path": "/products/999999999/",
+  "label": "product 404",
+  "group": "public",
+  "status": 404,
+  "auth": "none",
+  "title": "فرآورده یافت نشد | داروبانک",
+  "bytes": 684
+ },
+ {
+  "path": "/prices/",
+  "label": "prices",
+  "group": "public",
+  "status": 200,
+  "auth": "none",
+  "title": "قیمت دارو | داروبانک",
+  "bytes": 1603
+ },
+ {
+  "path": "/about/",
+  "label": "about",
+  "group": "public",
+  "status": 200,
+  "auth": "none",
+  "title": "درباره داروبانک",
+  "bytes": 1377
+ },
+ {
+  "path": "/clinical/1/",
+  "label": "clinical monograph (none published)",
+  "group": "public",
+  "status": 404,
+  "auth": "none",
+  "title": "مطلب علمی یافت نشد | داروبانک",
+  "bytes": 689
+ },
+ {
+  "path": "/robots.txt",
+  "label": "robots",
+  "group": "public",
+  "status": 200,
+  "auth": "none",
+  "title": "",
+  "bytes": 66
+ },
+ {
+  "path": "/sitemap.xml",
+  "label": "sitemap",
+  "group": "public",
+  "status": 200,
+  "auth": "none",
+  "title": "",
+  "bytes": 348
+ },
+ {
+  "path": "/api/v1/search/?q=%D8%B3%D8%A7%D8%AE%D8%AA%DA%AF%DB%8C",
+  "label": "api search",
+  "group": "public",
+  "status": 200,
+  "auth": "none",
+  "title": "",
+  "bytes": 24337
+ },
+ {
+  "path": "/api/v1/products/1/",
+  "label": "api product",
+  "group": "public",
+  "status": 200,
+  "auth": "none",
+  "title": "",
+  "bytes": 803
+ },
+ {
+  "path": "/api/v1/clinical/",
+  "label": "api clinical list",
+  "group": "public",
+  "status": 200,
+  "auth": "none",
+  "title": "",
+  "bytes": 115
+ },
+ {
+  "path": "/api/v1/openapi.json",
+  "label": "api openapi",
+  "group": "public",
+  "status": 200,
+  "auth": "none",
+  "title": "",
+  "bytes": 8969
+ },
+ {
+  "path": "/health/live/",
+  "label": "health live",
+  "group": "public",
+  "status": 404,
+  "auth": "none",
+  "title": "",
+  "bytes": 0
+ },
+ {
+  "path": "/health/ready/",
+  "label": "health ready",
+  "group": "public",
+  "status": 404,
+  "auth": "none",
+  "title": "",
+  "bytes": 0
+ },
+ {
+  "path": "/no-such-page/",
+  "label": "unknown route",
+  "group": "public",
+  "status": 404,
+  "auth": "none",
+  "title": "Page not found at /no-such-page/",
+  "bytes": 4728
+ },
+ {
+  "path": "/staff/",
+  "label": "workspace",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/catalog/manual/",
+  "label": "manual list",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/catalog/manual/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/catalog/manual/new/",
+  "label": "manual entry form",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/catalog/manual/new/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/catalog/manual/import/",
+  "label": "catalog CSV import",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/catalog/manual/import/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/catalog/manual/1/",
+  "label": "manual record",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/catalog/manual/1/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/catalog/manual/1/edit/",
+  "label": "manual edit",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/catalog/manual/1/edit/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/catalog/identity/",
+  "label": "identity listing",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/catalog/identity/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/catalog/identity/new/ingredient/",
+  "label": "new ingredient",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/catalog/identity/new/ingredient/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/catalog/identity/new/formulation/",
+  "label": "new formulation",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/catalog/identity/new/formulation/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/catalog/identity/new/product/",
+  "label": "new product",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/catalog/identity/new/product/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/catalog/identity/new/package/",
+  "label": "new package",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/catalog/identity/new/package/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/catalog/identity/ingredient/1/",
+  "label": "ingredient detail",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/catalog/identity/ingredient/1/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/catalog/identity/package/1/",
+  "label": "package detail",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/catalog/identity/package/1/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/catalog/quality/",
+  "label": "quality listing",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/catalog/quality/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/catalog/quality/1/irc/",
+  "label": "IRC quality record",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/catalog/quality/1/irc/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/products/",
+  "label": "product candidates",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/products/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/products/import/",
+  "label": "product CSV upload",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/products/import/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/products/1/",
+  "label": "product candidate detail",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/products/1/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/products/1/review/",
+  "label": "product candidate review",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/products/1/review/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/prices/",
+  "label": "price candidates",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/prices/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/prices/import/",
+  "label": "price CSV upload",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/prices/import/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/prices/4/",
+  "label": "price candidate detail",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/prices/4/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/prices/4/review/",
+  "label": "price review",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/prices/4/review/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/prices/observations/",
+  "label": "price observations",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/prices/observations/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/prices/observations/2/",
+  "label": "observation detail",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/prices/observations/2/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/clinical/",
+  "label": "clinical drafts",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/clinical/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/clinical/new/",
+  "label": "clinical draft form",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/clinical/new/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/clinical/inspection/",
+  "label": "clinical inspection",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/clinical/inspection/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/clinical/publications/",
+  "label": "clinical publications",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/clinical/publications/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/sources/",
+  "label": "source claims",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/sources/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/sources/new/",
+  "label": "source claim form",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/sources/new/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/sources/dates/",
+  "label": "source date inspection",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/sources/dates/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/operations/window/",
+  "label": "ingestion window",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/operations/window/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/operations/imports/",
+  "label": "import receipts",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/?next=/staff/operations/imports/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/login/",
+  "label": "login page",
+  "group": "staff",
+  "status": 200,
+  "auth": "anonymous",
+  "landed": "/staff/login/",
+  "title": "ورود همکاران | داروبانک"
+ },
+ {
+  "path": "/staff/",
+  "label": "workspace",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "فضای داخلی | داروبانک",
+  "bytes": 2258,
+  "empty": false
+ },
+ {
+  "path": "/staff/catalog/manual/",
+  "label": "manual list",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ورود دستی کاتالوگ | داروبانک",
+  "bytes": 3340,
+  "empty": true
+ },
+ {
+  "path": "/staff/catalog/manual/new/",
+  "label": "manual entry form",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ورود دستی کاتالوگ | داروبانک",
+  "bytes": 1086,
+  "empty": true
+ },
+ {
+  "path": "/staff/catalog/manual/import/",
+  "label": "catalog CSV import",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ورود دستی کاتالوگ | داروبانک",
+  "bytes": 1083,
+  "empty": true
+ },
+ {
+  "path": "/staff/catalog/manual/1/",
+  "label": "manual record",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ورود دستی کاتالوگ | داروبانک",
+  "bytes": 1553,
+  "empty": false
+ },
+ {
+  "path": "/staff/catalog/manual/1/edit/",
+  "label": "manual edit",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ورود دستی کاتالوگ | داروبانک",
+  "bytes": 1680,
+  "empty": true
+ },
+ {
+  "path": "/staff/catalog/identity/",
+  "label": "identity listing",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "هویت ساختگی کاتالوگ | داروبانک",
+  "bytes": 1108,
+  "empty": false
+ },
+ {
+  "path": "/staff/catalog/identity/new/ingredient/",
+  "label": "new ingredient",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ثبت هویت ساختگی | داروبانک",
+  "bytes": 1007,
+  "empty": false
+ },
+ {
+  "path": "/staff/catalog/identity/new/formulation/",
+  "label": "new formulation",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ثبت هویت ساختگی | داروبانک",
+  "bytes": 1338,
+  "empty": false
+ },
+ {
+  "path": "/staff/catalog/identity/new/product/",
+  "label": "new product",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ثبت هویت ساختگی | داروبانک",
+  "bytes": 1037,
+  "empty": false
+ },
+ {
+  "path": "/staff/catalog/identity/new/package/",
+  "label": "new package",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ثبت هویت ساختگی | داروبانک",
+  "bytes": 1040,
+  "empty": false
+ },
+ {
+  "path": "/staff/catalog/identity/ingredient/1/",
+  "label": "ingredient detail",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "جزئیات هویت ساختگی | داروبانک",
+  "bytes": 1281,
+  "empty": true
+ },
+ {
+  "path": "/staff/catalog/identity/package/1/",
+  "label": "package detail",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "جزئیات هویت ساختگی | داروبانک",
+  "bytes": 2489,
+  "empty": true
+ },
+ {
+  "path": "/staff/catalog/quality/",
+  "label": "quality listing",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "بازرسی کاتالوگ | داروبانک",
+  "bytes": 6528,
+  "empty": false
+ },
+ {
+  "path": "/staff/catalog/quality/1/irc/",
+  "label": "IRC quality record",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "بررسی IRC کاتالوگ | داروبانک",
+  "bytes": 1053,
+  "empty": false
+ },
+ {
+  "path": "/staff/products/",
+  "label": "product candidates",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "نامزدهای فرآورده | داروبانک",
+  "bytes": 1501,
+  "empty": false
+ },
+ {
+  "path": "/staff/products/import/",
+  "label": "product CSV upload",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ورود فرآورده | داروبانک",
+  "bytes": 1250,
+  "empty": false
+ },
+ {
+  "path": "/staff/products/1/",
+  "label": "product candidate detail",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "نامزد فرآورده | داروبانک",
+  "bytes": 3309,
+  "empty": false
+ },
+ {
+  "path": "/staff/products/1/review/",
+  "label": "product candidate review",
+  "group": "staff",
+  "status": 405,
+  "auth": "superuser",
+  "title": "",
+  "bytes": 0,
+  "empty": false
+ },
+ {
+  "path": "/staff/prices/",
+  "label": "price candidates",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "نامزدهای قیمت | داروبانک",
+  "bytes": 2206,
+  "empty": false
+ },
+ {
+  "path": "/staff/prices/import/",
+  "label": "price CSV upload",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ورود فایل قیمت | داروبانک",
+  "bytes": 1585,
+  "empty": false
+ },
+ {
+  "path": "/staff/prices/4/",
+  "label": "price candidate detail",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "جزئیات نامزد قیمت | داروبانک",
+  "bytes": 3404,
+  "empty": false
+ },
+ {
+  "path": "/staff/prices/4/review/",
+  "label": "price review",
+  "group": "staff",
+  "status": 405,
+  "auth": "superuser",
+  "title": "",
+  "bytes": 0,
+  "empty": false
+ },
+ {
+  "path": "/staff/prices/observations/",
+  "label": "price observations",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "صف به‌روزرسانی قیمت | داروبانک",
+  "bytes": 1752,
+  "empty": false
+ },
+ {
+  "path": "/staff/prices/observations/2/",
+  "label": "observation detail",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "جزئیات مشاهده قیمت | داروبانک",
+  "bytes": 1852,
+  "empty": false
+ },
+ {
+  "path": "/staff/clinical/",
+  "label": "clinical drafts",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "پیش‌نویس‌های علمی | داروبانک",
+  "bytes": 1351,
+  "empty": false
+ },
+ {
+  "path": "/staff/clinical/new/",
+  "label": "clinical draft form",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ثبت پیش‌نویس | داروبانک",
+  "bytes": 1346,
+  "empty": false
+ },
+ {
+  "path": "/staff/clinical/inspection/",
+  "label": "clinical inspection",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "بازرسی فنی پیش‌نویس‌ها | داروبانک",
+  "bytes": 1565,
+  "empty": false
+ },
+ {
+  "path": "/staff/clinical/publications/",
+  "label": "clinical publications",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "محتوای علمی منتشرشده | داروبانک",
+  "bytes": 1167,
+  "empty": false
+ },
+ {
+  "path": "/staff/sources/",
+  "label": "source claims",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ادعاهای منبع | داروبانک",
+  "bytes": 1564,
+  "empty": false
+ },
+ {
+  "path": "/staff/sources/new/",
+  "label": "source claim form",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ثبت ادعای منبع | داروبانک",
+  "bytes": 1143,
+  "empty": false
+ },
+ {
+  "path": "/staff/sources/dates/",
+  "label": "source date inspection",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "پیمایش تاریخ ادعاها | داروبانک",
+  "bytes": 1419,
+  "empty": false
+ },
+ {
+  "path": "/staff/operations/window/",
+  "label": "ingestion window",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "بررسی پنجره جمع‌آوری | داروبانک",
+  "bytes": 1465,
+  "empty": false
+ },
+ {
+  "path": "/staff/operations/imports/",
+  "label": "import receipts",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "رسیدهای ورود فایل | داروبانک",
+  "bytes": 2372,
+  "empty": false
+ },
+ {
+  "path": "/staff/login/",
+  "label": "login page",
+  "group": "staff",
+  "status": 200,
+  "auth": "superuser",
+  "title": "ورود همکاران | داروبانک",
+  "bytes": 752,
+  "empty": false
+ }
+]

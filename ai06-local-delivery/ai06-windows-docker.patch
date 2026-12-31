@@ -1,0 +1,445 @@
+diff --git a/docs/LOCAL_REVIEW.md b/docs/LOCAL_REVIEW.md
+index 16fc519..d41f1b6 100644
+--- a/docs/LOCAL_REVIEW.md
++++ b/docs/LOCAL_REVIEW.md
+@@ -28,6 +28,11 @@ The script checks Docker, creates `.env` with random secrets if there is none, v
+ 
+ ## Status, logs and stop
+ 
++The status command also prints each container's state, and says whether a site that does not answer
++is still starting or stopped. The stack's readiness gate is the start script itself: it asks for a
++database-backed page, so "DarooBank is ready" means the migrations have run. The database keeps its
++health check; the application has none, and that absence is a pinned decision of ADR 0237.
++
+ ```powershell
+ powershell -ExecutionPolicy Bypass -File .\scripts\windows\Status-DarooBank.ps1
+ powershell -ExecutionPolicy Bypass -File .\scripts\windows\Stop-DarooBank.ps1
+@@ -85,11 +90,98 @@ docker compose exec web python manage.py createsuperuser
+ 
+ Then open <http://127.0.0.1:8000/staff/login/>. The staff portal works only in this debug build. It has no second sign-in factor, so do not enter real data or reuse a password.
+ 
++## Step by step, with the output you should see
++
++This is the same routine, written out for someone who does not program. After each step you can
++compare what you see.
++
++**Before the first start**
++
++1. Windows 11 with virtualization on (Task Manager, Performance, CPU shows "Virtualization:
++   Enabled"), and Docker Desktop installed with its WSL 2 engine set to Linux containers.
++2. About 3 GB free disk, and an internet connection for the first build.
++3. The repository in a folder you will keep, for example `C:\Users\<your name>\Documents\daroobank.com`.
++   Do not rename or move that folder after the first start without copying its `.env` file with it,
++   and never delete `.env`: the database only opens with the password it holds.
++
++**Start**
++
++4. In the folder, open PowerShell and run the start command above with `-Demo`. The first start
++   takes minutes; later ones take seconds. You should see, in this order:
++
++   ```
++   Using the existing .env file.            (the first time: Created .env with new random secrets.)
++   Building the application. The first time takes several minutes.
++   Waiting for the application and its database.
++   DarooBank is ready: http://127.0.0.1:8000
++   The page above read the database, so the migrations have run. Status-DarooBank.ps1 shows the same state.
++   ```
++
++   If Docker Desktop was still starting, two extra lines appear first:
++
++   ```
++   Waiting for Docker Desktop to finish starting. This can take a minute after you sign in.
++   Docker Desktop is ready.
++   ```
++
++   No password is ever printed.
++
++5. Open <http://127.0.0.1:8000>. The home page carries a red banner saying the records are
++   fabricated. `127.0.0.1` means this computer only: nothing is reachable from your network or the
++   internet, and no tunnel or proxy should be put in front of it.
++
++**Check, stop, restart**
++
++6. Run the status command. It prints the two containers with their state (the database also shows
++   its health check), the database text encoding, which must be `UTF8`, the last log lines, and one
++   of these sentences:
++
++   - `DarooBank works, with its database: http://127.0.0.1:8000`
++   - `... is not working: the application container is running but does not answer yet, so it is
++     probably still starting. Run Start-DarooBank.ps1.` — usually a start in progress.
++   - `... is not working: nothing answers. Run Start-DarooBank.ps1.` — it is stopped.
++   - `... is not working: it answers with an error (500). ...` — running but broken; the log lines
++     above say why, most often a stopped database.
++
++   `-Lines 200` shows more of the log. Everything, in one stream:
++   `docker compose logs --no-color --tail 200` (add `web` or `db` for one container).
++
++7. Run the stop command. It prints `DarooBank is stopped. All data is kept; Start-DarooBank.ps1
++   continues where it was.` and verifies that no container is left running.
++
++8. Run the start command again — `-Demo` is remembered in `.env`, so it is not needed twice. After a
++   Windows restart or a Docker Desktop restart, the same command is all that is needed. The records
++   and any staff account are still there.
++
++**Proving it on your own Windows 11 machine**
++
++The automated checks below run on Linux and on Windows Server, not on Windows 11 with Docker
++Desktop. The whole loop takes about ten minutes to verify once:
++
++1. Docker Desktop installed but closed; run the start command. It starts the engine or says what to
++   do, then ends with `DarooBank is ready`.
++2. Open the site: the home page with the red banner.
++3. Run the status command: `Database text encoding: UTF8`, both services running, and
++   `DarooBank works, with its database`.
++4. Create a staff account and sign in at `/staff/login/`.
++5. Run the stop command; reload the site — it must not answer.
++6. Run the status command: `nothing answers`.
++7. Run the start command again without `-Demo`: the site is back with the same records and the same
++   staff account.
++8. Optional: restart Windows, start Docker Desktop, run the start command; the records remain.
++
++If any step behaves differently, keep the text the script printed: it names the step that failed.
++
+ ## If something goes wrong
+ 
+ | Message or symptom | What to do |
+ |---|---|
+ | Docker Desktop is not running | Start it and wait for the engine |
++| `Waiting for Docker Desktop to finish starting.` then it works | Normal for a minute after signing in; nothing to do |
++| `Docker Desktop is still not ready after 60 seconds.` | The engine is stuck: open Docker Desktop, choose Restart, run the start command again |
++| `Docker Desktop is set to Windows containers.` | Choose "Switch to Linux containers" in Docker's tray menu |
++| `.env sets no value for: ...` | A line was deleted from `.env`: add it back (compare with `.env.example`); never delete the volume |
++| `The application container stopped while it was starting; its log above says why.` | Read the log lines above it; the message names the cause |
+ | Windows containers | Choose "Switch to Linux containers" in Docker's tray menu |
+ | Port 8000 is used by another program | Close that program |
+ | `The database was created with the text encoding ...` | The volume predates this stack or was made by hand: see "If the database was created with the wrong encoding" above |
+@@ -102,4 +194,12 @@ Then open <http://127.0.0.1:8000/staff/login/>. The staff portal works only in t
+ 
+ The `local-review` job in [`checks.yml`](../.github/workflows/checks.yml) runs these scripts with PowerShell 7 on Linux against the real containers (`scripts/windows/check_stack.sh`), with HTTP and Chromium checks. The `windows-scripts` job runs them in Windows PowerShell 5.1 on Windows Server 2025: once with a stand-in for Docker, and once with the real `docker.exe`, real Linux containers in WSL 2 and Microsoft Edge. Docker Desktop and Windows 11 themselves are not part of any automated test.
+ 
++| Check | Runs on | Status |
++|---|---|---|
++| the three scripts with a stand-in for Docker: `.env` creation, refusals, exit codes, paths with a space and Persian letters | Windows Server 2025, Windows PowerShell 5.1 | automated, passing |
++| the same scripts against the real containers, then every page over HTTP | Linux, PowerShell 7, real Docker | automated, passing |
++| the documented commands with the real `docker.exe`, real Linux containers in WSL 2, Microsoft Edge | Windows Server 2025, Windows PowerShell 5.1 | automated, passing |
++| `docker compose config`, a start, and the volume surviving a normal shutdown | Linux, real Docker | automated, passing |
++| this guide, end to end | a real Windows 11 desktop with Docker Desktop | **not yet performed**; the ten-minute list above is the check |
++
+ What still separates this from a public site is in the [production deployment plan](PRODUCTION_DEPLOYMENT_PLAN.md).
+diff --git a/scripts/windows/Common.ps1 b/scripts/windows/Common.ps1
+index 92e5d63..1956634 100644
+--- a/scripts/windows/Common.ps1
++++ b/scripts/windows/Common.ps1
+@@ -6,6 +6,11 @@ $Root = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+ $EnvFile = Join-Path $Root '.env'
+ $Url = 'http://127.0.0.1:8000'
+ 
++# How long to wait for a starting Docker Desktop. The CI checks set it to 0 so a refusal is
++# still instant there; a person on Windows 11 gets a minute, which is what a cold start needs.
++$StartupWaitSeconds = 60
++if ($env:DAROOBANK_STARTUP_WAIT_SECONDS -match '^[0-9]+$') { $StartupWaitSeconds = [int]$env:DAROOBANK_STARTUP_WAIT_SECONDS }
++
+ function Stop-WithMessage([string]$Message) {
+     Write-Host ''
+     Write-Host "STOPPED: $Message" -ForegroundColor Red
+@@ -23,9 +28,25 @@ function Assert-Docker {
+     if (-not (Get-Command docker -ErrorAction SilentlyContinue)) {
+         Stop-WithMessage 'Docker was not found. Install Docker Desktop, start it, then open a new PowerShell window.'
+     }
+-    $os = Get-DockerOutput version --format '{{.Server.Os}}'
+-    if ($LASTEXITCODE -ne 0 -or -not $os) {
+-        Stop-WithMessage 'Docker Desktop is not running. Start it, wait until it reports that the engine is running, then try again.'
++    # Docker Desktop can be open while its engine is still starting, which is the normal state
++    # for a minute after someone signs in to Windows. Wait for it instead of sending the owner
++    # away with a message that says to do what they already did.
++    $deadline = (Get-Date).AddSeconds($StartupWaitSeconds)
++    $announced = $false
++    while ($true) {
++        $os = Get-DockerOutput version --format '{{.Server.Os}}'
++        if ($LASTEXITCODE -eq 0 -and $os) { break }
++        if ((Get-Date) -ge $deadline) {
++            if ($announced) {
++                Stop-WithMessage "Docker Desktop is still not ready after $StartupWaitSeconds seconds. Open Docker Desktop, wait until it says the engine is running, then try again. If it is stuck, choose Restart from its tray menu."
++            }
++            Stop-WithMessage 'Docker Desktop is not running. Start it, wait until it reports that the engine is running, then try again.'
++        }
++        if (-not $announced) {
++            Write-Host 'Waiting for Docker Desktop to finish starting. This can take a minute after you sign in.'
++            $announced = $true
++        }
++        Start-Sleep -Seconds 2
+     }
+     if ("$os".Trim() -ne 'linux') {
+         Stop-WithMessage 'Docker Desktop is set to Windows containers. Choose "Switch to Linux containers" in its tray menu.'
+@@ -34,6 +55,7 @@ function Assert-Docker {
+     if ($LASTEXITCODE -ne 0) {
+         Stop-WithMessage '"docker compose" is not available. Update Docker Desktop.'
+     }
++    if ($announced) { Write-Host 'Docker Desktop is ready.' }
+ }
+ 
+ function Assert-EnvFile {
+@@ -42,6 +64,39 @@ function Assert-EnvFile {
+     }
+ }
+ 
++# Reads a value the way Compose's dotenv parser does: an optional `export ` prefix, surrounding
++# single or double quotes around the whole value, and trailing whitespace are all accepted.
++function Get-EnvValue([string]$Text, [string]$Name) {
++    $match = [regex]::Match($Text, "(?m)^[ \t]*(?:export[ \t]+)?$Name=(.*?)\r?$")
++    if (-not $match.Success) { return '' }
++    $value = $match.Groups[1].Value.Trim()
++    if ($value.Length -ge 2) {
++        $first = $value.Substring(0, 1)
++        $last = $value.Substring($value.Length - 1, 1)
++        if (($first -eq '"' -and $last -eq '"') -or ($first -eq "'" -and $last -eq "'")) {
++            $value = $value.Substring(1, $value.Length - 2)
++        }
++    }
++    $value
++}
++
++function Set-EnvValue([string]$Text, [string]$Name, [string]$Value) {
++    $line = [regex]"(?m)^[ \t]*(?:export[ \t]+)?$Name=[^\r\n]*"
++    if ($line.IsMatch($Text)) { return $line.Replace($Text, "$Name=$Value", 1) }
++    return $Text.TrimEnd() + "`n$Name=$Value`n"
++}
++
++# Compose stops the start itself when one of these names is empty, but its message names a
++# substitution and not the file. A .env that lost a line is easy to fix once the line is named.
++function Assert-RequiredEnvNames([string]$Text) {
++    $missing = @()
++    foreach ($name in 'POSTGRES_DB', 'POSTGRES_USER', 'POSTGRES_PASSWORD', 'DAROOBANK_SECRET_KEY') {
++        if ((Get-EnvValue $Text $name) -eq '') { $missing += $name }
++    }
++    if ($missing.Count -eq 0) { return }
++    Stop-WithMessage (".env sets no value for: " + ($missing -join ', ') + ". Add one line for each name (compare with .env.example) and start again. Do not delete .env or the database volume: the volume only opens with the password that file holds.")
++}
++
+ # HTTP status of a local page, or 0 when nothing answers. A system proxy is never used.
+ function Get-PageStatus([string]$Path) {
+     $request = [Net.WebRequest]::Create("$Url$Path")
+diff --git a/scripts/windows/Start-DarooBank.ps1 b/scripts/windows/Start-DarooBank.ps1
+index 855b823..941de76 100644
+--- a/scripts/windows/Start-DarooBank.ps1
++++ b/scripts/windows/Start-DarooBank.ps1
+@@ -19,28 +19,6 @@ function New-Secret([int]$Bytes) {
+     -join ($buffer | ForEach-Object { $_.ToString('x2') })
+ }
+ 
+-# Reads a value the way Compose's dotenv parser does: an optional `export ` prefix, surrounding
+-# single or double quotes around the whole value, and trailing whitespace are all accepted.
+-function Get-EnvValue([string]$Text, [string]$Name) {
+-    $match = [regex]::Match($Text, "(?m)^[ \t]*(?:export[ \t]+)?$Name=(.*?)\r?$")
+-    if (-not $match.Success) { return '' }
+-    $value = $match.Groups[1].Value.Trim()
+-    if ($value.Length -ge 2) {
+-        $first = $value.Substring(0, 1)
+-        $last = $value.Substring($value.Length - 1, 1)
+-        if (($first -eq '"' -and $last -eq '"') -or ($first -eq "'" -and $last -eq "'")) {
+-            $value = $value.Substring(1, $value.Length - 2)
+-        }
+-    }
+-    $value
+-}
+-
+-function Set-EnvValue([string]$Text, [string]$Name, [string]$Value) {
+-    $line = [regex]"(?m)^[ \t]*(?:export[ \t]+)?$Name=[^\r\n]*"
+-    if ($line.IsMatch($Text)) { return $line.Replace($Text, "$Name=$Value", 1) }
+-    return $Text.TrimEnd() + "`n$Name=$Value`n"
+-}
+-
+ function Save-EnvFile([string]$Text) {
+     # No byte order mark; Set-Content in Windows PowerShell would add one.
+     [IO.File]::WriteAllText($EnvFile, $Text, (New-Object Text.UTF8Encoding $false))
+@@ -192,6 +170,7 @@ try {
+     Assert-Docker
+     $settings = Initialize-EnvFile
+     Assert-EnvFileIsUnambiguous $settings
++    Assert-RequiredEnvNames $settings
+     Assert-DemoNameSupported (Get-EnvValue $settings 'POSTGRES_DB')
+     if ($Demo) { $settings = Select-DemoDatabase $settings } else { $settings = Clear-DemoFlag $settings }
+ 
+@@ -228,9 +207,21 @@ try {
+ 
+     Write-Host 'Waiting for the application and its database.'
+     $deadline = (Get-Date).AddSeconds(180)
++    $stoppedSince = $null
+     # This page reads the database, so 200 also means that the migrations have run.
+     while ((Get-PageStatus '/prices/') -ne 200) {
+         if ((Get-Date) -gt $deadline) { Stop-WithLogs 'The application did not become ready within three minutes.' }
++        # A container that has already exited will not answer later: read its log now instead of
++        # making the owner watch a fixed three-minute wait. The grace period covers the first
++        # seconds, when Compose may not list the new container yet.
++        $running = @(Get-DockerOutput compose ps --status running --quiet web | Where-Object { "$_".Trim() -ne '' })
++        if ($running.Count -eq 0) {
++            if (-not $stoppedSince) { $stoppedSince = Get-Date }
++            elseif (((Get-Date) - $stoppedSince).TotalSeconds -ge 15) {
++                Stop-WithLogs 'The application container stopped while it was starting; its log above says why.'
++            }
++        }
++        else { $stoppedSince = $null }
+         Start-Sleep -Seconds 2
+     }
+ 
+@@ -242,6 +233,7 @@ try {
+     & docker compose ps
+     Write-Host ''
+     Write-Host "DarooBank is ready: $Url" -ForegroundColor Green
++    Write-Host 'The page above read the database, so the migrations have run. Status-DarooBank.ps1 shows the same state.'
+     Write-Host 'Only this computer can open it. Status and logs: Status-DarooBank.ps1. Stop, keeping all data: Stop-DarooBank.ps1.'
+ }
+ finally { Pop-Location }
+diff --git a/scripts/windows/Status-DarooBank.ps1 b/scripts/windows/Status-DarooBank.ps1
+index 391c2ac..625103b 100644
+--- a/scripts/windows/Status-DarooBank.ps1
++++ b/scripts/windows/Status-DarooBank.ps1
+@@ -12,6 +12,20 @@ try {
+     Assert-Docker
+     Assert-EnvFile
+     & docker compose ps --all
++    # Compose knows the health of each container; a page that answers is the final word, but the
++    # health column says whether a slow answer is "still starting" or "nothing is there".
++    # Only the database carries a health check in this stack (ADR 0237), so the application
++    # prints its state alone rather than an empty health column.
++    $services = @(Get-DockerOutput compose ps --all --format '{{.Service}}|{{.State}}|{{.Health}}' | Where-Object { "$_".Trim() -ne '' })
++    if ($services.Count -gt 0) {
++        Write-Host 'Services:'
++        foreach ($line in $services) {
++            $parts = ("$line".Trim() -split '\|') + @('', '', '')
++            $shown = $parts[0] + ': ' + $parts[1]
++            if ($parts[2].Trim() -ne '') { $shown = $shown + ' (' + $parts[2].Trim() + ')' }
++            Write-Host "  $shown"
++        }
++    }
+     $query = 'psql -U $POSTGRES_USER -d $POSTGRES_DB -Atc ''SELECT pg_encoding_to_char(encoding) FROM pg_database WHERE datname = current_database()'''
+     $encoding = @(Get-DockerOutput compose exec -T db sh -c $query | Where-Object { "$_".Trim() -ne '' })
+     if ($LASTEXITCODE -eq 0 -and $encoding.Count -gt 0) {
+@@ -26,7 +40,17 @@ try {
+     Write-Host ''
+     $status = Get-PageStatus '/prices/'
+     if ($status -ne 200) {
+-        $detail = if ($status) { "it answers with an error ($status)" } else { 'nothing answers' }
++        if ($status) { $detail = "it answers with an error ($status)" }
++        else {
++            $running = @(Get-DockerOutput compose ps --status running --quiet web | Where-Object { "$_".Trim() -ne '' })
++            if ($running.Count -gt 0) {
++                # Normal for the first minute after a start: the container exists, the server is
++                # not listening yet. Saying "not working" here sends the owner to repair a start
++                # that is still in progress.
++                $detail = 'the application container is running but does not answer yet, so it is probably still starting'
++            }
++            else { $detail = 'nothing answers' }
++        }
+         Stop-WithMessage "$Url is not working: $detail. Run Start-DarooBank.ps1."
+     }
+     Write-Host "DarooBank works, with its database: $Url" -ForegroundColor Green
+diff --git a/scripts/windows/Stop-DarooBank.ps1 b/scripts/windows/Stop-DarooBank.ps1
+index 33aadc9..7044669 100644
+--- a/scripts/windows/Stop-DarooBank.ps1
++++ b/scripts/windows/Stop-DarooBank.ps1
+@@ -10,6 +10,12 @@ try {
+     Assert-EnvFile
+     & docker compose stop
+     if ($LASTEXITCODE -ne 0) { Stop-WithMessage 'Docker could not stop the containers; the message above says why.' }
++    # Say what was actually achieved rather than trusting the command: a container left running
++    # is the one case where "stopped" would be wrong, and the owner would find it still on the port.
++    $running = @(Get-DockerOutput compose ps --status running --quiet | Where-Object { "$_".Trim() -ne '' })
++    if ($running.Count -gt 0) {
++        Stop-WithMessage 'Docker reports containers that are still running. Try again; if it repeats, quit Docker Desktop and start it again. No data was removed.'
++    }
+     Write-Host 'DarooBank is stopped. All data is kept; Start-DarooBank.ps1 continues where it was.' -ForegroundColor Green
+ }
+ finally { Pop-Location }
+diff --git a/scripts/windows/Test-RealStack.ps1 b/scripts/windows/Test-RealStack.ps1
+index d8cbd84..705ed7c 100644
+--- a/scripts/windows/Test-RealStack.ps1
++++ b/scripts/windows/Test-RealStack.ps1
+@@ -70,6 +70,13 @@ Assert ($secrets.Count -eq 2 -and -not (Select-String -Path $log -SimpleMatch $s
+ 
+ $versions = "Windows PowerShell $($PSVersionTable.PSVersion), docker.exe $(& docker version --format '{{.Client.Version}}'), Linux engine $(& docker version --format '{{.Server.Version}}'), Compose $(& docker compose version --short)"
+ Write-Host "::notice::Real stack on Windows passed, from a path with a space and Persian letters. First start $seconds s. $versions."
++# This is the only place in the repository that removes a volume, and it exists because the
++# runner is thrown away afterwards. Refuse to do it anywhere else: the checks so far only ever
++# touch the copy under the temp folder, and CI is the only caller.
++$copy = (Get-Location).Path
++if ($env:CI -ne 'true' -or -not $copy.StartsWith([IO.Path]::GetTempPath(), [StringComparison]::OrdinalIgnoreCase)) {
++    throw "Refusing to remove volumes: this is not a throwaway CI copy under $([IO.Path]::GetTempPath())."
++}
+ Run 'docker compose down -v' | Out-Null
+ Remove-Item .env
+ exit 0
+diff --git a/scripts/windows/Test-Scripts.ps1 b/scripts/windows/Test-Scripts.ps1
+index d28f1d9..4546854 100644
+--- a/scripts/windows/Test-Scripts.ps1
++++ b/scripts/windows/Test-Scripts.ps1
+@@ -12,6 +12,9 @@ $envPath = Join-Path $root '.env'
+ if (Test-Path -LiteralPath $envPath) { throw 'There is already a .env here; this check is for a throwaway checkout.' }
+ $global:os = 'linux'; $global:volume = $false; $global:web = $null
+ $global:encoding = 'UTF8'; $global:dbStarts = $true
++$global:webExits = $false; $global:engineDelayed = 0
++# Refusals stay instant here; the waiting itself is exercised by the two cases below.
++$env:DAROOBANK_STARTUP_WAIT_SECONDS = '0'
+ $global:databases = @('postgres', 'daroobank_dev')
+ 
+ $global:record = [IO.Path]::GetTempFileName()
+@@ -50,7 +53,10 @@ function global:docker {
+     & python $global:recorder $global:record @args
+     $line = "$args"
+     $global:LASTEXITCODE = 0
+-    if ($line -like 'version*') { return $global:os }
++    if ($line -like 'version*') {
++        if ($global:engineDelayed -gt 0) { $global:engineDelayed--; return }
++        return $global:os
++    }
+     if ($line -like '*config --format json*') { return '{"name": "daroobankcom"}' }
+     if ($line -like 'volume inspect*') { if (-not $global:volume) { $global:LASTEXITCODE = 1 }; return }
+     if ($line -like '*ps --status running*') { if ($global:web) { return 'abc' }; return }
+@@ -60,6 +66,11 @@ function global:docker {
+     if ($line -like '*pg_database*') { return $global:databases }
+     if ($line -like 'compose up* db' -and -not $global:dbStarts) { $global:LASTEXITCODE = 1; return }
+     if ($line -like 'compose up*web') {
++        # A container that exits leaves nothing listening, and Compose lists no running container.
++        if ($global:webExits) {
++            if ($global:web) { Stop-Process -Id $global:web.Id -Force; $global:web.WaitForExit(); $global:web = $null }
++            return
++        }
+         if (-not $global:web) {
+             $folder = Join-Path ([IO.Path]::GetTempPath()) ([Guid]::NewGuid())
+             New-Item -ItemType Directory (Join-Path $folder 'prices') | Out-Null
+@@ -202,6 +213,35 @@ try {
+     $global:dbStarts = $true
+     Assert ([IO.File]::ReadAllText($envPath) -ceq $cleared) 'the interrupted start leaves .env alone'
+ 
++    # A .env that lost a line stops Compose with a message about a substitution, which names
++    # nothing a person can find. The names are checked first and read back to the owner.
++    $lostLine = ($cleared -split "`n" | Where-Object { $_ -notmatch '^DAROOBANK_SECRET_KEY=' }) -join "`n"
++    [IO.File]::WriteAllText($envPath, $lostLine, (New-Object Text.UTF8Encoding $false))
++    Clear-Calls
++    Assert ((Run 'Start') -eq 1 -and $output -match 'sets no value for: DAROOBANK_SECRET_KEY') 'a .env without a required name is refused by name'
++    Assert (-not @(Get-Calls | Where-Object { $_ -match '^compose (build|up)' })) 'no container is touched when a name is missing'
++    Assert ([IO.File]::ReadAllText($envPath) -ceq $lostLine) 'the incomplete .env is left alone'
++    [IO.File]::WriteAllText($envPath, $cleared, (New-Object Text.UTF8Encoding $false))
++
++    # Docker Desktop is often open while its engine is still starting, which is the normal state
++    # for a minute after signing in. The start waits instead of reporting a stopped Docker.
++    $global:os = 'linux'; $global:engineDelayed = 1
++    $env:DAROOBANK_STARTUP_WAIT_SECONDS = '20'
++    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 0 -and $output -match 'Docker Desktop is ready') 'a Docker Desktop that is still starting is waited for'
++    $env:DAROOBANK_STARTUP_WAIT_SECONDS = '0'
++    $global:engineDelayed = 1000
++    $env:DAROOBANK_STARTUP_WAIT_SECONDS = '2'
++    Assert ((Run 'Start') -eq 1 -and $output -match 'still not ready after 2 seconds') 'a Docker Desktop that never becomes ready is reported after the wait'
++    $env:DAROOBANK_STARTUP_WAIT_SECONDS = '0'
++    $global:engineDelayed = 0
++
++    # An application container that exits will never answer, so the three-minute wait must not run.
++    $global:webExits = $true
++    $watch = [Diagnostics.Stopwatch]::StartNew()
++    Assert ((Run 'Start' @{SkipBuild = $true}) -eq 1 -and $output -match 'stopped while it was starting') 'a container that exits during the start is reported with its log'
++    Assert ($watch.Elapsed.TotalSeconds -lt 60) 'that failure is reported without waiting three minutes'
++    $global:webExits = $false
++
+     # A demo database keeps its own .env: only a database that is not a demo one loses the flag.
+     $demoAgain = $cleared.Replace('POSTGRES_DB=daroobank_dev', 'POSTGRES_DB=daroobank_demo')
+     [IO.File]::WriteAllText($envPath, $demoAgain, (New-Object Text.UTF8Encoding $false))

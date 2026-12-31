@@ -182,7 +182,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/LOCAL_REVIEW.md',
 )
 # The suites those deliveries wrote. Like the documents, they are files the plan could not count.
-SUITES_ADDED_SINCE_MEASUREMENT = 7
+SUITES_ADDED_SINCE_MEASUREMENT = 8
 
 
 def read(path):

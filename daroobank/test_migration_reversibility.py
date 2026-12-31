@@ -6,7 +6,7 @@ needs an owner; what is measurable here is the behavior such a plan has to descr
 
 * no model change is missing a migration;
 * every project app's migrations form one linear chain from its initial migration;
-* every data operation declares an explicit reverse, and the two whose reverse is a no-op
+* every data operation declares an explicit reverse, and the three whose reverse is a no-op
   are named, because a no-op reverse means the rollback does not undo the backfill;
 * a freshly migrated database matches the model-derived expectations that
   `inspect_postgresql_schema` already applies to the development database;
@@ -32,13 +32,19 @@ from django.test import TransactionTestCase
 from . import postgresql_inspection
 
 PROJECT_APPS = ('catalog', 'clinical', 'ingestion', 'pricing', 'sources', 'staff_security')
-MIGRATION_COUNTS = {'catalog': 8, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1, 'staff_security': 2}
+MIGRATION_COUNTS = {'catalog': 16, 'clinical': 3, 'ingestion': 2, 'pricing': 6, 'sources': 1, 'staff_security': 2}
 # Data migrations whose declared reverse is a no-op: Django will not raise on rollback,
-# but the rows the forward direction wrote are not removed by it.
+# but the rows the forward direction wrote are not removed by it; for the two normalized-IRC
+# backfills the column's own reverse removes the written copy with the column.
 NOOP_REVERSES = {('catalog', '0002_productpresentation_irc_normalized'),
-                 ('catalog', '0004_productcandidate_irc_normalized')}
+                 ('catalog', '0004_productcandidate_irc_normalized'),
+                 ('catalog', '0010_identitypackage_irc_normalized'),
+                 ('catalog', '0011_irc_acknowledgement_registry'),
+                 ('catalog', '0012_irc_projection_derived'),
+                 ('catalog', '0014_irc_legacy_projection_backfill'),
+                 ('catalog', '0016_irc_normalizer_carriage_return')}
 # Rolling one app back is not confined to that app; this is the measured cascade.
-CATALOG_CASCADE = {'catalog': 8, 'pricing': 3, 'ingestion': 1}
+CATALOG_CASCADE = {'catalog': 16, 'pricing': 6, 'ingestion': 1}
 PROBE_PREFIX = 'daroobank_migration_probe_'
 
 
@@ -173,9 +179,9 @@ class MigrationReversibilityTests(TransactionTestCase):
                     data_operations += 1
                     self.assertIsNotNone(operation.reverse_sql,
                                          f'{app}.{name} has a RunSQL with no reverse')
-                    if operation.reverse_sql is RunSQL.noop:
+                    if operation.reverse_sql in (RunSQL.noop, RunPython.noop):
                         noop.add((app, name))
-        self.assertEqual(data_operations, 2, 'a data operation appeared or disappeared')
+        self.assertEqual(data_operations, 16, 'a data operation appeared or disappeared')
         self.assertEqual(noop, NOOP_REVERSES,
                          'the set of no-op reverses changed; a rollback no longer undoes what it did')
 
@@ -188,13 +194,13 @@ class MigrationReversibilityTests(TransactionTestCase):
             self.assertEqual(report['unresolved_tables'], 0)
             per_app = project_tables(alias)
             self.assertEqual({app: len(names) for app, names in per_app.items()},
-                             {'catalog': 13, 'clinical': 6, 'ingestion': 2, 'pricing': 4,
+                             {'catalog': 18, 'clinical': 6, 'ingestion': 2, 'pricing': 5,
                               'sources': 2, 'staff_security': 2})
-            self.assertEqual(len(applied(alias)), 34, 'the applied migration count changed')
-            self.assertEqual(len(foreign_keys(alias)), 64, 'the foreign key count changed')
-            self.assertEqual(len(tables(alias)), 38)
+            self.assertEqual(len(applied(alias)), 45, 'the applied migration count changed')
+            self.assertEqual(len(foreign_keys(alias)), 70, 'the foreign key count changed')
+            self.assertEqual(len(tables(alias)), 44)
             self.assertEqual({kind: len(value) for kind, value in inventory(alias).items()},
-                             {'columns': 355, 'indexes': 137, 'constraints': 180},
+                             {'columns': 399, 'indexes': 154, 'constraints': 196},
                              'the representative schema this rollback plan is measured against changed')
 
     def test_rolling_back_one_app_cascades_to_exactly_its_dependents(self):

@@ -2,16 +2,19 @@
 import os
 import subprocess
 import sys
+from importlib import import_module
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import MagicMock, Mock, patch
 from uuid import uuid4
 
 from django.core.exceptions import ImproperlyConfigured
 from django.db import DatabaseError, connection
 from django.db.backends.postgresql.creation import DatabaseCreation as PostgreSQLDatabaseCreation
-from django.test import SimpleTestCase, TransactionTestCase
+from django.test import SimpleTestCase, TransactionTestCase, override_settings
 
 from .isolated_postgresql.creation import DatabaseCreation
+from .isolated_test_runner import IsolatedTestRunner
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -83,6 +86,22 @@ class IsolatedCreationGuardTests(SimpleTestCase):
                     with self.assertRaises(ImproperlyConfigured):
                         creation._create_test_db(verbosity=0, autoclobber=True)
             cursor.assert_not_called()
+
+
+class IsolatedRunnerTests(SimpleTestCase):
+    def test_a_skipped_or_empty_exercise_fails_only_where_every_test_must_run(self):
+        skipped = SimpleNamespace(failures=[], errors=[], unexpectedSuccesses=[], skipped=[('test', 'reason')])
+        for required, failures in ((True, 1), (False, 0)):
+            with self.subTest(required=required), override_settings(EVERY_TEST_MUST_RUN=required):
+                runner = IsolatedTestRunner(verbosity=0)
+                self.assertEqual(runner.suite_result(None, skipped), failures)
+                if required:
+                    with self.assertRaisesMessage(ImproperlyConfigured, 'No test was found for daroobank.settings.'):
+                        runner.load_tests_for_label('daroobank.settings', {})
+        for name, required in (('restore', True), ('browser', True), ('synthetic', None)):
+            with self.subTest(settings=name):
+                config = import_module(f'daroobank.{name}_test_settings')
+                self.assertIs(getattr(config, 'EVERY_TEST_MUST_RUN', None), required)
 
 
 class IsolatedDatabaseCollisionTests(TransactionTestCase):

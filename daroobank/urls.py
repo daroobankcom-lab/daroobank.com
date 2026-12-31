@@ -1,5 +1,5 @@
 from django.urls import path
-from catalog import views, staff_views as product_staff_views, quality_views, identity_views
+from catalog import views, staff_views as product_staff_views, quality_views, identity_views, manual_views
 from pricing import staff_views
 from sources import staff_views as source_staff_views
 from ingestion import staff_views as ingestion_staff_views
@@ -57,6 +57,13 @@ urlpatterns = [
     path('staff/catalog/identity/<str:kind>/<int:pk>/', identity_views.detail, name='staff_identity_detail'),
     path('staff/catalog/quality/', quality_views.quality, name='staff_catalog_quality'),
     path('staff/catalog/quality/<int:pk>/irc/', quality_views.quality_irc, name='staff_catalog_quality_irc'),
+    path('staff/catalog/manual/', manual_views.listing, name='staff_catalog_manual_list'),
+    path('staff/catalog/manual/new/', manual_views.create, name='staff_catalog_manual_create'),
+    path('staff/catalog/manual/import/', manual_views.csv_import, name='staff_catalog_manual_import'),
+    path('staff/catalog/manual/import/cancel/', manual_views.csv_cancel, name='staff_catalog_manual_import_cancel'),
+    path('staff/catalog/manual/swap/', manual_views.swap, name='staff_catalog_manual_swap'),
+    path('staff/catalog/manual/<int:pk>/edit/', manual_views.edit, name='staff_catalog_manual_edit'),
+    path('staff/catalog/manual/<int:pk>/', manual_views.detail, name='staff_catalog_manual_detail'),
     path('staff/products/', product_staff_views.candidates, name='staff_products'),
     path('staff/products/import/', product_staff_views.upload, name='staff_product_upload'),
     path('staff/products/import/sample/', product_staff_views.sample_download, name='staff_product_sample'),
@@ -69,6 +76,15 @@ urlpatterns = [
     path('staff/prices/<int:pk>/reviews/inspection/', staff_views.review_inspection, name='staff_price_review_inspection'),
     path('staff/prices/<int:pk>/review/', staff_views.price_review, name='staff_price_review'),
     path('staff/prices/<int:pk>/', staff_views.price_candidate_detail, name='staff_price_detail'),
+    path('staff/prices/observations/', staff_views.price_observations, name='staff_price_observations'),
+    path('staff/prices/observations/<int:pk>/', staff_views.price_observation_detail, name='staff_price_observation_detail'),
+    path('staff/prices/observations/<int:pk>/action/', staff_views.price_observation_action, name='staff_price_observation_action'),
+    path('staff/prices/<int:pk>/promote/', staff_views.price_promote, name='staff_price_promote'),
     path('robots.txt', views.robots, name='robots'),
     path('sitemap.xml', views.sitemap, name='sitemap'),
 ]
+
+handler400 = 'daroobank.error_views.bad_request'
+handler403 = 'daroobank.error_views.permission_denied'
+handler404 = 'daroobank.error_views.page_not_found'
+handler500 = 'daroobank.error_views.server_error'

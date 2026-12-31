@@ -1,9 +1,10 @@
 """Private, read-only development catalog diagnostics."""
 from django.contrib.auth.decorators import login_required
-from django.http import Http404, HttpResponseBadRequest
+from django.http import Http404
 from django.shortcuts import render
 from django.views.decorators.http import require_safe
 
+from daroobank.error_views import bad_request
 from daroobank.scan_input import parse_scan_after
 from daroobank.scan_responses import invalid_scan_response
 from .intake import require_staff
@@ -38,7 +39,7 @@ def quality_irc(request, pk):
     except QualityAnchorNotFound:
         raise Http404('Presentation not found')
     except InvalidIRCCursor:
-        return HttpResponseBadRequest('Invalid or stale cursor; restart the inspection.')
+        return bad_request(request)
     return render(request, 'staff/catalog_quality_irc.html', {
         'page_title': 'بررسی IRC کاتالوگ | داروبانک', 'description': 'سرنخ‌های محدود IRC در کاتالوگ.',
         'private_staff': True, 'noindex': True, 'report': report,

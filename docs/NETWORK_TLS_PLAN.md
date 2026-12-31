@@ -56,7 +56,7 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ### The two header profiles
 
-* **The route surface is 63 routes: 15 public and 48 staff.** Counted from the live URL resolver in
+* **The route surface is 70 routes: 15 public and 55 staff.** Counted from the live URL resolver in
   one run, matching the sweep sizes `daroobank/test_no_read_audit.py` pins (9×200 and 6×404 for the
   public fifteen when health probes are off).
 * **Debug-import profile, 13 middleware entries.** A fresh process started with `DAROOBANK_DEBUG=1`
@@ -75,14 +75,14 @@ the middleware, the workflow and the documents quoted above. They are pinned by
   on, as 200 `ok` for live and 200 `ok` for ready outside a test transaction — inside one, ready
   answers 503 because `database_ready` refuses an atomic block, which is a property of the test
   harness and not of the probe.
-* **Staff profile in the same configuration: 48 routes, anonymous GET.** 46 answers are 302 to the
+* **Staff profile in the same configuration: 55 routes, anonymous GET.** 53 answers are 302 to the
   login page, 1 is 200 (`/staff/login/`) and 1 is 405 (`/staff/logout/`). Every response carries
   `cache-control: private, no-store, max-age=0`; the class shares ten header names — the public
   eight with `pragma: no-cache` and `vary` added — and the union adds only `allow`, `expires` and
   `location`.
 * **Non-debug profile, 14 middleware entries.** A fresh process started with `DAROOBANK_DEBUG=0` and
   a synthetic secret and host. `x-frame-options: DENY` appears on every probed response: all 15
-  public routes, the 301 for plain HTTP, and all 48 staff paths, which answer 404 through the
+  public routes, the 301 for plain HTTP, and all 55 staff paths, which answer 404 through the
   disabled-portal gate with nine common header names (`cache-control`, `content-security-policy`,
   `content-type`, `cross-origin-opener-policy`, `pragma`, `referrer-policy`,
   `x-content-type-options`, `x-frame-options`, `x-robots-tag`). `strict-transport-security` is
@@ -161,12 +161,12 @@ the middleware, the workflow and the documents quoted above. They are pinned by
 
 ### Templates, stylesheets and the workflow
 
-* **67 HTML templates:** 11 in `templates/`, 55 under `templates/staff/` (including the three
-  identity partials) and 1 in `templates/partials/`.
-* **Two stylesheets:** `static/css/site.css` is 25,995 bytes and `static/css/staff.css` is 8,598
+* **77 HTML templates:** 12 in `templates/`, 62 under `templates/staff/` and 3 in
+  `templates/partials/`.
+* **Two stylesheets:** `static/css/site.css` is 27,970 bytes and `static/css/staff.css` is 10,705
   bytes. `docs/DESIGN_SYSTEM.md` says *"The shared stylesheet `static/css/site.css` is used by
   every current page"* and names *"supplemental `static/css/staff.css`"*.
-* **The workflow says nothing about TLS.** `.github/workflows/checks.yml` is 217 lines with 0
+* **The workflow says nothing about TLS.** `.github/workflows/checks.yml` is 251 lines with 0
   occurrences of `tls`, `hsts` or `proxy` (case-insensitive) and 0 occurrences of `https` or
   `header`: no step fetches a certificate, asserts a header or configures a proxy.
 
@@ -190,11 +190,11 @@ the middleware, the workflow and the documents quoted above. They are pinned by
   public privacy trio on the read routes), `daroobank/test_staff_header_inventory.py` (the closed
   staff set), `daroobank/test_public_read_limit.py` and `daroobank/test_no_abuse_protection.py` (the
   limiter and the absence of abuse protection), and `daroobank/test_environment_documentation.py`
-  (the sixteen environment reads).
+  (the seventeen environment reads).
 
 ## Candidate approach and decisions required
 
-The measured starting point is two fresh-process profiles over 63 routes, an HSTS configuration of
+The measured starting point is two fresh-process profiles over 70 routes, an HSTS configuration of
 0 of 3 features, a forwarded scheme that is stripped unless a reviewed opt-in trusts the peer, no
 `Access-Control` header on any response and none in non-test code, a referrer policy that splits
 10/15, an opt-in limiter that is off, a workflow that never says TLS, and a closed header inventory
@@ -271,17 +271,17 @@ Prices are counted from the pins and files above, not prototyped.
 ## Verification before any enablement
 
 - Re-run both profiles — a fresh process with `DAROOBANK_DEBUG=1` and one with `DAROOBANK_DEBUG=0`
-  — over the 15 public routes (including 5 API paths) and the 48 staff routes, and re-derive every count
+  — over the 15 public routes (including 5 API paths) and the 55 staff routes, and re-derive every count
   in this document rather than trusting it: the six- and eight-header public classes, the ten-header
-  staff class, the 46/1/1 staff statuses, the 13/14 middleware split, the 10/5 referrer split and the
+  staff class, the 53/1/1 staff statuses, the 13/14 middleware split, the 10/5 referrer split and the
   set of headers that never appear.
 - Re-run the HSTS, proxy and limiter measurements: 0 of 3 HSTS features, the 301/200/301/200
   strip-and-honor matrix, startup failing without `DAROOBANK_TRUSTED_PROXY_CIDRS`, the
   200/200/200/429 sequence with `Retry-After: 60`, and the one-row-per-address key behavior with
   `X-Forwarded-For` changing nothing.
-- Re-count the static facts: 67 templates, 25,995 and 8,598 stylesheet bytes, 0 non-test
+- Re-count the static facts: 75 templates, 27,970 and 10,705 stylesheet bytes, 0 non-test
   occurrences of `Access-Control`, 0 non-test reads of `HTTP_X_FORWARDED_FOR`, and
-  `.github/workflows/checks.yml` still at 217 lines with 0 TLS, HSTS or proxy mentions.
+  `.github/workflows/checks.yml` still at 251 lines with 0 TLS, HSTS or proxy mentions.
 - Run `daroobank/test_network_tls_plan.py`, `daroobank/test_document_links.py`,
   `daroobank/test_mfa_implementation_plan.py` and `daroobank/test_secret_rotation_plan.py`, and take
   every global pin this plan moves from their failure messages instead of from this document.

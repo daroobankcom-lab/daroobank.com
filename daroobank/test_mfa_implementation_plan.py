@@ -86,8 +86,8 @@ OPTIONS = ['A. Leave authentication as documented',
            'F. Declare MFA out of Phase 1 scope']
 # The counted price of the option an owner is most likely to choose, pinned cell by cell, and the
 # measured sentence the schema prices are quoted from.
-OPTION_B_PRICE = ('project migrations 19 → 20, `staff_security` 2 → 3, applied 34 → 35, schema '
-                  '38 → 39 tables and 24 → 25 attributed models of 30; `requirements.in` 4 → 5 '
+OPTION_B_PRICE = ('project migrations 26 → 27, `staff_security` 2 → 3, applied 41 → 42, schema '
+                  '43 → 44 tables and 27 → 28 attributed models of 33; `requirements.in` 4 → 5 '
                   'pins, `requirements.txt` 94 lines / 7 names / 78 hashes all move, `pip-audit '
                   '--strict` and `tools.verify_runtime_lock` re-run; `AUTHENTICATION_BACKENDS` '
                   'and `CACHES` become project settings; `.env.example` 12 → 13+ variables, '
@@ -103,22 +103,22 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
                 'daroobank/management/commands/check_deployment_readiness.py',
                 'daroobank/session_guard.py',
                 'daroobank/settings.py']
-PROJECT_MODULE_COUNT = 130
-TEST_MODULE_COUNT = 250
-LOGIN_ROUTE_TESTS = 47
-ROUTE_COUNT = 63
-STAFF_ROWS = 48
+PROJECT_MODULE_COUNT = 146
+TEST_MODULE_COUNT = 262
+LOGIN_ROUTE_TESTS = 48
+ROUTE_COUNT = 74
+STAFF_ROWS = 59
 PUBLIC_ROWS = 15
 USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'first_name',
                 'last_name', 'email', 'is_staff', 'is_active', 'date_joined']
 # The schema and migration counts the plan prices a factor table against, measured on this tree.
-CURRENT_SCHEMA = {'tables': 38, 'columns': 355, 'indexes': 137, 'constraints': 180,
-                  'foreign keys': 64, 'applied migrations': 34}
-MIGRATION_COUNTS = {'catalog': 8, 'clinical': 3, 'ingestion': 2, 'pricing': 3, 'sources': 1,
+CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 196,
+                  'foreign keys': 70, 'applied migrations': 45}
+MIGRATION_COUNTS = {'catalog': 16, 'clinical': 3, 'ingestion': 2, 'pricing': 6, 'sources': 1,
                     'staff_security': 2}
-DIRECT_REQUIREMENTS = ['Django==5.2.19', 'asgiref==3.13.0', 'sqlparse==0.6.1',
+DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
-DIGEST_SURFACE = {'salted_hmac': 9, 'constant_time_compare': 7, r'^\s*import hashlib\b': 10,
+DIGEST_SURFACE = {'salted_hmac': 9, 'constant_time_compare': 7, r'^\s*import hashlib\b': 12,
                   r'^\s*import hmac\b': 1}
 LOGIN_MATCH = re.compile(r'staff_login|StaffLoginView|staff/login')
 
@@ -311,7 +311,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
     def test_the_account_model_is_stock_django_and_nineteen_models_point_at_it(self):
         settings_text = read(SETTINGS)
         for name in ('AUTH_USER_MODEL', 'AUTHENTICATION_BACKENDS', 'PASSWORD_HASHERS',
-                     'SESSION_ENGINE', 'CACHES', 'LOGGING'):
+                     'SESSION_ENGINE', 'CACHES'):
             with self.subTest(setting=name):
                 self.assertNotIn(name, settings_text,
                                  f'{name} became a project setting, which the plan says it is not')
@@ -324,12 +324,12 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         project_models = [model for model in apps.get_models()
                           if model._meta.app_label not in
                           ('auth', 'contenttypes', 'sessions', 'admin', 'staticfiles')]
-        self.assertEqual(len(project_models), 29, 'the project model count the plan quotes moved')
+        self.assertEqual(len(project_models), 34, 'the project model count the plan quotes moved')
         attributed = [model for model in project_models
                       if any(getattr(field, 'remote_field', None)
                              and field.remote_field.model._meta.label == settings.AUTH_USER_MODEL
                              for field in model._meta.get_fields())]
-        self.assertEqual(len(attributed), 24, 'the attributed-model count the plan quotes moved')
+        self.assertEqual(len(attributed), 25, 'the attributed-model count the plan quotes moved')
 
     def test_nothing_interposes_between_the_password_and_the_session(self):
         project = project_modules()
@@ -354,8 +354,8 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
                          'django.core.cache.backends.locmem.LocMemCache',
                          'the cache became shared, which changes where a challenge can live')
         self.assertEqual(settings.LOGGING, {}, 'an application logging configuration appeared')
-        self.assertEqual(modules_matching(r'^\s*(import logging|from logging\b)', project), [],
-                         'a project module started importing logging')
+        self.assertEqual(modules_matching(r'^\s*(import logging|from logging\b)', project),
+                         ['daroobank/log_format.py'], 'only the event formatter may import logging, and it emits nothing')
 
     def test_a_copied_session_cookie_is_not_detectable(self):
         """The one request-time comparison binds account state, never the client presenting it."""
@@ -433,10 +433,10 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
                      'pip-audit" --strict'):
             with self.subTest(gate=gate):
                 self.assertIn(gate, workflow, 'a CI gate on dependencies disappeared')
-        self.assertEqual(len(re.findall(r'^[A-Z_]+=', environment, re.M)), 12,
+        self.assertEqual(len(re.findall(r'^[A-Z_]+=', environment, re.M)), 13,
                          'the .env.example variable count moved')
-        self.assertEqual(len(re.findall(r'^DAROOBANK_\w+', environment, re.M)), 6)
-        self.assertEqual(len(set(re.findall(r'DAROOBANK_\w+', read(ROOT / 'compose.yaml')))), 6,
+        self.assertEqual(len(re.findall(r'^DAROOBANK_\w+', environment, re.M)), 7)
+        self.assertEqual(len(set(re.findall(r'DAROOBANK_\w+', read(ROOT / 'compose.yaml')))), 7,
                          'the compose variable count moved')
 
     def test_signed_tokens_are_stateless_and_the_browser_harness_has_no_authenticator(self):
@@ -446,7 +446,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         self.assertIn('signing.loads(token, salt=SALT, max_age=TOKEN_AGE)', repair)
         self.assertIn('signing.loads', read(ROOT / 'daroobank' / 'signed_cursors.py'))
         smoke = read(SMOKE)
-        self.assertEqual(len(smoke.splitlines()), 1580, 'the browser harness changed size')
+        self.assertEqual(len(smoke.splitlines()), 1562, 'the browser harness changed size')
         self.assertEqual(len(re.findall(r'(?i)webauthn|authenticator', smoke)), 0,
                          'the browser harness grew an authenticator, which is an implementation')
         dependencies = json.loads(read(BROWSER_PACKAGE))['devDependencies']
@@ -465,13 +465,13 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         counts = {app: len(list((ROOT / app / 'migrations').glob('0*.py')))
                   for app in MIGRATION_COUNTS}
         self.assertEqual(counts, MIGRATION_COUNTS, 'the migration inventory changed')
-        self.assertEqual(sum(counts.values()), 19, 'the project migration count moved')
-        self.assertIn("the project's 19 migrations", plan)
+        self.assertEqual(sum(counts.values()), 30, 'the project migration count moved')
+        self.assertIn("the project's 30 migrations", plan)
         self.assertIn(MEASURED_SCHEMA_SENTENCE, plan,
                       'the plan quotes a schema sentence that is not the measured one')
-        self.assertIn('project migrations 19 → 20', plan,
+        self.assertIn('project migrations 26 → 27', plan,
                       'the plan stopped pricing a factor migration')
-        self.assertIn('applied 34 → 35', plan)
+        self.assertIn('applied 41 → 42', plan)
 
 
 class NothingImplementedTests(SimpleTestCase):

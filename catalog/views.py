@@ -6,10 +6,12 @@ from django.shortcuts import render
 from django.views.decorators.http import require_safe
 from pricing.models import PriceObservation
 from .services import (MAX_QUERY_LENGTH, MAX_RESULTS, MAX_SEARCH_CANDIDATES, InvalidSearchCursor, InvalidSearchQuery,
-                       get_public_presentation, search_clinical_publications, search_product_page, serialize_presentation)
+                       get_public_presentation, is_public_presentation, public_candidates,
+                       search_clinical_publications, search_product_page, serialize_presentation)
 
 SITE_URL = 'https://daroobank.com'
 MAX_PUBLISHED_PRICES = 100
+MAX_PRODUCT_PRICES = 5
 
 def render_page(request, template, *, title, description, canonical=None, noindex=False, **context):
     response = render(request, template, {'page_title': title, 'description': description, 'canonical': canonical, 'noindex': noindex, **context})
@@ -59,11 +61,25 @@ def search(request):
 
 @require_safe
 def prices(request):
-    # Only approved-and-published observations are listed; staged candidates
-    # and drafts are never rendered here.
-    published = PriceObservation.objects.filter(status=PriceObservation.STATUS_PUBLISHED)
-    total = published.count()
-    observations = published.select_related('package').order_by('-published_at', '-pk')[:MAX_PUBLISHED_PRICES]
+    # A published observation is public only while its package also passes the
+    # current public-catalog predicate. The SQL prefilter avoids fetching rows
+    # for obviously ineligible packages; the Python predicate is the final
+    # fail-closed check for malformed fields that SQL cannot represent.
+    published = PriceObservation.objects.filter(
+        status=PriceObservation.STATUS_PUBLISHED,
+        package_id__in=public_candidates().values('pk'),
+    ).select_related('package').order_by('-published_at', '-pk')
+    observations = []
+    total = 0
+    # Stream in chunks rather than materializing an unbounded result list.
+    # Count and limit only after eligibility is known, so ineligible rows cannot
+    # consume the display slots or inflate the public total.
+    for observation in published.iterator(chunk_size=MAX_PUBLISHED_PRICES):
+        if not is_public_presentation(observation.package):
+            continue
+        total += 1
+        if len(observations) < MAX_PUBLISHED_PRICES:
+            observations.append(observation)
     return render_page(request, 'prices.html', title='قیمت دارو | داروبانک', description='وضعیت توسعه و انتشار قیمت دارو در داروبانک.', noindex=True, observations=observations, observation_total=total, observation_limit=MAX_PUBLISHED_PRICES)
 
 @require_safe
@@ -111,10 +127,13 @@ def presentation_detail(request, pk):
         response['Cache-Control'] = 'no-store'
         response['Referrer-Policy'] = 'no-referrer'
         return response
+    # Published observations only, and only for this exact package.
+    published_prices = PriceObservation.objects.filter(
+        package_id=product.pk, status=PriceObservation.STATUS_PUBLISHED).order_by('-published_at', '-pk')[:MAX_PRODUCT_PRICES]
     response = render_page(
         request, 'presentation_detail.html', title=f'{product.name_fa} | داروبانک',
         description='مشخصات فرآورده و بسته‌بندی و منبع ثبت‌شده در داروبانک.',
-        noindex=True, product=product,
+        noindex=True, product=product, prices=list(published_prices),
     )
     response['Cache-Control'] = 'no-store'
     response['Referrer-Policy'] = 'no-referrer'

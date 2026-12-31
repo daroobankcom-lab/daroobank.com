@@ -347,8 +347,8 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             self.assertEqual(after['clinical_clinicalpublication'], 1)
             self.assertEqual(after['staff_security_staffloginwindow'], 1)
             self.assertEqual(after['staff_security_publicreadwindow'], 1)
-            self.assertEqual(len(tables(alias)), 20)
-            self.assertEqual(len(foreign_keys(alias)), 25)
+            self.assertEqual(len(tables(alias)), 28)
+            self.assertEqual(len(foreign_keys(alias)), 44)
             self.assertEqual(inspect(alias)['status'], 'attention')
 
     def test_a_full_rollback_destroys_every_project_row_and_keeps_the_account(self):
@@ -480,7 +480,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             self.assertIn('ingestion_importreceiptitem', tables(alias))
             self.assertIn('catalog_productpresentation', tables(alias))
             self.assertEqual(len(tables(alias)), 49)
-            self.assertEqual(len(foreign_keys(alias)), 63)
+            self.assertEqual(len(foreign_keys(alias)), 82)
             after = row_counts(alias)
             self.assertEqual(sum(after.values()), sum(before.values()) - 7,
                              'the blocked rollback destroyed something other than the observations')
@@ -495,8 +495,8 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             # The same command completes once nothing holds the lock.
             migrate(alias, 'catalog', 'zero')
-            self.assertEqual(len(applied(alias)), 22)
-            self.assertEqual(len(tables(alias)), 20)
+            self.assertEqual(len(applied(alias)), 23)
+            self.assertEqual(len(tables(alias)), 28)
 
     def test_migrating_forward_repairs_the_schema_and_not_the_rows(self):
         with throwaway_database() as alias:

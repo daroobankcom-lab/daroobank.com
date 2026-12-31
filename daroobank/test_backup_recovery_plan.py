@@ -189,7 +189,7 @@ REPLAY = {'stale bytes': 136001, 'fresh bytes': 136541, 'stale dump seconds': 0.
 REPLAY_LIVE_SHAPE = {'toc entries': 408, 'header toc entries': 412, 'table data': 43, 'tables': 43,
                      'sequences': 40, 'sequence sets': 40, 'indexes': 86, 'constraints': 68,
                      'foreign key constraints': 70, 'acl entries': 0, 'public tables': 44,
-                     'applied migrations': 46, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
+                     'applied migrations': 47, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
                      'stale reviews': 1, 'source packages': 2, 'source reviews': 2}
 REPLAY_STAMP = '; Archive created at 2026-11-26 23:37:44 UTC'
 SECOND_RESTORE_ERROR = 'ERROR:  relation "auth_group" already exists'
@@ -251,8 +251,8 @@ IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'Dockerfile.production': {'python:3.11-slim': 1}}
 CI_GATE_FACTS = {'STEP_COUNT': 31, 'RUN_STEP_COUNT': 23, 'USES_COUNT': 8, 'ERROR_ANNOTATIONS': 10,
                  'RUNNER_TEMP_REFERENCES': 37}
-CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 196,
-                  'foreign keys': 70, 'applied migrations': 46}
+CURRENT_SCHEMA = {'tables': 52, 'columns': 492, 'indexes': 187, 'constraints': 252,
+                  'foreign keys': 89, 'applied migrations': 47}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
 SCHEMA_TABLE_COUNT = 52
 UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynonym',
@@ -673,9 +673,9 @@ class PinnedInventoryTests(SimpleTestCase):
         audit = read(READ_AUDIT_PLAN)
         for path, text in ((MFA_PLAN, mfa), (READ_AUDIT_PLAN, audit)):
             with self.subTest(suite=path.name):
-                self.assertIn("CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, "
-                              "'constraints': 196,\n                  'foreign keys': 70, "
-                              "'applied migrations': 46}", text,
+                self.assertIn("CURRENT_SCHEMA = {'tables': 52, 'columns': 492, 'indexes': 187, "
+                              "'constraints': 252,\n                  'foreign keys': 89, "
+                              "'applied migrations': 47}", text,
                               'the measured schema a new table would move changed on its own')
         self.assertIn("'tables': 33, 'columns': 283, 'indexes': 113", audit,
                       'the read-audit prototype measurement the plan prices option C against moved')

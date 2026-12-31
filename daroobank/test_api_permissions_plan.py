@@ -192,6 +192,7 @@ NON_DEBUG_COMMANDS_ALLOWED = frozenset({
     'stage_price_csv',
 })
 NON_DEBUG_COMMANDS_REFUSED = frozenset({
+    'check_official_sources',
     'cleanup_staff_login_windows',
     'inspect_postgresql_access',
     'inspect_postgresql_schema',
@@ -373,7 +374,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
             elif 'inspect_lineage' in src or 'inspect_manifest' in src:
                 service_routes.add(name)
 
-        self.assertEqual(by_app, {'daroobank': 3, 'catalog': 32, 'pricing': 12, 'ingestion': 4, 'clinical': 17, 'sources': 6})
+        self.assertEqual(by_app, {'daroobank': 3, 'catalog': 32, 'pricing': 12, 'ingestion': 4, 'clinical': 17, 'sources': 16})
         self.assertEqual(perm_decorators, [])
         self.assertEqual(login_required_count, 57)
         self.assertEqual((safe_count, dual_count, post_count), (46, 13, 11))
@@ -524,7 +525,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
 
         project_cmds = {name for name, app in get_commands().items()
                         if app in (*PROJECT_APPS, 'daroobank')}
-        self.assertEqual(len(project_cmds), 13)
+        self.assertEqual(len(project_cmds), 14)
         self.assertEqual(project_cmds, NON_DEBUG_COMMANDS_ALLOWED | NON_DEBUG_COMMANDS_REFUSED)
         debug_checks = {}
         for path in command_modules():
@@ -810,7 +811,7 @@ class LiveApiAndPermissionsMeasurementTests(TransactionTestCase):
         all_perms = list(Permission.objects.filter(codename__in=[codename for _app, codename in ALL_PERMISSIONS]))
         accumulated.user_permissions.add(*all_perms)
         reviewer.user_permissions.add(*all_perms)
-        self.assertEqual(accumulated.user_permissions.count(), 19)
+        self.assertEqual(accumulated.user_permissions.count(), 24)
 
         # 2. Direct self-review fails closed (403) across 5 domains, yet v1->v2 revision review succeeds.
         claim, _ = record_claim(actor=super_staff, data={

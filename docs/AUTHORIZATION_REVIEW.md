@@ -210,7 +210,7 @@ staff account.
   does not: **0** view permission decorators (`48` inline, `2` `scan_response`-delegated, `3`
   downstream-service `inspect_lineage`/`inspect_manifest` guards, `2` decorator-free auth CBVs),
   active superusers bypass all 67 matrix permissions (`0` explicit grants required), users or
-  `Group` grants can accumulate all 24 permissions, `0` of 58 PostgreSQL `CHECK` constraints
+  `Group` grants can accumulate all 24 permissions, `0` of 83 PostgreSQL `CHECK` constraints
   enforce actor separation, cross-revision self-review succeeds in `clinical/services.py` and
   `catalog/identity.py`, 22 of 23 `recheck_actor` sites run `lock=False`, ADR 0191 residual blockers
   and session inventory/revocation commands stop at 5,000 rows, `4` signed cursors exist alongside

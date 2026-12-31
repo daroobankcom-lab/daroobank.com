@@ -233,7 +233,7 @@ try {
     & docker compose ps
     Write-Host ''
     Write-Host "DarooBank is ready: $Url" -ForegroundColor Green
-    Write-Host 'The application reports itself healthy; Status-DarooBank.ps1 shows the same state.'
+    Write-Host 'The page above read the database, so the migrations have run. Status-DarooBank.ps1 shows the same state.'
     Write-Host 'Only this computer can open it. Status and logs: Status-DarooBank.ps1. Stop, keeping all data: Stop-DarooBank.ps1.'
 }
 finally { Pop-Location }

@@ -28,6 +28,11 @@ The script checks Docker, creates `.env` with random secrets if there is none, v
 
 ## Status, logs and stop
 
+The status command also prints each container's state, and says whether a site that does not answer
+is still starting or stopped. The stack's readiness gate is the start script itself: it asks for a
+database-backed page, so "DarooBank is ready" means the migrations have run. The database keeps its
+health check; the application has none, and that absence is a pinned decision of ADR 0237.
+
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\scripts\windows\Status-DarooBank.ps1
 powershell -ExecutionPolicy Bypass -File .\scripts\windows\Stop-DarooBank.ps1
@@ -85,11 +90,98 @@ docker compose exec web python manage.py createsuperuser
 
 Then open <http://127.0.0.1:8000/staff/login/>. The staff portal works only in this debug build. It has no second sign-in factor, so do not enter real data or reuse a password.
 
+## Step by step, with the output you should see
+
+This is the same routine, written out for someone who does not program. After each step you can
+compare what you see.
+
+**Before the first start**
+
+1. Windows 11 with virtualization on (Task Manager, Performance, CPU shows "Virtualization:
+   Enabled"), and Docker Desktop installed with its WSL 2 engine set to Linux containers.
+2. About 3 GB free disk, and an internet connection for the first build.
+3. The repository in a folder you will keep, for example `C:\Users\<your name>\Documents\daroobank.com`.
+   Do not rename or move that folder after the first start without copying its `.env` file with it,
+   and never delete `.env`: the database only opens with the password it holds.
+
+**Start**
+
+4. In the folder, open PowerShell and run the start command above with `-Demo`. The first start
+   takes minutes; later ones take seconds. You should see, in this order:
+
+   ```
+   Using the existing .env file.            (the first time: Created .env with new random secrets.)
+   Building the application. The first time takes several minutes.
+   Waiting for the application and its database.
+   DarooBank is ready: http://127.0.0.1:8000
+   The page above read the database, so the migrations have run. Status-DarooBank.ps1 shows the same state.
+   ```
+
+   If Docker Desktop was still starting, two extra lines appear first:
+
+   ```
+   Waiting for Docker Desktop to finish starting. This can take a minute after you sign in.
+   Docker Desktop is ready.
+   ```
+
+   No password is ever printed.
+
+5. Open <http://127.0.0.1:8000>. The home page carries a red banner saying the records are
+   fabricated. `127.0.0.1` means this computer only: nothing is reachable from your network or the
+   internet, and no tunnel or proxy should be put in front of it.
+
+**Check, stop, restart**
+
+6. Run the status command. It prints the two containers with their state (the database also shows
+   its health check), the database text encoding, which must be `UTF8`, the last log lines, and one
+   of these sentences:
+
+   - `DarooBank works, with its database: http://127.0.0.1:8000`
+   - `... is not working: the application container is running but does not answer yet, so it is
+     probably still starting. Run Start-DarooBank.ps1.` — usually a start in progress.
+   - `... is not working: nothing answers. Run Start-DarooBank.ps1.` — it is stopped.
+   - `... is not working: it answers with an error (500). ...` — running but broken; the log lines
+     above say why, most often a stopped database.
+
+   `-Lines 200` shows more of the log. Everything, in one stream:
+   `docker compose logs --no-color --tail 200` (add `web` or `db` for one container).
+
+7. Run the stop command. It prints `DarooBank is stopped. All data is kept; Start-DarooBank.ps1
+   continues where it was.` and verifies that no container is left running.
+
+8. Run the start command again — `-Demo` is remembered in `.env`, so it is not needed twice. After a
+   Windows restart or a Docker Desktop restart, the same command is all that is needed. The records
+   and any staff account are still there.
+
+**Proving it on your own Windows 11 machine**
+
+The automated checks below run on Linux and on Windows Server, not on Windows 11 with Docker
+Desktop. The whole loop takes about ten minutes to verify once:
+
+1. Docker Desktop installed but closed; run the start command. It starts the engine or says what to
+   do, then ends with `DarooBank is ready`.
+2. Open the site: the home page with the red banner.
+3. Run the status command: `Database text encoding: UTF8`, both services running, and
+   `DarooBank works, with its database`.
+4. Create a staff account and sign in at `/staff/login/`.
+5. Run the stop command; reload the site — it must not answer.
+6. Run the status command: `nothing answers`.
+7. Run the start command again without `-Demo`: the site is back with the same records and the same
+   staff account.
+8. Optional: restart Windows, start Docker Desktop, run the start command; the records remain.
+
+If any step behaves differently, keep the text the script printed: it names the step that failed.
+
 ## If something goes wrong
 
 | Message or symptom | What to do |
 |---|---|
 | Docker Desktop is not running | Start it and wait for the engine |
+| `Waiting for Docker Desktop to finish starting.` then it works | Normal for a minute after signing in; nothing to do |
+| `Docker Desktop is still not ready after 60 seconds.` | The engine is stuck: open Docker Desktop, choose Restart, run the start command again |
+| `Docker Desktop is set to Windows containers.` | Choose "Switch to Linux containers" in Docker's tray menu |
+| `.env sets no value for: ...` | A line was deleted from `.env`: add it back (compare with `.env.example`); never delete the volume |
+| `The application container stopped while it was starting; its log above says why.` | Read the log lines above it; the message names the cause |
 | Windows containers | Choose "Switch to Linux containers" in Docker's tray menu |
 | Port 8000 is used by another program | Close that program |
 | `The database was created with the text encoding ...` | The volume predates this stack or was made by hand: see "If the database was created with the wrong encoding" above |
@@ -101,5 +193,13 @@ Then open <http://127.0.0.1:8000/staff/login/>. The staff portal works only in t
 ## How this is tested
 
 The `local-review` job in [`checks.yml`](../.github/workflows/checks.yml) runs these scripts with PowerShell 7 on Linux against the real containers (`scripts/windows/check_stack.sh`), with HTTP and Chromium checks. The `windows-scripts` job runs them in Windows PowerShell 5.1 on Windows Server 2025: once with a stand-in for Docker, and once with the real `docker.exe`, real Linux containers in WSL 2 and Microsoft Edge. Docker Desktop and Windows 11 themselves are not part of any automated test.
+
+| Check | Runs on | Status |
+|---|---|---|
+| the three scripts with a stand-in for Docker: `.env` creation, refusals, exit codes, paths with a space and Persian letters | Windows Server 2025, Windows PowerShell 5.1 | automated, passing |
+| the same scripts against the real containers, then every page over HTTP | Linux, PowerShell 7, real Docker | automated, passing |
+| the documented commands with the real `docker.exe`, real Linux containers in WSL 2, Microsoft Edge | Windows Server 2025, Windows PowerShell 5.1 | automated, passing |
+| `docker compose config`, a start, and the volume surviving a normal shutdown | Linux, real Docker | automated, passing |
+| this guide, end to end | a real Windows 11 desktop with Docker Desktop | **not yet performed**; the ten-minute list above is the check |
 
 What still separates this from a public site is in the [production deployment plan](PRODUCTION_DEPLOYMENT_PLAN.md).

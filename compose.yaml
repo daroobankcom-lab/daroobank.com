@@ -20,13 +20,6 @@ services:
       retries: 12
       start_period: 10s
     restart: unless-stopped
-    logging:
-      driver: json-file
-      options:
-        # A local demo runs for weeks on somebody's laptop; without a limit its log
-        # grows until the disk is full. The scripts read the tail, not the whole file.
-        max-size: "10m"
-        max-file: "3"
   web:
     build: .
     environment:
@@ -48,22 +41,6 @@ services:
         condition: service_healthy
     ports:
       - '127.0.0.1:8000:8000'
-    # The page below reads the database, so "healthy" means: the migrations have run and
-    # the site answers. Until this healthcheck existed, "running" was all Compose knew and
-    # every caller had to poll the port itself.
-    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/prices/', timeout=5).status == 200 else 1)"]
-      interval: 5s
-      timeout: 10s
-      retries: 6
-      start_period: 60s
-    # Give the development server a moment to finish the request in flight.
-    stop_grace_period: 20s
     restart: on-failure
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
 volumes:
   postgres_data:

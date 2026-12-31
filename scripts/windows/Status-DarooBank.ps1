@@ -14,11 +14,15 @@ try {
     & docker compose ps --all
     # Compose knows the health of each container; a page that answers is the final word, but the
     # health column says whether a slow answer is "still starting" or "nothing is there".
-    $services = @(Get-DockerOutput compose ps --all --format '{{.Service}} {{.State}} {{.Health}}' | Where-Object { "$_".Trim() -ne '' })
+    # Only the database carries a health check in this stack (ADR 0237), so the application
+    # prints its state alone rather than an empty health column.
+    $services = @(Get-DockerOutput compose ps --all --format '{{.Service}}|{{.State}}|{{.Health}}' | Where-Object { "$_".Trim() -ne '' })
     if ($services.Count -gt 0) {
-        Write-Host 'Services (service state health):'
+        Write-Host 'Services:'
         foreach ($line in $services) {
-            $shown = "$line".Trim()
+            $parts = ("$line".Trim() -split '\|') + @('', '', '')
+            $shown = $parts[0] + ': ' + $parts[1]
+            if ($parts[2].Trim() -ne '') { $shown = $shown + ' (' + $parts[2].Trim() + ')' }
             Write-Host "  $shown"
         }
     }

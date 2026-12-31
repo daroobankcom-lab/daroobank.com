@@ -1,7 +1,7 @@
 """Cross-domain fixture only for the opt-in, disposable PostgreSQL restore drill."""
 import io
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -131,12 +131,12 @@ def build_cross_domain_fixture(author, reviewer):
     pub = publish_draft(
         actor=publisher, draft_id=draft.pk, expected_draft_hash=draft.payload_sha256,
         expected_evidence_hash=evidence_state(draft)['fingerprint'], expected_review_id=draft_review.pk,
-        scope_notice='دامنه ساختگی تمرین بازیابی پایگاه داده.', next_review_due_on=date(2027, 1, 1),
+        scope_notice='دامنه ساختگی تمرین بازیابی پایگاه داده.', next_review_due_on=date.today() + timedelta(days=90),
     )
     record_periodic_review(
         actor=reviewer, publication_id=pub.pk, expected_publication_hash=pub.publication_sha256,
         expected_periodic_review_id=0, decision='reaffirmed', reason='بازبینی دوره‌ای ساختگی تمرین بازیابی.',
-        next_review_due_on=date(2027, 6, 1),
+        next_review_due_on=date.today() + timedelta(days=180),
     )
 
 
@@ -240,7 +240,7 @@ def verify_post_restore_writes():
     pub2 = publish_draft(
         actor=publisher, draft_id=draft.pk, expected_draft_hash=draft.payload_sha256,
         expected_evidence_hash=evidence_state(draft)['fingerprint'], expected_review_id=draft_review2.pk,
-        scope_notice='دامنه دوم ساختگی پس از بازیابی.', next_review_due_on=date(2027, 2, 1),
+        scope_notice='دامنه دوم ساختگی پس از بازیابی.', next_review_due_on=date.today() + timedelta(days=120),
     )
     record_periodic_review(
         actor=reviewer, publication_id=pub2.pk, expected_publication_hash=pub2.publication_sha256,

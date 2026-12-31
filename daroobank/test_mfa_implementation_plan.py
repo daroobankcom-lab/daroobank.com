@@ -103,8 +103,8 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
                 'daroobank/management/commands/check_deployment_readiness.py',
                 'daroobank/session_guard.py',
                 'daroobank/settings.py']
-PROJECT_MODULE_COUNT = 147
-TEST_MODULE_COUNT = 263
+PROJECT_MODULE_COUNT = 151
+TEST_MODULE_COUNT = 264
 LOGIN_ROUTE_TESTS = 49
 ROUTE_COUNT = 74
 STAFF_ROWS = 59

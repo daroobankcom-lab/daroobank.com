@@ -50,3 +50,5 @@ AI-02 to confirm the model, the migration number after the current leaf, and whe
 - Still requested. The Candidate has no `origin` field on any staged row, so origin cannot be classified at rest. That also needs AI-02.
 - Required additions for the integrated design: an `origin` enum on candidate and observation rows (first-party, synthetic, owner-file, external-source, clinical-reference, price-observation) and a foreign key from an external-source row to `ExternalSource`.
 - Until AI-02 implements or rejects this request in writing, the application is fail-closed: no grant can be read from the database, so every external-source operation refuses.
+
+See also: [External source rights register](EXTERNAL_SOURCE_RIGHTS_REGISTER.md).

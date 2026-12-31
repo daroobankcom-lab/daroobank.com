@@ -121,3 +121,5 @@ Every path below can take a `source_name` and `source_url` supplied by a person,
 - Secondary sources also name a separate IFDA sales database, `publicbi.fda.gov.ir` (Amarnameh). It is not evaluated here.
 - No secondary source provided terms, an API, an export, or a licence. Reuse, storage, caching, display and redistribution are therefore **unknown**. Nothing is inferred from public accessibility.
 - Draft permission requests (Persian and English) are saved as an untracked workspace file and have **not** been sent. They need owner approval.
+
+See also: [AI-02 schema request](AI02_SCHEMA_REQUEST_SOURCE_GRANTS.md).

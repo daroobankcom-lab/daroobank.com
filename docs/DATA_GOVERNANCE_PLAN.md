@@ -319,12 +319,12 @@ deletes nothing.)
 | scheduled jobs of any kind | 0 — no line in project code names cron, celery, APScheduler or a periodic task, and the two `interval` lines are `tools/wait_for_database.py` waiting for a server to start |
 | `on_delete` strategies in the models | 57 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
 | foreign keys in the database with an `ON DELETE` action | 0 of 70 — all are `NO ACTION` |
-| document lines that mention retention or retaining in the operational document tree; root AI00_* Stage-A handoff reports are excluded from this one absence count | 177 (175 at ADR 0239 measurement) |
+| document lines that mention retention or retaining in the operational document tree; root AI00_* Stage-A handoff reports are excluded from this one absence count | 179 (175 at ADR 0239 measurement) |
 | of those, lines stating a period for a governance record | 0 |
 
 The two document lines that do pair keeping with a duration — in
 [ADR 0231](ARCHITECTURE_DECISIONS/0231-secret-rotation-plan.md) and `docs/SECRET_ROTATION_PLAN.md`
-— both describe the same 24-hour window constant. Five documents outside this delivery contain the
+— both describe the same 24-hour window constant. Six documents outside this delivery contain the
 phrase `retention period`, and two of them are saying it does not exist: `docs/SECURITY.md`
 (*"Retention periods and deletion exceptions are pending legal decision, not invented here."*) and
 `docs/READ_AUDIT_PLAN.md:46`, which already knows what a prune would need — *"a documented

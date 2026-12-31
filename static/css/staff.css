@@ -120,6 +120,17 @@
   min-width: 0;
   width: min(12rem, 100%);
 }
+@media (pointer: coarse) {
+  /* Touch: avoid iOS auto-zoom and keep filter targets at least 44px tall. */
+  .staff-filter select,
+  .staff-filter input[inputmode="numeric"] {
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .staff-filter button {
+    min-height: 44px;
+  }
+}
 .staff-filter button {
   font-weight: 700;
   color: var(--brand-dark);
@@ -417,6 +428,9 @@
 .manual-filter-form { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; margin-bottom: 18px; }
 .manual-filter-form label { color: #526e68; font-size: 12px; font-weight: 700; }
 .manual-filter-form input, .manual-filter-form select { font: inherit; font-size: 12px; background: #fff; border: 1px solid #d5e8de; border-radius: 8px; color: var(--ink); padding: 8px 11px; }
+@media (pointer: coarse) {
+  .manual-filter-form input, .manual-filter-form select { font-size: 16px; min-height: 44px; }
+}
 .manual-table-wrap { overflow-x: auto; margin: 14px 0; }
 .manual-table { width: 100%; min-width: 720px; border-collapse: collapse; background: #fff; font-size: 12px; }
 .manual-table th, .manual-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: start; vertical-align: top; overflow-wrap: anywhere; }

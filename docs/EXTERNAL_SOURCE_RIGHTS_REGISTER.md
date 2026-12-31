@@ -86,3 +86,38 @@ Source list from `docs/DATA_SOURCES.md` (research dated 2026-11-22) and `docs/AS
 - Repository census suites (`daroobank.test_architecture_hosting_plan`, `test_data_governance_plan`, `test_backup_operating_service_plan`, `test_ci_supply_chain_plan`, `test_secrets_access_plan`, `test_document_links`, `test_adr_index`, `test_command_documentation`, `test_environment_documentation`), run with `manage.py test --settings=daroobank.synthetic_test_settings`: 258 tests, 23 failures.
   - 21 of these failures already exist on the branch without this change (count pins that earlier rounds left out of step).
   - 2 are new and come from the two new markdown documents: `test_document_links.DocumentSetTests.test_the_document_set_is_pinned` (287 != 285, pin shared by eight other suites) and `test_no_document_is_orphaned` (nothing links to the new documents). Fixing them means moving the shared pins and the link census, which belongs to the owner of those suites and AI-00. This change does not do it.
+
+## 10. Source-data-flow inventory (Candidate 691b965, read-only review)
+
+Every path below can take a `source_name` and `source_url` supplied by a person, or an external-origin row, into the database or onto a public page. None is wired to `source_rights` yet. Wiring them is blocked, as section 11 explains.
+
+| # | Entry point | Operation | Origin the path declares | Actions it needs | Status |
+|---|---|---|---|---|---|
+| 1 | `catalog/staff_views.upload` → `catalog/intake.stage_products` / `stage_product_with_receipt` | product CSV staging | `source_name`, `source_url` | store, transform | NOT GATED |
+| 2 | `catalog/manual_views.csv_import` → `catalog/manual_entry` | owner CSV aid (creates unpublished records) | `source_name`, `source_url` | store, transform | NOT GATED |
+| 3 | `catalog/manual_views.create` / `edit` → `catalog/manual_entry.create_presentation` | manual entry with source fields | `source_name`, `source_url`, `verified_at` | store | NOT GATED |
+| 4 | `pricing/importer.stage_csv` (via `pricing/staff_views` upload, `pricing/pipeline.run_authorized_price_import`, and `stage_price_csv` command) | price CSV staging | `source_name`, `source_url`, `rights_attested` flag | store, transform | NOT GATED; `rights_attested` is an operator assertion, not evidence |
+| 5 | `pricing/approvals` `create_draft` / publish → `PriceObservation` | price observation creation and publication | candidate's source fields | store, transform, display | NOT GATED |
+| 6 | `templates/prices.html`, `partials/price_observation.html` | public price display | observation source fields | display | NOT GATED |
+| 7 | `templates/presentation_detail.html` | public product page shows source name and link | presentation source fields | display | NOT GATED |
+| 8 | `templates/search.html` | public search result cards | presentation fields | display | NOT GATED |
+| 9 | `catalog/identity.*` (`create_ingredient`, `create_formulation`, `create_product`, `create_package`) | identity records with claimed source | `source_name`, `source_url` on the record | store | NOT GATED |
+| 10 | `clinical/evidence.py` reference assertions | literature/reference intake (AI-03) | reference fields | store, display (staff) | NOT GATED; clinical review is AI-03's, not source rights |
+| 11 | `sources/` ledger (`SourceClaim`) | staff-entered source claims | `source_url`, `evidence_url` | (none; records only) | records assertions; does not gate anything |
+| 12 | `source_rights/` | policy, registry, guard | — | all six actions | implemented, unwired |
+
+**Origin distinction** (required by the mission and not yet encoded in the schema): first-party staff-authored text, synthetic test data, owner-supplied files, external-source data, clinical literature and price observations from official or commercial sources. The Candidate schema records no origin field, so the application cannot tell these apart at rest. That is an AI-02 schema dependency, not something this branch can infer.
+
+## 11. Why the gate is not yet wired
+
+- The Candidate tests call these paths about 80 times, using synthetic `example.org` sources. A fail-closed gate at these points refuses every one of them. Keeping those tests green would need either a test-only grant bypass or the origin schema. A bypass is the thing the mission forbids, so neither was added.
+- Persistence is not available: the grant table is an AI-02 request, and AI-02 is not reachable from this session.
+- Wiring every path is therefore a coordinated change across AI-01 (UI), AI-02 (schema), AI-05 (price), and AI-03 (clinical). It is listed as the remaining dependency.
+
+## 12. Official NFI investigation (status: NOT VERIFIED)
+
+- Direct fetches of `https://irc.fda.gov.ir/nfi` and `https://nfi.ttac.ir/` **failed** from this sandbox. Neither was read.
+- Secondary public sources say the register is reachable only from inside Iran (a third-party GitHub comment, not verified); that research has used the `irc.fda.gov.ir/nfi` price pages since 2019; and that a news report dated November 2026 announced the official "national drug information system" at `nfi.ttac.ir`.
+- Secondary sources also name a separate IFDA sales database, `publicbi.fda.gov.ir` (Amarnameh). It is not evaluated here.
+- No secondary source provided terms, an API, an export, or a licence. Reuse, storage, caching, display and redistribution are therefore **unknown**. Nothing is inferred from public accessibility.
+- Draft permission requests (Persian and English) are saved as an untracked workspace file and have **not** been sent. They need owner approval.

@@ -6,6 +6,7 @@ A registry entry records what is known about a source. It never grants anything:
 that a typo cannot silently create a permission.
 """
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -46,6 +47,37 @@ def _fail(message):
     raise ValueError(f'source registry: {message}')
 
 
+URL_RE = re.compile(r'^https://[a-z0-9.-]+(:[0-9]{1,5})?(/[\x21-\x7e]*)?$')
+ID_RE = re.compile(r'^[a-z0-9][a-z0-9-]{1,62}$')
+
+
+def _is_text(value, limit):
+    return isinstance(value, str) and 0 < len(value.strip()) <= limit and value == value.strip()
+
+
+def _validate_types(entry):
+    if not ID_RE.match(entry['id']):
+        _fail(f"id {entry['id']!r} is not a slug")
+    for key, limit in (('name', 200), ('operator', 200), ('jurisdiction', 100)):
+        if not _is_text(entry[key], limit):
+            _fail(f"{entry['id']}: {key} must be bounded non-empty text")
+    if not URL_RE.match(entry['official_url']) or '@' in entry['official_url']:
+        _fail(f"{entry['id']}: official_url must be a plain https URL")
+    if entry['terms_url'] is not None and (not URL_RE.match(entry['terms_url']) or '@' in entry['terms_url']):
+        _fail(f"{entry['id']}: terms_url must be null or a plain https URL")
+    for key in ('data_categories', 'unresolved_questions'):
+        values = entry[key]
+        if not isinstance(values, list) or not all(_is_text(v, 300) for v in values):
+            _fail(f"{entry['id']}: {key} must be a list of bounded text")
+    if len(entry['data_categories']) == 0 and entry['planned_role'] != 'benchmark_only':
+        _fail(f"{entry['id']}: a candidate source must name its data categories")
+    for key in ('check_method', 'date_checked'):
+        if not _is_text(entry['evidence'][key], 400):
+            _fail(f"{entry['id']}: evidence.{key} must be bounded text")
+    if entry['evidence']['clause'] is not None:
+        _fail(f"{entry['id']}: no clause may be recorded until one has been read and hashed")
+
+
 def _validate(entry):
     keys = set(entry)
     if keys != REQUIRED_KEYS:
@@ -67,6 +99,7 @@ def _validate(entry):
         _fail(f"{entry['id']}: snapshot hash malformed")
     if not entry['unresolved_questions']:
         _fail(f"{entry['id']}: an unreviewed source must list its open questions")
+    _validate_types(entry)
 
 
 def load(path=REGISTRY_PATH):

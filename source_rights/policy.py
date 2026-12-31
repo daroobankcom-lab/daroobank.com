@@ -81,6 +81,8 @@ def _valid_grant(grant, source, today):
     """Return a refusal reason for a single grant, or None when it is structurally usable."""
     if grant.decision not in DECISION_KINDS:
         return 'unknown_decision_kind'
+    if grant.source_id != source.id:
+        return 'grant_for_another_source'
     if not grant.decided_by.strip():
         return 'decision_has_no_named_decider'
     if grant.authority not in DECISION_AUTHORITIES:
@@ -123,9 +125,11 @@ def decide(source, grants, action, use_case, today):
     if not relevant:
         return Decision(False, 'no_grant_recorded')
 
-    # A malformed allowance fails closed even when it names some other action.
+    # A malformed allowance or withdrawal fails closed even when it names some other
+    # action. An unattributed withdrawal must not silently change a valid grant, so
+    # withdrawals are attributed exactly like allowances.
     for grant in relevant:
-        if grant.decision == 'allow':
+        if grant.decision in DECISION_KINDS:
             refusal = _valid_grant(grant, source, today)
             if refusal:
                 return Decision(False, refusal)

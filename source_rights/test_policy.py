@@ -171,6 +171,72 @@ class DefaultDenyTests(unittest.TestCase):
         self.assertEqual(decide(self.source, [], 'display', 'anything', TODAY).reason, 'unknown_use_case')
 
 
+class RevocationAndIdentityTests(unittest.TestCase):
+    def setUp(self):
+        self.source = _sources()['ttac']
+
+    def test_unattributed_withdrawal_cannot_silently_change_a_valid_grant(self):
+        grants = [
+            _synthetic_grant(self.source.id),
+            _synthetic_grant(self.source.id, decision='withdraw', actions=set(), use_cases=set(),
+                             decided_by='', decision_ref='SYNTHETIC-DEC-0003'),
+        ]
+        decision = decide(self.source, grants, 'display', 'internal_price_reference', TODAY)
+        self.assertFalse(decision.allowed)
+        self.assertEqual(decision.reason, 'decision_has_no_named_decider')
+
+    def test_withdrawal_from_an_undocumented_authority_is_refused(self):
+        grants = [
+            _synthetic_grant(self.source.id),
+            _synthetic_grant(self.source.id, decision='withdraw', actions=set(), use_cases=set(),
+                             authority='chat_message', decision_ref='SYNTHETIC-DEC-0004'),
+        ]
+        self.assertEqual(decide(self.source, grants, 'display', 'internal_price_reference', TODAY).reason,
+                         'decision_authority_not_documented')
+
+    def test_a_grant_naming_another_source_is_refused_even_if_filed_under_this_one(self):
+        grants = [_synthetic_grant('dailymed')]
+        self.assertFalse(decide(self.source, grants, 'display', 'internal_price_reference', TODAY).allowed)
+
+    def test_grant_history_is_read_not_rewritten(self):
+        allow = _synthetic_grant(self.source.id)
+        withdraw = _synthetic_grant(self.source.id, decision='withdraw', actions=set(), use_cases=set(),
+                                    decision_ref='SYNTHETIC-DEC-0002')
+        grants = [allow, withdraw]
+        decide(self.source, grants, 'display', 'internal_price_reference', TODAY)
+        self.assertEqual(grants, [allow, withdraw])
+        self.assertTrue(decide(self.source, grants[:1], 'display', 'internal_price_reference', TODAY).allowed)
+
+
+class RegistryValueTests(unittest.TestCase):
+    def _mutate(self, mutate):
+        data = json.loads(registry.REGISTRY_PATH.read_text(encoding='utf-8'))
+        mutate(data['sources'][0])
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'registry.json'
+            path.write_text(json.dumps(data), encoding='utf-8')
+            with self.assertRaises(ValueError):
+                registry.load(path)
+
+    def test_plain_http_url_is_refused(self):
+        self._mutate(lambda e: e.update({'official_url': 'http://irc.fda.gov.ir/nfi'}))
+
+    def test_url_with_credentials_is_refused(self):
+        self._mutate(lambda e: e.update({'official_url': 'https://user:secret@irc.fda.gov.ir/nfi'}))
+
+    def test_terms_url_must_be_null_or_https(self):
+        self._mutate(lambda e: e.update({'terms_url': 'javascript:alert(1)'}))
+
+    def test_data_categories_must_be_text_list(self):
+        self._mutate(lambda e: e.update({'data_categories': 'prices'}))
+
+    def test_slug_identifier_is_enforced(self):
+        self._mutate(lambda e: e.update({'id': 'Bad ID'}))
+
+    def test_clause_cannot_be_recorded_without_a_hash_path(self):
+        self._mutate(lambda e: e['evidence'].update({'clause': 'Section 4 says anything'}))
+
+
 class PointOfUseTests(unittest.TestCase):
     def test_guarded_fetch_refuses_without_calling_the_transport(self):
         source = _sources()['iran-fda-nfi']

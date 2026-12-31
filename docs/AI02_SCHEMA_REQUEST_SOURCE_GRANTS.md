@@ -1,6 +1,6 @@
 # Schema request to AI-02: external source registry and grants
 
-Requested by AI-04. Status: **requested, not implemented.** No migration, model or table has been added to the repository. This request is needed only before a real authorization decision is recorded in a database. The file-based policy in `source_rights/` runs without it.
+Requested by AI-04. Status: **requested, not implemented. AI-02 has not responded from this session; no migration exists.** No migration, model or table has been added to the repository. This request is needed only before a real authorization decision is recorded in a database. The file-based policy in `source_rights/` runs without it.
 
 Routing: this file must be delivered to AI-02 and AI-00 by the session owner. AI-04 has no direct messaging channel.
 
@@ -44,3 +44,9 @@ Grants must be durable, append-only, attributable, and checked at the point of u
 ## Acceptance for AI-02
 
 AI-02 to confirm the model, the migration number after the current leaf, and whether the append-only mechanism matches the repository convention. Until then `source_rights/` stays file-based and unused by any connector.
+
+## Status update (AI-04 completion mission)
+
+- Still requested. The Candidate has no `origin` field on any staged row, so origin cannot be classified at rest. That also needs AI-02.
+- Required additions for the integrated design: an `origin` enum on candidate and observation rows (first-party, synthetic, owner-file, external-source, clinical-reference, price-observation) and a foreign key from an external-source row to `ExternalSource`.
+- Until AI-02 implements or rejects this request in writing, the application is fail-closed: no grant can be read from the database, so every external-source operation refuses.

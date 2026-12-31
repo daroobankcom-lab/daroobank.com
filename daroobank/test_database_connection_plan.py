@@ -260,8 +260,8 @@ DOC_TOKEN_COUNTS = {'statement_timeout': 6, 'replica': 13, 'superuser': 23, 'VAC
                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 3}
 ABSENT_DOC_TOKENS = ('max_connections', 'autovacuum', 'pooler', 'read replica')
 ABSENT_TREE_TOKENS = ('pgbouncer', 'pgpool', 'psycopg_pool', 'HAProxy', 'pg_stat_statements')
-TREE_FILE_COUNT = 857
-PROJECT_MODULE_COUNT = 137
+TREE_FILE_COUNT = 858
+PROJECT_MODULE_COUNT = 138
 SET_LOCAL_MODULES = {'daroobank/health.py': 1,
                      'staff_security/management/commands/cleanup_staff_login_windows.py': 2,
                      'staff_security/read_limit.py': 2,
@@ -674,7 +674,7 @@ class MeasuredNumberTests(SimpleTestCase):
                                  'a global pin is not the count of the thing it counts')
         self.assertGreater(migration_modules, 200,
                            'the test-module pin is small enough that the relation proves nothing')
-        self.assertIn('LOGIN_ROUTE_TESTS = 49', read(MFA_SUITE),
+        self.assertIn('LOGIN_ROUTE_TESTS = 48', read(MFA_SUITE),
                       'the login-route pin moved again, and ADR 0238 recounts it')
 
     def test_the_neighbour_documents_and_the_evidence_row_link_the_plan(self):
@@ -708,7 +708,7 @@ class MeasuredNumberTests(SimpleTestCase):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, plan, 'the plan dropped a reconciled live count')
         # The sentences ADR 0233 put in this row are pinned by its own suite and must survive.
-        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '39 migrations', '26 migrations', '1,186,535',
+        for phrase in ('0.927', '1,172,320', '3.631', '2.703', '40 migrations', '26 migrations', '1,186,535',
                        'DATABASE_MIGRATION_PLAN.md', '0233-database-migration-plan.md'):
             with self.subTest(phrase=phrase):
                 self.assertIn(phrase, measured + open_cell,

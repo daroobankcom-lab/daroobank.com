@@ -130,10 +130,10 @@ BATCH_LIMIT = 500
 # Root AI00_* reports quote retention failures and operational prose; counting those reports would
 # make the measurement depend on the report being written. The document population and phrase pins
 # below still include those reports, while this absence measurement deliberately does not.
-RETENTION_DOCUMENT_LINES = 177
+RETENTION_DOCUMENT_LINES = 179
 RETENTION_PERIODS_STATED = 0
 RETENTION_DURATION_LINES = 2
-DOCUMENTS_SAYING_RETENTION_PERIOD = 5
+DOCUMENTS_SAYING_RETENTION_PERIOD = 6
 DOCUMENTS_NAMING_MANAGE_PY_SHELL = 2
 OPTION_COUNT = 10
 DECISION_COUNT = 8
@@ -143,14 +143,14 @@ TEST_COUNT = 35
 DOCUMENT_POPULATION = 276
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 DOCUMENTS_SAYING_QUALIFIED = 14
-DOCUMENTS_SAYING_CLINICAL_REVIEW = 23
-DOCUMENTS_SAYING_LEGAL_REVIEW = 8
+DOCUMENTS_SAYING_CLINICAL_REVIEW = 24
+DOCUMENTS_SAYING_LEGAL_REVIEW = 10
 DOCUMENTS_SAYING_SIGN_OFF = 6
 DOCUMENTS_SAYING_CLINICAL_GOVERNANCE = 7
 DOCUMENTS_SAYING_CONSENT = 12
 DOCUMENTS_SAYING_DATA_CLASSIFICATION = 3
 DOCUMENTS_SAYING_PUBLICATION_APPROVAL = 3
-DOCUMENTS_SAYING_SOURCE_RIGHTS = 65
+DOCUMENTS_SAYING_SOURCE_RIGHTS = 67
 DOCUMENTS_SAYING_GDPR = 0
 DOCUMENTS_SAYING_TERMS_OF_USE = 0
 DATABASE_TABLES = 38
@@ -948,7 +948,7 @@ class DataGovernancePlanTests(SimpleTestCase):
         section = self.plan.split('### Retention: one constant')[1].split('###')[0]
         for phrase in ('| %d' % RETENTION_DOCUMENT_LINES, 'of those, lines stating a period for a governance record | 0',
                        'both describe the same 24-hour window constant',
-                       'Five documents outside this delivery'):
+                       'Six documents outside this delivery'):
             with self.subTest(phrase=phrase[:40]):
                 self.assertIn(flat(phrase), flat(section), 'the document counts were rewritten')
         audit = read(READ_AUDIT_PLAN)
@@ -1251,7 +1251,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2 + 14 + 1 + 2 + 2,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2 + 14 + 1 + 2 + 2 + 8,
                          'the tree moved by more than later deliveries added, including the fixed-branch identity JSON')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

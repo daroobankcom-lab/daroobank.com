@@ -80,8 +80,9 @@ Everything was restored from backups and both suites returned to green.
 - The AST scan detects imports in project source. It cannot see `importlib` loading at
   runtime, an app added by a third-party package, or an admin mounted from another
   URLconf that is itself included later.
-- The 179-byte assertion pins the current not-found page. A template change breaks it,
-  which is a reminder to re-check what a 404 says, not a security property in itself.
+- The 179-byte assertion pinned the not-found page of that date. Since 2026-12-22 the suite
+  compares the answer with the site's own Persian not-found page instead, so an admin address
+  must look exactly like any other unknown address.
 - Not installing the admin also gives up `django_admin_log`. The domain review rows record
   who staged and reviewed each candidate, and ADRs 0192–0199 recheck the actor inside those
   writes, but there is no general administrative change log; that gap belongs to the data

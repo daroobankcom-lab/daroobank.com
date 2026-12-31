@@ -60,18 +60,18 @@ and `createdb` clients the `pgserver` wheel bundles. They are pinned by
   target is refused rather than replaced. The runbook states the rule as *"never restore into the
   running database"*.
 * **No live-database recovery shape is written down anywhere.** The guide's script contains no
-  `--clean`, no `--if-exists`, no `--create`, no `dropdb` and no `DROP DATABASE`, and of the 284
+  `--clean`, no `--if-exists`, no `--create`, no `dropdb` and no `DROP DATABASE`, and of the 285
   markdown documents in `docs/` the only two that name any of them are this plan and
   [its decision record](ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md).
-* **The dump is taken with `--no-owner --no-acl`.** On the current 38-table schema, the header counts `TOC Entries: 351`
-  and its listing prints 347 selected entries — 38 `TABLE`, 38 `TABLE DATA`, 77 `INDEX`,
-  35 `SEQUENCE` and 35 `SEQUENCE SET`, 60 `CONSTRAINT` and 64 `FK CONSTRAINT` (291 / 287 with 33 tables, 30 sequences, 60 indexes, 51 constraints and 50 FKs in the 2026-11-26 replay) — and among them
-  **zero** carry an ACL, an OWNER or a GRANT: a restore brings back 38 tables (33 in the replay) and no privileges, and
-  nothing in the guide, the runbook or the drill says who re-grants them. The 64 foreign-key
-  constraints match the 64 foreign keys `manage.py inspect_postgresql_schema` counts.
-* **A dump is a credential store.** Four of those 38 `TABLE DATA` entries are `auth_user`,
+* **The dump is taken with `--no-owner --no-acl`.** On the current 43-table schema, the header counts `TOC Entries: 410`
+  and its listing prints 406 selected entries — 43 `TABLE`, 43 `TABLE DATA`, 86 `INDEX`,
+  40 `SEQUENCE` and 40 `SEQUENCE SET`, 68 `CONSTRAINT` and 70 `FK CONSTRAINT` (291 / 287 with 33 tables, 30 sequences, 60 indexes, 51 constraints and 50 FKs in the 2026-11-26 replay) — and among them
+  **zero** carry an ACL, an OWNER or a GRANT: a restore brings back 43 tables (33 in the replay) and no privileges, and
+  nothing in the guide, the runbook or the drill says who re-grants them. The 70 foreign-key
+  constraints match the 70 foreign keys `manage.py inspect_postgresql_schema` counts.
+* **A dump is a credential store.** Four of those 43 `TABLE DATA` entries are `auth_user`,
   `auth_user_groups`, `auth_user_user_permissions` and `django_session`, so one archive (136,001 bytes in the 2026-11-26 replay)
-  holds every password hash and every live session row. The guide's protections are `umask 077`, an
+  holds every password hash and every live session row. The guide's own dump now leaves the session rows out. Its protections are `umask 077`, an
   absolute-path requirement and `set -C`, which refuses to overwrite an existing archive; the drill's
   measured file mode is `0600` inside a `0700` directory.
 
@@ -107,7 +107,7 @@ against it.
   live-database recovery works and is named in no document.
 * **These are the only restore durations the repository has.** In that 2026-11-26 33-table, 32-migration,
   two-account replay: dump 0.071 s, listing 0.003 s, restore 0.163 s, and 1.673 s for the
-  four verification commands (today's schema holds 38 tables and 34 migrations). The runbook asks for *"actual restore duration and recovery point"*;
+  four verification commands (today's schema holds 40 tables and 35 migrations). The runbook asks for *"actual restore duration and recovery point"*;
   no other number exists, and a fixture is not a volume.
 
 ### The envelope, the clients and the custody
@@ -132,21 +132,21 @@ against it.
   outside the virtual environment: the only one is the `pgserver` wheel's bundled 16.2 binary at
   `.venv/lib/python3.11/site-packages/pgserver/pginstall/bin/pg_dump`, which matches the synthetic
   server's 16.2. CI does not install a client either — it writes two wrapper scripts that run
-  `docker run --rm --network host … postgres:16 … pg_dump`, and that tag is one of the four mutable
+  `docker run --rm --network host … postgres:16 … pg_dump`, and that tag is one of the five mutable
   base-image references [ADR 0226](ARCHITECTURE_DECISIONS/0226-ci-artifact-gate.md) measured, so the
   client version a drill uses can change without a commit. `postgres:16` is referenced three times —
   the workflow's service image, the client shim and compose — and `python:3.11-slim` once, which is
-  the four mutable references ADR 0226 counted.
+  the four mutable references ADR 0226 counted, plus `Dockerfile.production`.
 * **The drills do not run by default.** Four suites are gated on opt-in environment switches —
   `DAROOBANK_RESTORE_TESTS` (5 tests), `DAROOBANK_ENCRYPTED_RESTORE_TESTS` (2),
   `DAROOBANK_BROWSER_TESTS` (1) and `DAROOBANK_SEARCH_BENCHMARK` (1) — which is 9 of the 10 skips an
   ordinary run reports; the tenth is the replay test in this plan's own suite, gated on the same
   switch as the drill and on a `pg_dump` being on `PATH`. Put the bundled clients on `PATH` and set the two restore switches, and all 16 of
-  those tests pass locally in 23.8 s against the synthetic server and leave no database behind.
-* **Nothing records a dump or a restore.** `LOGGING` is `{}`, no application module imports
-  `logging` — the only importer in the tree is `daroobank/test_secret_rotation_plan.py`, which
-  measures the absence of handlers — no
-  model among the 29 is named like a backup, dump, archive, restore or recovery record, `pg_restore`
+  those tests pass locally in 23.8 s against the synthetic server and leave no database behind. The CI restore-drill step also names the replay class, so CI runs it.
+* **Nothing records a dump or a restore.** `LOGGING` is `{}` in debug, and outside it
+  `daroobank/log_format.py` only formats failures; no application module emits a log line — no
+  model among the 29 is named like a backup, dump, archive, restore or recovery record,
+  `pg_restore`
   printed 0 bytes, and the runbook's instruction is that a human *"Record the outcome without
   sensitive details"*. [ADR 0221](ARCHITECTURE_DECISIONS/0221-no-read-audit.md) measured the same
   absence for reads.
@@ -167,7 +167,7 @@ against it.
 ## Candidate approach and decisions required
 
 The measured starting point is a six-step drill into a fresh database, an archive that names its own
-creation time and source in a header both the guide and the drill discard, 347 table-of-contents
+creation time and source in a header both the guide and the drill discard, 349 table-of-contents
 entries (287 in the 2026-11-26 replay) with no privilege among them, an envelope whose keys are minted and destroyed by the test
 that uses them, client tools that come from a mutable image tag, and no record of any of it.
 Everything below is contingent on the decisions it names, and none of them is answered here.
@@ -186,13 +186,13 @@ Everything below is contingent on the decisions it names, and none of them is an
    database fails on the first existing relation unless `--clean --if-exists` is added, which no
    document names.
 5. **Who re-grants privileges after a `--no-owner --no-acl` restore, and how is that verified?** Zero
-   of the 347 TOC entries (287 in the 2026-11-26 replay) carry an ACL, an owner or a grant, and the drill's post-restore checks are
+   of the 349 TOC entries (287 in the 2026-11-26 replay) carry an ACL, an owner or a grant, and the drill's post-restore checks are
    `manage.py check`, `migrate --check`, a schema inspection and an ORM fixture verification — none of
    which tests a privilege.
 6. **What is recorded about a dump and a restore?** The application records nothing, the restore
    prints nothing, and no artifact survives except the archive itself.
 7. **How are dumps retained, moved off-host and protected?** One file, mode `0600`, in a directory of
-   mode `0700`, holding every password hash and session row, with `set -C` as the only overwrite
+   mode `0700`, holding every password hash (the guide now leaves session rows out), with `set -C` as the only overwrite
    protection and no checksum, no retention and no off-host step.
 8. **What makes a restore complete rather than consistent?** The drill verifies a fixture written by
    the same process that dumped it, so an archive that is missing every later fact passes all four
@@ -206,7 +206,7 @@ Prices are counted from the pins and files above, not prototyped.
 | --- | --- | --- | --- |
 | **A. Leave the restore path as documented** | nothing | 0 code files, 0 commands, 0 settings, 0 schema pins and 0 lock lines move; the guide's six-step trace, the runbook's *"never restore into the running database"* and the drill's new-database policy stay as they are | whether a drill that cannot detect a stale archive, a missing privilege or a lost later fact is the recovery evidence the open gate asks for |
 | **B. Read the archive's own header before restoring** | the guide's script keeps the `pg_restore --list` output instead of discarding it, and compares its `Archive created at` stamp and `dbname` line with a value the operator states | `daroobank/test_backup_guide.py`'s pinned trace `['dump', 'list', 'createdb', 'restore', 'migrate', 'check']` and its fake-binary harness (7 tests) move, the drill starts reading `listed.stdout` (0 readers today), and the guide's `> /dev/null` — which this plan quotes — disappears | decisions 1 and 2: what stamp is acceptable, and what to do when two archives share one |
-| **C. Record every dump and restore in the database** | one append-only model, its migration, and a row written by the drill and by any real procedure | project migration modules 19 → 20, applied migrations 34 → 35 and 38 tables moving 38 → 39, against the pinned 355 columns, 137 indexes, 180 constraints and 64 foreign keys of today — the read-audit prototype of ADR 0221 reached 283 columns and 113 indexes without adding a table — and the pinned inventories in `daroobank/test_no_read_audit.py` (its exact 38-name `SCHEMA_TABLES` tuple), `daroobank/test_actor_attribution_inventory.py` (24 attributed of 29 models, 5 named unattributed), `daroobank/test_mfa_implementation_plan.py` and `daroobank/test_read_audit_plan.py` (both `CURRENT_SCHEMA`), `daroobank/test_populated_rollback_drill.py` (36 rows across 29 tables), the restore drill's relation counts and the schema sentence in `docs/PHASE1_RELEASE_EVIDENCE.md` all move | decision 6's harder half: a record inside the database is replaced by the restore it describes, and who may write it |
+| **C. Record every dump and restore in the database** | one append-only model, its migration, and a row written by the drill and by any real procedure | project migration modules 21 → 22, applied migrations 36 → 37 and 40 tables moving 40 → 41, against the pinned 376 columns, 147 indexes, 188 constraints and 67 foreign keys of today — the read-audit prototype of ADR 0221 reached 283 columns and 113 indexes without adding a table — and the pinned inventories in `daroobank/test_no_read_audit.py` (its exact 40-name `SCHEMA_TABLES` tuple), `daroobank/test_actor_attribution_inventory.py` (25 attributed of 31 models, 6 named unattributed), `daroobank/test_mfa_implementation_plan.py` and `daroobank/test_read_audit_plan.py` (both `CURRENT_SCHEMA`), `daroobank/test_populated_rollback_drill.py` (38 rows across 31 tables), the restore drill's relation counts and the schema sentence in `docs/PHASE1_RELEASE_EVIDENCE.md` all move | decision 6's harder half: a record inside the database is replaced by the restore it describes, and who may write it |
 | **D. Put the envelope keys in a custodian outside the repository** | the recipient certificate and the signing key come from a secret store or KMS instead of `openssl req` inside the test | the workflow's first `secrets.*` reference (0 today) against the shape `daroobank/test_ci_artifact_gate.py` pins (2 jobs, 22 steps, 17 `run:` steps, 5 action references pinned to 40-character SHAs, `contents: read`), `daroobank/test_synthetic_encrypted_restore.py` (225 lines) stops minting its own keys, `daroobank/test_synthetic_restore_guard.py` (9 tests) gains a custody guard, a key-rotation decision from [the secret-rotation plan](SECRET_ROTATION_PLAN.md), and a failure mode for an unreachable custodian that nothing in the tree has | who holds the custodian's own credentials, and decisions 1, 2 and 6 unchanged |
 | **E. Document and drill the live-database shape** | the recovery path for the database the application actually uses is written down — `--clean --if-exists`, or drop and recreate — and drilled | the runbook's *"never restore into the running database"*, the drill's *"never an existing database"* policy and `test_target_name_collision_is_not_dropped` are contradicted and must be rewritten, the guide's `set -C` noclobber step and its six-step trace change, a drill that may destroy a database needs a new isolation argument in `daroobank/isolated_test_runner.py` and `restore_test_settings.py`, and `daroobank/test_backup_guide.py` re-pins the whole sequence | decisions 1, 4 and 5: authorization, downtime, and who re-grants the privileges `--no-acl` dropped |
 | **F. Verify completeness against a manifest instead of a self-written fixture** | the dump step writes a manifest — table list, row counts, a checksum of the archive — and the restore step compares the restored database with it | a second artifact with its own custody beside the archive, `daroobank/synthetic_restore_fixture.py` (273 lines) and its three verifiers gain a manifest argument, `daroobank/test_synthetic_restore.py` (315 lines, 5 tests) and `daroobank/test_synthetic_restore_guard.py` (9 tests) move, the guide's script grows a step, and the workflow's ten fixed `::error::` annotations — six of them in the restore step alone — may need an eleventh category | a manifest written at the same moment as a stale dump certifies the stale dump, so decisions 1 and 2 stay open |
@@ -222,10 +222,10 @@ Prices are counted from the pins and files above, not prototyped.
    fifteen-line comment header whose ten field lines cost 0.003 s to print and whose stamp has
    one-second resolution.
 3. **Expect no privileges to come back.** `--no-owner --no-acl` leaves 0 ACL, OWNER or GRANT entries
-   among 347 selected entries, so name who re-grants access to the restored database and
+   among 406 selected entries, so name who re-grants access to the restored database and
    how that is checked; the runbook already asks for *"authorized objects together, permissions"* and nothing tests either.
 4. **Treat the archive as a credential store.** It holds `auth_user` and `django_session` table data —
-   every password hash and every live session row — in one file whose only measured protections are
+   every password hash and every live session row unless the dump excludes them, as the guide's does — in one file whose only measured protections are
    mode `0600`, a `0700` directory and `set -C`.
 5. **Decide the target shape before the incident.** A new database is the only documented and drilled
    shape; restoring over a populated one fails on the first existing relation, and the flag pair that

@@ -1,0 +1,20 @@
+# Production server image. Building it deploys nothing: docs/PRODUCTION_DEPLOYMENT_PLAN.md
+# lists what must be true before it may serve the public.
+FROM python:3.11-slim
+ENV PYTHONUNBUFFERED=1 PYTHONPATH=/app DJANGO_SETTINGS_MODULE=daroobank.settings
+WORKDIR /app
+COPY requirements.txt requirements-build.txt requirements-production.txt ./
+RUN python -m pip install --no-cache-dir --require-hashes --upgrade -r requirements-build.txt \
+    && python -m pip install --no-cache-dir --require-hashes -r requirements.txt \
+    && python -m pip install --no-cache-dir --require-hashes -r requirements-production.txt
+COPY . .
+# Placeholders for this step only: collecting files needs settings, not a database.
+RUN DAROOBANK_DEBUG=1 POSTGRES_DB=unused POSTGRES_USER=unused POSTGRES_HOST=unused \
+        python manage.py collectstatic --noinput \
+    && useradd --system --uid 10001 --no-create-home --shell /usr/sbin/nologin daroobank
+# The code stays owned by root, so the server cannot change it.
+USER 10001
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD ["python", "deploy/healthcheck.py"]
+# Migrations are a separate release step, run once with the migration role.
+CMD ["gunicorn", "--config", "deploy/gunicorn.conf.py", "daroobank.wsgi:application"]

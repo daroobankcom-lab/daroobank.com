@@ -6,13 +6,14 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import F, OuterRef, Subquery
 from django.db.models.functions import Coalesce
-from django.http import Http404, HttpResponseBadRequest
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from catalog.normalization import normalize_search
 from daroobank.account_checks import current_account_exists, current_account_ids, current_accounts
+from daroobank.error_views import bad_request
 from daroobank.scan_input import parse_scan_after
 from daroobank.scan_responses import invalid_scan_response
 from daroobank.review_history import recent_reviews_with_reviewers
@@ -64,7 +65,7 @@ def drafts(request):
     status, audience = request.GET.get('status', ''), request.GET.get('audience', '')
     if (status not in ('', 'pending', 'approve', 'further_review', 'reject', 'defer')
             or audience not in ('', 'patient', 'professional')):
-        return HttpResponseBadRequest('Invalid filter.')
+        return bad_request(request)
     latest = ClinicalDraftReview.objects.filter(draft_id=OuterRef('pk')).order_by('-pk').values('decision')[:1]
     rows = ClinicalDraft.objects.select_related('parent').annotate(latest_decision=Subquery(latest)).order_by('-pk')
     if status == 'pending': rows = rows.filter(latest_decision__isnull=True)
@@ -326,7 +327,7 @@ def review(request, pk):
         draft = get_draft(pk)
         return detail_response(request, draft, form=form, status=409)
     except ClinicalDraft.DoesNotExist:
-        return HttpResponseBadRequest('Draft no longer exists.')
+        return bad_request(request)
     return redirect('staff_clinical_detail', pk=pk)
 
 
@@ -398,7 +399,7 @@ def publications(request):
     audience = request.GET.get('audience', '')
     if (status not in ('', 'active', 'due', 'overdue', 'withdrawn', 'superseded')
             or audience not in ('', 'patient', 'professional')):
-        return HttpResponseBadRequest('Invalid filter.')
+        return bad_request(request)
     today = timezone.localdate()
     latest_reaffirmed = Subquery(
         ClinicalPeriodicReview.objects.filter(

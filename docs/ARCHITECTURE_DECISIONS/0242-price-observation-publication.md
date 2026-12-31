@@ -2,7 +2,7 @@
 
 Date: 2026-11-28
 Status: accepted
-Suite: `daroobank/test_price_observation_publication.py` (42 tests, ~10 s, every one of them on
+Suite: `daroobank/test_price_observation_publication.py` (48 tests, ~10 s, every one of them on
 synthetic PostgreSQL data, one of which reverses and reapplies the pricing migration)
 
 ## Context
@@ -70,9 +70,10 @@ pricing migration, and the public price page:
    before a baseline exists; a flagged change may only be published with a recorded reason.
    `verification_problems` checks currency, exact conversion, controlled category and unit, and
    timestamp consistency before approval.
-6. **Publication.** `templates/prices.html` lists approved-and-published observations with their
-   five timestamps and their change line, bounded at 100 rows, and keeps the existing empty state
-   while nothing is published.
+6. **Publication.** `templates/prices.html` lists approved-and-published observations whose
+   package still passes the current public-catalog eligibility checks, with their five timestamps
+   and their change line, bounded at 100 rows, and keeps the existing empty state while nothing
+   eligible is published; hiding an ineligible row changes neither its status nor its decisions.
 
 Deliberately out of this slice: any staff route or management command for approval (the workflow
 is reachable from Python and from the tests only), withdrawal, stale-data warnings, insurance
@@ -85,9 +86,10 @@ that a read happened, and that consequence is accepted here rather than hidden.
 * `pricing/models.py` gains `PriceObservation` and `PriceObservationDecision` with six check
   constraints, one comparable-order index and every foreign key indexed;
   `pricing/approvals.py` is the only path out of draft; `daroobank/settings.py` gains the
-  disabled `PRICE_ANOMALY_THRESHOLD`; `catalog/views.py` and `templates/prices.html` render the
-  published rows; `pricing/migrations/0003_priceobservation_priceobservationdecision_and_more.py`
-  applies, reverses and reapplies on PostgreSQL.
+  disabled `PRICE_ANOMALY_THRESHOLD`; `catalog/views.py` and `templates/prices.html` render
+  the published rows that remain publicly eligible;
+  `pricing/migrations/0003_priceobservation_priceobservationdecision_and_more.py` applies,
+  reverses and reapplies on PostgreSQL.
 * `docs/PRICE_DATA_MODEL.md` amends its opening claim and extends its implemented-staging
   section; `docs/DATABASE_SCHEMA.md`, `docs/ERD.md` and `docs/TESTING_STRATEGY.md` name the
   implemented form; `docs/CHANGELOG.md` carries the entry; the data-model row of

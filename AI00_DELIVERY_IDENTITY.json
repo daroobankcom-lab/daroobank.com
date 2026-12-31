@@ -1,0 +1,92 @@
+{
+  "artifact": "AI-00 Stage-A delivery identity",
+  "branch": "arena/81b003b2-daroobank-com",
+  "commit": "3752aaeb9ee1dd4773da3c25483ac48f66576eed",
+  "tree": "091e09b205f7be5e689eeaa5f842b79018f0c3f3",
+  "parent": "62f8e22fb7f4ba15027480ad9cce9ce4860eabb3",
+  "remote_head_verified": "3752aaeb9ee1dd4773da3c25483ac48f66576eed",
+  "code_commit": "5b97cb6295eff4b368895de184bf6e8700eaed8d",
+  "code_tree": "c20a698835be047f7084a81c39b41f8979a2b8a2",
+  "tested_final_report_tree": "091e09b205f7be5e689eeaa5f842b79018f0c3f3",
+  "delivery_patch": {
+    "path": "/tmp/ai00/stage-a-mission/delivery-final.patch",
+    "sha256": "3d8bce706a6c205558fbf4d9372c8a1702a901db4da58f10acf5432b55aa4320"
+  },
+  "final_full": {
+    "tests": 2227,
+    "seconds": 1139.756,
+    "skips": 10,
+    "failures": 0,
+    "errors": 0,
+    "result": "OK",
+    "log": "/tmp/ai00/stage-a-mission/candidate-full-final.log",
+    "result_json": "/tmp/ai00/stage-a-mission/candidate-full-final.json"
+  },
+  "prefinal_full": {
+    "tests": 2227,
+    "seconds": 1209.457,
+    "skips": 10,
+    "failures": 0,
+    "errors": 0,
+    "result": "OK",
+    "tree": "62c1a8266740bade53e933d7d7b24ed962b56bdb",
+    "log": "/tmp/ai00/stage-a-mission/candidate-full-current-2.log"
+  },
+  "sensitive_precheck": {
+    "tests": 494,
+    "seconds": 55.048,
+    "skips": 1,
+    "failures": 0,
+    "errors": 0,
+    "result": "OK",
+    "tree": "091e09b205f7be5e689eeaa5f842b79018f0c3f3",
+    "log": "/tmp/ai00/stage-a-mission/candidate-sensitive-3.log"
+  },
+  "demo_isolation": {
+    "checks": 41,
+    "ok": true,
+    "tree": "091e09b205f7be5e689eeaa5f842b79018f0c3f3",
+    "log": "/tmp/ai00/stage-a-mission/candidate-demo-check.log",
+    "result_json": "/tmp/ai00/stage-a-mission/candidate-demo-check.json"
+  },
+  "django_check": "passed on final tree; no issues",
+  "migration_check": "passed on final tree; no changes detected",
+  "dependency_gates": {
+    "pip_check": "passed",
+    "runtime_lock": "passed",
+    "pip_audit_strict": "passed; no known vulnerabilities",
+    "logs": [
+      "/tmp/ai00/stage-a-mission/candidate-pip-check-final.log",
+      "/tmp/ai00/stage-a-mission/candidate-runtime-lock-final.log",
+      "/tmp/ai00/stage-a-mission/candidate-pip-audit-final.log"
+    ]
+  },
+  "manifest_validation": {
+    "checks": 104,
+    "failures": 0,
+    "result_json": "/tmp/ai00/stage-a-mission/manifest-validation.json"
+  },
+  "live": {
+    "utc": "2026-12-28T07:39:09.481234Z",
+    "repository": "daroobankcom-lab/daroobank.com",
+    "main": "ba774e87449e376fcf750c3feff8345403fa6edc",
+    "main_tree": "bfcd2f4887616ae720849a4448eb35e6bfd8493e",
+    "open_pr_count": 10,
+    "pr_numbers": [
+      33,
+      34,
+      35,
+      36,
+      37,
+      38,
+      39,
+      40,
+      41,
+      42
+    ]
+  },
+  "verdict": "PENDING",
+  "verdict_note": "The user explicitly selected pending. No final verdict or production-readiness claim is issued.",
+  "worklog": "/tmp/ai00/stage-a-mission/worklog.jsonl",
+  "production_image": "NOT READY; no fresh container scan or production deployment was performed"
+}

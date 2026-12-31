@@ -139,7 +139,8 @@ class PublicProjectionFetchTests(TestCase):
         for url, params, expected_queries, marker in [
             (reverse('search'), {'q': 'synthetic marker'}, 2, 'نمونه ساختگی'),
             (reverse('search_api'), {'q': 'synthetic marker'}, 1, 'نمونه ساختگی'),
-            (reverse('presentation_detail', args=[self.product.pk]), {}, 1, 'نمونه ساختگی'),
+            # The second query reads this package's published prices.
+            (reverse('presentation_detail', args=[self.product.pk]), {}, 2, 'نمونه ساختگی'),
             (reverse('presentation_api', args=[self.product.pk]), {}, 1, 'نمونه ساختگی'),
             (reverse('clinical_search_api'), {'q': 'موضوع نشانگر بالینی'}, 2, 'توضیح بالینی ساختگی'),
             (reverse('clinical_monograph_detail', args=[self.publication.pk]), {}, 2, 'توضیح بالینی ساختگی'),

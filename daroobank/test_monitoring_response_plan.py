@@ -99,6 +99,8 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0243-clinical-editorial-publication-lifecycle.md',
     ROOT / 'docs' / 'ARCHITECTURE_DECISIONS' / '0244-ci-supply-chain-plan.md',
     ROOT / 'docs' / 'CI_SUPPLY_CHAIN_PLAN.md',
+    ROOT / 'docs' / 'PRODUCTION_DEPLOYMENT_PLAN.md',
+    ROOT / 'docs' / 'LOCAL_REVIEW.md',
 )
 
 
@@ -193,7 +195,7 @@ QUOTED_REQUIREMENTS = [
     (EVIDENCE, 'so any request history has to come from the proxy, the database or the host'),
     (EVIDENCE, "so the runbook's instruction to review access and audit logs after a restore still "
                'cannot be followed inside this application'),
-    (EVIDENCE, 'All sixteen environment variables the application reads are now inventoried from the '
+    (EVIDENCE, 'All seventeen environment variables the application reads are now inventoried from the '
                'code and documented per audience'),
 ]
 PLAN_DEPENDENCIES = ['docs/SECURITY.md', 'docs/OPERATIONS_RUNBOOK.md', 'docs/DEPLOYMENT.md',
@@ -266,8 +268,8 @@ MEASURED = [
     'six identifiers',
     '0 occurrences of `os.environ` in its 189 lines',
     '16 distinct settings it does read',
-    'performs 15 `os.environ` reads naming 13 distinct variables',
-    '217 lines across two jobs',
+    'performs 16 `os.environ` reads naming 14 distinct variables',
+    '251 lines across four jobs',
     '`clinical lead`, `clinical owner`, `on-call chain`, `clinical incident protocol` and '
     '`escalation contact` each appear in 0 and `data steward` appears in 1',
     'the only two email-shaped strings in those 264 documents are `checkout@v7.0.1`',
@@ -275,14 +277,14 @@ MEASURED = [
     'over the 264 documents this delivery neither writes nor edits',
     'the word `alert` appears in 17 documents',
     '**0 have a name containing**',
-    'None of the thirteen directories',
+    'Twelve of the thirteen directories',
     'Of the 24 project models',
     '33 tables, 283 columns, 113 indexes, 139 constraints, 51 foreign keys and 32 applied migrations',
 ]
 # Tokens whose absence is counted over documents, with the document count each was measured at.
 # The corpus excludes the nine documents this delivery writes or edits, so these are the documents
 # that reported the absence before it, not the ones repeating it after.
-CORPUS_COUNT = 268
+CORPUS_COUNT = 269
 DOC_TOKEN_COUNTS = {'alert': 19, 'alerting': 4, 'incident': 28, 'on-call': 2, 'dashboard': 7,
                     'severity': 1, 'telemetry': 1, 'incident response': 1, 'data steward': 1}
 ABSENT_TOKENS = ['oncall', 'severity level', 'priority level', 'duty roster', 'alarm',
@@ -298,21 +300,24 @@ ROLE_TERMS = ['clinical lead', 'clinical owner', 'on-call chain', 'clinical inci
 NAME_TOKENS = ['alert', 'oncall', 'on-call', 'incident', 'postmortem', 'monitor', 'observab',
                'telemetry', 'paging', 'escalat']
 ABSENT_DIRECTORIES = ['ops', 'operations', 'runbooks', 'oncall', 'incidents', 'alerts', 'monitoring',
-                      'dashboards', 'terraform', 'ansible', 'k8s', 'helm', 'deploy']
+                      'dashboards', 'terraform', 'ansible', 'k8s', 'helm']
+# `deploy` holds the server image's files and nothing that watches or alerts.
+DEPLOY_FILES = ['check_image.sh', 'check_proxy.sh', 'gunicorn.conf.py', 'healthcheck.py',
+                'nginx.conf', 'scan_image.sh']
 CONFIG_TOKENS = ['alert', 'monitor', 'sentry', 'datadog', 'prometheus', 'grafana', 'opentelemetry',
                  'logzio', 'papertrail', 'slack', 'pagerduty']
-ROUTE_COUNT = 63
-STAFF_ROUTE_COUNT = 48
+ROUTE_COUNT = 74
+STAFF_ROUTE_COUNT = 59
 HEALTH_ROUTE_COUNT = 2
 API_ROUTE_COUNT = 5
 PUBLIC_ROUTE_COUNT = 8
-URLS_LINES = 74
+URLS_LINES = 90
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
-PROJECT_MODULE_COUNT = 123
+PROJECT_MODULE_COUNT = 137
 MIDDLEWARE_COUNT = 13
 PROJECT_MIDDLEWARE_COUNT = 8
-PROJECT_MODEL_COUNT = 29
+PROJECT_MODEL_COUNT = 34
 RECORD_LIKE_TOKENS = ['audit', 'access', 'request', 'event', 'metric', 'session', 'record', 'track',
                       'visit']
 COUNTER_MODELS = ['PublicReadWindow', 'StaffLoginWindow']
@@ -346,22 +351,27 @@ FAILED_IN_A_TEST_PROCESS = ['cookies_secure', 'secret_key_shape', 'ssl_redirect_
 REPORT_SCOPE = ('settings and database shape for this process only; not monitoring, alerting, MFA, '
                 'TLS issuance, backups, network isolation or an independent security assessment')
 READINESS_LINES = 189
-ENVIRONMENT_READS = 15
-ENVIRONMENT_LITERALS = 13
+ENVIRONMENT_READS = 16
+ENVIRONMENT_LITERALS = 14
 ENVIRONMENT_VIA_HELPER = ['POSTGRES_DB', 'POSTGRES_HOST', 'POSTGRES_USER']
-ENVIRONMENT_NAMES = 16
-COMPOSE_LINES = 44
+ENVIRONMENT_NAMES = 17
+# 46 since the database service gained the one line that asks for UTF-8 explicitly
+# (`POSTGRES_INITDB_ARGS`); nothing else in the file moved.
+COMPOSE_LINES = 46
 COMPOSE_SERVICES = ['db', 'web']
 COMPOSE_HEALTHCHECKS = 1
-WORKFLOW_LINES = 217
+WORKFLOW_LINES = 251
 WORKFLOW_CURLS = 2
 DOCKERFILE_COMMAND = ('CMD ["sh", "-c", "python -m tools.wait_for_database && python manage.py '
                       'migrate --noinput && exec python manage.py runserver 0.0.0.0:8000"]')
-SWEEP_TABLES = 38
-ANONYMOUS_STATUSES = {200: 10, 302: 46, 404: 6, 405: 1}
-AUTHENTICATED_STATUSES = {200: 29, 404: 25, 405: 9}
+# The census `catalog` 0013 adds is a view rather than a table: it has no row count of its
+# own to move, so the sweep walks the table inventory minus that one relation.
+SWEEP_VIEWS = 1
+SWEEP_TABLES = 43
+ANONYMOUS_STATUSES = {200: 10, 302: 57, 404: 6, 405: 1}
+AUTHENTICATED_STATUSES = {200: 34, 404: 28, 405: 12}
 ANONYMOUS_RECORDS = 7
-AUTHENTICATED_RECORDS = 34
+AUTHENTICATED_RECORDS = 40
 EMAIL_SHAPED = ['checkout@v7.0.1', 'user@evil.example']
 
 
@@ -797,8 +807,13 @@ class AbsenceOfLoggingTests(SimpleTestCase):
                     importing.append(relative)
             if emitters.search(text):
                 calling.append(relative)
-        self.assertEqual(sorted(set(importing)), [], 'a module imported `logging`')
-        self.assertEqual(sorted(set(calling)), [], 'a module gained an emitter call site')
+        # The formatter names `logging.Formatter` and `logging.LogRecord` types, never an emitter.
+        self.assertEqual(sorted(set(importing)), ['daroobank/log_format.py'],
+                         'a module imported `logging`')
+        self.assertEqual(sorted(set(calling)), ['daroobank/log_format.py'],
+                         'a module gained an emitter call site')
+        self.assertNotRegex(read(ROOT / 'daroobank' / 'log_format.py'),
+                            r'getLogger|\.(warning|error|exception|critical|info|debug)\(')
         # A positive control: the same scan must find an import that does exist, so that a scan
         # which silently finds nothing cannot pass for an absence.
         control = [relative for relative, path in modules
@@ -892,7 +907,7 @@ class InstrumentShapeTests(SimpleTestCase):
         self.assertEqual(helper, ENVIRONMENT_VIA_HELPER,
                          'the names reached through the helper moved')
         self.assertEqual(len(set(reads) | set(helper)), ENVIRONMENT_NAMES,
-                         'the sixteen names the evidence cell counts moved')
+                         'the seventeen names the evidence cell counts moved')
         # Matched on whole underscore-separated words: a substring scan calls
         # `DAROOBANK_STAFF_LOGIN_THROTTLE` a logging variable because `LOGIN` contains `LOG`.
         sinks = [name for name in set(reads) | set(helper)
@@ -950,6 +965,8 @@ class DeploymentSurfaceTests(SimpleTestCase):
             with self.subTest(directory=directory):
                 self.assertFalse((ROOT / directory).exists(),
                                  f'an operational directory `{directory}` appeared')
+        self.assertEqual([path.name for path in tree_files() if path.parent.name == 'deploy'],
+                         DEPLOY_FILES, 'the image directory gained a file')
         for path in (COMPOSE, WORKFLOW, REQUIREMENTS_IN):
             body = read(path).lower()
             for token in CONFIG_TOKENS:
@@ -1043,9 +1060,9 @@ class SharedPinTests(SimpleTestCase):
                          'the non-test module pin disagrees with its owner')
         self.assertEqual(PROJECT_MODEL_COUNT, pin(read(BACKUP_SUITE), 'PROJECT_MODEL_COUNT'),
                          'the project model pin disagrees with its owner')
-        self.assertEqual(SWEEP_TABLES, pin(read(BACKUP_SUITE), 'SCHEMA_TABLE_COUNT'),
+        self.assertEqual(SWEEP_TABLES + SWEEP_VIEWS, pin(read(BACKUP_SUITE), 'SCHEMA_TABLE_COUNT'),
                          'the table pin disagrees with its owner')
-        self.assertIn('LOGIN_ROUTE_TESTS = 47', read(MFA_SUITE),
+        self.assertIn('LOGIN_ROUTE_TESTS = 49', read(MFA_SUITE),
                       'the login-route pin moved again, and not by the record that recounts it here')
 
     def test_the_record_carries_the_red_checks_it_names(self):
@@ -1224,7 +1241,7 @@ class RequestFootprintTests(TransactionTestCase):
         failures = authenticated['statuses'].get(404, 0) + authenticated['statuses'].get(405, 0)
         self.assertEqual(len(authenticated['records']), failures,
                          'a record no longer corresponds to a failed request')
-        self.assertEqual(authenticated['statuses'][200], 29,
+        self.assertEqual(authenticated['statuses'][200], 34,
                          'the number of successful authenticated reads moved')
         self.assertLess(ANONYMOUS_RECORDS, AUTHENTICATED_RECORDS,
                         'the plan compares the two sweeps in a way the numbers do not support')

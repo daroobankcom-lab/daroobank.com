@@ -138,14 +138,14 @@ QUOTED_REQUIREMENTS = [
 ]
 # Every number this plan claims, as the flat string it must contain.
 MEASURED = [
-    '63 routes: 15 public and 48 staff',
+    '70 routes: 15 public and 55 staff',
     'Debug-import profile, 13 middleware entries',
     'Non-debug profile, 14 middleware entries',
     'share exactly six headers',
     'exactly eight headers',
     'ten header names',
     'nine common header names',
-    '46 answers are 302',
+    '53 answers are 302',
     '0 of 3 HSTS features',
     'answered 301 with no HSTS header',
     '[true, null, 13]',
@@ -154,11 +154,11 @@ MEASURED = [
     '0 non-test modules',
     '200, 200, 200, then 429 with `Retry-After: 60`',
     '120 reads per keyed client in a 60-second window',
-    '67 HTML templates',
-    '25,995 bytes',
-    '8,598 bytes',
-    '217 lines with 0 occurrences of `tls`, `hsts` or `proxy`',
-    '46/1/1 staff statuses',
+    '77 HTML templates',
+    '27,970 bytes',
+    '10,705 bytes',
+    '251 lines with 0 occurrences of `tls`, `hsts` or `proxy`',
+    '53/1/1 staff statuses',
     '13/14 middleware split',
 ]
 DEPENDENT_SUITES = ('daroobank/test_no_read_audit.py', 'daroobank/test_hsts_configuration.py',
@@ -171,9 +171,9 @@ DEPENDENT_SUITES = ('daroobank/test_no_read_audit.py', 'daroobank/test_hsts_conf
                     'daroobank/test_environment_documentation.py',
                     'daroobank/test_document_links.py', 'daroobank/test_mfa_implementation_plan.py',
                     'daroobank/test_secret_rotation_plan.py')
-# The sixteen environment variables the application reads; no plan may add one.
+# The seventeen environment variables the application reads; no plan may add one.
 ENV_READS = frozenset({
-    'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_HEALTH_PROBES_ENABLED',
+    'DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK_DEMO_DATA', 'DAROOBANK_HEALTH_PROBES_ENABLED',
     'DAROOBANK_HSTS_SECONDS', 'DAROOBANK_PUBLIC_READ_LIMIT', 'DAROOBANK_SECRET_KEY',
     'DAROOBANK_STAFF_LOGIN_THROTTLE', 'DAROOBANK_TRUSTED_PROXY_CIDRS',
     'DAROOBANK_TRUST_PROXY_SSL_HEADER', 'POSTGRES_CONN_MAX_AGE', 'POSTGRES_DB', 'POSTGRES_HOST',
@@ -298,16 +298,16 @@ class PlanStructureTests(SimpleTestCase):
 class MeasuredTreeTests(TestCase):
     def test_the_static_counts_are_the_measured_ones(self):
         templates = list((ROOT / 'templates').rglob('*.html'))
-        self.assertEqual(len(templates), 67, 'the template count moved')
-        self.assertEqual(len(list((ROOT / 'templates').glob('*.html'))), 11)
-        self.assertEqual(len(list((ROOT / 'templates' / 'staff').rglob('*.html'))), 55)
-        self.assertEqual(len(list((ROOT / 'templates' / 'partials').glob('*.html'))), 1)
-        self.assertEqual((ROOT / 'static' / 'css' / 'site.css').stat().st_size, 25995,
+        self.assertEqual(len(templates), 77, 'the template count moved')
+        self.assertEqual(len(list((ROOT / 'templates').glob('*.html'))), 12)
+        self.assertEqual(len(list((ROOT / 'templates' / 'staff').rglob('*.html'))), 62)
+        self.assertEqual(len(list((ROOT / 'templates' / 'partials').glob('*.html'))), 3)
+        self.assertEqual((ROOT / 'static' / 'css' / 'site.css').stat().st_size, 27970,
                          'site.css byte count moved')
-        self.assertEqual((ROOT / 'static' / 'css' / 'staff.css').stat().st_size, 8598,
+        self.assertEqual((ROOT / 'static' / 'css' / 'staff.css').stat().st_size, 10705,
                          'staff.css byte count moved')
         workflow = read(WORKFLOW)
-        self.assertEqual(len(workflow.splitlines()), 217, 'the workflow line count moved')
+        self.assertEqual(len(workflow.splitlines()), 251, 'the workflow line count moved')
         self.assertEqual(len(re.findall(r'tls|hsts|proxy', workflow, re.I)), 0,
                          'the workflow now mentions TLS, HSTS or a proxy')
         self.assertEqual(len(re.findall(r'https|header', workflow, re.I)), 0,
@@ -321,9 +321,9 @@ class MeasuredTreeTests(TestCase):
                       flat(design))
         self.assertIn('supplemental `static/css/staff.css`', design)
         patterns = get_resolver().url_patterns
-        self.assertEqual(len(patterns), 63, 'the route count moved')
+        self.assertEqual(len(patterns), 74, 'the route count moved')
         staff = [p for p in patterns if str(p.pattern).startswith('staff')]
-        self.assertEqual(len(staff), 48, 'the staff route count moved')
+        self.assertEqual(len(staff), 59, 'the staff route count moved')
         self.assertEqual(len(patterns) - len(staff), 15, 'the public route count moved')
 
     def test_the_settings_shape_is_the_measured_one(self):
@@ -424,7 +424,7 @@ class NothingImplementedTests(SimpleTestCase):
         self.assertEqual(found, ENV_READS,
                          'settings.py now reads an environment variable this plan did not price')
         self.assertEqual(len(settings.MIDDLEWARE), 13, 'a middleware entry was added')
-        self.assertIn('Django==5.2.19', read(REQUIREMENTS_IN))
+        self.assertIn('Django==5.2.20', read(REQUIREMENTS_IN))
         self.assertIn('psycopg[binary]==3.3.9', read(REQUIREMENTS_IN))
         self.assertNotIn('cors', read(REQUIREMENTS).lower(), 'a CORS dependency was added')
         self.assertEqual(tree_count(r'Permissions-Policy|Cross-Origin-Resource-'

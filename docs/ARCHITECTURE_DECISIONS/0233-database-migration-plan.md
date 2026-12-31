@@ -149,7 +149,7 @@ byte counts are one measured run each, not budgets.
 - **Almost nothing notices a half-undone schema.** On the database the blocked rollback left,
   `manage.py check --database <alias>`, `makemigrations --check --dry-run` and `showmigrations` all
   exit **0**; `migrate --check` exits **1**; readiness reports `migrations_applied` false with
-  `1 migrations are not applied: ingestion.0002_importreceiptitem_importreceipt_manifest_version_and_more`
+  `4 migrations are not applied: pricing.0003_priceobservation_priceobservationdecision_and_more, pricing.0004_price_observation_anomaly_reasons_archive, pricing.0005_price_observation_anomaly_reasons, pricing.0006_alter_priceobservation_status_and_more`
   and `migration_history_consistent` true with `every applied migration has a file in this release` —
   the same pair an unmigrated database produces. The
   model-derived inspection does count the damage (1 unresolved table, 3 missing foreign keys, 10

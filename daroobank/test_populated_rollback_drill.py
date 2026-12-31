@@ -479,7 +479,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             self.assertNotIn('pricing_priceobservationdecision', tables(alias))
             self.assertIn('ingestion_importreceiptitem', tables(alias))
             self.assertIn('catalog_productpresentation', tables(alias))
-            self.assertEqual(len(tables(alias)), 41)
+            self.assertEqual(len(tables(alias)), 49)
             self.assertEqual(len(foreign_keys(alias)), 63)
             after = row_counts(alias)
             self.assertEqual(sum(after.values()), sum(before.values()) - 7,

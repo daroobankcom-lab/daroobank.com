@@ -114,7 +114,7 @@ ACCEPTED_PLANS_AFTER = ACCEPTED_PLANS + 1
 # Three later records name this vocabulary, not one: ADR 0240 itself; ADR 0241, which prices an
 # off-host destination and so names providers, regions and deployment; and ADR 0242, whose own
 # path carries the word and whose context says deployment.
-RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 4
+RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 3
 STATUS_LINES_SAYING_DEVELOPMENT = 200
 STATUS_LINES_DISCLAIMING_DEPLOYMENT = 23
 DIAGRAM_NODES = ['Browser / future mobile', 'SSR web / versioned REST API', 'PostgreSQL',
@@ -165,7 +165,7 @@ CLOUD_PROVIDERS = ('aws', 'amazon web services', 'ec2', 'ecs', 'eks', 's3', 'rds
                    'gcp', 'google cloud', 'azure', 'heroku', 'render.com', 'fly.io', 'railway',
                    'digitalocean', 'hetzner', 'ovh', 'linode', 'vultr', 'arvancloud', 'arvan',
                    'sotoon', 'parspack', 'vercel', 'netlify', 'kubernetes', 'openshift')
-DOCUMENTS_NAMING_OWNER = 69
+DOCUMENTS_NAMING_OWNER = 68
 DOCUMENTS_SAYING_NO_OWNER = 33
 DOCUMENTS_NAMING_A_PLACE_QUESTION = 26
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
@@ -726,7 +726,7 @@ class DecisionRecordTests(SimpleTestCase):
         self.assertEqual(len(without), RECORDS_WITHOUT_A_STATUS_LINE)
         self.assertEqual(len(found) - len(without), 241,
                          'the number of records with a line-level status moved')
-        self.assertEqual(len(found) - len(without) - RECORDS_ADDED_SINCE_THE_PLAN, 239,
+        self.assertEqual(len(found) - len(without) - RECORDS_ADDED_SINCE_THE_PLAN, 238,
                          'the plan quotes the 238 measured before 0240 and 0241 gained their own')
 
     def test_the_accepted_records_are_pinned_and_contiguous(self):
@@ -1338,15 +1338,15 @@ class RelationTests(SimpleTestCase):
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
         self.assertEqual(TRACKED_FILES_AFTER,
-                         TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7 + 9 + 2 + 14 + 1 + 2 + 1 + 2 + 8,
+                         TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7 + 9 + 2 + 14 + 1 + 2 + 1 + 2 + 8 + 32,
                          'the tree moved: the last terms are the fourteen files the AI-01/AI-02 acceptance adds, the nine files the Stage-A-D delivery '
                          'adds plus the two files of the final manual catalogue UI delivery and the fixed-branch delivery identity JSON, '
                          'and finally the one test module the AI-05 pricing integrity audit adds')
-        self.assertEqual(PROJECT_MODEL_COUNT, 34, 'the model count moved')
+        self.assertEqual(PROJECT_MODEL_COUNT, 42, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.
-        self.assertEqual(COMMAND_COUNT, 13, 'the command count moved')
-        self.assertEqual(MIGRATION_MODULES, 31, 'the migration-module count moved')
+        self.assertEqual(COMMAND_COUNT, 14, 'the command count moved')
+        self.assertEqual(MIGRATION_MODULES, 32, 'the migration-module count moved')
         login_tokens = 'staff' + '_login|Staff' + 'LoginView|staff' + '/login'
         self.assertNotRegex(read(Path(__file__)), login_tokens,
                             'this suite named the login route, which moves the MFA suite\'s pin '

@@ -224,7 +224,7 @@ MEASURED = [
     '(7 tests)', '**145,667** bytes', '<insufficient privilege>', 'pg_signal_backend',
     '9,312 kB', '9,320 kB', '4,664 kB', '**25 ms**', '**48 ms**', '400–440 ms', '13–14 ms',
     '**65 s**', '10,050 dead tuples', '`vacuum_threshold` 50 + `vacuum_scale_factor` 0.2 × 50,000',
-    '**0** unindexed foreign keys', 'all **70** of them', 'Execution Time 2.666 ms',
+    '**0** unindexed foreign keys', 'all **89** of them', 'Execution Time 2.666 ms',
     'shared hit=319', 'Rows Removed by Filter: 49990', 'wall 3.14 ms', 'Execution Time 0.068 ms',
     'shared hit=13 read=2', 'wall 0.48 ms', '**3.51 ms**', '**0.77 ms**', '**17–18 ms**',
     '**480 kB**', '39× on execution time', '4.6× for one cascading delete', '2,619,752 bytes',
@@ -288,7 +288,7 @@ SETTINGS_ENVIRONMENT = ('DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK
                         'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_SSLMODE')
 SETTINGS_ENVIRONMENT_READS = 16
 COMMAND_COUNT = 14
-PROJECT_MODEL_COUNT = 34
+PROJECT_MODEL_COUNT = 42
 DATABASE_ALIASES = ('default',)
 FOREIGN_KEYS = 89
 UNINDEXED_FOREIGN_KEYS = 0

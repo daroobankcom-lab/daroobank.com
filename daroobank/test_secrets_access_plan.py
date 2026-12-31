@@ -289,6 +289,7 @@ REFUSE_OUTSIDE_DEBUG = ['catalog/management/commands/inspect_postgresql_access.p
                         'catalog/management/commands/inspect_postgresql_schema.py',
                         'catalog/management/commands/repair_catalog_projection.py',
                         'daroobank/management/commands/seed_demo_data.py',
+                        'sources/management/commands/check_official_sources.py',
                         'staff_security/management/commands/cleanup_staff_login_windows.py',
                         'staff_security/management/commands/list_staff_sessions.py',
                         'staff_security/management/commands/revoke_staff_sessions.py']

@@ -229,8 +229,8 @@ MEASURED_PLAN = ['0.345 s', '50,000 rows', '1,344 bytes', '1,408 bytes', '0.007 
                  '28 unresolved tables', '49 missing foreign keys', '239 missing columns',
                  '1 unresolved table', '3 missing foreign keys', '10 missing columns']
 # The inventory a migration change would move, quoted by four other suites as well as by this plan.
-CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 196,
-                  'foreign keys': 70, 'applied migrations': 46}
+CURRENT_SCHEMA = {'tables': 52, 'columns': 492, 'indexes': 187, 'constraints': 252,
+                  'foreign keys': 89, 'applied migrations': 47}
 SCHEMA_SUITES = (MFA_PLAN, READ_AUDIT_PLAN, BACKUP_SUITE)
 DJANGO_MIGRATIONS = {'auth': 12, 'contenttypes': 2, 'sessions': 1}
 CONTENTTYPES_CASCADE = {'auth': 12, 'contenttypes': 2, 'catalog': 15, 'clinical': 3, 'ingestion': 2,
@@ -738,7 +738,7 @@ class DerivedCascadeTests(TransactionTestCase):
         self.assertEqual(auth_counts['auth'], DJANGO_MIGRATIONS['auth'])
         self.assertEqual({app: count for app, count in auth_counts.items() if app != 'auth'},
                          AUTH_CASCADE_PROJECT, 'the auth cascade the plan quotes moved')
-        self.assertEqual(len(auth), 38)
+        self.assertEqual(len(auth), 39)
 
     def test_the_validated_constraint_migration_refuses_one_row_without_being_recorded(self):
         with throwaway_database() as alias:
@@ -854,7 +854,7 @@ class HalfUndoneDetectionTests(TransactionTestCase):
             with mock.patch.object(readiness, 'connection', connections[alias]):
                 applied_ok, applied_detail = readiness.migrations_applied()
             self.assertTrue(applied_ok)
-            self.assertEqual(applied_detail, '46 migrations applied, none pending')
+            self.assertEqual(applied_detail, '47 migrations applied, none pending')
 
     def test_no_standby_and_no_replication_exists_to_measure(self):
         with throwaway_database() as alias:

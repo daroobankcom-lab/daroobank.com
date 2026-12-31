@@ -107,13 +107,13 @@ PROJECT_MODULE_COUNT = 168
 TEST_MODULE_COUNT = 269
 LOGIN_ROUTE_TESTS = 49
 ROUTE_COUNT = 84
-STAFF_ROWS = 59
+STAFF_ROWS = 69
 PUBLIC_ROWS = 15
 USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'first_name',
                 'last_name', 'email', 'is_staff', 'is_active', 'date_joined']
 # The schema and migration counts the plan prices a factor table against, measured on this tree.
-CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 196,
-                  'foreign keys': 70, 'applied migrations': 46}
+CURRENT_SCHEMA = {'tables': 52, 'columns': 492, 'indexes': 187, 'constraints': 252,
+                  'foreign keys': 89, 'applied migrations': 47}
 MIGRATION_COUNTS = {'catalog': 17, 'clinical': 3, 'ingestion': 2, 'pricing': 6, 'sources': 2,
                     'staff_security': 2}
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
@@ -329,7 +329,7 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
                       if any(getattr(field, 'remote_field', None)
                              and field.remote_field.model._meta.label == settings.AUTH_USER_MODEL
                              for field in model._meta.get_fields())]
-        self.assertEqual(len(attributed), 25, 'the attributed-model count the plan quotes moved')
+        self.assertEqual(len(attributed), 30, 'the attributed-model count the plan quotes moved')
 
     def test_nothing_interposes_between_the_password_and_the_session(self):
         project = project_modules()
@@ -465,8 +465,8 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         counts = {app: len(list((ROOT / app / 'migrations').glob('0*.py')))
                   for app in MIGRATION_COUNTS}
         self.assertEqual(counts, MIGRATION_COUNTS, 'the migration inventory changed')
-        self.assertEqual(sum(counts.values()), 31, 'the project migration count moved')
-        self.assertIn("the project's 31 migrations", plan)
+        self.assertEqual(sum(counts.values()), 32, 'the project migration count moved')
+        self.assertIn("the project's 32 migrations", plan)
         self.assertIn(MEASURED_SCHEMA_SENTENCE, plan,
                       'the plan quotes a schema sentence that is not the measured one')
         self.assertIn('project migrations 26 → 27', plan,

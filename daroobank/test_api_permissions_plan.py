@@ -23,7 +23,7 @@ tests pinning the plan to the live tree:
   `200` headers, HTML 405/403/429, 120-char `q` slicing before `\x00` validation, and the
   `4,300`/`4,301`-digit JSON/HTML split);
 * active superusers bypassing 52/52 routes, sequential `Group` equivalence with no exclusivity or
-  lock protection, 19-permission accumulation, 0 of 58 `CHECK` constraints enforcing SoD,
+  lock protection, 19-permission accumulation, 0 of 83 `CHECK` constraints enforcing SoD,
   cross-revision self-review in `clinical` and `catalog.identity`, 22 of 23 `lock=False`
   `recheck_actor` calls (`sources.review_claim` committing after deactivation + password rotation),
   ADR 0191 residual blockers and `5,000`-row session caps, `0` non-test `HTTP_X_FORWARDED_FOR`
@@ -203,7 +203,7 @@ NON_DEBUG_COMMANDS_REFUSED = frozenset({
 HELPER_DELEGATED_ROUTES = frozenset({'staff_product_review_inspection', 'staff_price_review_inspection'})
 # The `CHECK` constraint count in schema `public`, measured live below and quoted by the plan.
 # Other lanes read this constant out of this file instead of pinning a second copy of the number.
-CHECK_CONSTRAINTS = 58
+CHECK_CONSTRAINTS = 83
 SERVICE_DELEGATED_ROUTES = frozenset({
     'staff_clinical_lineage',
     'staff_identity_lineage',
@@ -300,7 +300,7 @@ class PlanStructureTests(SimpleTestCase):
         for token in ('84 named routes', '69 `staff_*` routes', '15 non-staff routes',
                       '62 staff routes require `all of`', '4 routes require `any of`',
                       '24 permissions', '97 rows', '61 rows',
-                      '52/52', '58 `CHECK` constraints', '22 of 23 `recheck_actor` sites',
+                      '52/52', '83 `CHECK` constraints', '22 of 23 `recheck_actor` sites',
                       '5,000', '6 of 14 management commands', '120', '4,300', '4,301',
                       '3,258', '28,919', '3,174', 'Retry-After: 60', 'LOGGING == {}',
                       '`40` `OBJECT_ROUTES`', '`1,512` responses', 'HTTP_X_FORWARDED_FOR'):
@@ -328,7 +328,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         self.assertEqual(len(public_names), 15)
         self.assertEqual(len(ROUTES), 67)
         self.assertEqual(len(ALL_PERMISSIONS), 24)
-        self.assertEqual(len(VIEW_PERMISSIONS), 6)
+        self.assertEqual(len(VIEW_PERMISSIONS), 7)
 
         by_app = {}
         perm_decorators = []
@@ -436,8 +436,8 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         self.assertEqual((len(RESOLVING), len(NON_MATCHING)), (4, 9))
         self.assertEqual(len(QUERY_VARIANTS), 9)
         self.assertEqual(KIND_FILTER_ROUTE, 'staff_import_receipts')
-        self.assertEqual((len(POST_ONLY_ROUTES), len(DUAL_METHOD_ROUTES)), (11, 13))
-        self.assertEqual(len(ROUTES) - len(POST_ONLY_ROUTES) - len(DUAL_METHOD_ROUTES), 33)
+        self.assertEqual((len(POST_ONLY_ROUTES), len(DUAL_METHOD_ROUTES)), (14, 16))
+        self.assertEqual(len(ROUTES) - len(POST_ONLY_ROUTES) - len(DUAL_METHOD_ROUTES), 37)
         self.assertEqual(METHODS, ('GET', 'HEAD', 'OPTIONS', 'PUT', 'PATCH', 'DELETE'))
         self.assertEqual(DESTRUCTIVE, ('PUT', 'PATCH', 'DELETE'))
         self.assertEqual(sorted(ALLOW_VALUES), [
@@ -513,8 +513,12 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
                                    for kw in node.keywords)
                     recheck_sites.append((rel, node.lineno, lock_val))
         self.assertEqual(len(recheck_sites), 37)
-        self.assertEqual(sum(1 for _f, _l, lock in recheck_sites if lock), 1)
-        self.assertEqual([(f, l) for f, l, lock in recheck_sites if lock], [('sources/services.py', 113)])
+        self.assertEqual(sum(1 for _f, _l, lock in recheck_sites if lock), 7)
+        self.assertEqual([(f, l) for f, l, lock in recheck_sites if lock],
+                         [('sources/intelligence/checks.py', 483), ('sources/intelligence/checks.py', 118),
+                          ('sources/intelligence/findings.py', 38), ('sources/intelligence/registry.py', 130),
+                          ('sources/intelligence/registry.py', 146), ('sources/intelligence/registry.py', 198),
+                          ('sources/services.py', 113)])
         self.assertEqual(logging_imports, ['daroobank/log_format.py'])
         self.assertEqual(settings.LOGGING, {})
 
@@ -548,7 +552,7 @@ class NothingImplementedTests(SimpleTestCase):
         self.assertEqual(len(models), 42)
         self.assertEqual([m.__name__ for m in models
                           if re.search(r'(?i)(ApiToken|ApiKey|RoleAssignment|PermissionAudit)', m.__name__)], [])
-        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 31)
+        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 32)
         self.assertNotIn('AUTHENTICATION_BACKENDS', read(SETTINGS))
         self.assertEqual(settings.SECRET_KEY_FALLBACKS, [])
 

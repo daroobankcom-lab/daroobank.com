@@ -276,7 +276,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
 * **One account can hold all 24 permissions, and 0 of 58 database `CHECK` constraints cover SoD.**
   Neither `auth_permission` assignment nor any view checks role exclusivity: a single account held
   all 17 matrix permissions at once, able to stage/author and to review colleagues' work across every
-  domain. Inspecting `pg_constraint` across schema `public` counts 58 `CHECK` constraints, **0** of
+  domain. Inspecting `pg_constraint` across schema `public` counts 83 `CHECK` constraints, **0** of
   which reference any user, author, recorder, stager or reviewer column — all separation of duties
   lives in Python services and views.
 * **Row-level self-review fails closed on all 5 domains, except across revisions and CLI rows.** On
@@ -369,7 +369,7 @@ lane 2 in `docs/NETWORK_TLS_PLAN.md`.)
    can hold all 17 matrix permissions at once.
 5. **Should separation of duties extend across revision lineages and into PostgreSQL constraints, or
    stay bound to immediate drafts and graphs?** Today Author A can review `v2` of A's own `v1` draft or
-   package, and 0 of 58 `CHECK` constraints enforce actor separation.
+   package, and 0 of 83 `CHECK` constraints enforce actor separation.
 6. **Reconcile OpenAPI (`docs/openapi.json`) against live error, header and throttle behavior — or
    defer contract alignment?** Today `<int:pk>` overflows (>4300 digits), CSRF rejections (`403`),
    `405`s and throttled `429`s return HTML rather than `Error` JSON, `q` drops controls past character

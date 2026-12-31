@@ -63,7 +63,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
 
 ### The URL surface, decorator enforcement versus test-asserted authorization, and login behavior
 
-* **69 named routes across exactly two surfaces.** The live resolver exposes 54 `staff_*` routes
+* **84 named routes across exactly two surfaces.** The live resolver exposes 69 `staff_*` routes
   (all gated by `STAFF_PORTAL_ENABLED = DEBUG` in `daroobank/middleware.py`) across `daroobank` (1:
   `staff_workspace`), `sources` (6), `catalog` (21: 6 intake, 7 identity, 2 quality, 6 manual entry), `pricing` (8:
   6 candidate routes plus the 2 auth CBVs), `clinical` (14) and `ingestion` (4); and 15 non-staff
@@ -111,14 +111,15 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
     `_bind_fingerprint` to `user_logged_in` on module import by `daroobank/middleware.py`, so a
     test or command session bound before middleware loads omits `staff_auth_fingerprint` and is
     flushed by `StaffSessionGuardMiddleware` on its first staff hit.
-* **The 57 matrix routes use 19 permissions, while `auth_permission` holds 92 rows.** Excluding
-  `staff_login` and `staff_logout`, 47 staff routes require `all of` their listed permissions, 4
+* **The 67 matrix routes use 24 permissions, while `auth_permission` holds 97 rows.** Excluding
+  `staff_login` and `staff_logout`, 62 staff routes require `all of` their listed permissions, 4
   routes require `any of` a cross-domain view set (`staff_import_receipts`,
   `staff_import_receipt_detail`, `staff_import_manifest_inspection` across catalog/pricing view;
   `staff_ingestion_window` across catalog/pricing/sources view), and 1 route (`staff_workspace`)
-  requires `is_staff` with no specific permission. `ALL_PERMISSIONS` checks 19 permissions (6 in
-  `VIEW_PERMISSIONS`, 4 add, 5 review, `clinical.publish_clinicaldraft` and
-  `catalog.view_productpresentation`), leaving 61 rows in `auth_permission` — including stock `add`,
+  requires `is_staff` with no specific permission. `ALL_PERMISSIONS` checks 24 permissions (7 in
+  `VIEW_PERMISSIONS`, 6 add, 6 review, `catalog.change_productpresentation`,
+  `clinical.publish_clinicaldraft`, and the manage/authorize/run source-intelligence
+  permissions), leaving 61 rows in `auth_permission` — including stock `add`,
   `change`, `delete` and `view` permissions on `auth.User`, `auth.Group`, `sessions.Session`,
   `catalog.ProductPresentation`, new clinical publication tables and `staff_security` models —
   unreferenced by any route.
@@ -272,7 +273,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   audit records group changes, `55` of `72` `auth_permission` rows remain unexercised by route or
   group parity tests, and `recheck_actor(..., lock=True)` locks only `auth_user` — not
   `auth_user_groups` or `auth_group_permissions`.
-* **One account can hold all 19 permissions, and 0 of 58 database `CHECK` constraints cover SoD.**
+* **One account can hold all 24 permissions, and 0 of 58 database `CHECK` constraints cover SoD.**
   Neither `auth_permission` assignment nor any view checks role exclusivity: a single account held
   all 17 matrix permissions at once, able to stage/author and to review colleagues' work across every
   domain. Inspecting `pg_constraint` across schema `public` counts 58 `CHECK` constraints, **0** of
@@ -326,7 +327,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
   is read by 0 non-test modules. Behind an un-rewritten reverse proxy, every caller collapses onto the
   proxy peer address for both login and public-read throttles. Trusting proxy headers and edge
   isolation are owned and priced in `docs/NETWORK_TLS_PLAN.md` and are not re-priced here.
-* **6 of 13 management commands operate with `DEBUG=False`, outside web RBAC and receipts.** While
+* **6 of 14 management commands operate with `DEBUG=False`, outside web RBAC and receipts.** While
   `inspect_postgresql_access`, `inspect_postgresql_schema`, `repair_catalog_projection`,
   `cleanup_staff_login_windows`, `list_staff_sessions` and `revoke_staff_sessions` raise
   `CommandError` under `DEBUG=False`, the other 6 (`stage_price_csv`, `list_price_candidates`,
@@ -431,7 +432,7 @@ Prices are counted from the pins and files above, not prototyped.
   data in throwaway PostgreSQL 16.2 databases and verify every measured count in this plan: `63`
   routes (`48` staff, `15` non-staff), `0` view permission decorators (`48` inline, `2` `scan_response`
   helper, `3` downstream service), `46` matrix routes (`41` `all of`, `4` `any of`, `1` `is_staff`),
-  `72` `auth_permission` rows vs `17` `ALL_PERMISSIONS`, `29` `OBJECT_ROUTES`, `13` identifier shapes,
+  `72` `auth_permission` rows vs `17` `ALL_PERMISSIONS`, `40` `OBJECT_ROUTES`, `13` identifier shapes,
   `9` query shapes, `1,512` closed-header responses, `4` `loads_nonfuture` signed cursors + `1` repair
   token + `0` API tokens, `5` OpenAPI paths, `8` undocumented live `200` headers, HTML
   `405`/`403`/`429` bodies, `120`-character query truncation preceding `\x00` filtering, and JSON vs

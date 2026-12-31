@@ -40,11 +40,18 @@ COVERED_WRITE_ROUTES = {
     'staff_intelligence_source_create': 'daroobank/test_staff_inflight_intelligence_writes.py',
     'staff_intelligence_source_edit': 'daroobank/test_staff_inflight_intelligence_writes.py',
     'staff_intelligence_source_authorize': 'daroobank/test_staff_inflight_intelligence_writes.py',
+    'staff_intelligence_source_check': 'daroobank/test_staff_inflight_intelligence_writes.py',
+    'staff_intelligence_check_decide': 'daroobank/test_staff_inflight_intelligence_writes.py',
+    'staff_intelligence_finding_review': 'daroobank/test_staff_inflight_intelligence_writes.py',
 }
 
 # Route name -> why no in-flight write test applies.
 NON_WRITE_ROUTES = {
     'staff_workspace': 'read-only index',
+    'staff_intelligence': 'read-only findings and source list',
+    'staff_intelligence_source': 'read-only source detail',
+    'staff_intelligence_check': 'read-only check detail',
+    'staff_intelligence_finding': 'read-only finding detail',
     'staff_login': 'authentication entry point, covered by revocation boundary tests',
     'staff_logout': 'session teardown, covered by revocation boundary tests',
     'staff_sources': 'read-only list',

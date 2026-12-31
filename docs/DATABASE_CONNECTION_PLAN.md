@@ -310,7 +310,7 @@ quotes rather than re-runs.
 
 ### Plans: the index and the sequential scan
 
-The current schema has **0** unindexed foreign keys: all **70** of them have an index or a covering
+The current schema has **0** unindexed foreign keys: all **89** of them have an index or a covering
 prefix whose leading column is the referencing column, so the gap this section prices does not exist
 in the schema as it stands. It exists in the next table anyone adds.
 

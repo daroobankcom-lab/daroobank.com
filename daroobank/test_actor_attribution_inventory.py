@@ -191,7 +191,7 @@ def modules_naming(model_name):
 class ActorInventoryTests(SimpleTestCase):
     def test_the_actor_inventory_is_pinned(self):
         models_by_label = project_models()
-        self.assertEqual(len(models_by_label), 37, 'the project model count changed')
+        self.assertEqual(len(models_by_label), 42, 'the project model count changed')
         attributed = {label for label, model in models_by_label.items() if user_fields(model)}
         self.assertEqual(attributed, set(ACTORS))
         self.assertEqual(set(models_by_label) - attributed, set(UNATTRIBUTED))

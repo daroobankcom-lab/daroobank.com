@@ -90,8 +90,16 @@ POPULATED = {
     'pricing_priceobservation': 2,
     'pricing_priceobservationanomalyreasonssnapshot': 2,
     'pricing_priceobservationdecision': 3,
+    'sources_externalrecord': 0,
+    'sources_monitoredsource': 0,
+    'sources_sourceauthorization': 0,
+    'sources_sourcecheck': 0,
+    'sources_sourcecheckrow': 0,
     'sources_sourceclaim': 1,
     'sources_sourceclaimreview': 1,
+    'sources_sourcefinding': 0,
+    'sources_sourcefindingreview': 0,
+    'sources_sourceregistrychange': 0,
     'staff_security_publicreadwindow': 1,
     'staff_security_staffloginwindow': 1,
 }
@@ -306,7 +314,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             populate(alias)
             counts = row_counts(alias)
             self.assertEqual(counts, POPULATED, 'the drill fixture no longer fills the schema it measures')
-            self.assertEqual(len(counts), 35)
+            self.assertEqual(len(counts), 43)
             self.assertEqual(total(alias), sum(POPULATED.values()))
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues',
                              'the populated database does not match the models')
@@ -318,12 +326,12 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             before = row_counts(alias)
             destroyed = sum(count for table, count in before.items()
                             if table.startswith(CATALOG_CASCADE_TABLES))
-            self.assertEqual(len(applied(alias)), 46)
+            self.assertEqual(len(applied(alias)), 47)
 
             migrate(alias, 'catalog', 'zero')
 
             after = row_counts(alias)
-            self.assertEqual(len(applied(alias)), 22, 'the cascade ADR 0216 measures changed')
+            self.assertEqual(len(applied(alias)), 23, 'the cascade ADR 0216 measures changed')
             gone = sorted(set(before) - set(after))
             self.assertEqual([name for name in gone if not name.startswith(CATALOG_CASCADE_TABLES)], [],
                              'a table outside the cascade disappeared')
@@ -464,7 +472,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
             # Steps one to four had already committed; step five died dropping a table whose
             # foreign key points at the locked row, because dropping a child table locks its
             # parent too.
-            self.assertEqual(len(applied(alias)), 42, 'a blocked rollback unapplied nothing')
+            self.assertEqual(len(applied(alias)), 43, 'a blocked rollback unapplied nothing')
             self.assertEqual(sorted(set(plan) - set(applied(alias))), sorted(plan[:4]),
                              'the blocked plan should have undone only the migrations before the lock')
             self.assertNotIn('pricing_priceobservation', tables(alias))
@@ -517,7 +525,7 @@ class PopulatedRollbackDrillTests(TransactionTestCase):
 
             migrate(alias)
 
-            self.assertEqual(len(applied(alias)), 46)
+            self.assertEqual(len(applied(alias)), 47)
             self.assertEqual(inventory(alias), schema_before, 'forward migrate did not restore the schema')
             self.assertEqual(inspect(alias)['status'], 'no_selected_issues')
             after = row_counts(alias)

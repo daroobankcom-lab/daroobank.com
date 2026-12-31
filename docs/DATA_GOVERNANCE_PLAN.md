@@ -94,7 +94,7 @@ because a sentence written here would otherwise move its own count.
 | *"Source/licence expiry … triggers review or withdrawal"* | a display label | staging and presentation publication both succeeded under an expired, rejected claim |
 
 Of the six workflow steps the first sentence promises, three had routes at ADR 0239 measurement:
-draft (8 routes), evidence attachment (1) and review (5), while editorial approval, publication
+draft (9 routes), evidence attachment (1) and review (6), while editorial approval, publication
 and scheduled re-review had 0. Under ADR 0243, synthetic clinical editorial approval (`'approve'`
 review), publication (`staff/clinical/<int:pk>/publish/`), withdrawal
 (`staff/clinical/publications/<int:pk>/withdraw/`) and re-review routes now exist alongside the five
@@ -143,9 +143,127 @@ Eight guards refuse an account the record it wrote, across four apps (six at ADR
 | `clinical/publications.py:432` | publishing or acting against one's own clinical draft (ADR 0243) |
 | `clinical/publications.py:440` | publishing or acting against one's own clinical evidence item (ADR 0243) |
 | `pricing/reviews.py:106-107` | reviewing a price candidate one staged |
-`ClinicalPublicationWithdrawal` and `ClinicalPeriodicReview` (ADR 0243). ADR 0246 adds the abstract
-`AppendOnlyRecord`, which four source-intelligence models inherit, and `MonitoredSource` and `SourceCheck`, which
-refuse only a delete. Their words are consistent — *"Review
+| `sources/intelligence/registry.py:221` | authorizing a source under a claim one recorded (ADR 0246) |
+| `sources/services.py:156-157` | reviewing a claim one recorded |
+
+Measured on the synthetic database with two staff accounts holding the same nine permissions and
+neither a superuser: `review_claim` by the account that recorded the claim raised
+`PermissionDenied`; `review_product` by the account that staged the candidate raised
+`PermissionDenied`; the same review by the second account was accepted and created a review row.
+This is the strongest governance mechanism in the tree, and it is a mechanism about *who is not
+allowed*, never about *who is qualified*: the second account needed a permission, not a
+profession.
+
+### Source rights are one boolean, and the ledger that could hold them decides nothing
+
+The ledger can represent a great deal. `sources.SourceClaim` has 13 fields — source_name,
+source_url, owner, evidence_url, evidence_note, claims_collection, claims_storage,
+claims_publication, starts_on, expires_on, payload_sha256, a `PROTECT` recorded_by and recorded_at
+— and its own docstring limits it: *"A recorded assertion and evidence reference, not permission
+to use a source."* `SourceClaimReview` adds 7 more fields and stores the claim's digest. Three
+service docstrings say the same thing from three angles: `related_claims` returns *"capped visible
+hints, never a permissions decision"*, `date_label` says *"Dates describe the claim, not
+authorization or verified validity"*, and the module header says *"Internal source-rights
+assertions, never authorization or source access."*
+
+What the acquisition checklist in `docs/DATA_SOURCES.md` asks for is wider than that. Its first
+step requires owner, contact, official status evidence, a specific licence or permission, allowed
+uses and fields, attribution, redistribution, geography, duration and renewal — ten attributes.
+Four are representable: owner, status evidence, allowed uses (as three booleans, not fields), and
+duration. Contact, the specific licence, attribution, redistribution, geography and renewal have
+nowhere to go.
+
+The attestation that gates staging is a boolean, and it is enforced:
+
+| Gate | Refusal |
+| --- | --- |
+| `catalog/intake.py:124` | `IntakeError('برای ثبت باید مجوز ذخیره داخلی را اظهار کنید.')` |
+| `catalog/intake.py:195` | `ReviewConflict('اظهار مجوز یا ثبت‌کننده در دسترس نیست.')` |
+| `pricing/importer.py:248` | `ImportValidationError('Staging requires an explicit source-rights attestation.')` |
+| `stage_price_csv --commit` without `--attest-authorized` | `CommandError('Staging requires --attest-authorized; do not import data without permission.')` |
+
+Neither staging path mentions the ledger at all: `catalog/intake.py` and `pricing/importer.py`
+contain zero occurrences of `SourceClaim`, `related_claims`, `expires_on` or `claims_publication`.
+The only cross-app callers of `related_claims` are three staff views that render hints
+(`catalog/staff_views.py:122`, `clinical/staff_views.py:181`, `pricing/staff_views.py:128`) and
+the synthetic restore fixture.
+
+Then the disconnect was measured end to end, on the synthetic database, through the project's own
+functions. A claim was recorded with `record_claim` for `https://example.invalid/lane-f-source`,
+with `claims_publication=False`, `starts_on=2025-01-01` and `expires_on=2025-06-30`, and a second
+account rejected it with `review_claim`; `date_label` reported `expired`. With that claim sitting
+in the ledger, rejected and expired:
+
+| Attempt | Result |
+| --- | --- |
+| `stage_products(commit=True, rights_attested=True)` | created 2 candidates, both `source_rights_attested=True` |
+| `stage_products(commit=True, rights_attested=False)` | refused, as the table above says |
+| `stage_csv(commit=True, rights_attested=True)` | created 2 price candidates, both attested |
+| `stage_csv(commit=True, rights_attested=False)` | refused |
+| publish four presentations from the same source URL | all four accepted and served |
+
+The boolean is a promise the operator makes about themselves. The ledger is a note nobody reads at
+the moment it would matter.
+
+### Publication approval is a non-null timestamp
+
+The rule is real and it is enforced at every layer this project can write from.
+`catalog/models.py:30` carries
+`CheckConstraint(condition=Q(published=False) | Q(verified_at__isnull=False), name='catalog_published_requires_verified')`,
+which the database stores as `CHECK (((NOT published) OR (verified_at IS NOT NULL)))`, and
+`:36-37` raises
+`ValidationError({'verified_at': 'Published products need a verification date.'})`.
+
+| Attempt to publish without a verification date | Stopped by |
+| --- | --- |
+| `ProductPresentation.objects.create(published=True)` | the model |
+| setting `published = True` on a saved instance, then `save()` | the model |
+| `bulk_create()` of the same row | the database |
+| a raw SQL `INSERT` of the same row | the database |
+| `QuerySet.update(published=True)` over unverified rows | the database |
+
+That is [ADR 0122](ARCHITECTURE_DECISIONS/0122-publication-verification-date-constraint.md)'s
+measurement, reproduced once here so the two halves sit together. What that record did not measure
+is what the accepted path accepts. Publishing *with* a date succeeds at every layer, and the date
+is not constrained in any way:
+
+| `verified_at` | Result |
+| --- | --- |
+| now | accepted, and served publicly |
+| 3000-01-01 | accepted, and served publicly |
+| 1970-01-02 | accepted, and served publicly |
+| 2024-01-01, before the source claim began | accepted, and served publicly |
+
+All four rows came back from `catalog.services.public_candidates()`, which filters
+`published=True`, `verified_at__isnull=False`, an `https://` source URL and a non-empty source
+name, and all four passed `is_public_presentation()`. The word `sources` does not appear in
+`catalog/services.py`: the public read path never consults the rights ledger, so the rejected,
+expired claim above withheld nothing from a public page.
+
+The published row itself carries no governance information. `catalog_productpresentation` has 23
+columns — id, name_fa, name_en, generic_name_fa, generic_name_en, brand_name, active_ingredients,
+registration_holder, route, package_quantity, package_unit, synonyms_text, manufacturer, strength,
+dosage_form, package_description, irc,
+irc_normalized, source_name, source_url, verified_at, published, search_text. Zero of them name an
+account, zero name a right, licence, attestation, approval or claim, and the table has zero
+foreign keys. It is also the one governance row that can be edited in place:
+`ProductPresentation.save()` contains `pk` logic, but that logic maintains the `search_text` and
+`irc_normalized` projections under `select_for_update()` and refuses nothing. For legacy catalog presentations, no route publishes
+and no route withdraws ([ADR 0229](ARCHITECTURE_DECISIONS/0229-attribution-gap-plan.md) decision
+1), so the only writers of `ProductPresentation.published` are a shell, a management command that does not exist, or
+SQL (whereas ADR 0242 and ADR 0243 add explicit publication workflows for pricing observations and synthetic clinical drafts). Three documents outside this delivery contain the phrase `publication approval`, and each of
+the three is saying it has not happened.
+
+### Protected audit: fourteen models refuse, and four layers do not
+
+Twenty models refuse an in-place edit and a delete at the model layer, with 40 guard messages
+between them (14 models and 28 guard messages at ADR 0239 measurement): ClinicalDraft, ClinicalDraftReview, ClinicalReferenceAssertion,
+FormulationComponent, IdentityPackageReview, IdentityPackageRevision, ImportReceipt,
+ImportReceiptItem, PriceCandidateReview, PrivateIdentityRecord, PrivateIdentityRevision,
+ProductCandidateReview, SourceClaim and SourceClaimReview, joined by `PresentationRevision`
+(AI-02 manual catalog entry history), by `PriceObservationDecision`
+([ADR 0242](ARCHITECTURE_DECISIONS/0242-price-observation-publication.md)) and by `ClinicalPublication`,
+`ClinicalPublicationWithdrawal` and `ClinicalPeriodicReview` (ADR 0243). Their words are consistent — *"Review
 records cannot be edited; add a new review instead."*, *"Source claims cannot be deleted through
 this model."*, *"Import receipts cannot be edited through this model."*
 
@@ -165,8 +283,8 @@ attempt's own transaction so that a refusal could not remove the state the next 
 
 Nothing on the database side objects to any of it. The synthetic cluster holds 0 non-internal
 triggers, 0 event triggers, 0 rules, 0 row-level security policies, 0 tables with row-level
-security enabled and 0 grants to a role other than the owner. It holds 58 CHECK constraints and 70
-foreign keys, and all 70 foreign keys are `NO ACTION`, deferrable, and deferred at session start —
+security enabled and 0 grants to a role other than the owner. It holds 58 CHECK constraints and 89
+foreign keys, and every one of them is `NO ACTION`, deferrable, and deferred at session start —
 which is why the last row of the table above works: `PROTECT` is a Django collector behaviour
 sitting on a deferrable constraint.
 
@@ -201,8 +319,8 @@ deletes nothing.)
 | model fields that name a retention period | 0 |
 | commands that prune candidates, reviews, claims, receipts or presentations | 0 of the 12 |
 | scheduled jobs of any kind | 0 — no line in project code names cron, celery, APScheduler or a periodic task, and the two `interval` lines are `tools/wait_for_database.py` waiting for a server to start |
-| `on_delete` strategies in the models | 57 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
-| foreign keys in the database with an `ON DELETE` action | 0 of 70 — all are `NO ACTION` |
+| `on_delete` strategies in the models | 76 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
+| foreign keys in the database with an `ON DELETE` action | 0 of 89 — all are `NO ACTION` |
 | document lines that mention retention or retaining in the operational document tree; root AI00_* Stage-A handoff reports are excluded from this one absence count | 179 (175 at ADR 0239 measurement) |
 | of those, lines stating a period for a governance record | 0 |
 

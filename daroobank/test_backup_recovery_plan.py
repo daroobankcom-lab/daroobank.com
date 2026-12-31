@@ -207,7 +207,7 @@ GUIDE_PROTECTIONS = ('set -C', 'umask 077', 'An absolute archive path is require
                      'A simple synthetic database name is required.', '-le 63')
 # The flags a recovery into an existing database would need, and the only documents that name them.
 LIVE_RESTORE_TOKENS = ('--clean', '--if-exists', '--create', 'dropdb', 'DROP DATABASE')
-DOCS_MARKDOWN_COUNT = 289
+DOCS_MARKDOWN_COUNT = 291
 DRILL_LINES = 315
 ENCRYPTED_DRILL_LINES = 225
 FIXTURE_LINES = 273
@@ -254,19 +254,20 @@ CI_GATE_FACTS = {'STEP_COUNT': 31, 'RUN_STEP_COUNT': 23, 'USES_COUNT': 8, 'ERROR
 CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 196,
                   'foreign keys': 70, 'applied migrations': 46}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
-SCHEMA_TABLE_COUNT = 44
+SCHEMA_TABLE_COUNT = 52
 UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynonym',
                        'pricing.PriceObservationAnomalyReasonsSnapshot', 'catalog.FormulationComponent',
-                       'ingestion.ImportReceiptItem', 'staff_security.StaffLoginWindow',
-                       'staff_security.PublicReadWindow', 'catalog.IrcHolder',
-                       'catalog.IrcAcknowledgement')
-PROJECT_MODEL_COUNT = 34
-ATTRIBUTED_MODEL_COUNT = 25
-POPULATED_TABLES = 35
+                       'ingestion.ImportReceiptItem', 'sources.SourceCheckRow',
+                       'sources.ExternalRecord', 'sources.SourceFinding',
+                       'staff_security.StaffLoginWindow', 'staff_security.PublicReadWindow',
+                       'catalog.IrcHolder', 'catalog.IrcAcknowledgement')
+PROJECT_MODEL_COUNT = 42
+ATTRIBUTED_MODEL_COUNT = 30
+POPULATED_TABLES = 43
 POPULATED_ROWS = 45
-MIGRATION_MODULES = 31
+MIGRATION_MODULES = 32
 APPLIED_MIGRATIONS = 45
-COMMAND_COUNT = 13
+COMMAND_COUNT = 14
 REQUIREMENTS_LINES = 94
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
@@ -685,8 +686,8 @@ class PinnedInventoryTests(SimpleTestCase):
         self.assertEqual(len([name for name in names
                               if re.search(r'(?i)backup|dump|archive|recover', name)]), 0)
         flat_plan = flat(read(PLAN))
-        self.assertIn('40 tables', flat_plan)
-        self.assertIn('376', flat_plan)
+        self.assertIn('48 tables', flat_plan)
+        self.assertIn('476', flat_plan)
         self.assertIn('283 columns and 113 indexes', flat_plan)
 
     def test_the_attribution_and_rollback_pins_a_backup_record_would_move(self):

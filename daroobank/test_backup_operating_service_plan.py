@@ -110,8 +110,8 @@ SECRETS_SUITE = 'daroobank/test_secrets_access_plan.py'
 SECRETS_CADENCE_ACCESS_LINES = ('docs/API_PERMISSIONS_PLAN.md:13',
                                 'docs/ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md:22',
                                 'docs/CRAWLER_ARCHITECTURE.md:15',
-                                'docs/DATA_SOURCES.md:20',
-                                'docs/DEVELOPMENT_GUIDE.md:336')
+                                'docs/DATA_SOURCES.md:31',
+                                'docs/DEVELOPMENT_GUIDE.md:348')
 SECRETS_COUNTED_DOCUMENTS = ('docs/ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md',
                              'docs/ARCHITECTURE_DECISIONS/0241-backup-operating-service-plan.md',
                              'docs/BACKUP_OPERATING_SERVICE_PLAN.md',
@@ -199,19 +199,19 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 870
+TRACKED_FILES = 902
 DOCUMENT_TOTAL_AT_MEASUREMENT = 285
-DOCUMENT_TOTAL = 295
-NON_DOCUMENT_TOTAL = 575
-DOCUMENT_POPULATION = 279
+DOCUMENT_TOTAL = 297
+NON_DOCUMENT_TOTAL = 605
+DOCUMENT_POPULATION = 281
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
-NON_TEST_CODE_FILES = 238
-NON_TEST_PYTHON_MODULES = 151
+NON_TEST_CODE_FILES = 262
+NON_TEST_PYTHON_MODULES = 168
 DOCUMENTS_WITH_A_BACKUP_TERM = 94
-DOCUMENTS_WITH_A_RETENTION_WORD = 85
-DOCUMENTS_WITH_AN_OWNER_WORD = 54
+DOCUMENTS_WITH_A_RETENTION_WORD = 86
+DOCUMENTS_WITH_AN_OWNER_WORD = 56
 DOCUMENTS_WITH_A_CUSTODY_WORD = 7
 DOCUMENTS_WITH_A_SCHEDULER_WORD = 2
 RETENTION_AND_ARCHIVE = (10, 11)
@@ -290,9 +290,9 @@ CONSEQUENCES = ('The gate row is honest about two things at once.',
 DIRECT_PACKAGES = ('Django', 'asgiref', 'sqlparse', 'psycopg-binary', 'typing-extensions', 'tzdata')
 
 # ── the documents that ask for the service ──
-GUIDE_LINES = 497
-GUIDE_SECTION_LINE = 310
-GUIDE_LISTING_LINE = 328
+GUIDE_LINES = 509
+GUIDE_SECTION_LINE = 322
+GUIDE_LISTING_LINE = 340
 RUNBOOK_LINES = 38
 RUNBOOK_RESTORE_SECTION_LINE = 15
 RUNBOOK_OBJECTIVE_LINE = 17
@@ -335,12 +335,12 @@ ENCRYPTED_OPENSSL_INVOCATIONS = 9
 ENCRYPTED_KEY_LIFETIME_DAYS = '1'
 ENCRYPTED_SUBJECT = '/CN=synthetic-only'
 GUARD_CALL_COMMAND = 3
-MODULES_WITH_PERMISSION_READS = 21
+MODULES_WITH_PERMISSION_READS = 23
 
 # ── the record census ──
-RECORD_COUNT = 243
+RECORD_COUNT = 244
 LEGACY_RECORDS = 209
-CURRENT_RECORDS = 34
+CURRENT_RECORDS = 35
 HIGHEST_LEGACY_NUMBER = '0209'
 LOWEST_CURRENT_NUMBER = '0210'
 ACCEPTED_RECORDS = 32
@@ -734,7 +734,8 @@ class RecordTests(SimpleTestCase):
         self.assertEqual([path.name for path in all_records if path.name > ADR.name],
                          ['0242-price-observation-publication.md',
                           '0243-clinical-editorial-publication-lifecycle.md',
-                         '0244-ci-supply-chain-plan.md', '0245-price-update-pipeline.md'],
+                         '0244-ci-supply-chain-plan.md', '0245-price-update-pipeline.md',
+                          '0246-official-source-intelligence.md'],
                          'a record appeared after this one that is not accounted for')
         self.assertEqual(ADR_COUNT, RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the record total moved and its owner pin was not updated')
@@ -1461,7 +1462,7 @@ class PinRecountTests(SimpleTestCase):
                          'the backup suite and the migration suite disagree about the markdown '
                          'total')
         self.assertEqual(ADR_COUNT, RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT))
-        self.assertEqual(SUITE_LINE_COUNT, 33 + len(DOCS_ADDED_SINCE_MEASUREMENT),
+        self.assertEqual(SUITE_LINE_COUNT, 34 + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the number of records naming a suite moved and its owner pin was not '
                          'updated')
         # The price observation slice added 17 links, clinical editorial publication added 24,

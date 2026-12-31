@@ -165,7 +165,7 @@ class NothingImplementedTests(SimpleTestCase):
                 self.assertNotIn(token, camel_words(entry.rsplit('.', 1)[-1]),
                                  f'{entry} is named like an access record')
         project_models = [model for model in apps.get_models() if model._meta.app_label in PROJECT_APPS]
-        self.assertEqual(len(project_models), 34, 'the project model count changed')
+        self.assertEqual(len(project_models), 42, 'the project model count changed')
         self.assertEqual([model.__name__ for model in project_models
                           if any(token in camel_words(model.__name__) for token in RECORD_LIKE)], [],
                          'a project model is named like an access record')

@@ -83,6 +83,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
     'docs/ARCHITECTURE_DECISIONS/0245-price-update-pipeline.md',
+    'docs/ARCHITECTURE_DECISIONS/0246-official-source-intelligence.md',
 )
 # Later documents that are not decision records, kept apart because the tuple above counts records.
 PLANS_ADDED_SINCE_MEASUREMENT = ('docs/LOCAL_REVIEW.md', 'docs/PRODUCTION_DEPLOYMENT_PLAN.md')
@@ -113,7 +114,7 @@ ACCEPTED_PLANS_AFTER = ACCEPTED_PLANS + 1
 # Three later records name this vocabulary, not one: ADR 0240 itself; ADR 0241, which prices an
 # off-host destination and so names providers, regions and deployment; and ADR 0242, whose own
 # path carries the word and whose context says deployment.
-RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 3
+RECORDS_NAMING_ARCHITECTURE_OR_HOSTING_AFTER = RECORDS_NAMING_ARCHITECTURE_OR_HOSTING + 4
 STATUS_LINES_SAYING_DEVELOPMENT = 200
 STATUS_LINES_DISCLAIMING_DEPLOYMENT = 23
 DIAGRAM_NODES = ['Browser / future mobile', 'SSR web / versioned REST API', 'PostgreSQL',
@@ -136,7 +137,7 @@ DAROObank_MODULES = 44
 IMPORT_EDGES = 25
 TWO_WAY_PAIRS = 11
 ONE_WAY_PAIRS = 3
-CROSSING_MODULES = 56
+CROSSING_MODULES = 64
 TWO_WAY_PAIR_LIST = ['catalog|clinical', 'catalog|daroobank', 'catalog|ingestion',
                      'catalog|pricing', 'catalog|sources', 'clinical|daroobank',
                      'daroobank|ingestion', 'daroobank|pricing', 'daroobank|sources',
@@ -164,14 +165,14 @@ CLOUD_PROVIDERS = ('aws', 'amazon web services', 'ec2', 'ecs', 'eks', 's3', 'rds
                    'gcp', 'google cloud', 'azure', 'heroku', 'render.com', 'fly.io', 'railway',
                    'digitalocean', 'hetzner', 'ovh', 'linode', 'vultr', 'arvancloud', 'arvan',
                    'sotoon', 'parspack', 'vercel', 'netlify', 'kubernetes', 'openshift')
-DOCUMENTS_NAMING_OWNER = 67
+DOCUMENTS_NAMING_OWNER = 69
 DOCUMENTS_SAYING_NO_OWNER = 33
 DOCUMENTS_NAMING_A_PLACE_QUESTION = 26
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
-DOCUMENTS_NAMING_IRAN = 17
+DOCUMENTS_NAMING_IRAN = 18
 DOCUMENTS_NAMING_A_JURISDICTION = 2
-NON_DOCUMENT_TEXT_FILES = 573
-CODE_AND_CONFIG_FILES = 309
+NON_DOCUMENT_TEXT_FILES = 603
+CODE_AND_CONFIG_FILES = 334
 PLACES_NAMED_IN_NON_TEST_CODE = 2
 QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
                       'daphne', 'whitenoise', 'boto', 'boto3', 'rabbitmq', 'kombu')
@@ -207,8 +208,8 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.20'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 870
-DOCUMENT_POPULATION = 284
+TRACKED_FILES_AFTER = 902
+DOCUMENT_POPULATION = 285
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
 RED_CHECK_COUNT = 54
@@ -280,6 +281,7 @@ RECORDS_AFTER_THIS_ONE = (
     '0243-clinical-editorial-publication-lifecycle.md',
     '0244-ci-supply-chain-plan.md',
     '0245-price-update-pipeline.md',
+    '0246-official-source-intelligence.md',
 )
 RECORDS_ADDED_SINCE_THE_PLAN = 3
 COMMAND_COUNT = owner_constant(BACKUP_SUITE, 'COMMAND_COUNT')
@@ -724,7 +726,7 @@ class DecisionRecordTests(SimpleTestCase):
         self.assertEqual(len(without), RECORDS_WITHOUT_A_STATUS_LINE)
         self.assertEqual(len(found) - len(without), 241,
                          'the number of records with a line-level status moved')
-        self.assertEqual(len(found) - len(without) - RECORDS_ADDED_SINCE_THE_PLAN, 238,
+        self.assertEqual(len(found) - len(without) - RECORDS_ADDED_SINCE_THE_PLAN, 239,
                          'the plan quotes the 238 measured before 0240 and 0241 gained their own')
 
     def test_the_accepted_records_are_pinned_and_contiguous(self):

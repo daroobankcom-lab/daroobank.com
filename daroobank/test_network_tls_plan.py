@@ -298,9 +298,9 @@ class PlanStructureTests(SimpleTestCase):
 class MeasuredTreeTests(TestCase):
     def test_the_static_counts_are_the_measured_ones(self):
         templates = list((ROOT / 'templates').rglob('*.html'))
-        self.assertEqual(len(templates), 77, 'the template count moved')
+        self.assertEqual(len(templates), 84, 'the template count moved')
         self.assertEqual(len(list((ROOT / 'templates').glob('*.html'))), 12)
-        self.assertEqual(len(list((ROOT / 'templates' / 'staff').rglob('*.html'))), 62)
+        self.assertEqual(len(list((ROOT / 'templates' / 'staff').rglob('*.html'))), 69)
         self.assertEqual(len(list((ROOT / 'templates' / 'partials').glob('*.html'))), 3)
         self.assertEqual((ROOT / 'static' / 'css' / 'site.css').stat().st_size, 28517,
                          'site.css byte count moved')
@@ -321,9 +321,9 @@ class MeasuredTreeTests(TestCase):
                       flat(design))
         self.assertIn('supplemental `static/css/staff.css`', design)
         patterns = get_resolver().url_patterns
-        self.assertEqual(len(patterns), 74, 'the route count moved')
+        self.assertEqual(len(patterns), 84, 'the route count moved')
         staff = [p for p in patterns if str(p.pattern).startswith('staff')]
-        self.assertEqual(len(staff), 59, 'the staff route count moved')
+        self.assertEqual(len(staff), 69, 'the staff route count moved')
         self.assertEqual(len(patterns) - len(staff), 15, 'the public route count moved')
 
     def test_the_settings_shape_is_the_measured_one(self):

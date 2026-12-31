@@ -1,0 +1,91 @@
+INFO chromium_version 153.0.8010.0
+INFO phase after
+INFO home_320 {"inputFont":16,"navs":[44,44,44,44],"ctaH":44,"mutedVar":"#526e68"}
+PASS home status 320 
+PASS home overflow 320 overflow=0
+PASS search input font>=16 coarse 320 font=16
+PASS nav targets>=44 mobile 320 navs=44,44,44,44
+PASS search results overflow 320 overflow=0
+PASS detail overflow 320 overflow=0
+PASS detail amount 320 
+PASS prices overflow 320 overflow=0
+INFO home_360 {"inputFont":16,"navs":[44,44,44,44],"ctaH":44,"mutedVar":"#526e68"}
+PASS home status 360 
+PASS home overflow 360 overflow=0
+PASS search input font>=16 coarse 360 font=16
+PASS nav targets>=44 mobile 360 navs=44,44,44,44
+PASS search results overflow 360 overflow=0
+PASS detail overflow 360 overflow=0
+PASS detail amount 360 
+PASS prices overflow 360 overflow=0
+INFO home_390 {"inputFont":16,"navs":[44,44,44,44],"ctaH":44,"mutedVar":"#526e68"}
+PASS home status 390 
+PASS home overflow 390 overflow=0
+PASS search input font>=16 coarse 390 font=16
+PASS nav targets>=44 mobile 390 navs=44,44,44,44
+PASS search results overflow 390 overflow=0
+PASS detail overflow 390 overflow=0
+PASS detail amount 390 
+PASS prices overflow 390 overflow=0
+INFO home_768 {"inputFont":16,"navs":[91,91,91,91],"ctaH":47,"mutedVar":"#526e68"}
+PASS home status 768 
+PASS home overflow 768 overflow=0
+PASS search input font>=16 coarse 768 font=16
+PASS nav targets>=44 mobile 768 navs=91,91,91,91
+PASS search results overflow 768 overflow=0
+PASS detail overflow 768 overflow=0
+PASS detail amount 768 
+PASS prices overflow 768 overflow=0
+INFO home_1024 {"inputFont":13,"navs":[91,91,91,91],"ctaH":47,"mutedVar":"#526e68"}
+PASS home status 1024 
+PASS home overflow 1024 overflow=0
+PASS search input font>=16 coarse 1024 font=13
+PASS nav targets>=44 mobile 1024 navs=91,91,91,91
+PASS search results overflow 1024 overflow=0
+PASS detail overflow 1024 overflow=0
+PASS detail amount 1024 
+PASS prices overflow 1024 overflow=0
+INFO home_1440 {"inputFont":13,"navs":[91,91,91,91],"ctaH":47,"mutedVar":"#526e68"}
+PASS home status 1440 
+PASS home overflow 1440 overflow=0
+PASS search input font>=16 coarse 1440 font=13
+PASS nav targets>=44 mobile 1440 navs=91,91,91,91
+PASS search results overflow 1440 overflow=0
+PASS detail overflow 1440 overflow=0
+PASS detail amount 1440 
+PASS prices overflow 1440 overflow=0
+INFO manual_filter_320 {"qFont":16,"selFont":16}
+PASS manual list overflow 320 overflow=0
+PASS manual filter fonts>=16 coarse 320 {"qFont":16,"selFont":16}
+INFO manual_create_fonts_320 {"#id_name_fa":16,"#id_irc":16,"#id_reason":16,"#id_source_url":16}
+PASS create overflow 320 overflow=0
+INFO manual_filter_360 {"qFont":16,"selFont":16}
+PASS manual list overflow 360 overflow=0
+PASS manual filter fonts>=16 coarse 360 {"qFont":16,"selFont":16}
+INFO manual_create_fonts_360 {"#id_name_fa":16,"#id_irc":16,"#id_reason":16,"#id_source_url":16}
+PASS create overflow 360 overflow=0
+INFO manual_filter_390 {"qFont":16,"selFont":16}
+PASS manual list overflow 390 overflow=0
+PASS manual filter fonts>=16 coarse 390 {"qFont":16,"selFont":16}
+INFO manual_create_fonts_390 {"#id_name_fa":16,"#id_irc":16,"#id_reason":16,"#id_source_url":16}
+PASS create overflow 390 overflow=0
+INFO manual_filter_768 {"qFont":16,"selFont":16}
+PASS manual list overflow 768 overflow=0
+PASS manual filter fonts>=16 coarse 768 {"qFont":16,"selFont":16}
+INFO manual_create_fonts_768 {"#id_name_fa":16,"#id_irc":16,"#id_reason":16,"#id_source_url":16}
+PASS create overflow 768 overflow=0
+INFO manual_filter_1024 {"qFont":12,"selFont":12}
+PASS manual list overflow 1024 overflow=0
+PASS manual filter fonts>=16 coarse 1024 {"qFont":12,"selFont":12}
+INFO manual_create_fonts_1024 {"#id_name_fa":16,"#id_irc":16,"#id_reason":16,"#id_source_url":16}
+PASS create overflow 1024 overflow=0
+INFO manual_filter_1440 {"qFont":12,"selFont":12}
+PASS manual list overflow 1440 overflow=0
+PASS manual filter fonts>=16 coarse 1440 {"qFont":12,"selFont":12}
+INFO manual_create_fonts_1440 {"#id_name_fa":16,"#id_irc":16,"#id_reason":16,"#id_source_url":16}
+PASS create overflow 1440 overflow=0
+INFO ingestion_fonts_360 {"start":16,"end":16,"zone":16,"btnH":56}
+PASS ingestion inputs font (informational>=16 expected) {"start":16,"end":16,"zone":16,"btnH":56}
+INFO login_fonts_360 {"user":{"font":16,"h":56},"pass":{"font":16,"h":56}}
+
+MEASURE_AFTER TOTAL=67 FAIL=0

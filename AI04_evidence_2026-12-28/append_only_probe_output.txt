@@ -1,7 +1,0 @@
-instance_save: refused
-instance_delete: refused
-queryset_update_rows: 1
-queryset_bulk_update_rows: 1
-queryset_delete_rows: 1
-raw_sql_update_rows: 1
-raw_sql_delete_rows: 1

@@ -32,7 +32,7 @@ from django.test import TransactionTestCase
 from . import postgresql_inspection
 
 PROJECT_APPS = ('catalog', 'clinical', 'ingestion', 'pricing', 'sources', 'staff_security')
-MIGRATION_COUNTS = {'catalog': 16, 'clinical': 3, 'ingestion': 2, 'pricing': 6, 'sources': 1, 'staff_security': 2}
+MIGRATION_COUNTS = {'catalog': 17, 'clinical': 3, 'ingestion': 2, 'pricing': 6, 'sources': 1, 'staff_security': 2}
 # Data migrations whose declared reverse is a no-op: Django will not raise on rollback,
 # but the rows the forward direction wrote are not removed by it; for the two normalized-IRC
 # backfills the column's own reverse removes the written copy with the column.
@@ -42,9 +42,10 @@ NOOP_REVERSES = {('catalog', '0002_productpresentation_irc_normalized'),
                  ('catalog', '0011_irc_acknowledgement_registry'),
                  ('catalog', '0012_irc_projection_derived'),
                  ('catalog', '0014_irc_legacy_projection_backfill'),
-                 ('catalog', '0016_irc_normalizer_carriage_return')}
+                 ('catalog', '0016_irc_normalizer_carriage_return'),
+                 ('catalog', '0017_irc_evidence_truncate_guard')}
 # Rolling one app back is not confined to that app; this is the measured cascade.
-CATALOG_CASCADE = {'catalog': 16, 'pricing': 6, 'ingestion': 1}
+CATALOG_CASCADE = {'catalog': 17, 'pricing': 6, 'ingestion': 1}
 PROBE_PREFIX = 'daroobank_migration_probe_'
 
 
@@ -181,7 +182,7 @@ class MigrationReversibilityTests(TransactionTestCase):
                                          f'{app}.{name} has a RunSQL with no reverse')
                     if operation.reverse_sql in (RunSQL.noop, RunPython.noop):
                         noop.add((app, name))
-        self.assertEqual(data_operations, 16, 'a data operation appeared or disappeared')
+        self.assertEqual(data_operations, 18, 'a data operation appeared or disappeared')
         self.assertEqual(noop, NOOP_REVERSES,
                          'the set of no-op reverses changed; a rollback no longer undoes what it did')
 
@@ -196,7 +197,7 @@ class MigrationReversibilityTests(TransactionTestCase):
             self.assertEqual({app: len(names) for app, names in per_app.items()},
                              {'catalog': 18, 'clinical': 6, 'ingestion': 2, 'pricing': 5,
                               'sources': 2, 'staff_security': 2})
-            self.assertEqual(len(applied(alias)), 45, 'the applied migration count changed')
+            self.assertEqual(len(applied(alias)), 46, 'the applied migration count changed')
             self.assertEqual(len(foreign_keys(alias)), 70, 'the foreign key count changed')
             self.assertEqual(len(tables(alias)), 44)
             self.assertEqual({kind: len(value) for kind, value in inventory(alias).items()},

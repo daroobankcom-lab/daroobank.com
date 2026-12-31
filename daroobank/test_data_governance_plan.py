@@ -794,7 +794,8 @@ class DataGovernancePlanTests(SimpleTestCase):
         trigger_migrations = {'catalog/migrations/0011_irc_acknowledgement_registry.py',
                               'catalog/migrations/0012_irc_projection_derived.py',
                               'catalog/migrations/0013_synonym_length_and_package_census.py',
-                              'catalog/migrations/0014_irc_legacy_projection_backfill.py'}
+                              'catalog/migrations/0014_irc_legacy_projection_backfill.py',
+                              'catalog/migrations/0017_irc_evidence_truncate_guard.py'}
         creating = set()
         for path in tracked_files():
             if 'migrations' not in path or not path.endswith('.py'):
@@ -1250,7 +1251,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2 + 14 + 1 + 2,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2 + 14 + 1 + 2 + 2,
                          'the tree moved by more than later deliveries added, including the fixed-branch identity JSON')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

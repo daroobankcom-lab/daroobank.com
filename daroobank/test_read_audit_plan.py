@@ -46,7 +46,7 @@ PROTOTYPE_SCHEMA = {'tables': 33, 'columns': 283, 'indexes': 113, 'constraints':
 BASELINE_SCHEMA = {'tables': 32, 'columns': 276, 'indexes': 108, 'constraints': 136,
                    'foreign keys': 50, 'applied': 31}
 CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 196,
-                  'foreign keys': 70, 'applied migrations': 45}
+                  'foreign keys': 70, 'applied migrations': 46}
 SUPERSEDED = ('0216', '0217', '0220', '0221', '0222', '0223', '0225')
 
 
@@ -140,7 +140,7 @@ class MeasuredCostTests(SimpleTestCase):
             self.assertIn(str(value), sentence, 'the baseline the prototype was compared with moved')
         # The plan must not quote a stale "today": ADR 0228 and ADR 0242 added tables after it was written.
         self.assertIn('to 44 tables, 399 columns, 154 indexes, 196 constraints, 70 foreign keys '
-                      'and 45 applied migrations', sentence)
+                      'and 46 applied migrations', sentence)
         for label, value in CURRENT_SCHEMA.items():
             self.assertIn(f'{value} {label}', sentence, f"today's {label} count is no longer named")
         self.assertIn('no_selected_issues', sentence)

@@ -1,0 +1,191 @@
+{
+  "schema": "source_rights.registry.v1",
+  "note": "Records what is known about each external source. No entry grants any right. Approval is derived only from documented grants (source_rights/policy.py). Evidence fields are null where nothing was verified. Source: docs/DATA_SOURCES.md research of 2026-11-22; no live check was made in the AI-04 rights mission (no network access to these hosts).",
+  "sources": [
+    {
+      "id": "iran-fda-nfi",
+      "name": "Iran FDA National Formulary Index (NFI)",
+      "operator": "Iran Food and Drug Administration (FDA), via irc.fda.gov.ir",
+      "official_url": "https://irc.fda.gov.ir/nfi",
+      "terms_url": null,
+      "jurisdiction": "Iran",
+      "data_categories": ["medicine_identity", "official_listing"],
+      "planned_role": "candidate_data_source",
+      "technical_status": "unreachable_in_research",
+      "legal_basis": "none_recorded",
+      "legal_review_required": true,
+      "attribution_required": true,
+      "collection_method_documented": "none",
+      "evidence": {
+        "date_checked": "2026-11-22",
+        "check_method": "search-indexed directory listing; direct fetch and robots.txt returned HTTP 500 in research",
+        "snapshot_sha256": null,
+        "clause": null
+      },
+      "unresolved_questions": [
+        "Origin status and current operation unconfirmed (HTTP 500 in research).",
+        "Whether a pagination, API, export or feed exists; fields; authentication.",
+        "Terms, reuse, storage, caching and redistribution rights: none located.",
+        "Whether an official approved feed or written publication and retention right can be obtained (research recommends seeking one).",
+        "Attribution form, if any."
+      ]
+    },
+    {
+      "id": "ttac",
+      "name": "TTAC drug information system",
+      "operator": "TTAC (ttac.ir)",
+      "official_url": "https://ttac.ir/",
+      "terms_url": null,
+      "jurisdiction": "Iran",
+      "data_categories": ["medicine_information", "availability_claims"],
+      "planned_role": "candidate_data_source",
+      "technical_status": "unreachable_in_research",
+      "legal_basis": "none_recorded",
+      "legal_review_required": true,
+      "attribution_required": true,
+      "collection_method_documented": "none",
+      "evidence": {
+        "date_checked": "2026-11-22",
+        "check_method": "homepage and robots.txt returned HTTP 500 in research; identified only via an indexed directory and a historical FDA notice",
+        "snapshot_sha256": null,
+        "clause": null
+      },
+      "unresolved_questions": [
+        "APIs, endpoints and exports unknown; none verified.",
+        "Availability and shortage claims are not to be relied on; their rights are unknown.",
+        "Terms and permissions unverified.",
+        "Owner, contact and official authority for an authorization request not established."
+      ]
+    },
+    {
+      "id": "payam-daroosaz",
+      "name": "Payam Daroosaz (private price-update product)",
+      "operator": "Private vendor (payamdaroosaz.com)",
+      "official_url": "https://payamdaroosaz.com/",
+      "terms_url": null,
+      "jurisdiction": "Iran",
+      "data_categories": ["price_updates", "insurance_information", "product_lookup"],
+      "planned_role": "benchmark_only",
+      "technical_status": "observed_reachable",
+      "legal_basis": "none_recorded",
+      "legal_review_required": true,
+      "attribution_required": true,
+      "collection_method_documented": "none",
+      "evidence": {
+        "date_checked": "2026-11-22",
+        "check_method": "public homepage and vendor page were read in research; downloads and gated functions not examined",
+        "snapshot_sha256": null,
+        "clause": null
+      },
+      "unresolved_questions": [
+        "Licence, terms and reuse of the price-update files not checked.",
+        "Whether any download, API or gated function is available and on what terms.",
+        "Commercial competitor: any collection of its data would need explicit written rights.",
+        "Reachability is not a right: the observed homepage does not grant collection."
+      ]
+    },
+    {
+      "id": "medscape",
+      "name": "Medscape Reference",
+      "operator": "Medscape (WebMD group)",
+      "official_url": "https://reference.medscape.com/public/about",
+      "terms_url": null,
+      "jurisdiction": "United States (publisher); content is proprietary",
+      "data_categories": ["clinical_monographs", "interaction_information"],
+      "planned_role": "benchmark_only",
+      "technical_status": "observed_reachable",
+      "legal_basis": "none_recorded",
+      "legal_review_required": true,
+      "attribution_required": true,
+      "collection_method_documented": "none",
+      "evidence": {
+        "date_checked": "2026-11-22",
+        "check_method": "public About page read; describes licensed third-party inputs",
+        "snapshot_sha256": null,
+        "clause": null
+      },
+      "unresolved_questions": [
+        "Proprietary content; no reuse licence obtained.",
+        "Licensed third-party inputs are not covered by any right DarooBank holds.",
+        "Research classifies it as a functional benchmark only: no copying, no collection."
+      ]
+    },
+    {
+      "id": "dailymed",
+      "name": "DailyMed (US submitted drug labels)",
+      "operator": "US National Library of Medicine (NLM)",
+      "official_url": "https://dailymed.nlm.nih.gov/dailymed/about-dailymed.cfm",
+      "terms_url": null,
+      "jurisdiction": "United States",
+      "data_categories": ["drug_labels", "label_text"],
+      "planned_role": "context_only",
+      "technical_status": "observed_reachable",
+      "legal_basis": "none_recorded",
+      "legal_review_required": true,
+      "attribution_required": true,
+      "collection_method_documented": "none",
+      "evidence": {
+        "date_checked": "2026-11-22",
+        "check_method": "public About page read; NLM warns labels are submitted, not reviewed before publication, and coverage is incomplete",
+        "snapshot_sha256": null,
+        "clause": null
+      },
+      "unresolved_questions": [
+        "Terms to be checked per data set and per media before any reuse (research says so; not checked).",
+        "US scope; not Iranian regulatory status.",
+        "Any use would be evidence input under clinical review, never automatic local approval."
+      ]
+    },
+    {
+      "id": "rxnorm",
+      "name": "RxNorm (normalized US drug concepts)",
+      "operator": "US National Library of Medicine (NLM)",
+      "official_url": "https://www.nlm.nih.gov/research/umls/rxnorm/overview.html",
+      "terms_url": null,
+      "jurisdiction": "United States",
+      "data_categories": ["terminology", "concept_relationships"],
+      "planned_role": "terminology_only",
+      "technical_status": "observed_reachable",
+      "legal_basis": "none_recorded",
+      "legal_review_required": true,
+      "attribution_required": true,
+      "collection_method_documented": "none",
+      "evidence": {
+        "date_checked": "2026-11-22",
+        "check_method": "public overview page read in research",
+        "snapshot_sha256": null,
+        "clause": null
+      },
+      "unresolved_questions": [
+        "Some source vocabularies carry additional licensing; not checked.",
+        "US scope excludes many product categories; not an Iranian price or product registry.",
+        "Use would be optional terminology mapping only."
+      ]
+    },
+    {
+      "id": "nhs-medicines-a-z",
+      "name": "NHS Medicines A to Z",
+      "operator": "NHS England (UK)",
+      "official_url": "https://www.nhs.uk/medicines/",
+      "terms_url": null,
+      "jurisdiction": "United Kingdom",
+      "data_categories": ["patient_information"],
+      "planned_role": "benchmark_only",
+      "technical_status": "observed_reachable",
+      "legal_basis": "none_recorded",
+      "legal_review_required": true,
+      "attribution_required": true,
+      "collection_method_documented": "none",
+      "evidence": {
+        "date_checked": "2026-11-22",
+        "check_method": "public index read in research",
+        "snapshot_sha256": null,
+        "clause": null
+      },
+      "unresolved_questions": [
+        "UK content rights need independent assessment.",
+        "Research classifies it as a UX and editorial benchmark: no copying of clinical content."
+      ]
+    }
+  ]
+}

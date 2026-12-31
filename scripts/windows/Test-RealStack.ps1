@@ -70,6 +70,13 @@ Assert ($secrets.Count -eq 2 -and -not (Select-String -Path $log -SimpleMatch $s
 
 $versions = "Windows PowerShell $($PSVersionTable.PSVersion), docker.exe $(& docker version --format '{{.Client.Version}}'), Linux engine $(& docker version --format '{{.Server.Version}}'), Compose $(& docker compose version --short)"
 Write-Host "::notice::Real stack on Windows passed, from a path with a space and Persian letters. First start $seconds s. $versions."
+# This is the only place in the repository that removes a volume, and it exists because the
+# runner is thrown away afterwards. Refuse to do it anywhere else: the checks so far only ever
+# touch the copy under the temp folder, and CI is the only caller.
+$copy = (Get-Location).Path
+if ($env:CI -ne 'true' -or -not $copy.StartsWith([IO.Path]::GetTempPath(), [StringComparison]::OrdinalIgnoreCase)) {
+    throw "Refusing to remove volumes: this is not a throwaway CI copy under $([IO.Path]::GetTempPath())."
+}
 Run 'docker compose down -v' | Out-Null
 Remove-Item .env
 exit 0

@@ -1,0 +1,359 @@
+INFO chromium_version 153.0.8010.0
+INFO node_version v22.22.3
+INFO platform linux 6.1.158+ x64
+INFO first_tab_focus {"tag":"A","href":"#main","text":"رفتن به محتوای اصلی","outline":"solid/3px","shadow":false}
+PASS skip-link is first Tab stop {"tag":"A","href":"#main","text":"رفتن به محتوای اصلی","outline":"solid/3px","shadow":false}
+PASS focus-visible indicator present (outline or shadow) {"tag":"A","href":"#main","text":"رفتن به محتوای اصلی","outline":"solid/3px","shadow":false}
+PASS skip-link Enter moves focus/scrolls into main {"active":true,"scrollY":93}
+PASS home status 320 
+PASS rtl 320 
+PASS home hero+search 320 
+PASS nav 4 links 320 خانه|جست‌وجوی دارو|قیمت دارو|درباره ما
+PASS home overflow 320 overflow=0
+PASS submit loading state (aria-busy+status) 320 {"busy":"true","statusText":"در حال بارگذاری…","role":"status"}
+INFO metrics_320 {"inputFontPx":12,"inputType":"search","inputDir":"auto","navLinkH":35,"submitBtnH":49}
+PASS search empty prompt 320 
+PASS search by name finds published 320 
+PASS search hides unverified draft name 320 
+PASS search results overflow 320 overflow=0
+PASS search by IRC finds priced 320 
+PASS search no-match empty state 320 ه‌ها جابه‌جا شوند
+⌕
+نتیجه‌ای در این بخش پیدا نشد
+
+نام دیگری را امتحان کنید. نبود
+PASS search no-match overflow 320 
+PASS detail priced specs 320 
+PASS detail price history amounts 320 
+PASS detail hides unpublished amount 320 
+PASS detail source amount shown 320 
+PASS detail overflow 320 overflow=0
+PASS detail unpriced has no amount 320 
+INFO detail_unpriced_price_text_320 قیمت دارو
+درباره ما
+جست‌وجوی دارو
+←
+خانه
+/
+جست‌وجو
+/
+مشخصات فرآورده
+مشخصات فرآورده و بسته‌بندی
+داروی منتشر ساختگی پذیرش
+
+Ace
+PASS draft detail public 404 320 404
+PASS long-name full text 320 
+PASS long-name overflow 320 overflow=0
+PASS prices index latest amount 320 
+PASS prices index hides unpublished 320 
+PASS prices overflow 320 overflow=0
+PASS about loads 320 
+PASS about overflow 320 
+PASS public no page errors 320 
+PASS home status 390 
+PASS rtl 390 
+PASS home hero+search 390 
+PASS nav 4 links 390 خانه|جست‌وجوی دارو|قیمت دارو|درباره ما
+PASS home overflow 390 overflow=0
+PASS submit loading state (aria-busy+status) 390 {"busy":"true","statusText":"در حال بارگذاری…","role":"status"}
+INFO metrics_390 {"inputFontPx":12,"inputType":"search","inputDir":"auto","navLinkH":35,"submitBtnH":49}
+PASS search empty prompt 390 
+PASS search by name finds published 390 
+PASS search hides unverified draft name 390 
+PASS search results overflow 390 overflow=0
+PASS search by IRC finds priced 390 
+PASS search no-match empty state 390 ه‌ها جابه‌جا شوند
+⌕
+نتیجه‌ای در این بخش پیدا نشد
+
+نام دیگری را امتحان کنید. نبود
+PASS search no-match overflow 390 
+PASS detail priced specs 390 
+PASS detail price history amounts 390 
+PASS detail hides unpublished amount 390 
+PASS detail source amount shown 390 
+PASS detail overflow 390 overflow=0
+PASS detail unpriced has no amount 390 
+INFO detail_unpriced_price_text_390 قیمت دارو
+درباره ما
+جست‌وجوی دارو
+←
+خانه
+/
+جست‌وجو
+/
+مشخصات فرآورده
+مشخصات فرآورده و بسته‌بندی
+داروی منتشر ساختگی پذیرش
+
+Ace
+PASS draft detail public 404 390 404
+PASS long-name full text 390 
+PASS long-name overflow 390 overflow=0
+PASS prices index latest amount 390 
+PASS prices index hides unpublished 390 
+PASS prices overflow 390 overflow=0
+PASS about loads 390 
+PASS about overflow 390 
+PASS public no page errors 390 
+PASS home status 768 
+PASS rtl 768 
+PASS home hero+search 768 
+PASS nav 4 links 768 خانه|جست‌وجوی دارو|قیمت دارو|درباره ما
+PASS home overflow 768 overflow=0
+PASS submit loading state (aria-busy+status) 768 {"busy":"true","statusText":"در حال بارگذاری…","role":"status"}
+INFO metrics_768 {"inputFontPx":13,"inputType":"search","inputDir":"auto","navLinkH":91,"submitBtnH":51}
+PASS search empty prompt 768 
+PASS search by name finds published 768 
+PASS search hides unverified draft name 768 
+PASS search results overflow 768 overflow=0
+PASS search by IRC finds priced 768 
+PASS search no-match empty state 768 ه‌ها جابه‌جا شوند
+⌕
+نتیجه‌ای در این بخش پیدا نشد
+
+نام دیگری را امتحان کنید. نبود
+PASS search no-match overflow 768 
+PASS detail priced specs 768 
+PASS detail price history amounts 768 
+PASS detail hides unpublished amount 768 
+PASS detail source amount shown 768 
+PASS detail overflow 768 overflow=0
+PASS detail unpriced has no amount 768 
+INFO detail_unpriced_price_text_768 قیمت دارو
+درباره ما
+جست‌وجوی دارو
+←
+خانه
+/
+جست‌وجو
+/
+مشخصات فرآورده
+مشخصات فرآورده و بسته‌بندی
+داروی منتشر ساختگی پذیرش
+
+Ace
+PASS draft detail public 404 768 404
+PASS long-name full text 768 
+PASS long-name overflow 768 overflow=0
+PASS prices index latest amount 768 
+PASS prices index hides unpublished 768 
+PASS prices overflow 768 overflow=0
+PASS about loads 768 
+PASS about overflow 768 
+PASS public no page errors 768 
+PASS home status 1280 
+PASS rtl 1280 
+PASS home hero+search 1280 
+PASS nav 4 links 1280 خانه|جست‌وجوی دارو|قیمت دارو|درباره ما
+PASS home overflow 1280 overflow=0
+PASS submit loading state (aria-busy+status) 1280 {"busy":"true","statusText":"در حال بارگذاری…","role":"status"}
+INFO metrics_1280 {"inputFontPx":13,"inputType":"search","inputDir":"auto","navLinkH":91,"submitBtnH":51}
+PASS search empty prompt 1280 
+PASS search by name finds published 1280 
+PASS search hides unverified draft name 1280 
+PASS search results overflow 1280 overflow=0
+PASS search by IRC finds priced 1280 
+PASS search no-match empty state 1280 ه‌ها جابه‌جا شوند
+⌕
+نتیجه‌ای در این بخش پیدا نشد
+
+نام دیگری را امتحان کنید. نبود
+PASS search no-match overflow 1280 
+PASS detail priced specs 1280 
+PASS detail price history amounts 1280 
+PASS detail hides unpublished amount 1280 
+PASS detail source amount shown 1280 
+PASS detail overflow 1280 overflow=0
+PASS detail unpriced has no amount 1280 
+INFO detail_unpriced_price_text_1280 قیمت دارو
+درباره ما
+جست‌وجوی دارو
+←
+خانه
+/
+جست‌وجو
+/
+مشخصات فرآورده
+مشخصات فرآورده و بسته‌بندی
+داروی منتشر ساختگی پذیرش
+
+Ace
+PASS draft detail public 404 1280 404
+PASS long-name full text 1280 
+PASS long-name overflow 1280 overflow=0
+PASS prices index latest amount 1280 
+PASS prices index hides unpublished 1280 
+PASS prices overflow 1280 overflow=0
+PASS about loads 1280 
+PASS about overflow 1280 
+PASS public no page errors 1280 
+PASS home status 1440 
+PASS rtl 1440 
+PASS home hero+search 1440 
+PASS nav 4 links 1440 خانه|جست‌وجوی دارو|قیمت دارو|درباره ما
+PASS home overflow 1440 overflow=0
+PASS submit loading state (aria-busy+status) 1440 {"busy":"true","statusText":"در حال بارگذاری…","role":"status"}
+INFO metrics_1440 {"inputFontPx":13,"inputType":"search","inputDir":"auto","navLinkH":91,"submitBtnH":51}
+PASS search empty prompt 1440 
+PASS search by name finds published 1440 
+PASS search hides unverified draft name 1440 
+PASS search results overflow 1440 overflow=0
+PASS search by IRC finds priced 1440 
+PASS search no-match empty state 1440 ه‌ها جابه‌جا شوند
+⌕
+نتیجه‌ای در این بخش پیدا نشد
+
+نام دیگری را امتحان کنید. نبود
+PASS search no-match overflow 1440 
+PASS detail priced specs 1440 
+PASS detail price history amounts 1440 
+PASS detail hides unpublished amount 1440 
+PASS detail source amount shown 1440 
+PASS detail overflow 1440 overflow=0
+PASS detail unpriced has no amount 1440 
+INFO detail_unpriced_price_text_1440 قیمت دارو
+درباره ما
+جست‌وجوی دارو
+←
+خانه
+/
+جست‌وجو
+/
+مشخصات فرآورده
+مشخصات فرآورده و بسته‌بندی
+داروی منتشر ساختگی پذیرش
+
+Ace
+PASS draft detail public 404 1440 404
+PASS long-name full text 1440 
+PASS long-name overflow 1440 overflow=0
+PASS prices index latest amount 1440 
+PASS prices index hides unpublished 1440 
+PASS prices overflow 1440 overflow=0
+PASS about loads 1440 
+PASS about overflow 1440 
+PASS public no page errors 1440 
+INFO api_product_1_keys data
+PASS C api returns priced product irc 
+PASS C detail shows API-consistent latest amount 1750000 
+PASS staff login 320 http://127.0.0.1:8002/staff/
+PASS list unverified shows draft 320 
+PASS list overflow 320 overflow=0
+INFO staff_filter_input_font_320 12
+PASS list published filter 320 
+PASS detail draft status text 320 
+PASS detail history section 320 
+PASS create invalid -> persian errors 320 
+PASS duplicate alert 320 status=409
+PASS acknowledged create redirects 320 http://127.0.0.1:8002/staff/catalog/manual/5/
+PASS edit comparison table 320 
+PASS edit overflow 320 overflow=0
+PASS revision readable 320 
+PASS overlong irc persian 320 
+PASS csv preview per-row 320 
+PASS csv preview overflow 320 overflow=0
+PASS csv confirm result 320 
+PASS csv structural invalid persian 320 
+PASS swap third-holder persian 320 
+PASS swap clean exchanges 320 http://127.0.0.1:8002/staff/catalog/manual/2/
+PASS F-1 csv-cancel persian 400 320 برای لغو پیش‌نمایش باید تأیید کنید.
+PASS staff no page errors 320 
+PASS staff login 390 http://127.0.0.1:8002/staff/
+PASS list unverified shows draft 390 
+PASS list overflow 390 overflow=0
+INFO staff_filter_input_font_390 12
+PASS list published filter 390 
+PASS detail draft status text 390 
+PASS detail history section 390 
+PASS create invalid -> persian errors 390 
+PASS duplicate alert 390 status=409
+PASS acknowledged create redirects 390 http://127.0.0.1:8002/staff/catalog/manual/8/
+PASS edit comparison table 390 
+PASS edit overflow 390 overflow=0
+PASS revision readable 390 
+PASS overlong irc persian 390 
+PASS csv preview per-row 390 
+PASS csv preview overflow 390 overflow=0
+PASS csv confirm result 390 
+PASS csv structural invalid persian 390 
+PASS swap third-holder persian 390 
+PASS swap clean exchanges 390 http://127.0.0.1:8002/staff/catalog/manual/2/
+PASS F-1 csv-cancel persian 400 390 برای لغو پیش‌نمایش باید تأیید کنید.
+PASS staff no page errors 390 
+PASS staff login 768 http://127.0.0.1:8002/staff/
+PASS list unverified shows draft 768 
+PASS list overflow 768 overflow=0
+INFO staff_filter_input_font_768 12
+PASS list published filter 768 
+PASS detail draft status text 768 
+PASS detail history section 768 
+PASS create invalid -> persian errors 768 
+PASS duplicate alert 768 status=409
+PASS acknowledged create redirects 768 http://127.0.0.1:8002/staff/catalog/manual/10/
+PASS edit comparison table 768 
+PASS edit overflow 768 overflow=0
+PASS revision readable 768 
+PASS overlong irc persian 768 
+PASS csv preview per-row 768 
+PASS csv preview overflow 768 overflow=0
+PASS csv confirm result 768 
+PASS csv structural invalid persian 768 
+PASS swap third-holder persian 768 
+PASS swap clean exchanges 768 http://127.0.0.1:8002/staff/catalog/manual/2/
+PASS F-1 csv-cancel persian 400 768 برای لغو پیش‌نمایش باید تأیید کنید.
+PASS staff no page errors 768 
+PASS staff login 1280 http://127.0.0.1:8002/staff/
+PASS list unverified shows draft 1280 
+PASS list overflow 1280 overflow=0
+INFO staff_filter_input_font_1280 12
+PASS list published filter 1280 
+PASS detail draft status text 1280 
+PASS detail history section 1280 
+PASS create invalid -> persian errors 1280 
+PASS duplicate alert 1280 status=409
+PASS acknowledged create redirects 1280 http://127.0.0.1:8002/staff/catalog/manual/12/
+PASS edit comparison table 1280 
+PASS edit overflow 1280 overflow=0
+PASS revision readable 1280 
+PASS overlong irc persian 1280 
+PASS csv preview per-row 1280 
+PASS csv preview overflow 1280 overflow=0
+PASS csv confirm result 1280 
+PASS csv structural invalid persian 1280 
+PASS swap third-holder persian 1280 
+PASS swap clean exchanges 1280 http://127.0.0.1:8002/staff/catalog/manual/2/
+PASS F-1 csv-cancel persian 400 1280 برای لغو پیش‌نمایش باید تأیید کنید.
+PASS staff no page errors 1280 
+PASS staff login 1440 http://127.0.0.1:8002/staff/
+PASS list unverified shows draft 1440 
+PASS list overflow 1440 overflow=0
+INFO staff_filter_input_font_1440 12
+PASS list published filter 1440 
+PASS detail draft status text 1440 
+PASS detail history section 1440 
+PASS create invalid -> persian errors 1440 
+PASS duplicate alert 1440 status=409
+PASS acknowledged create redirects 1440 http://127.0.0.1:8002/staff/catalog/manual/14/
+PASS edit comparison table 1440 
+PASS edit overflow 1440 overflow=0
+PASS revision readable 1440 
+PASS overlong irc persian 1440 
+PASS csv preview per-row 1440 
+PASS csv preview overflow 1440 overflow=0
+PASS csv confirm result 1440 
+PASS csv structural invalid persian 1440 
+PASS swap third-holder persian 1440 
+PASS swap clean exchanges 1440 http://127.0.0.1:8002/staff/catalog/manual/2/
+PASS F-1 csv-cancel persian 400 1440 برای لغو پیش‌نمایش باید تأیید کنید.
+PASS staff no page errors 1440 
+PASS viewer create denied 403 403
+PASS viewer denial page persian 
+PASS adder create page 200 200
+PASS adder swap denied 403 403
+PASS adder edit denied 403 403
+PASS anonymous manual redirects to login 200 http://127.0.0.1:8002/staff/login/?next=/staff/catalog/manual/
+
+TOTAL_ASSERTIONS=256 FAILURES=0
+BROWSER_UI_OK runId=417963

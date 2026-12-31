@@ -1,0 +1,36 @@
+INFO chromium_version 153.0.8010.0
+PASS cancel-flow preview shown 
+INFO cancel_success_url http://127.0.0.1:8002/staff/catalog/manual/import/
+INFO cancel_success_text NO لغو شد; tail=ورود کمکی CSV (دستی) ابزار کمکی مدیر است: ابتدا پیش‌نمایش ردیف‌به‌ردیف نشان داده می‌شود، هیچ رکوردی ساخته نمی‌شود تا تأیید کنید، رکوردهای ساخته‌شده منتشرنشده و راستی‌آزمایی‌نشده‌اند و ردیف‌های تکراری دقیق رد و گزارش می‌شوند؛ هیچ ردیفی روی رکورد موجود نوشته نمی‌شود. تأیید نهایی همه ردیف‌های قابل ساخت
+PASS cancel-with-confirm succeeds رفتن به محتوای اصلی داروبانک DAROOBANK خانه جست‌وجوی دارو قیمت دارو درباره ما جست‌وجوی دارو ← فضای کاری همکاران ← بازگشت
+PASS preview cleared after cancel 
+INFO source_create_url http://127.0.0.1:8002/staff/sources/2/
+PASS source create no leak/500 
+PASS source detail after create http://127.0.0.1:8002/staff/sources/2/
+PASS source review inspection loads 200
+PASS overflow source-review-inspection overflow=0
+PASS manifest inspection 200 200
+PASS manifest inspection overflow 320 
+PASS manifest bad after 400 persian 
+INFO ingestion_tab_sequence [{"id":"","tag":"A","type":"","text":"رفتن به محتوای اصلی","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"داروبانکDAROOBANK","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"خانه","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"جست‌وجوی دارو","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"قیمت دارو","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"درباره ما","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"جست‌وجوی دارو←","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"فضای کاری همکاران ←","outline":"solid/3px","shadow":false},{"id":"","tag":"BUTTON","type":"submit","text":"خروج از حساب","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"صف فرآورده ←","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"صف قیمت ←","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"ادعاهای منبع ←","outline":"solid/3px","shadow":false},{"id":"id_start","tag":"INPUT","type":"text","text":"","outline":"solid/3px","shadow":false},{"id":"id_end","tag":"INPUT","type":"text","text":"","outline":"solid/3px","shadow":false},{"id":"id_zone","tag":"INPUT","type":"text","text":"","outline":"solid/3px","shadow":false},{"id":"","tag":"BUTTON","type":"submit","text":"محاسبه مجدد","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"داروبانکDAROOBANK","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"جست‌وجوی دارو","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"قیمت دارو","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"درباره داروبانک","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"ورود همکاران","outline":"solid/3px","shadow":false},{"id":"","tag":"BODY","type":"","text":"رفتن به محتوای اصلی\n\n  \n","outline":"none/3px","shadow":false},{"id":"","tag":"A","type":"","text":"رفتن به محتوای اصلی","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"داروبانکDAROOBANK","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"خانه","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"جست‌وجوی دارو","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"قیمت دارو","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"درباره ما","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"جست‌وجوی دارو←","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"فضای کاری همکاران ←","outline":"solid/3px","shadow":false},{"id":"","tag":"BUTTON","type":"submit","text":"خروج از حساب","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"صف فرآورده ←","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"صف قیمت ←","outline":"solid/3px","shadow":false},{"id":"","tag":"A","type":"","text":"ادعاهای منبع ←","outline":"solid/3px","shadow":false}]
+PASS tab reaches start/end/zone/submit in order ,,,,,,,,,,,,id_start,id_end,id_zone,,,,,,,,,,,,,,,,,,, submitIdx=15
+INFO ingestion_focus_visible_any true
+INFO staff_button_heights_320 [52,56]
+INFO nav_hover_change {"before":"rgb(20, 125, 111)|rgba(0, 0, 0, 0)","after":"rgb(20, 125, 111)|rgba(0, 0, 0, 0)","changed":false}
+PASS axe clean login-anon@320 violations=0
+PASS axe clean ingestion@320 violations=0
+PASS axe clean manual-list@320 violations=0
+PASS axe clean prices-queue@320 violations=0
+PASS axe clean price-detail@320 violations=0
+PASS axe clean observations@320 violations=0
+PASS axe clean source-new@320 violations=0
+PASS axe clean login-anon@1280 violations=0
+PASS axe clean ingestion@1280 violations=0
+PASS axe clean manual-list@1280 violations=0
+PASS axe clean prices-queue@1280 violations=0
+PASS axe clean price-detail@1280 violations=0
+PASS axe clean observations@1280 violations=0
+PASS axe clean source-new@1280 violations=0
+
+TOTAL_ASSERTIONS=25 FAILURES=0
+BROWSER_C_OK runId=681220

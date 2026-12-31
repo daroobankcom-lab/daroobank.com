@@ -19,28 +19,6 @@ function New-Secret([int]$Bytes) {
     -join ($buffer | ForEach-Object { $_.ToString('x2') })
 }
 
-# Reads a value the way Compose's dotenv parser does: an optional `export ` prefix, surrounding
-# single or double quotes around the whole value, and trailing whitespace are all accepted.
-function Get-EnvValue([string]$Text, [string]$Name) {
-    $match = [regex]::Match($Text, "(?m)^[ \t]*(?:export[ \t]+)?$Name=(.*?)\r?$")
-    if (-not $match.Success) { return '' }
-    $value = $match.Groups[1].Value.Trim()
-    if ($value.Length -ge 2) {
-        $first = $value.Substring(0, 1)
-        $last = $value.Substring($value.Length - 1, 1)
-        if (($first -eq '"' -and $last -eq '"') -or ($first -eq "'" -and $last -eq "'")) {
-            $value = $value.Substring(1, $value.Length - 2)
-        }
-    }
-    $value
-}
-
-function Set-EnvValue([string]$Text, [string]$Name, [string]$Value) {
-    $line = [regex]"(?m)^[ \t]*(?:export[ \t]+)?$Name=[^\r\n]*"
-    if ($line.IsMatch($Text)) { return $line.Replace($Text, "$Name=$Value", 1) }
-    return $Text.TrimEnd() + "`n$Name=$Value`n"
-}
-
 function Save-EnvFile([string]$Text) {
     # No byte order mark; Set-Content in Windows PowerShell would add one.
     [IO.File]::WriteAllText($EnvFile, $Text, (New-Object Text.UTF8Encoding $false))
@@ -192,6 +170,7 @@ try {
     Assert-Docker
     $settings = Initialize-EnvFile
     Assert-EnvFileIsUnambiguous $settings
+    Assert-RequiredEnvNames $settings
     Assert-DemoNameSupported (Get-EnvValue $settings 'POSTGRES_DB')
     if ($Demo) { $settings = Select-DemoDatabase $settings } else { $settings = Clear-DemoFlag $settings }
 
@@ -228,9 +207,21 @@ try {
 
     Write-Host 'Waiting for the application and its database.'
     $deadline = (Get-Date).AddSeconds(180)
+    $stoppedSince = $null
     # This page reads the database, so 200 also means that the migrations have run.
     while ((Get-PageStatus '/prices/') -ne 200) {
         if ((Get-Date) -gt $deadline) { Stop-WithLogs 'The application did not become ready within three minutes.' }
+        # A container that has already exited will not answer later: read its log now instead of
+        # making the owner watch a fixed three-minute wait. The grace period covers the first
+        # seconds, when Compose may not list the new container yet.
+        $running = @(Get-DockerOutput compose ps --status running --quiet web | Where-Object { "$_".Trim() -ne '' })
+        if ($running.Count -eq 0) {
+            if (-not $stoppedSince) { $stoppedSince = Get-Date }
+            elseif (((Get-Date) - $stoppedSince).TotalSeconds -ge 15) {
+                Stop-WithLogs 'The application container stopped while it was starting; its log above says why.'
+            }
+        }
+        else { $stoppedSince = $null }
         Start-Sleep -Seconds 2
     }
 
@@ -242,6 +233,7 @@ try {
     & docker compose ps
     Write-Host ''
     Write-Host "DarooBank is ready: $Url" -ForegroundColor Green
+    Write-Host 'The application reports itself healthy; Status-DarooBank.ps1 shows the same state.'
     Write-Host 'Only this computer can open it. Status and logs: Status-DarooBank.ps1. Stop, keeping all data: Stop-DarooBank.ps1.'
 }
 finally { Pop-Location }

@@ -238,7 +238,9 @@ class SyntheticBrowserTests(StaticLiveServerTestCase):
             candidate=PriceCandidate.objects.get(source_record_id='browser-public-price'), author=price_author)
         submit_for_review(public_price, actor=price_author)
         approve(public_price, reviewer=reviewer)
-        publish(public_price, actor=reviewer)
+        # The synthetic public price is anomaly-flagged (no effective date in its
+        # source row), so publication carries the visible reason the service requires.
+        publish(public_price, actor=reviewer, reason='انتشار قیمت ساختگی مرورگر برای آزمون.')
         # The subprocess receives only what it needs; database credentials are not propagated.
         env = {key: os.environ[key] for key in ('PATH', 'HOME', 'LANG', 'TMPDIR') if key in os.environ}
         env.update(BROWSER_BASE_URL=self.live_server_url, BROWSER_AUTHOR='browser-author', BROWSER_REVIEWER='browser-reviewer',

@@ -24,6 +24,7 @@ from django.urls import reverse
 
 from catalog.identity import create_ingredient
 from catalog.intake import stage_products
+from catalog.irc_guard import acknowledging_duplicates
 from catalog.models import IdentityPackageDraft, IdentityPackageReview, IngredientDraft, ProductCandidate, ProductCandidateReview, ProductPresentation
 from catalog.test_identity import PACKAGE, build
 from catalog.test_intake import make_csv
@@ -83,6 +84,36 @@ def build_object_rows(author):
     stage_csv(io.BytesIO(csv_bytes([PRICE_ROW])), 'منبع ساختگی', 'https://example.org/matrix-price',
               staged_by=author, commit=True, rights_attested=True)
     rows.price = PriceCandidate.objects.get()
+    # The observation routes need a promotable candidate of their own, staged
+    # with source dates; `rows.price` stays unreviewed for the suites that
+    # count it as pending preliminary review.
+    stage_csv(io.BytesIO(csv_bytes([dict(PRICE_ROW, source_record_id='one-obs',
+                                         effective_date='2026-01-01',
+                                         source_published_date='2026-01-01')])),
+              'منبع ساختگی', 'https://example.org/matrix-price',
+              staged_by=author, commit=True, rights_attested=True)
+    rows.price_obs_candidate = PriceCandidate.objects.get(source_record_id='one-obs')
+    User = get_user_model()
+    rows.price_package = ProductPresentation.objects.create(
+        name_fa='بسته ماتریس', manufacturer='سازنده فرضی', strength='5 mg', dosage_form='قرص',
+        package_description='10 عدد', irc='001', source_name='منبع ساختگی',
+        source_url='https://example.org/matrix-package', verified_at=datetime(2026, 1, 1, tzinfo=dt_timezone.utc), published=True)
+    _reviewer = User.objects.create_user('obj-price-reviewer-' + str(rows.price_obs_candidate.pk),
+                                         password='synthetic-only', is_staff=True)
+    _reviewer.user_permissions.add(*Permission.objects.filter(
+        content_type__app_label='pricing',
+        codename__in=['view_pricecandidate', 'review_pricecandidate']))
+    rows.price_obs_candidate.match_status = PriceCandidate.MATCH_SUGGESTED
+    rows.price_obs_candidate.suggested_product_id = rows.price_package.pk
+    rows.price_obs_candidate.save(update_fields=['match_status', 'suggested_product'])
+    from pricing.reviews import record_preliminary_review, product_fingerprint
+    record_preliminary_review(
+        candidate_id=rows.price_obs_candidate.pk, actor=_reviewer,
+        decision=PriceCandidateReview.ACCEPT_SUGGESTION, reason='پذیرش ماتریسی ساختگی.',
+        expected_review=0, expected_product=rows.price_package.pk,
+        expected_product_hash=product_fingerprint(rows.price_package))
+    from pricing.pipeline import promote_accepted_candidate
+    rows.observation = promote_accepted_candidate(candidate_id=rows.price_obs_candidate.pk, actor=author)
     rows.draft = create_draft(actor=author, data=dict(DRAFT_DATA))
     User = get_user_model()
     pub_reviewer = User.objects.create_user('obj-pub-reviewer-' + str(rows.draft.pk), password='synthetic-only',
@@ -104,7 +135,11 @@ def build_object_rows(author):
         scope_notice='دامنه آزمایشی ماتریس مجوز اشیاء.', next_review_due_on=date(2027, 1, 1),
     )
     rows.ingredient, _part, _form, _product, rows.package = build(author)
-    rows.presentation = ProductPresentation.objects.create(**PRESENTATION_FIELDS, published=True)
+    # The price-observation package above already holds IRC '001' in this fixture;
+    # the presentation row is an acknowledged duplicate of it (catalog IRC guard).
+    with acknowledging_duplicates(actor=author, reason='داده آزمایشی ساختگی',
+                                  irc_normalized='001', duplicate_pks=[rows.price_package.pk]):
+        rows.presentation = ProductPresentation.objects.create(**PRESENTATION_FIELDS, published=True)
     _counts, rows.receipt = stage_product_with_receipt(
         io.BytesIO(make_csv([dict(PRODUCT_ROW, source_record_id='two')])), 'منبع ساختگی',
         'https://example.org/matrix-receipt', actor=author, rights_attested=True)
@@ -115,6 +150,7 @@ OBJECT_ROUTES = (
         'staff_source_detail', 'staff_source_review_inspection', 'staff_source_review',
         'staff_product_detail', 'staff_product_review_inspection', 'staff_product_review',
         'staff_price_detail', 'staff_price_review_inspection', 'staff_price_review',
+        'staff_price_observation_detail', 'staff_price_observation_action', 'staff_price_promote',
         'staff_clinical_detail', 'staff_clinical_review_inspection', 'staff_clinical_lineage',
         'staff_clinical_revise', 'staff_clinical_reference_create', 'staff_clinical_review',
         'staff_clinical_publish', 'staff_clinical_publication_detail',
@@ -145,6 +181,7 @@ class StaffAuthorizationObjectTests(TestCase):
         cls.publication = rows.publication
         cls.ingredient, cls.package = rows.ingredient, rows.package
         cls.presentation, cls.receipt = rows.presentation, rows.receipt
+        cls.observation = rows.observation
 
     OBJECT_ROUTES = OBJECT_ROUTES
 
@@ -159,6 +196,9 @@ class StaffAuthorizationObjectTests(TestCase):
             'staff_price_detail': {'pk': self.price.pk},
             'staff_price_review_inspection': {'pk': self.price.pk},
             'staff_price_review': {'pk': self.price.pk},
+            'staff_price_observation_detail': {'pk': self.observation.pk},
+            'staff_price_observation_action': {'pk': self.observation.pk},
+            'staff_price_promote': {'pk': self.price.pk},
             'staff_clinical_detail': {'pk': self.draft.pk},
             'staff_clinical_review_inspection': {'pk': self.draft.pk},
             'staff_clinical_lineage': {'pk': self.draft.pk},
@@ -199,7 +239,7 @@ class StaffAuthorizationObjectTests(TestCase):
         return client.get(url) if method == 'GET' else client.post(url, {})
 
     def test_object_routes_are_exactly_the_routes_that_take_a_primary_key(self):
-        self.assertEqual(len(self.object_routes()), 29)
+        self.assertEqual(len(self.object_routes()), 32)
         self.assertEqual(set(self.OBJECT_ROUTES),
                          {name for name, kwargs, _method, _requirement in ROUTES if 'pk' in kwargs})
         self.assertEqual(len(set(self.OBJECT_ROUTES)), len(self.OBJECT_ROUTES))

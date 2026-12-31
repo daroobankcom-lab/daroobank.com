@@ -17,7 +17,7 @@ catalog writes are not labelled safe.
 | Clinical F-1 and Q09 | **OPEN / #37 EXCLUDED** | Owner ruling required; reversing `clinical.0004` deletes typed evidence. |
 | Clinical OD-01 through OD-14 | **ALL UNAPPROVED / #37 EXCLUDED** | Do not treat tests or CI as policy approval. |
 | Source Intelligence multicast/NAT64 | **OPEN / #38 EXCLUDED** | Publish and test the security patch and complete the 46-path reconciliation. |
-| Pricing approver/package/flag/anomaly/stager/publication decisions | **ALL FIVE OPEN / #39 EXCLUDED** | AI-05's final audit remains not certified; Patch 5 full tree is unreproducible. |
+| Pricing: approver authority; package/unit matching; flagging rules; anomaly threshold; staging rules; publication authority | **ALL SIX OPEN / #39 EXCLUDED — explicitly blocked pending owner approval** | No threshold or publication policy is selected by code (`PRICE_ANOMALY_THRESHOLD = None`). AI-05's final audit remains not certified; Patch 5 full tree is unreproducible. |
 | Windows 11 + Docker Desktop | **NOT TESTED** | Run the owner checklist on the target platform; Windows Server 2025 is not a substitute. |
 | Production image | **NOT READY** | Address the quoted Critical/High findings and pin the base image digest before any release. |
 

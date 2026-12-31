@@ -111,7 +111,7 @@ the synthetic PostgreSQL 16.2 cluster. All invariants and live measurements are 
     `_bind_fingerprint` to `user_logged_in` on module import by `daroobank/middleware.py`, so a
     test or command session bound before middleware loads omits `staff_auth_fingerprint` and is
     flushed by `StaffSessionGuardMiddleware` on its first staff hit.
-* **The 53 matrix routes use 19 permissions, while `auth_permission` holds 88 rows.** Excluding
+* **The 57 matrix routes use 19 permissions, while `auth_permission` holds 92 rows.** Excluding
   `staff_login` and `staff_logout`, 47 staff routes require `all of` their listed permissions, 4
   routes require `any of` a cross-domain view set (`staff_import_receipts`,
   `staff_import_receipt_detail`, `staff_import_manifest_inspection` across catalog/pricing view;

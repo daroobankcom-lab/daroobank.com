@@ -106,6 +106,7 @@ CREATED = {
 UNATTRIBUTED = {
     'catalog.ProductPresentation': 'the published catalog record; manual entry is attributed through PresentationRevision',
     'catalog.PresentationSynonym': 'a child of ProductPresentation, attributed through its parent',
+    'pricing.PriceObservationAnomalyReasonsSnapshot': 'a snapshot written by the anomaly-reasons archive migration, attributed through the observation it snapshots',
     'catalog.FormulationComponent': 'a child of FormulationDraft, attributed through its parent',
     'ingestion.ImportReceiptItem': 'a child of ImportReceipt, attributed through its parent',
     'staff_security.StaffLoginWindow': 'a synthetic throttle row keyed by an address digest',
@@ -170,7 +171,7 @@ def modules_naming(model_name):
 class ActorInventoryTests(SimpleTestCase):
     def test_the_actor_inventory_is_pinned(self):
         models_by_label = project_models()
-        self.assertEqual(len(models_by_label), 33, 'the project model count changed')
+        self.assertEqual(len(models_by_label), 34, 'the project model count changed')
         attributed = {label for label, model in models_by_label.items() if user_fields(model)}
         self.assertEqual(attributed, set(ACTORS))
         self.assertEqual(set(models_by_label) - attributed, set(UNATTRIBUTED))

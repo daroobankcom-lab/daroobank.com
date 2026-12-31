@@ -57,11 +57,11 @@ Evidence entries are ADR numbers, not coverage percentages and not sign-offs.
 `0200, 0209` means those suites send requests to this route and assert the statuses
 recorded in them; it does not mean a person reviewed the route. The ADR 0200 matrix
 deliberately excludes the two authentication endpoints, and the ADR 0213 guard's suite
-measures the other 53 routes plus the session binding that happens at login, which is why
+measures the other 57 routes plus the session binding that happens at login, which is why
 those two rows carry an explicit evidence list of their own.
 
 <!-- GENERATED BEGIN: DJANGO_SETTINGS_MODULE=daroobank.settings python -m daroobank.authorization_review -->
-Counts derived from the live resolver: **55 staff routes** and **15 non-staff routes**, 27 public probe rows.
+Counts derived from the live resolver: **59 staff routes** and **15 non-staff routes**, 27 public probe rows.
 
 ## Staff routes
 
@@ -122,6 +122,10 @@ Requirement columns are what the route declares; the evidence columns are the AD
 | `staff_import_receipt_detail` | `staff/operations/imports/<int:pk>/` | `GET, HEAD` | any of `catalog.view_productcandidate`, `pricing.view_pricecandidate` | no — read-only receipt detail | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
 | `staff_import_manifest_inspection` | `staff/operations/imports/<int:pk>/inspection/` | `GET, HEAD` | any of `catalog.view_productcandidate`, `pricing.view_pricecandidate` | no — read-only manifest inspection | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
 | `staff_ingestion_window` | `staff/operations/window/` | `GET, HEAD` | any of `catalog.view_productcandidate`, `pricing.view_pricecandidate`, `sources.view_sourceclaim` | no — read-only limiter window | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
+| `staff_price_observations` | `staff/prices/observations/` | `GET, HEAD` | all of `pricing.view_pricecandidate` | no — read-only list | 0200, 0206, 0207, 0208, 0209, 0210, 0213 |
+| `staff_price_observation_detail` | `staff/prices/observations/<int:pk>/` | `GET, HEAD` | all of `pricing.view_pricecandidate` | no — read-only detail | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205 |
+| `staff_price_observation_action` | `staff/prices/observations/<int:pk>/action/` | `POST` | all of `pricing.view_pricecandidate`, `pricing.review_pricecandidate` | yes — `daroobank/test_staff_inflight_price_observation_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
+| `staff_price_promote` | `staff/prices/<int:pk>/promote/` | `POST` | all of `pricing.view_pricecandidate`, `pricing.add_pricecandidate` | yes — `daroobank/test_staff_inflight_price_observation_writes.py` | 0200, 0206, 0207, 0208, 0209, 0210, 0213, 0201, 0204, 0205, 0192–0199 |
 | `staff_login` | `staff/login/` | `GET, POST, PUT, HEAD, OPTIONS` | none — this is the entry point; a successful POST binds a session | no — authentication entry point, covered by revocation boundary tests | 0207, 0208, 0209, 0210, 0211, 0212, 0213 (bound here) |
 | `staff_logout` | `staff/logout/` | `POST, OPTIONS` | an authenticated session; POST only | no — session teardown, covered by revocation boundary tests | 0207, 0208, 0209, 0210, 0211, 0212 |
 
@@ -152,7 +156,7 @@ Every one of these is probed anonymously and as a fully permitted staff account 
 
 `STAFF_PORTAL_ENABLED = DEBUG` (`daroobank/settings.py`), and
 `StaffPrivacyHeadersMiddleware` answers every `/staff/…` request with a 404 when that flag
-is off. So the 55 routes above are a development-only portal: under default settings they
+is off. So the 59 routes above are a development-only portal: under default settings they
 are unreachable, and this review describes code that is not exposed. The two `health_*`
 routes are likewise behind `DAROOBANK_HEALTH_PROBES_ENABLED` and answer 404 without it,
 which is why their expected status is 404 rather than 200.
@@ -195,7 +199,7 @@ staff account.
   ([ADR 0235](ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md)) measures what route parity
   does not: **0** view permission decorators (`48` inline, `2` `scan_response`-delegated, `3`
   downstream-service `inspect_lineage`/`inspect_manifest` guards, `2` decorator-free auth CBVs),
-  active superusers bypass all 53 matrix permissions (`0` explicit grants required), users or
+  active superusers bypass all 57 matrix permissions (`0` explicit grants required), users or
   `Group` grants can accumulate all 19 permissions, `0` of 58 PostgreSQL `CHECK` constraints
   enforce actor separation, cross-revision self-review succeeds in `clinical/services.py` and
   `catalog/identity.py`, 22 of 23 `recheck_actor` sites run `lock=False`, ADR 0191 residual blockers

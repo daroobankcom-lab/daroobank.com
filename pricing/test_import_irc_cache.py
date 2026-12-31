@@ -9,7 +9,8 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from catalog.testing_irc import create_presentation, triggers_disabled
+from catalog.irc_guard import acknowledging_duplicates
+from catalog.testing_irc import triggers_disabled
 from catalog.models import ProductPresentation
 from catalog.normalization import normalize_search
 from pricing.importer import (IDENTITY_FIELDS, MAX_CACHED_IRCS, MAX_MATCH_CANDIDATES, MAX_ROWS,
@@ -28,7 +29,7 @@ class PriceIRCMatchCacheTests(TestCase):
                             'strength': '۵ mg', 'dosage_form': 'قرص', 'package_description': '۱۰ عدد',
                             'irc': '001234', 'source_name': 'منبع ساختگی', 'source_url': 'https://example.org/product',
                             'published': True, 'verified_at': timezone.now()}
-        cls.product = create_presentation(**cls.product_data)
+        cls.product = ProductPresentation.objects.create(**cls.product_data)
         cls.row = {'source_record_id': 'synthetic-1', 'irc': '۰۰۱۲۳۴', 'manufacturer': 'شركت فرضی',
                    'strength': '5 mg', 'dosage_form': 'قرص', 'package_description': '10 عدد',
                    'amount': '100', 'currency': 'RIAL', 'category': 'retail', 'unit': 'package',
@@ -50,9 +51,11 @@ class PriceIRCMatchCacheTests(TestCase):
                 ('ambiguous', None) if len(matches) > 1 else ('unmatched', None))
 
     def test_static_equivalence_and_one_query_for_distinct_identities_same_irc(self):
-        create_presentation(**{**self.product_data, 'strength': '20 mg'})
-        create_presentation(**{**self.product_data, 'strength': '20 mg'})
-        stale = create_presentation(**{**self.product_data, 'strength': '30 mg'})
+        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001234', duplicate_pks=[self.product.pk]):
+            ProductPresentation.objects.create(**{**self.product_data, 'strength': '20 mg'})
+            ProductPresentation.objects.create(**{**self.product_data, 'strength': '20 mg'})
+        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001234', duplicate_pks=[self.product.pk]):
+            stale = ProductPresentation.objects.create(**{**self.product_data, 'strength': '30 mg'})
         ProductPresentation.objects.filter(pk=stale.pk).update(irc='غيرمرتبط')  # stale stored index
         rows = [self.row, {**self.row, 'strength': '۲۰ mg'}, {**self.row, 'strength': '30 mg'},
                 {**self.row, 'strength': '40 mg'}, {**self.row, 'manufacturer': 'دیگر'}]
@@ -85,14 +88,18 @@ class PriceIRCMatchCacheTests(TestCase):
         self.assertFalse(PriceCandidate.objects.exists())
 
     def test_exact_cap_and_over_cap_remain_conservative_even_for_stale_index(self):
-        for i in range(99):
-            create_presentation(**{**self.product_data, 'strength': f'{i + 100} mg'})
+        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001234', duplicate_pks=[self.product.pk]):
+            for i in range(99):
+                ProductPresentation.objects.create(**{**self.product_data, 'strength': f'{i + 100} mg'})
         unmatched = {**self.row, 'strength': '999 mg'}
         self.assertEqual(self.reference_match(self.row), ('suggested', self.product.pk))
         self.assertEqual(self.reference_match(unmatched), ('unmatched', None))
         counts = self.stage([self.row, unmatched])
         self.assertEqual((counts['suggested'], counts['unmatched']), (1, 1))
-        stale = create_presentation(**{**self.product_data, 'strength': '888 mg'})
+        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001234', duplicate_pks=[self.product.pk]):
+            stale = ProductPresentation.objects.create(**{**self.product_data, 'strength': '888 mg'})
+        # Raw diverges from the index only if the sync cannot re-derive the
+        # projection, so the stale row is written with row triggers off.
         with triggers_disabled():
             ProductPresentation.objects.filter(pk=stale.pk).update(irc='not-the-index')
         self.assertEqual(self.reference_match(self.row), ('ambiguous', None))

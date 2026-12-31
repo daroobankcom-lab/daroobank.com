@@ -76,7 +76,7 @@ APPROVAL_ROUTES = 0
 PUBLICATION_ROUTES = 1
 RE_REVIEW_ROUTES = 1
 WITHDRAW_ROUTES = 1
-STAFF_ROUTES = 55
+STAFF_ROUTES = 59
 QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profession', 'licence',
                             'license', 'credential', 'certif')
 QUALIFICATION_LINES = 30
@@ -111,7 +111,7 @@ DATABASE_NON_OWNER_GRANTS = 0
 # The record states the count it measured on 2026-11-28; the plan states today's, which the
 # API and permissions suite measures live and owns.
 CHECK_CONSTRAINTS_AT_MEASUREMENT = 37
-DEFERRABLE_FOREIGN_KEYS = 69
+DEFERRABLE_FOREIGN_KEYS = 70
 ON_DELETE_ACTIONS = 0
 DIGEST_FIELDS = 31
 DIGEST_COMPARISONS = 15
@@ -119,7 +119,7 @@ DIGEST_COMPARISONS_OUTSIDE_FIXTURE = 11
 REVIEW_INSPECTION_MODULES = 4
 REVIEW_SERVICES = 5
 CHAINED_RECORDS = 0
-PROTECT_OCCURRENCES = 56
+PROTECT_OCCURRENCES = 57
 REGISTRY_CASCADE = 1
 DELETION_PATHS = 3
 DUE_DATE_FIELDS = 2
@@ -182,7 +182,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/LOCAL_REVIEW.md',
 )
 # The suites those deliveries wrote. Like the documents, they are files the plan could not count.
-SUITES_ADDED_SINCE_MEASUREMENT = 7
+SUITES_ADDED_SINCE_MEASUREMENT = 8
 
 
 def read(path):
@@ -505,8 +505,8 @@ class DataGovernancePlanTests(SimpleTestCase):
                                                          'catalog/models.py:44',
                                                          'catalog/services.py:67',
                                                          'daroobank/demo_data.py:46',
-                                                         'pricing/approvals.py:186',
-                                                         'pricing/models.py:154'],
+                                                         'pricing/approvals.py:289',
+                                                         'pricing/models.py:174'],
                          'project code began writing the publication state: %s' % writers)
         self.assertIn('verified_at = models.DateTimeField(null=True, blank=True)', writers[2][1],
                       'the one `verified_at =` is no longer the field declaration')
@@ -1240,6 +1240,8 @@ class DataGovernancePlanTests(SimpleTestCase):
         # documents and suites — all six documents named above — and because the price and clinical
         # publication slices add nine code/template files beside their documents, and the
         # manual catalog entry delivery (AI-02) adds nine more code/template/migration files, and
+        # the AI-01/AI-02 acceptance the tree was merged with adds fourteen more tracked files net
+        # (catalog migrations 0009-0015, the IRC testing helper, new suites and their documents), and
         # the catalog identity-package IRC migration adds one more code file, and
         # the final manual catalogue UI delivery adds two more files (the swap
         # template and its workflow test module).
@@ -1248,7 +1250,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2,
-                         'the tree moved by more than later deliveries added')
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2 + 14 + 1 + 2,
+                         'the tree moved by more than later deliveries added, including the fixed-branch identity JSON')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

@@ -165,7 +165,7 @@ the two configurations. `STAFF_PORTAL_ENABLED = DEBUG`. There is no `ASGI_APPLIC
 
 ### The route census in the deployable configuration
 
-All 55 routes — 12 public and 43 staff, the split [ADR 0234](0234-network-tls-plan.md) owns —
+All 73 routes — 15 public and 58 staff, the split [ADR 0234](0234-network-tls-plan.md) owns —
 requested through the project's own test client over HTTPS, each exactly as `daroobank/urls.py`
 writes it, with sample values for the converters:
 

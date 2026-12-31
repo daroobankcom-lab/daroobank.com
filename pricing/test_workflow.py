@@ -9,7 +9,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
-from catalog.testing_irc import create_presentation
+from catalog.irc_guard import acknowledging_duplicates
 from catalog.models import ProductPresentation
 from .importer import FIELDS, ImportValidationError, stage_csv
 from .models import PriceCandidate, PriceCandidateReview
@@ -36,7 +36,7 @@ class PriceWorkflowTests(TestCase):
         cls.reviewer.user_permissions.add(*Permission.objects.filter(content_type__app_label='pricing', codename__in=['view_pricecandidate', 'review_pricecandidate']))
         cls.viewer.user_permissions.add(Permission.objects.get(content_type__app_label='pricing', codename='view_pricecandidate'))
         cls.only_add.user_permissions.add(Permission.objects.get(content_type__app_label='pricing', codename='add_pricecandidate'))
-        cls.product = create_presentation(
+        cls.product = ProductPresentation.objects.create(
             name_fa='فرآورده ساختگی', manufacturer='شرکت فرضی', strength='۵ میلی گرم',
             dosage_form='قرص', package_description='۱۰ عدد', irc='0000123',
             source_name='نمونه', source_url='https://example.org/product',
@@ -179,11 +179,12 @@ class PriceWorkflowTests(TestCase):
         PriceCandidate.objects.filter(pk=candidate.pk).update(source_rights_attested=False)
         self.assertEqual(self.review(candidate).status_code, 409)
         PriceCandidate.objects.filter(pk=candidate.pk).update(source_rights_attested=True)
-        create_presentation(
-            name_fa='نسخه فرضی دوم', manufacturer='شرکت فرضی', strength='۵ میلی گرم',
-            dosage_form='قرص', package_description='۱۰ عدد', irc='0000123',
-            source_name='نمونه', source_url='https://example.org/product',
-        )
+        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='0000123', duplicate_pks=[self.product.pk]):
+            ProductPresentation.objects.create(
+                name_fa='نسخه فرضی دوم', manufacturer='شرکت فرضی', strength='۵ میلی گرم',
+                dosage_form='قرص', package_description='۱۰ عدد', irc='0000123',
+                source_name='نمونه', source_url='https://example.org/product',
+            )
         self.assertEqual(self.review(candidate).status_code, 409)
         self.assertEqual(PriceCandidateReview.objects.count(), 0)
         # Deferring an ambiguous candidate does not imply a successful match.

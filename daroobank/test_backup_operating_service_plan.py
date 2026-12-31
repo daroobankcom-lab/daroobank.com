@@ -111,7 +111,7 @@ SECRETS_CADENCE_ACCESS_LINES = ('docs/API_PERMISSIONS_PLAN.md:13',
                                 'docs/ARCHITECTURE_DECISIONS/0235-api-permissions-plan.md:22',
                                 'docs/CRAWLER_ARCHITECTURE.md:15',
                                 'docs/DATA_SOURCES.md:20',
-                                'docs/DEVELOPMENT_GUIDE.md:332')
+                                'docs/DEVELOPMENT_GUIDE.md:336')
 SECRETS_COUNTED_DOCUMENTS = ('docs/ARCHITECTURE_DECISIONS/0232-backup-recovery-plan.md',
                              'docs/ARCHITECTURE_DECISIONS/0241-backup-operating-service-plan.md',
                              'docs/BACKUP_OPERATING_SERVICE_PLAN.md',
@@ -199,16 +199,16 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 842
+TRACKED_FILES = 860
 DOCUMENT_TOTAL_AT_MEASUREMENT = 285
-DOCUMENT_TOTAL = 292
-NON_DOCUMENT_TOTAL = 550
-DOCUMENT_POPULATION = 276
+DOCUMENT_TOTAL = 293
+NON_DOCUMENT_TOTAL = 567
+DOCUMENT_POPULATION = 277
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
-NON_TEST_CODE_FILES = 228
-NON_TEST_PYTHON_MODULES = 143
+NON_TEST_CODE_FILES = 233
+NON_TEST_PYTHON_MODULES = 146
 DOCUMENTS_WITH_A_BACKUP_TERM = 93
 DOCUMENTS_WITH_A_RETENTION_WORD = 83
 DOCUMENTS_WITH_AN_OWNER_WORD = 51
@@ -290,9 +290,9 @@ CONSEQUENCES = ('The gate row is honest about two things at once.',
 DIRECT_PACKAGES = ('Django', 'asgiref', 'sqlparse', 'psycopg-binary', 'typing-extensions', 'tzdata')
 
 # ── the documents that ask for the service ──
-GUIDE_LINES = 493
-GUIDE_SECTION_LINE = 306
-GUIDE_LISTING_LINE = 324
+GUIDE_LINES = 497
+GUIDE_SECTION_LINE = 310
+GUIDE_LISTING_LINE = 328
 RUNBOOK_LINES = 38
 RUNBOOK_RESTORE_SECTION_LINE = 15
 RUNBOOK_OBJECTIVE_LINE = 17
@@ -338,9 +338,9 @@ GUARD_CALL_COMMAND = 3
 MODULES_WITH_PERMISSION_READS = 21
 
 # ── the record census ──
-RECORD_COUNT = 242
+RECORD_COUNT = 243
 LEGACY_RECORDS = 209
-CURRENT_RECORDS = 33
+CURRENT_RECORDS = 34
 HIGHEST_LEGACY_NUMBER = '0209'
 LOWEST_CURRENT_NUMBER = '0210'
 ACCEPTED_RECORDS = 32
@@ -429,7 +429,7 @@ LINK_COUNT = owner_constant(LINKS_SUITE, 'LINK_COUNT')
 LINK_COUNT_BEFORE = 1409
 LINKS_THIS_DELIVERY_ADDS = 42
 LINKS_AFTER_THIS_DELIVERY = 17
-LINKS_ADDED_SINCE_MEASUREMENT = 58
+LINKS_ADDED_SINCE_MEASUREMENT = 65
 ADR_COUNT = owner_constant(LINKS_SUITE, 'ADR_COUNT')
 SUITE_LINE_COUNT = owner_constant(LINKS_SUITE, 'SUITE_LINE_COUNT')
 DOCS_MARKDOWN_COUNT = owner_constant(MIGRATION_SUITE, 'DOCS_MARKDOWN_COUNT')
@@ -734,7 +734,7 @@ class RecordTests(SimpleTestCase):
         self.assertEqual([path.name for path in all_records if path.name > ADR.name],
                          ['0242-price-observation-publication.md',
                           '0243-clinical-editorial-publication-lifecycle.md',
-                         '0244-ci-supply-chain-plan.md'],
+                         '0244-ci-supply-chain-plan.md', '0245-price-update-pipeline.md'],
                          'a record appeared after this one that is not accounted for')
         self.assertEqual(ADR_COUNT, RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the record total moved and its owner pin was not updated')
@@ -1461,7 +1461,7 @@ class PinRecountTests(SimpleTestCase):
                          'the backup suite and the migration suite disagree about the markdown '
                          'total')
         self.assertEqual(ADR_COUNT, RECORD_COUNT + len(DOCS_ADDED_SINCE_MEASUREMENT))
-        self.assertEqual(SUITE_LINE_COUNT, 32 + len(DOCS_ADDED_SINCE_MEASUREMENT),
+        self.assertEqual(SUITE_LINE_COUNT, 33 + len(DOCS_ADDED_SINCE_MEASUREMENT),
                          'the number of records naming a suite moved and its owner pin was not '
                          'updated')
         # The price observation slice added 17 links, clinical editorial publication added 24,
@@ -1469,7 +1469,7 @@ class PinRecountTests(SimpleTestCase):
         # recount of `auth_permission` rows and `CHECK` constraints added the 2 that name them. The
         # production deployment plan added 9 and its README entry 1; its production image section
         # is linked twice. The local review guide added 4, and the pages that point to it 3 more,
-        # less one external link.
+        # less one external link. The AI-01/AI-02 acceptance this tree merged added 7 more.
         self.assertEqual(LINK_COUNT,
                          LINK_COUNT_BEFORE + LINKS_THIS_DELIVERY_ADDS
                          + LINKS_AFTER_THIS_DELIVERY + LINKS_ADDED_SINCE_MEASUREMENT,
@@ -1499,7 +1499,7 @@ class PinRecountTests(SimpleTestCase):
     def test_the_neighbouring_tree_pins_are_recounted(self):
         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
                          'the hosting suite still pins the tracked total from before this delivery')
-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 548,
+        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 565,
                          'the non-document population this suite joins was not recounted')
         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),

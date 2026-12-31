@@ -8,7 +8,7 @@ from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from catalog.testing_irc import create_presentation
+from catalog.irc_guard import acknowledging_duplicates
 from catalog.models import ProductPresentation
 from ingestion.models import ImportReceipt, ImportReceiptItem
 from ingestion.receipts import stage_price_with_receipt
@@ -27,7 +27,7 @@ class PriceImportCacheTests(TestCase):
                             'strength': '۵ mg', 'dosage_form': 'قرص', 'package_description': '۱۰ عدد',
                             'irc': '001234', 'source_name': 'منبع ساختگی', 'source_url': 'https://example.org/product',
                             'published': True, 'verified_at': timezone.now()}
-        cls.product = create_presentation(**cls.product_data)
+        cls.product = ProductPresentation.objects.create(**cls.product_data)
         cls.row = {'source_record_id': 'synthetic-1', 'irc': '۰۰۱۲۳۴', 'manufacturer': 'شركت فرضی',
                    'strength': '5 mg', 'dosage_form': 'قرص', 'package_description': '10 عدد',
                    'amount': '100', 'currency': 'RIAL', 'category': 'retail', 'unit': 'package',
@@ -58,7 +58,8 @@ class PriceImportCacheTests(TestCase):
         self.assertEqual(ImportReceiptItem.objects.count(), 3)
 
     def test_all_statuses_distinct_keys_and_fresh_cache_on_each_call(self):
-        create_presentation(**self.product_data)
+        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001234', duplicate_pks=[self.product.pk]):
+            ProductPresentation.objects.create(**self.product_data)
         rows = [self.row, {**self.row, 'source_record_id': 'same'},
                 {**self.row, 'irc': '9999'}, {**self.row, 'irc': '9999', 'amount': '200'},
                 {**self.row, 'manufacturer': 'دیگر'}]
@@ -108,7 +109,8 @@ class PriceImportCacheTests(TestCase):
         self.assertEqual(counts['unmatched'], MAX_ROWS)
 
     def test_oversized_ambiguous_set_is_cached_without_false_unique(self):
-        for _ in range(100): create_presentation(**self.product_data)
+        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='001234', duplicate_pks=[self.product.pk]):
+            for _ in range(100): ProductPresentation.objects.create(**self.product_data)
         rows = [self.row, {**self.row, 'source_record_id': 'other'}]
         with patch('pricing.importer._match_index', wraps=_match_index) as lookup:
             counts = self.stage(rows, commit=True)
@@ -123,7 +125,7 @@ class PriceImportCacheTests(TestCase):
         candidate = PriceCandidate.objects.get()
         self.assertEqual(first['unmatched'], 1)
         self.assertEqual(candidate.match_status, 'unmatched')
-        create_presentation(**self.product_data)
+        ProductPresentation.objects.create(**self.product_data)
         with patch('pricing.importer._match_index', wraps=_match_index) as lookup:
             result, receipt = stage_price_with_receipt(io.BytesIO(csv_bytes([self.row, self.row])), 'منبع ساختگی',
                                   'https://example.org/source', actor=self.actor, rights_attested=True)

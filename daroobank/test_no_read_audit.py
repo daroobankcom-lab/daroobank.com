@@ -100,6 +100,7 @@ SCHEMA_TABLES = ('auth_group',
                 'pricing_pricecandidate',
                 'pricing_pricecandidatereview',
                 'pricing_priceobservation',
+                'pricing_priceobservationanomalyreasonssnapshot',
                 'pricing_priceobservationdecision',
                 'sources_sourceclaim',
                 'sources_sourceclaimreview',
@@ -109,7 +110,7 @@ MISSING_PK = 999_999_999
 KIND = 'ingredient'
 SESSION_TABLE = 'django_session'
 # Pinned after measurement; a change here means the read surface changed shape.
-STAFF_STATUSES = Counter({200: 24, 404: 21, 405: 10})
+STAFF_STATUSES = Counter({200: 25, 404: 22, 405: 12})
 PUBLIC_STATUSES = Counter({200: 9, 404: 6})
 
 
@@ -201,7 +202,7 @@ class ReadAuditAbsenceTests(SimpleTestCase):
 
 class ReadAuditSchemaTests(TestCase):
     def test_no_project_model_is_named_like_an_access_record(self):
-        self.assertEqual(len(project_models()), 33)
+        self.assertEqual(len(project_models()), 34)
         matched = sorted({label for label in project_models()
                           for word in RECORD_WORDS if word in camel_tokens(label)})
         self.assertEqual(matched, [], 'a model appeared whose name suggests it records access')
@@ -249,7 +250,7 @@ class ReadSweepTests(TestCase):
             sessions_after_login = cursor.fetchone()[0]
         paths, statuses = self.sweep(self.client, names)
 
-        self.assertEqual(len(paths), 55, 'the staff read surface changed size')
+        self.assertEqual(len(paths), 59, 'the staff read surface changed size')
         self.assertEqual(statuses, STAFF_STATUSES)
         self.assertEqual(statuses[403], 0, 'a fully permitted account was denied a read; the sweep proves nothing')
         self.assertEqual(table_counts(), before, 'reading a staff route wrote a row')

@@ -9,7 +9,7 @@ from django.contrib.auth.models import Permission
 from django.db import OperationalError, close_old_connections, connection, transaction
 from django.test import TransactionTestCase
 
-from catalog.testing_irc import create_presentation
+from catalog.irc_guard import acknowledging_duplicates
 from catalog.models import ProductPresentation
 from pricing.importer import stage_csv, suggest_product
 from pricing.models import PriceCandidate, PriceCandidateReview
@@ -30,7 +30,7 @@ class PriceConcurrencyTests(TransactionTestCase):
         self.product_data = dict(name_fa='فرآورده ساختگی', manufacturer='شرکت فرضی', strength='5 mg',
             dosage_form='قرص', package_description='10 عدد', irc='123456',
             source_name='منبع ساختگی', source_url='https://example.org/product')
-        self.product = create_presentation(**self.product_data)
+        self.product = ProductPresentation.objects.create(**self.product_data)
         self.row = dict(source_record_id='one', irc='123456', manufacturer='شرکت فرضی', strength='5 mg',
             dosage_form='قرص', package_description='10 عدد', amount='100', currency='RIAL', category='retail',
             unit='package', effective_date='', source_published_date='')
@@ -106,7 +106,9 @@ class PriceConcurrencyTests(TransactionTestCase):
                 future = pool.submit(self.worker, attempt)
                 try:
                     self.assertTrue(matched.wait(8), 'Review did not finish matching')
-                    create_presentation(**self.product_data)
+                    with transaction.atomic():
+                        with acknowledging_duplicates(actor=None, reason='داده آزمایشی ساختگی', irc_normalized='123456', duplicate_pks=[self.product.pk]):
+                            ProductPresentation.objects.create(**self.product_data)
                 finally:
                     resume.set()
                 review_pk = future.result(timeout=12)

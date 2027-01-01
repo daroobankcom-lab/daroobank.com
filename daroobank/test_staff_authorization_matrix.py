@@ -168,13 +168,13 @@ class StaffAuthorizationMatrixTests(TestCase):
     def test_matrix_shape_is_not_vacuous(self):
         # Exact counts keep the matrix honest: if a requirement is weakened or a
         # route is dropped, one of these numbers moves and must be reviewed.
-        self.assertEqual(len(ROUTES), 57)
+        self.assertEqual(len(ROUTES), 67)
         self.assertEqual(sum(1 for row in ROUTES if satisfies(self.bare, row[3])), 1)
-        self.assertEqual(sum(1 for row in ROUTES if satisfies(self.viewer, row[3])), 31)
+        self.assertEqual(sum(1 for row in ROUTES if satisfies(self.viewer, row[3])), 35)
         self.assertEqual(sum(1 for row in ROUTES if satisfies(self.full, row[3])), len(ROUTES))
         self.assertEqual(sum(1 for row in ROUTES if row[3][0] == 'any'), 4)
-        self.assertEqual(sum(1 for row in ROUTES if row[2] == 'POST'), 11)
-        self.assertEqual(sum(1 for row in ROUTES if row[1]), 36)
+        self.assertEqual(sum(1 for row in ROUTES if row[2] == 'POST'), 14)
+        self.assertEqual(sum(1 for row in ROUTES if row[1]), 41)
 
     def test_anonymous_requests_are_redirected_to_the_staff_login(self):
         login = reverse('staff_login')

@@ -126,7 +126,7 @@ class StaffHeaderInventoryTests(TestCase):
                                   account='anonymous' if account is None else account.username):
                     self.assertEqual(headers.get(header), expected)
             checked += 1
-        self.assertEqual(checked, 59 * 4 * len(SWEEP_METHODS))
+        self.assertEqual(checked, 69 * 4 * len(SWEEP_METHODS))
 
     def test_no_response_carries_a_header_outside_the_inventory(self):
         seen = {}

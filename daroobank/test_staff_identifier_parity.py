@@ -39,7 +39,8 @@ ALL_INVALID = RESOLVING + NON_MATCHING
 # not a gate, because the same view renders the form and accepts its submission.
 DUAL_METHOD_ROUTES = frozenset({'staff_clinical_revise', 'staff_clinical_reference_create',
                                 'staff_identity_revise', 'staff_identity_revise_component',
-                                'staff_catalog_manual_edit'})
+                                'staff_catalog_manual_edit', 'staff_intelligence_source_edit',
+                                'staff_intelligence_source_authorize'})
 
 
 def comparable_of(response):
@@ -128,8 +129,8 @@ class StaffIdentifierParityTests(TestCase):
         return {model: model.objects.count() for model in COUNTED_MODELS}
 
     def test_the_variant_lists_are_what_the_pins_describe(self):
-        self.assertEqual(len(OBJECT_ROUTES), 35)
-        self.assertEqual(len(self.object_routes()), 35)
+        self.assertEqual(len(OBJECT_ROUTES), 40)
+        self.assertEqual(len(self.object_routes()), 40)
         self.assertEqual(len(RESOLVING), 4)
         self.assertEqual(len(NON_MATCHING), 9)
         self.assertEqual(len(ALL_INVALID), 13)
@@ -191,15 +192,15 @@ class StaffIdentifierParityTests(TestCase):
 
     def test_method_mismatches_are_answered_identically_for_authenticated_accounts(self):
         # The route table records the method the matrix probes with, not the set of
-        # allowed methods. Three groups exist among the 23 object routes:
+        # allowed methods. Three groups exist among the 40 object routes:
         #
-        #   safe-only (14)  - an unsafe method is rejected with 405 *before*
+        #   safe-only (20)  - an unsafe method is rejected with 405 *before*
         #                     authorization, identically for every authenticated
         #                     account, with an empty body and an Allow header;
-        #   POST-only (5)   - a GET is rejected the same way, again before
+        #   POST-only (13)   - a GET is rejected the same way, again before
         #                     authorization, so the method answer reveals nothing
         #                     about the account or the row;
-        #   GET+POST (4)    - the method is not a gate at all: an unauthorized
+        #   GET+POST (7)    - the method is not a gate at all: an unauthorized
         #                     account gets the usual 403 and an authorized one gets
         #                     the form re-rendered for its empty POST.
         #
@@ -243,14 +244,14 @@ class StaffIdentifierParityTests(TestCase):
         for name, method, _requirement in self.object_routes():
             groups['dual' if name in DUAL_METHOD_ROUTES else 'post-only' if method == 'POST'
                    else 'safe-only'].append(name)
-        self.assertEqual(len(groups['dual']), 5)
-        self.assertEqual(len(groups['post-only']), 10)
-        self.assertEqual(len(groups['safe-only']), 17)
+        self.assertEqual(len(groups['dual']), 7)
+        self.assertEqual(len(groups['post-only']), 13)
+        self.assertEqual(len(groups['safe-only']), 20)
         self.assertEqual(set(groups['dual']), set(DUAL_METHOD_ROUTES))
 
     def test_probing_every_identifier_and_method_variant_writes_nothing(self):
         # Includes the wrong-method POSTs against existing rows, which is where an
-        # accidental write would show up on the four dual-method form routes.
+        # accidental write would show up on the seven dual-method form routes.
         before = self.counts()
         for account in (None, self.outsider, self.bare, self.viewer, self.full):
             for name, method, _requirement in self.object_routes():

@@ -675,7 +675,7 @@ class ClinicalDocumentationTests(SimpleTestCase):
         self.assertIn('0243-clinical-editorial-publication-lifecycle.md', entries[0])
         numbers = [int(m.group(1)) for m in re.finditer(r'(?m)^- \[(\d{4}):', index)]
         # 0245 arrives with clinical PR #37; this branch carries 1..244 plus 0246.
-        self.assertEqual(numbers, list(range(1, 245)) + [246])
+        self.assertEqual(numbers, list(range(1, 247)))
         self.assertEqual(numbers[-1], 246)
 
     def test_changelog_entry_is_top_with_single_changes_paragraph(self):

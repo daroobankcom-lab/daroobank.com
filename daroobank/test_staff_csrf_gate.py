@@ -136,7 +136,7 @@ class StaffCsrfGateTests(TestCase):
 
     def test_the_method_classification_matches_the_route_inventory(self):
         names = {name for name in get_resolver().reverse_dict if isinstance(name, str) and name.startswith('staff_')}
-        self.assertEqual(len(names), 59)
+        self.assertEqual(len(names), 69)
         self.assertEqual(POST_ONLY_ROUTES | DUAL_METHOD_ROUTES | AUTH_ROUTES,
                          {'staff_source_review', 'staff_product_review', 'staff_price_review', 'staff_clinical_review',
                           'staff_clinical_publish', 'staff_clinical_publication_rereview',
@@ -148,11 +148,14 @@ class StaffCsrfGateTests(TestCase):
                           'staff_catalog_manual_edit', 'staff_catalog_manual_import',
                           'staff_catalog_manual_import_cancel', 'staff_catalog_manual_swap',
                           'staff_price_observation_action', 'staff_price_promote',
+                          'staff_intelligence_source_check', 'staff_intelligence_check_decide',
+                          'staff_intelligence_finding_review', 'staff_intelligence_source_create',
+                          'staff_intelligence_source_edit', 'staff_intelligence_source_authorize',
                           'staff_login', 'staff_logout'})
-        self.assertEqual(len(POST_ONLY_ROUTES), 11)
-        self.assertEqual(len(DUAL_METHOD_ROUTES), 13)
+        self.assertEqual(len(POST_ONLY_ROUTES), 14)
+        self.assertEqual(len(DUAL_METHOD_ROUTES), 16)
         self.assertEqual(POST_ONLY_ROUTES & DUAL_METHOD_ROUTES, frozenset())
-        self.assertEqual(len(names - POST_ONLY_ROUTES - DUAL_METHOD_ROUTES - AUTH_ROUTES), 33)
+        self.assertEqual(len(names - POST_ONLY_ROUTES - DUAL_METHOD_ROUTES - AUTH_ROUTES), 37)
         self.assertTrue(POST_ONLY_ROUTES <= names and DUAL_METHOD_ROUTES <= names)
         # The POST-only routes are exactly the review/publish/withdraw routes the matrix marks POST.
         self.assertEqual(POST_ONLY_ROUTES, {name for name, _kwargs, method, _requirement in ROUTES
@@ -172,7 +175,7 @@ class StaffCsrfGateTests(TestCase):
                              f'{[(key[0], len(value)) for key, value in seen.items()]}')
         status, body, headers = next(iter(seen))
         self.assertEqual(status, 403)
-        self.assertEqual(len(seen[next(iter(seen))]), 5 * 59)
+        self.assertEqual(len(seen[next(iter(seen))]), 5 * 69)
         header_map = dict(headers)
         self.assertIn('no-store', header_map['cache-control'])
         self.assertEqual(header_map['x-robots-tag'], 'noindex, nofollow')

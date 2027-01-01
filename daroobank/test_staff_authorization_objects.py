@@ -263,7 +263,7 @@ class StaffAuthorizationObjectTests(TestCase):
         return client.get(url) if method == 'GET' else client.post(url, {})
 
     def test_object_routes_are_exactly_the_routes_that_take_a_primary_key(self):
-        self.assertEqual(len(self.object_routes()), 35)
+        self.assertEqual(len(self.object_routes()), 40)
         self.assertEqual(set(self.OBJECT_ROUTES),
                          {name for name, kwargs, _method, _requirement in ROUTES if 'pk' in kwargs})
         self.assertEqual(len(set(self.OBJECT_ROUTES)), len(self.OBJECT_ROUTES))

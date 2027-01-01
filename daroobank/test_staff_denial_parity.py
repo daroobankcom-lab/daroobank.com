@@ -116,8 +116,8 @@ class StaffDenialParityTests(TestCase):
         return {model: model.objects.count() for model in COUNTED_MODELS}
 
     def test_the_row_set_is_the_one_the_parity_checks_compare(self):
-        self.assertEqual(len(OBJECT_ROUTES), 35)
-        self.assertEqual(len(list(self.object_routes())), 35)
+        self.assertEqual(len(OBJECT_ROUTES), 40)
+        self.assertEqual(len(list(self.object_routes())), 40)
         for name, _method, _requirement in self.object_routes():
             with self.subTest(route=name):
                 self.assertTrue(reverse(name, kwargs=self.kwargs_for(name)))

@@ -289,6 +289,7 @@ REFUSE_OUTSIDE_DEBUG = ['catalog/management/commands/inspect_postgresql_access.p
                         'catalog/management/commands/inspect_postgresql_schema.py',
                         'catalog/management/commands/repair_catalog_projection.py',
                         'daroobank/management/commands/seed_demo_data.py',
+                        'sources/management/commands/check_official_sources.py',
                         'staff_security/management/commands/cleanup_staff_login_windows.py',
                         'staff_security/management/commands/list_staff_sessions.py',
                         'staff_security/management/commands/revoke_staff_sessions.py']
@@ -356,7 +357,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = frozenset({
     'docs/LOCAL_REVIEW.md',
 })
 AUTHORIZATION_REVIEW_ABSENT = ('SECRET_KEY', 'secret', 'PostgreSQL role', 'collaborator', 'GitHub')
-AUTHORIZATION_REVIEW_LINES = 226
+AUTHORIZATION_REVIEW_LINES = 236
 CUSTODY_TRIGGER = re.compile(r'who holds the key|key custody|SECRET_KEY|push access|who can push|'
                              r'collaborator', re.I)
 CUSTODY_INSTRUCTION = re.compile(r'\bmust\b|\bshould\b|\bdefine\b|\bschedule\b|\bquarterl|'
@@ -915,7 +916,7 @@ class DebugCouplingTests(SimpleTestCase):
         self.assertRegex(readiness, r'if settings\.DEBUG:\n\s+return False')
         commands = sorted(str(item.relative_to(ROOT)) for item in ROOT.glob('*/management/commands/*.py')
                           if item.name != '__init__.py')
-        self.assertEqual(len(commands), 13, 'the command inventory the plan quotes moved')
+        self.assertEqual(len(commands), 14, 'the command inventory the plan quotes moved')
         gating = [path for path in commands if 'settings.DEBUG' in read(ROOT / path)]
         self.assertEqual(sorted(gating), sorted(REFUSE_OUTSIDE_DEBUG + [REPORTS_DEBUG_AS_FAILURE]))
 

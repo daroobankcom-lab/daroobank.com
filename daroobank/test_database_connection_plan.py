@@ -224,7 +224,7 @@ MEASURED = [
     '(7 tests)', '**145,667** bytes', '<insufficient privilege>', 'pg_signal_backend',
     '9,312 kB', '9,320 kB', '4,664 kB', '**25 ms**', '**48 ms**', '400–440 ms', '13–14 ms',
     '**65 s**', '10,050 dead tuples', '`vacuum_threshold` 50 + `vacuum_scale_factor` 0.2 × 50,000',
-    '**0** unindexed foreign keys', 'all **70** of them', 'Execution Time 2.666 ms',
+    '**0** unindexed foreign keys', 'all **89** of them', 'Execution Time 2.666 ms',
     'shared hit=319', 'Rows Removed by Filter: 49990', 'wall 3.14 ms', 'Execution Time 0.068 ms',
     'shared hit=13 read=2', 'wall 0.48 ms', '**3.51 ms**', '**0.77 ms**', '**17–18 ms**',
     '**480 kB**', '39× on execution time', '4.6× for one cascading delete', '2,619,752 bytes',
@@ -254,14 +254,14 @@ PLAN_DEPENDENCIES = ['ADR 0217', 'ADR 0222', 'ADR 0233', 'ADR 0236', 'BACKUP_REC
                      'daroobank.wsgi.application']
 # The document corpus the plan counts over: every markdown document in `docs/` that this delivery
 # neither writes nor edits.
-CORPUS_COUNT = 274
+CORPUS_COUNT = 276
 DOC_TOKEN_COUNTS = {'statement_timeout': 6, 'replica': 13, 'superuser': 23, 'VACUUM': 3,
                     'standby': 3, 'connect_timeout': 3, 'least privilege': 4, 'CONN_MAX_AGE': 2,
                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 3}
 ABSENT_DOC_TOKENS = ('max_connections', 'autovacuum', 'pooler', 'read replica')
 ABSENT_TREE_TOKENS = ('pgbouncer', 'pgpool', 'psycopg_pool', 'HAProxy', 'pg_stat_statements')
-TREE_FILE_COUNT = 907
-PROJECT_MODULE_COUNT = 159
+TREE_FILE_COUNT = 939
+PROJECT_MODULE_COUNT = 176
 SET_LOCAL_MODULES = {'daroobank/health.py': 1,
                      'staff_security/management/commands/cleanup_staff_login_windows.py': 2,
                      'staff_security/read_limit.py': 2,
@@ -287,10 +287,10 @@ SETTINGS_ENVIRONMENT = ('DAROOBANK_ALLOWED_HOSTS', 'DAROOBANK_DEBUG', 'DAROOBANK
                         'DAROOBANK_TRUST_PROXY_SSL_HEADER', 'POSTGRES_CONN_MAX_AGE',
                         'POSTGRES_PASSWORD', 'POSTGRES_PORT', 'POSTGRES_SSLMODE')
 SETTINGS_ENVIRONMENT_READS = 16
-COMMAND_COUNT = 13
-PROJECT_MODEL_COUNT = 34
+COMMAND_COUNT = 14
+PROJECT_MODEL_COUNT = 42
 DATABASE_ALIASES = ('default',)
-FOREIGN_KEYS = 70
+FOREIGN_KEYS = 89
 UNINDEXED_FOREIGN_KEYS = 0
 EXTENSIONS_FORBIDDEN = ('pg_stat_statements', 'pgcrypto', 'pg_trgm', 'btree_gin', 'pg_buffercache')
 

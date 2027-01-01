@@ -1,6 +1,6 @@
 # Crawler and ingestion architecture
 
-The system includes local CSV candidate staging with development-only successful web intake summaries, and an offline, non-persistent window inspection utility, but no network source adapter, crawler, scheduler, credentials, source permissions or inspected Iranian source API exists. Apart from the explicitly described window inspection and web-intake receipt utilities, the crawler architecture below is design only. Do not operate an adapter or republish data until permission, permitted rate, scope, retention and terms are recorded and validated.
+The system includes local CSV candidate staging with development-only successful web intake summaries, and an offline, non-persistent window inspection utility. [ADR 0246](ARCHITECTURE_DECISIONS/0246-official-source-intelligence.md) adds a development-only subset in `sources/intelligence/`: a source registry, an authorization gate, checkpointed HTTPS JSON reads and fail-closed comparison that only produces findings for a person ([guide](SOURCE_INTELLIGENCE.md)). No real source is registered there. Beyond that subset, no network source adapter, crawler, scheduler, credentials, source permissions or inspected Iranian source API exists. Apart from that subset and the explicitly described window inspection and web-intake receipt utilities, the crawler architecture below is design only. Do not operate an adapter or republish data until permission, permitted rate, scope, retention and terms are recorded and validated.
 
 ## Source discovery gate
 

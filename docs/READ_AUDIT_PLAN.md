@@ -93,8 +93,9 @@ The approved price observation slice of
 editorial publication lifecycle of
 [ADR 0243](ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md) then moved the
 same inventory on this tree to 44 tables, 399 columns, 154 indexes, 196 constraints, 70 foreign
-keys and 46 applied migrations, which `manage.py inspect_postgresql_schema` still reports as
-`no_selected_issues`.
+keys and 46 applied migrations (the same inventory today: 52 tables, 492 columns, 187 indexes,
+252 constraints, 89 foreign keys and 47 applied migrations), which
+`manage.py inspect_postgresql_schema` still reports as `no_selected_issues`.
 
 So the price of the mechanism is not the model; it is that five accepted records measured a system
 in which reads write nothing, and each of them has to be superseded deliberately.

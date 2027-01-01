@@ -83,6 +83,7 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
     'docs/ARCHITECTURE_DECISIONS/0245-price-update-pipeline.md',
+    'docs/ARCHITECTURE_DECISIONS/0246-official-source-intelligence.md',
 )
 # Later documents that are not decision records, kept apart because the tuple above counts records.
 PLANS_ADDED_SINCE_MEASUREMENT = ('docs/LOCAL_REVIEW.md', 'docs/PRODUCTION_DEPLOYMENT_PLAN.md')
@@ -136,7 +137,7 @@ DAROObank_MODULES = 44
 IMPORT_EDGES = 25
 TWO_WAY_PAIRS = 11
 ONE_WAY_PAIRS = 3
-CROSSING_MODULES = 56
+CROSSING_MODULES = 64
 TWO_WAY_PAIR_LIST = ['catalog|clinical', 'catalog|daroobank', 'catalog|ingestion',
                      'catalog|pricing', 'catalog|sources', 'clinical|daroobank',
                      'daroobank|ingestion', 'daroobank|pricing', 'daroobank|sources',
@@ -164,14 +165,14 @@ CLOUD_PROVIDERS = ('aws', 'amazon web services', 'ec2', 'ecs', 'eks', 's3', 'rds
                    'gcp', 'google cloud', 'azure', 'heroku', 'render.com', 'fly.io', 'railway',
                    'digitalocean', 'hetzner', 'ovh', 'linode', 'vultr', 'arvancloud', 'arvan',
                    'sotoon', 'parspack', 'vercel', 'netlify', 'kubernetes', 'openshift')
-DOCUMENTS_NAMING_OWNER = 72
+DOCUMENTS_NAMING_OWNER = 73
 DOCUMENTS_SAYING_NO_OWNER = 34
 DOCUMENTS_NAMING_A_PLACE_QUESTION = 28
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
-DOCUMENTS_NAMING_IRAN = 21
+DOCUMENTS_NAMING_IRAN = 22
 DOCUMENTS_NAMING_A_JURISDICTION = 4
-NON_DOCUMENT_TEXT_FILES = 607
-CODE_AND_CONFIG_FILES = 333
+NON_DOCUMENT_TEXT_FILES = 637
+CODE_AND_CONFIG_FILES = 358
 PLACES_NAMED_IN_NON_TEST_CODE = 2
 QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
                       'daphne', 'whitenoise', 'boto', 'boto3', 'rabbitmq', 'kombu')
@@ -207,8 +208,8 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.20'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 910
-DOCUMENT_POPULATION = 290
+TRACKED_FILES_AFTER = 942
+DOCUMENT_POPULATION = 291
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
 RED_CHECK_COUNT = 54
@@ -280,6 +281,7 @@ RECORDS_AFTER_THIS_ONE = (
     '0243-clinical-editorial-publication-lifecycle.md',
     '0244-ci-supply-chain-plan.md',
     '0245-price-update-pipeline.md',
+    '0246-official-source-intelligence.md',
 )
 RECORDS_ADDED_SINCE_THE_PLAN = 3
 COMMAND_COUNT = owner_constant(BACKUP_SUITE, 'COMMAND_COUNT')
@@ -1336,15 +1338,15 @@ class RelationTests(SimpleTestCase):
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
         self.assertEqual(TRACKED_FILES_AFTER,
-                         TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7 + 9 + 2 + 14 + 1 + 2 + 1 + 2 + 8 + 38 + 2,
+                         TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7 + 9 + 2 + 14 + 1 + 2 + 1 + 2 + 8 + 38 + 2 + 32,
                          'the tree moved: the last terms are the fourteen files the AI-01/AI-02 acceptance adds, the nine files the Stage-A-D delivery '
                          'adds plus the two files of the final manual catalogue UI delivery and the fixed-branch delivery identity JSON, '
-                         'the one test module the AI-05 pricing integrity audit adds, and finally the two files of the AI-01 advisory-lock delivery')
-        self.assertEqual(PROJECT_MODEL_COUNT, 34, 'the model count moved')
+                         'the one test module the AI-05 pricing integrity audit adds, the two files of the AI-01 advisory-lock delivery, and finally the 32 files of the intelligence delivery')
+        self.assertEqual(PROJECT_MODEL_COUNT, 42, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.
-        self.assertEqual(COMMAND_COUNT, 13, 'the command count moved')
-        self.assertEqual(MIGRATION_MODULES, 31, 'the migration-module count moved')
+        self.assertEqual(COMMAND_COUNT, 14, 'the command count moved')
+        self.assertEqual(MIGRATION_MODULES, 32, 'the migration-module count moved')
         login_tokens = 'staff' + '_login|Staff' + 'LoginView|staff' + '/login'
         self.assertNotRegex(read(Path(__file__)), login_tokens,
                             'this suite named the login route, which moves the MFA suite\'s pin '

@@ -94,7 +94,7 @@ because a sentence written here would otherwise move its own count.
 | *"Source/licence expiry … triggers review or withdrawal"* | a display label | staging and presentation publication both succeeded under an expired, rejected claim |
 
 Of the six workflow steps the first sentence promises, three had routes at ADR 0239 measurement:
-draft (8 routes), evidence attachment (1) and review (5), while editorial approval, publication
+draft (9 routes), evidence attachment (1) and review (6), while editorial approval, publication
 and scheduled re-review had 0. Under ADR 0243, synthetic clinical editorial approval (`'approve'`
 review), publication (`staff/clinical/<int:pk>/publish/`), withdrawal
 (`staff/clinical/publications/<int:pk>/withdraw/`) and re-review routes now exist alongside the five
@@ -119,9 +119,9 @@ qualification."*
 | fields on the user model beyond Django's own | 0 — the fields are date_joined, email, first_name, id, is_active, is_staff, is_superuser, last_login, last_name, password, username |
 | model fields anywhere named for a profession, licence, credential or role title | 0 |
 | groups in a freshly migrated database | 0 |
-| permissions in that database | 72, of them 9 custom (63 and 5 at ADR 0239 measurement) |
-| custom permissions | `review_clinicaldraft`, `review_identityworkspace`, `review_pricecandidate`, `review_productcandidate`, `review_sourceclaim`, plus `approve_clinicaldraft`, `publish_clinicaldraft`, `withdraw_clinicalpublication`, `review_clinicalpublication` (ADR 0243) |
-| of the 5 review permissions, help texts that claim more than triage | 1 (`review_clinicaldraft` says *"editorial"* under ADR 0243; the other 4 say *"preliminary"*, down from all 5 at ADR 0239) |
+| permissions in that database | 77, of them 14 custom (63 and 5 at ADR 0239 measurement) |
+| custom permissions | `review_clinicaldraft`, `review_identityworkspace`, `review_pricecandidate`, `review_productcandidate`, `review_sourceclaim`, `review_sourceintelligence` (ADR 0246, with `view_`, `manage_`, `authorize_` and `run_sourceintelligence`), plus `approve_clinicaldraft`, `publish_clinicaldraft`, `withdraw_clinicalpublication`, `review_clinicalpublication` (ADR 0243) |
+| of the 6 review permissions, help texts that claim more than triage | 1 (`review_clinicaldraft` says *"editorial"* under ADR 0243; the other 5 say *"preliminary"*, against all 5 at ADR 0239) |
 | `django.contrib.admin` | not installed, and `daroobank/test_no_django_admin.py` pins that |
 
 Meanwhile the documents ask for a qualified human constantly. Over the 285 documents this delivery
@@ -143,6 +143,7 @@ Eight guards refuse an account the record it wrote, across four apps (six at ADR
 | `clinical/publications.py:432` | publishing or acting against one's own clinical draft (ADR 0243) |
 | `clinical/publications.py:440` | publishing or acting against one's own clinical evidence item (ADR 0243) |
 | `pricing/reviews.py:106-107` | reviewing a price candidate one staged |
+| `sources/intelligence/registry.py:221` | authorizing a source under a claim one recorded (ADR 0246) |
 | `sources/services.py:156-157` | reviewing a claim one recorded |
 
 Measured on the synthetic database with two staff accounts holding the same nine permissions and
@@ -282,8 +283,8 @@ attempt's own transaction so that a refusal could not remove the state the next 
 
 Nothing on the database side objects to any of it. The synthetic cluster holds 0 non-internal
 triggers, 0 event triggers, 0 rules, 0 row-level security policies, 0 tables with row-level
-security enabled and 0 grants to a role other than the owner. It holds 58 CHECK constraints and 70
-foreign keys, and all 70 foreign keys are `NO ACTION`, deferrable, and deferred at session start —
+security enabled and 0 grants to a role other than the owner. It holds 83 CHECK constraints and 89
+foreign keys, and every one of them is `NO ACTION`, deferrable, and deferred at session start —
 which is why the last row of the table above works: `PROTECT` is a Django collector behaviour
 sitting on a deferrable constraint.
 
@@ -308,7 +309,8 @@ reads *"Inspect or delete one bounded batch of old synthetic login windows."* an
 is
 `if not settings.DEBUG: raise CommandError('Only synthetic development environments are supported.')`.
 The only other deletion in project code is
-`staff_security/management/commands/revoke_staff_sessions.py:61`, which deletes sessions.
+`staff_security/management/commands/revoke_staff_sessions.py:61`, which deletes sessions, and three lines in
+`sources/intelligence/checks.py` that clear staged rows no check can still use.
 (`daroobank/postgresql_access.py:51` counts tables whose privilege list includes `TRUNCATE`; it
 deletes nothing.)
 
@@ -317,8 +319,8 @@ deletes nothing.)
 | model fields that name a retention period | 0 |
 | commands that prune candidates, reviews, claims, receipts or presentations | 0 of the 12 |
 | scheduled jobs of any kind | 0 — no line in project code names cron, celery, APScheduler or a periodic task, and the two `interval` lines are `tools/wait_for_database.py` waiting for a server to start |
-| `on_delete` strategies in the models | 57 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
-| foreign keys in the database with an `ON DELETE` action | 0 of 70 — all are `NO ACTION` |
+| `on_delete` strategies in the models | 76 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
+| foreign keys in the database with an `ON DELETE` action | 0 of 89 — all are `NO ACTION` |
 | document lines that mention retention or retaining in the operational document tree; root AI00_* Stage-A handoff reports are excluded from this one absence count | 180 (175 at ADR 0239 measurement) |
 | of those, lines stating a period for a governance record | 0 |
 

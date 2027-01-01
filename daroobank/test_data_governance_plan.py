@@ -69,22 +69,22 @@ APPS = ('catalog', 'clinical', 'pricing', 'ingestion', 'sources', 'staff_securit
 # it; the constant exists so that the plan and the tree cannot drift apart quietly.
 WORKFLOW_STEPS = 6
 STEPS_WITH_ROUTES = 5
-DRAFT_ROUTES = 8
+DRAFT_ROUTES = 9
 EVIDENCE_ROUTES = 1
-REVIEW_ROUTES = 5
+REVIEW_ROUTES = 6
 APPROVAL_ROUTES = 0
 PUBLICATION_ROUTES = 1
 RE_REVIEW_ROUTES = 1
 WITHDRAW_ROUTES = 1
-STAFF_ROUTES = 59
+STAFF_ROUTES = 69
 QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profession', 'licence',
                             'license', 'credential', 'certif')
-QUALIFICATION_LINES = 34
+QUALIFICATION_LINES = 43
 QUALIFICATION_DISCLAIMERS = 2
-CUSTOM_REVIEW_PERMISSIONS = 5
-PERMISSION_ROWS_IN_A_FRESH_DATABASE = 72
+CUSTOM_REVIEW_PERMISSIONS = 6
+PERMISSION_ROWS_IN_A_FRESH_DATABASE = 77
 GROUPS_IN_A_FRESH_DATABASE = 0
-SEPARATION_GUARDS = 8
+SEPARATION_GUARDS = 9
 SEPARATION_DOMAINS = 4
 CLAIM_FIELDS = 13
 CLAIM_REVIEW_FIELDS = 7
@@ -100,8 +100,9 @@ PRESENTATION_RIGHTS_COLUMNS = 0
 PRESENTATION_FOREIGN_KEYS = 0
 REFUSED_PUBLICATION_LAYERS = 5
 ACCEPTED_DATE_VARIANTS = 4
-IMMUTABLE_MODELS = 20
-GUARD_MESSAGES = 40
+IMMUTABLE_MODELS = 23
+EDIT_REFUSING_MODELS = 21
+GUARD_MESSAGES = 44
 BYPASS_LAYERS = 4
 DATABASE_TRIGGERS = 0
 DATABASE_EVENT_TRIGGERS = 0
@@ -111,17 +112,17 @@ DATABASE_NON_OWNER_GRANTS = 0
 # The record states the count it measured on 2026-11-28; the plan states today's, which the
 # API and permissions suite measures live and owns.
 CHECK_CONSTRAINTS_AT_MEASUREMENT = 37
-DEFERRABLE_FOREIGN_KEYS = 70
+DEFERRABLE_FOREIGN_KEYS = 89
 ON_DELETE_ACTIONS = 0
-DIGEST_FIELDS = 31
-DIGEST_COMPARISONS = 15
-DIGEST_COMPARISONS_OUTSIDE_FIXTURE = 11
+DIGEST_FIELDS = 39
+DIGEST_COMPARISONS = 16
+DIGEST_COMPARISONS_OUTSIDE_FIXTURE = 12
 REVIEW_INSPECTION_MODULES = 4
 REVIEW_SERVICES = 5
 CHAINED_RECORDS = 0
-PROTECT_OCCURRENCES = 57
+PROTECT_OCCURRENCES = 76
 REGISTRY_CASCADE = 1
-DELETION_PATHS = 3
+DELETION_PATHS = 6
 DUE_DATE_FIELDS = 2
 SCHEDULERS = 0
 RETENTION_HOURS = 24
@@ -476,8 +477,8 @@ class DataGovernancePlanTests(SimpleTestCase):
                                                      'test_monitoring_response_plan.py')
         self.assertEqual(len([item for item in routes() if 'staff' in item[0]]), STAFF_ROUTES)
         section = self.plan.split('### The standard\'s own sentence, clause by clause')[1].split('###')[0]
-        for phrase in ('three had routes at ADR 0239 measurement', 'draft (8 routes)',
-                       'evidence attachment (1)', 'review (5)', 'editorial approval, publication',
+        for phrase in ('three had routes at ADR 0239 measurement', 'draft (9 routes)',
+                       'evidence attachment (1)', 'review (6)', 'editorial approval, publication',
                        'scheduled re-review had 0', 'staff/clinical/<int:pk>/publish/',
                        'staff/clinical/publications/<int:pk>/withdraw/',
                        'not one of them asks a qualification'):
@@ -539,7 +540,7 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(group_uses, [], 'project code began assigning groups: %s' % group_uses)
         section = self.plan.split('### A qualification cannot be written down')[1].split('###')[0]
         for phrase in ('Thirty project lines', 'fields on the user model beyond Django\'s own',
-                       'groups in a freshly migrated database', 'the other 4 say *"preliminary"*',
+                       'groups in a freshly migrated database', 'the other 5 say *"preliminary"*',
                        '`django.contrib.admin`', 'not installed'):
             with self.subTest(phrase=phrase):
                 self.assertIn(flat(phrase), flat(section), 'the qualification table stopped matching')
@@ -568,7 +569,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                     self.assertIn('preliminary', label, '%s stopped saying preliminary' % name)
         self.assertEqual(sorted(name for _, name, _ in found),
                          ['review_clinicaldraft', 'review_identityworkspace', 'review_pricecandidate',
-                          'review_productcandidate', 'review_sourceclaim'])
+                          'review_productcandidate', 'review_sourceclaim', 'review_sourceintelligence'])
         for name in ('review_clinicaldraft', 'review_identityworkspace', 'review_pricecandidate',
                      'review_productcandidate', 'review_sourceclaim'):
             self.assertIn(name, flat(self.plan), 'the plan stopped listing %s' % name)
@@ -576,7 +577,7 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertIn('0 groups', flat(self.plan).lower())
         self.assertIn('review_clinicaldraft says *"editorial"* under adr 0243', loose(self.plan),
                       'the plan stopped naming the editorial review permission label')
-        self.assertIn('the other 4 say *"preliminary"*', loose(self.plan),
+        self.assertIn('the other 5 say *"preliminary"*', loose(self.plan),
                       'the plan stopped counting the preliminary review permissions')
 
     def test_separation_of_duties_is_six_guards_in_four_apps(self):
@@ -586,7 +587,8 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(len({path.split('/')[0] for path, _, _ in found}), SEPARATION_DOMAINS)
         self.assertEqual(sorted({path for path, _, _ in found}),
                          ['catalog/identity.py', 'catalog/intake.py', 'clinical/publications.py',
-                          'clinical/services.py', 'pricing/reviews.py', 'sources/services.py'])
+                          'clinical/services.py', 'pricing/reviews.py',
+                          'sources/intelligence/registry.py', 'sources/services.py'])
         section = self.plan.split('### Separation of duties is the one control')[1].split('###')[0]
         for site in ('catalog/intake.py:191-192', 'catalog/identity.py:560',
                      'clinical/services.py:234', 'clinical/services.py:245',
@@ -735,18 +737,18 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'the immutability guard messages changed: %d' % len(found))
         models = sorted({klass for klass, _, _, _ in found})
         self.assertEqual(len(models), IMMUTABLE_MODELS)
-        self.assertEqual(models, ['ClinicalDraft', 'ClinicalDraftReview', 'ClinicalPeriodicReview',
+        self.assertEqual(models, ['AppendOnlyRecord', 'ClinicalDraft', 'ClinicalDraftReview', 'ClinicalPeriodicReview',
                                   'ClinicalPublication', 'ClinicalPublicationWithdrawal',
                                   'ClinicalReferenceAssertion', 'FormulationComponent',
                                   'IdentityPackageReview', 'IdentityPackageRevision',
-                                  'ImportReceipt', 'ImportReceiptItem', 'IrcAcknowledgement',
+                                  'ImportReceipt', 'ImportReceiptItem', 'IrcAcknowledgement', 'MonitoredSource',
                                   'PresentationRevision',
                                   'PriceCandidateReview', 'PriceObservationDecision', 'PrivateIdentityRecord',
-                                  'PrivateIdentityRevision', 'ProductCandidateReview',
+                                  'PrivateIdentityRevision', 'ProductCandidateReview', 'SourceCheck',
                                   'SourceClaim', 'SourceClaimReview'])
         edits = [item for item in found if 'cannot be edited' in item[3]]
         deletes = [item for item in found if 'cannot be deleted' in item[3]]
-        self.assertEqual(len(edits), IMMUTABLE_MODELS, 'a model stopped refusing an edit')
+        self.assertEqual(len(edits), EDIT_REFUSING_MODELS, 'a model stopped refusing an edit')
         self.assertEqual(len(deletes), IMMUTABLE_MODELS, 'a model stopped refusing a delete')
         section = self.plan.split('### Protected audit: fourteen models refuse')[1].split('###')[0]
         for phrase in ('Twenty models refuse an in-place edit and a delete at the model layer, '
@@ -908,7 +910,7 @@ class DataGovernancePlanTests(SimpleTestCase):
         self.assertEqual(len(deletions), DELETION_PATHS,
                          'the deletion paths changed: %s' % deletions)
         self.assertEqual(sorted({path for path, _, _ in deletions}),
-                         ['catalog/manual_entry.py',
+                         ['catalog/manual_entry.py', 'sources/intelligence/checks.py',
                           'staff_security/management/commands/' + CLEANUP_FILENAME,
                           'staff_security/management/commands/revoke_staff_sessions.py'])
         due = [line for path in project_modules() for line in project_text(path).splitlines()
@@ -1245,15 +1247,15 @@ class DataGovernancePlanTests(SimpleTestCase):
         # (catalog migrations 0009-0015, the IRC testing helper, new suites and their documents), and
         # the catalog identity-package IRC migration adds one more code file, and
         # the final manual catalogue UI delivery adds two more files (the swap
-        # template and its workflow test module), and the AI-01 per-identity
+        # template and its workflow test module), the AI-01 per-identity
         # advisory-lock delivery adds two more (catalog/write_locks.py and its
-        # concurrency suite).
+        # concurrency suite), and the intelligence delivery adds 32 files.
         tree_files = owner_constant('daroobank/test_database_connection_plan.py', 'TREE_FILE_COUNT')
         self.assertEqual(len(tracked_files()), tree_files + 3,
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2 + 14 + 1 + 2 + 2 + 8 + 38 + 2,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2 + 14 + 1 + 2 + 2 + 8 + 38 + 2 + 32,
                          'the tree moved by more than later deliveries added, including the fixed-branch identity JSON')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

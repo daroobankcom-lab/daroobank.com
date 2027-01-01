@@ -186,10 +186,10 @@ REPLAY = {'stale bytes': 136001, 'fresh bytes': 136541, 'stale dump seconds': 0.
 # guard functions/triggers), and on the merged tree the pricing 0004 anomaly-reasons
 # snapshot table and the catalog 0013 census view with the 0015 protect foreign key,
 # measured from a pg_dump TOC of the final tree.
-REPLAY_LIVE_SHAPE = {'toc entries': 408, 'header toc entries': 412, 'table data': 43, 'tables': 43,
-                     'sequences': 40, 'sequence sets': 40, 'indexes': 86, 'constraints': 68,
-                     'foreign key constraints': 70, 'acl entries': 0, 'public tables': 44,
-                     'applied migrations': 46, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
+REPLAY_LIVE_SHAPE = {'toc entries': 492, 'header toc entries': 496, 'table data': 51, 'tables': 51,
+                     'sequences': 48, 'sequence sets': 48, 'indexes': 107, 'constraints': 80,
+                     'foreign key constraints': 89, 'acl entries': 0, 'public tables': 52,
+                     'applied migrations': 47, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
                      'stale reviews': 1, 'source packages': 2, 'source reviews': 2}
 REPLAY_STAMP = '; Archive created at 2026-11-26 23:37:44 UTC'
 SECOND_RESTORE_ERROR = 'ERROR:  relation "auth_group" already exists'
@@ -207,7 +207,7 @@ GUIDE_PROTECTIONS = ('set -C', 'umask 077', 'An absolute archive path is require
                      'A simple synthetic database name is required.', '-le 63')
 # The flags a recovery into an existing database would need, and the only documents that name them.
 LIVE_RESTORE_TOKENS = ('--clean', '--if-exists', '--create', 'dropdb', 'DROP DATABASE')
-DOCS_MARKDOWN_COUNT = 295
+DOCS_MARKDOWN_COUNT = 297
 DRILL_LINES = 315
 ENCRYPTED_DRILL_LINES = 225
 FIXTURE_LINES = 273
@@ -251,22 +251,23 @@ IMAGE_REFERENCES = {'.github/workflows/checks.yml': {'postgres:16': 2},
                     'Dockerfile.production': {'python:3.11-slim': 1}}
 CI_GATE_FACTS = {'STEP_COUNT': 31, 'RUN_STEP_COUNT': 23, 'USES_COUNT': 8, 'ERROR_ANNOTATIONS': 10,
                  'RUNNER_TEMP_REFERENCES': 37}
-CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, 'constraints': 196,
-                  'foreign keys': 70, 'applied migrations': 46}
+CURRENT_SCHEMA = {'tables': 52, 'columns': 492, 'indexes': 187, 'constraints': 252,
+                  'foreign keys': 89, 'applied migrations': 47}
 READ_AUDIT_PROTOTYPE = {'tables': 33, 'columns': 283, 'indexes': 113}
-SCHEMA_TABLE_COUNT = 44
+SCHEMA_TABLE_COUNT = 52
 UNATTRIBUTED_MODELS = ('catalog.ProductPresentation', 'catalog.PresentationSynonym',
                        'pricing.PriceObservationAnomalyReasonsSnapshot', 'catalog.FormulationComponent',
-                       'ingestion.ImportReceiptItem', 'staff_security.StaffLoginWindow',
-                       'staff_security.PublicReadWindow', 'catalog.IrcHolder',
-                       'catalog.IrcAcknowledgement')
-PROJECT_MODEL_COUNT = 34
-ATTRIBUTED_MODEL_COUNT = 25
-POPULATED_TABLES = 35
+                       'ingestion.ImportReceiptItem', 'sources.SourceCheckRow',
+                       'sources.ExternalRecord', 'sources.SourceFinding',
+                       'staff_security.StaffLoginWindow', 'staff_security.PublicReadWindow',
+                       'catalog.IrcHolder', 'catalog.IrcAcknowledgement')
+PROJECT_MODEL_COUNT = 42
+ATTRIBUTED_MODEL_COUNT = 30
+POPULATED_TABLES = 43
 POPULATED_ROWS = 45
-MIGRATION_MODULES = 31
+MIGRATION_MODULES = 32
 APPLIED_MIGRATIONS = 45
-COMMAND_COUNT = 13
+COMMAND_COUNT = 14
 REQUIREMENTS_LINES = 94
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
@@ -672,9 +673,9 @@ class PinnedInventoryTests(SimpleTestCase):
         audit = read(READ_AUDIT_PLAN)
         for path, text in ((MFA_PLAN, mfa), (READ_AUDIT_PLAN, audit)):
             with self.subTest(suite=path.name):
-                self.assertIn("CURRENT_SCHEMA = {'tables': 44, 'columns': 399, 'indexes': 154, "
-                              "'constraints': 196,\n                  'foreign keys': 70, "
-                              "'applied migrations': 46}", text,
+                self.assertIn("CURRENT_SCHEMA = {'tables': 52, 'columns': 492, 'indexes': 187, "
+                              "'constraints': 252,\n                  'foreign keys': 89, "
+                              "'applied migrations': 47}", text,
                               'the measured schema a new table would move changed on its own')
         self.assertIn("'tables': 33, 'columns': 283, 'indexes': 113", audit,
                       'the read-audit prototype measurement the plan prices option C against moved')
@@ -685,8 +686,8 @@ class PinnedInventoryTests(SimpleTestCase):
         self.assertEqual(len([name for name in names
                               if re.search(r'(?i)backup|dump|archive|recover', name)]), 0)
         flat_plan = flat(read(PLAN))
-        self.assertIn('40 tables', flat_plan)
-        self.assertIn('376', flat_plan)
+        self.assertIn('48 tables', flat_plan)
+        self.assertIn('476', flat_plan)
         self.assertIn('283 columns and 113 indexes', flat_plan)
 
     def test_the_attribution_and_rollback_pins_a_backup_record_would_move(self):

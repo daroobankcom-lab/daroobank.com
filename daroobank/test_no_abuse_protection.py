@@ -105,9 +105,11 @@ class AbuseProtectionShapeTests(SimpleTestCase):
                          'the synthetic environment enabled the login limiter')
         self.assertFalse(settings.PUBLIC_READ_LIMIT_ENABLED,
                          'the synthetic environment enabled the read limiter')
-        self.assertEqual(modules_containing('429'), ['daroobank/middleware.py', 'pricing/staff_views.py'],
-                         'a third place now refuses requests by rate')
-        self.assertEqual(modules_containing('Retry-After'), ['daroobank/middleware.py'],
+        self.assertEqual(modules_containing('429'), ['daroobank/middleware.py', 'pricing/staff_views.py',
+                                                    'sources/intelligence/fetch.py'],
+                         'a third place now refuses requests by rate; the source client only reads a remote 429')
+        self.assertEqual(modules_containing('Retry-After'), ['daroobank/middleware.py',
+                                                            'sources/intelligence/fetch.py'],
                          'the read limiter tells a client when to retry and the login refusal still does not')
         self.assertEqual(modules_importing('staff_security.throttle'), ['pricing/staff_views.py'],
                          'the login limiter is now applied somewhere else')

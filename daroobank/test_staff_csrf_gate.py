@@ -37,13 +37,17 @@ POST_ONLY_ROUTES = frozenset({'staff_source_review', 'staff_product_review', 'st
                               'staff_clinical_review', 'staff_clinical_publish',
                               'staff_clinical_publication_rereview', 'staff_clinical_publication_withdraw',
                               'staff_identity_review', 'staff_catalog_manual_import_cancel',
-                              'staff_price_observation_action', 'staff_price_promote'})
+                              'staff_price_observation_action', 'staff_price_promote',
+                              'staff_intelligence_source_check',
+                              'staff_intelligence_check_decide', 'staff_intelligence_finding_review'})
 DUAL_METHOD_ROUTES = frozenset({'staff_source_create', 'staff_product_upload', 'staff_price_upload',
                                 'staff_clinical_create', 'staff_clinical_revise',
                                 'staff_clinical_reference_create', 'staff_identity_create',
                                 'staff_identity_revise', 'staff_identity_revise_component',
                                 'staff_catalog_manual_create', 'staff_catalog_manual_edit',
-                                'staff_catalog_manual_import', 'staff_catalog_manual_swap'})
+                                'staff_catalog_manual_import', 'staff_catalog_manual_swap',
+                                'staff_intelligence_source_create', 'staff_intelligence_source_edit',
+                                'staff_intelligence_source_authorize'})
 EVIL_ORIGIN = 'https://evil.example'
 
 
@@ -63,7 +67,7 @@ class StaffCsrfGateTests(TestCase):
         cls.rows = build_object_rows(author)
 
     def all_routes(self):
-        """All 43 staff routes with real kwargs where a route takes a row."""
+        """All staff routes with real kwargs where a route takes a row."""
         rows = self.rows
         real = {
             'staff_source_detail': {'pk': rows.claim.pk},
@@ -99,6 +103,14 @@ class StaffCsrfGateTests(TestCase):
             'staff_catalog_manual_edit': {'pk': rows.presentation.pk},
             'staff_import_receipt_detail': {'pk': rows.receipt.pk},
             'staff_import_manifest_inspection': {'pk': rows.receipt.pk},
+            'staff_intelligence_source': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_source_edit': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_source_authorize': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_source_check': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_check': {'pk': rows.intelligence_check.pk},
+            'staff_intelligence_check_decide': {'pk': rows.intelligence_check.pk},
+            'staff_intelligence_finding': {'pk': rows.intelligence_finding.pk},
+            'staff_intelligence_finding_review': {'pk': rows.intelligence_finding.pk},
         }
         for name, kwargs, _method, _requirement in ROUTES:
             yield name, real.get(name, kwargs)
@@ -124,7 +136,7 @@ class StaffCsrfGateTests(TestCase):
 
     def test_the_method_classification_matches_the_route_inventory(self):
         names = {name for name in get_resolver().reverse_dict if isinstance(name, str) and name.startswith('staff_')}
-        self.assertEqual(len(names), 59)
+        self.assertEqual(len(names), 69)
         self.assertEqual(POST_ONLY_ROUTES | DUAL_METHOD_ROUTES | AUTH_ROUTES,
                          {'staff_source_review', 'staff_product_review', 'staff_price_review', 'staff_clinical_review',
                           'staff_clinical_publish', 'staff_clinical_publication_rereview',
@@ -136,11 +148,14 @@ class StaffCsrfGateTests(TestCase):
                           'staff_catalog_manual_edit', 'staff_catalog_manual_import',
                           'staff_catalog_manual_import_cancel', 'staff_catalog_manual_swap',
                           'staff_price_observation_action', 'staff_price_promote',
+                          'staff_intelligence_source_check', 'staff_intelligence_check_decide',
+                          'staff_intelligence_finding_review', 'staff_intelligence_source_create',
+                          'staff_intelligence_source_edit', 'staff_intelligence_source_authorize',
                           'staff_login', 'staff_logout'})
-        self.assertEqual(len(POST_ONLY_ROUTES), 11)
-        self.assertEqual(len(DUAL_METHOD_ROUTES), 13)
+        self.assertEqual(len(POST_ONLY_ROUTES), 14)
+        self.assertEqual(len(DUAL_METHOD_ROUTES), 16)
         self.assertEqual(POST_ONLY_ROUTES & DUAL_METHOD_ROUTES, frozenset())
-        self.assertEqual(len(names - POST_ONLY_ROUTES - DUAL_METHOD_ROUTES - AUTH_ROUTES), 33)
+        self.assertEqual(len(names - POST_ONLY_ROUTES - DUAL_METHOD_ROUTES - AUTH_ROUTES), 37)
         self.assertTrue(POST_ONLY_ROUTES <= names and DUAL_METHOD_ROUTES <= names)
         # The POST-only routes are exactly the review/publish/withdraw routes the matrix marks POST.
         self.assertEqual(POST_ONLY_ROUTES, {name for name, _kwargs, method, _requirement in ROUTES
@@ -160,7 +175,7 @@ class StaffCsrfGateTests(TestCase):
                              f'{[(key[0], len(value)) for key, value in seen.items()]}')
         status, body, headers = next(iter(seen))
         self.assertEqual(status, 403)
-        self.assertEqual(len(seen[next(iter(seen))]), 5 * 59)
+        self.assertEqual(len(seen[next(iter(seen))]), 5 * 69)
         header_map = dict(headers)
         self.assertIn('no-store', header_map['cache-control'])
         self.assertEqual(header_map['x-robots-tag'], 'noindex, nofollow')

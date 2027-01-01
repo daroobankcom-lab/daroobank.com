@@ -103,6 +103,14 @@ class StaffMethodSweepTests(TestCase):
             'staff_catalog_manual_edit': {'pk': rows.presentation.pk},
             'staff_import_receipt_detail': {'pk': rows.receipt.pk},
             'staff_import_manifest_inspection': {'pk': rows.receipt.pk},
+            'staff_intelligence_source': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_source_edit': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_source_authorize': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_source_check': {'pk': rows.intelligence_source.pk},
+            'staff_intelligence_check': {'pk': rows.intelligence_check.pk},
+            'staff_intelligence_check_decide': {'pk': rows.intelligence_check.pk},
+            'staff_intelligence_finding': {'pk': rows.intelligence_finding.pk},
+            'staff_intelligence_finding_review': {'pk': rows.intelligence_finding.pk},
         }
         for name, kwargs, _method, _requirement in ROUTES:
             yield name, real.get(name, kwargs), 'matrix'
@@ -131,11 +139,11 @@ class StaffMethodSweepTests(TestCase):
         groups = {}
         for name, _kwargs, kind in self.all_routes():
             groups.setdefault(self.group_of(name), []).append(name)
-        self.assertEqual(len(groups['safe-only']), 33)
-        self.assertEqual(len(groups['dual']), 13)
-        self.assertEqual(len(groups['post-only']), 11)
+        self.assertEqual(len(groups['safe-only']), 37)
+        self.assertEqual(len(groups['dual']), 16)
+        self.assertEqual(len(groups['post-only']), 14)
         self.assertEqual(sorted(groups['staff_login'] + groups['staff_logout']), list(AUTH_ROUTES))
-        self.assertEqual(sum(len(value) for value in groups.values()), 59)
+        self.assertEqual(sum(len(value) for value in groups.values()), 69)
 
     def test_no_route_accepts_a_destructive_method(self):
         login = reverse('staff_login')

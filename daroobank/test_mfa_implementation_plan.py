@@ -103,8 +103,8 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
                 'daroobank/management/commands/check_deployment_readiness.py',
                 'daroobank/session_guard.py',
                 'daroobank/settings.py']
-PROJECT_MODULE_COUNT = 168
-TEST_MODULE_COUNT = 269
+PROJECT_MODULE_COUNT = 173
+TEST_MODULE_COUNT = 273
 LOGIN_ROUTE_TESTS = 49
 ROUTE_COUNT = 84
 STAFF_ROWS = 69
@@ -118,7 +118,7 @@ MIGRATION_COUNTS = {'catalog': 17, 'clinical': 3, 'ingestion': 2, 'pricing': 6, 
                     'staff_security': 2}
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
-DIGEST_SURFACE = {'salted_hmac': 9, 'constant_time_compare': 7, r'^\s*import hashlib\b': 14,
+DIGEST_SURFACE = {'salted_hmac': 9, 'constant_time_compare': 7, r'^\s*import hashlib\b': 13,
                   r'^\s*import hmac\b': 1}
 LOGIN_MATCH = re.compile(r'staff_login|StaffLoginView|staff/login')
 

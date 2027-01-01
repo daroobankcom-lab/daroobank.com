@@ -89,7 +89,7 @@ GOVERNANCE_OWN_DOCUMENTS = ('docs/DATA_GOVERNANCE_PLAN.md',
                             'docs/PHASE1_RELEASE_EVIDENCE.md',
                             'docs/CHANGELOG.md',
                             'docs/TESTING_STRATEGY.md')
-GOVERNANCE_RETENTION_LINES = 179
+GOVERNANCE_RETENTION_LINES = 180
 HOSTING_SUITE = 'daroobank/test_architecture_hosting_plan.py'
 THIS_SUITE = Path(__file__).resolve().relative_to(ROOT).as_posix()
 
@@ -199,19 +199,19 @@ CITED_RECORDS = ['0232-backup-recovery-plan.md', '0233-database-migration-plan.m
 
 # ── the tree, counted after this delivery lands and updated for ADR 0243 ──
 TRACKED_FILES_AT_MEASUREMENT = 778
-TRACKED_FILES = 902
+TRACKED_FILES = 908
 DOCUMENT_TOTAL_AT_MEASUREMENT = 285
-DOCUMENT_TOTAL = 297
-NON_DOCUMENT_TOTAL = 605
-DOCUMENT_POPULATION = 281
+DOCUMENT_TOTAL = 301
+NON_DOCUMENT_TOTAL = 607
+DOCUMENT_POPULATION = 285
 DOCUMENTS_THIS_DELIVERY_TOUCHES = 12
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 NON_TEST_CODE_FILES_AT_MEASUREMENT = 200
-NON_TEST_CODE_FILES = 262
-NON_TEST_PYTHON_MODULES = 168
-DOCUMENTS_WITH_A_BACKUP_TERM = 94
+NON_TEST_CODE_FILES = 260
+NON_TEST_PYTHON_MODULES = 173
+DOCUMENTS_WITH_A_BACKUP_TERM = 96
 DOCUMENTS_WITH_A_RETENTION_WORD = 86
-DOCUMENTS_WITH_AN_OWNER_WORD = 56
+DOCUMENTS_WITH_AN_OWNER_WORD = 59
 DOCUMENTS_WITH_A_CUSTODY_WORD = 7
 DOCUMENTS_WITH_A_SCHEDULER_WORD = 2
 RETENTION_AND_ARCHIVE = (10, 11)
@@ -429,7 +429,7 @@ LINK_COUNT = owner_constant(LINKS_SUITE, 'LINK_COUNT')
 LINK_COUNT_BEFORE = 1409
 LINKS_THIS_DELIVERY_ADDS = 42
 LINKS_AFTER_THIS_DELIVERY = 17
-LINKS_ADDED_SINCE_MEASUREMENT = 86
+LINKS_ADDED_SINCE_MEASUREMENT = 81
 ADR_COUNT = owner_constant(LINKS_SUITE, 'ADR_COUNT')
 SUITE_LINE_COUNT = owner_constant(LINKS_SUITE, 'SUITE_LINE_COUNT')
 DOCS_MARKDOWN_COUNT = owner_constant(MIGRATION_SUITE, 'DOCS_MARKDOWN_COUNT')
@@ -1500,7 +1500,7 @@ class PinRecountTests(SimpleTestCase):
     def test_the_neighbouring_tree_pins_are_recounted(self):
         self.assertEqual(HOSTING_TRACKED_FILES_AFTER, TRACKED_FILES,
                          'the hosting suite still pins the tracked total from before this delivery')
-        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 603,
+        self.assertEqual(HOSTING_NON_DOCUMENT_TEXT_FILES, 605,
                          'the non-document population this suite joins was not recounted')
         self.assertEqual(HOSTING_CODE_AND_CONFIG_FILES,
                          HOSTING_NON_DOCUMENT_TEXT_FILES - (TEST_MODULE_COUNT - 1),

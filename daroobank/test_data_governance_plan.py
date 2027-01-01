@@ -79,7 +79,7 @@ WITHDRAW_ROUTES = 1
 STAFF_ROUTES = 69
 QUALIFICATION_VOCABULARY = ('pharmacist', 'physician', 'qualification', 'profession', 'licence',
                             'license', 'credential', 'certif')
-QUALIFICATION_LINES = 39
+QUALIFICATION_LINES = 34
 QUALIFICATION_DISCLAIMERS = 2
 CUSTOM_REVIEW_PERMISSIONS = 6
 PERMISSION_ROWS_IN_A_FRESH_DATABASE = 77
@@ -131,7 +131,7 @@ BATCH_LIMIT = 500
 # Root AI00_* reports quote retention failures and operational prose; counting those reports would
 # make the measurement depend on the report being written. The document population and phrase pins
 # below still include those reports, while this absence measurement deliberately does not.
-RETENTION_DOCUMENT_LINES = 179
+RETENTION_DOCUMENT_LINES = 180
 RETENTION_PERIODS_STATED = 0
 RETENTION_DURATION_LINES = 2
 DOCUMENTS_SAYING_RETENTION_PERIOD = 6
@@ -141,9 +141,9 @@ DECISION_COUNT = 8
 VERIFICATION_COUNT = 8
 RED_CHECK_COUNT = 77
 TEST_COUNT = 35
-DOCUMENT_POPULATION = 276
+DOCUMENT_POPULATION = 285
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
-DOCUMENTS_SAYING_QUALIFIED = 14
+DOCUMENTS_SAYING_QUALIFIED = 15
 DOCUMENTS_SAYING_CLINICAL_REVIEW = 24
 DOCUMENTS_SAYING_LEGAL_REVIEW = 10
 DOCUMENTS_SAYING_SIGN_OFF = 6
@@ -153,7 +153,7 @@ DOCUMENTS_SAYING_DATA_CLASSIFICATION = 3
 DOCUMENTS_SAYING_PUBLICATION_APPROVAL = 3
 DOCUMENTS_SAYING_SOURCE_RIGHTS = 67
 DOCUMENTS_SAYING_GDPR = 0
-DOCUMENTS_SAYING_TERMS_OF_USE = 0
+DOCUMENTS_SAYING_TERMS_OF_USE = 1
 DATABASE_TABLES = 38
 TRACKED_FILES_AT_MEASUREMENT = 753
 TRACKED_FILES_AFTER = 756
@@ -1253,7 +1253,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2 + 14 + 1 + 2 + 2 + 8 + 32,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2 + 14 + 1 + 2 + 2 + 8 + 38,
                          'the tree moved by more than later deliveries added, including the fixed-branch identity JSON')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

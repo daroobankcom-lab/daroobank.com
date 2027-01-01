@@ -73,11 +73,11 @@ destroys per run, so no fact here depends on data anybody produced by hand. Beha
 measured by calling the project's own service functions with the repository's own example files
 (`examples/product_candidates.synthetic.csv`, `examples/price_candidates.synthetic.csv`), not a
 reconstruction of them. Tree facts at ADR 0239 measurement came from the 753 tracked files standing before that delivery,
-and from the 756 files that delivery left behind: 276 documents under `docs/`, 239 decision
+and from the 756 files that delivery left behind: 285 documents under `docs/`, 239 decision
 records, 246 test modules, 55 routes of which 43 were staff routes, 12 management commands and 33
 tables. On the current tree (after ADRs 0242–0243): 779 tracked files, 284 documents under `docs/`,
 244 decision records, 251 test modules, 63 routes of which 48 are staff routes (and 15 non-staff),
-12 management commands, 29 project models and 38 tables. Phrase counts over documents are stated against the 276 this delivery does not write,
+12 management commands, 29 project models and 38 tables. Phrase counts over documents are stated against the 285 this delivery does not write,
 because a sentence written here would otherwise move its own count.
 
 ### The standard's own sentence, clause by clause
@@ -124,7 +124,7 @@ qualification."*
 | of the 6 review permissions, help texts that claim more than triage | 1 (`review_clinicaldraft` says *"editorial"* under ADR 0243; the other 5 say *"preliminary"*, against all 5 at ADR 0239) |
 | `django.contrib.admin` | not installed, and `daroobank/test_no_django_admin.py` pins that |
 
-Meanwhile the documents ask for a qualified human constantly. Over the 276 documents this delivery
+Meanwhile the documents ask for a qualified human constantly. Over the 285 documents this delivery
 does not write, 12 say `qualified`, 23 say `clinical review`, 8 say `legal review`, 6 say
 `sign-off`, 7 say `clinical governance`, 12 say `consent` and 3 say `data classification`. None of
 them can be satisfied by anything the schema can store, because a qualification is not
@@ -319,9 +319,9 @@ deletes nothing.)
 | model fields that name a retention period | 0 |
 | commands that prune candidates, reviews, claims, receipts or presentations | 0 of the 12 |
 | scheduled jobs of any kind | 0 — no line in project code names cron, celery, APScheduler or a periodic task, and the two `interval` lines are `tools/wait_for_database.py` waiting for a server to start |
-| `on_delete` strategies in the models | 76 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
-| foreign keys in the database with an `ON DELETE` action | 0 of 89 — all are `NO ACTION` |
-| document lines that mention retention or retaining in the operational document tree; root AI00_* Stage-A handoff reports are excluded from this one absence count | 179 (175 at ADR 0239 measurement) |
+| `on_delete` strategies in the models | 57 occurrences, all `PROTECT` (38 at ADR 0239 measurement) |
+| foreign keys in the database with an `ON DELETE` action | 0 of 70 — all are `NO ACTION` |
+| document lines that mention retention or retaining in the operational document tree; root AI00_* Stage-A handoff reports are excluded from this one absence count | 180 (175 at ADR 0239 measurement) |
 | of those, lines stating a period for a governance record | 0 |
 
 The two document lines that do pair keeping with a duration — in

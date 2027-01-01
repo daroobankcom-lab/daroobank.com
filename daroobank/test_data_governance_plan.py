@@ -1245,13 +1245,15 @@ class DataGovernancePlanTests(SimpleTestCase):
         # (catalog migrations 0009-0015, the IRC testing helper, new suites and their documents), and
         # the catalog identity-package IRC migration adds one more code file, and
         # the final manual catalogue UI delivery adds two more files (the swap
-        # template and its workflow test module).
+        # template and its workflow test module), and the AI-01 per-identity
+        # advisory-lock delivery adds two more (catalog/write_locks.py and its
+        # concurrency suite).
         tree_files = owner_constant('daroobank/test_database_connection_plan.py', 'TREE_FILE_COUNT')
         self.assertEqual(len(tracked_files()), tree_files + 3,
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2 + 14 + 1 + 2 + 2 + 8 + 38,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2 + 14 + 1 + 2 + 2 + 8 + 38 + 2,
                          'the tree moved by more than later deliveries added, including the fixed-branch identity JSON')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

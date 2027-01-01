@@ -33,3 +33,17 @@ def valid_private_source_url(value):
 def valid_review_reason(value):
     return (isinstance(value, str) and 12 <= len(value.strip()) <= 1000
             and not has_forbidden_multiline_control(value))
+
+
+def valid_meaningful_reason(value, *, max_length=1000):
+    """Require visible, meaningful text without inventing a minimum length.
+
+    Letters and numbers are the smallest useful justification.  In particular,
+    whitespace, zero-width characters, bidi controls, punctuation and symbols
+    alone do not become a reviewer explanation merely because they are non-empty.
+    Control and surrogate characters are rejected before trimming as elsewhere in
+    the staff forms.
+    """
+    return (isinstance(value, str) and len(value) <= max_length
+            and not has_forbidden_multiline_control(value)
+            and any(unicodedata.category(char)[0] in 'LN' for char in value))

@@ -178,12 +178,13 @@ DOCS_ADDED_SINCE_MEASUREMENT = (
     'docs/ARCHITECTURE_DECISIONS/0242-price-observation-publication.md',
     'docs/ARCHITECTURE_DECISIONS/0243-clinical-editorial-publication-lifecycle.md',
     'docs/ARCHITECTURE_DECISIONS/0244-ci-supply-chain-plan.md',
+    'docs/ARCHITECTURE_DECISIONS/0247-price-observation-fresh-review.md',
     'docs/CI_SUPPLY_CHAIN_PLAN.md',
     'docs/PRODUCTION_DEPLOYMENT_PLAN.md',
     'docs/LOCAL_REVIEW.md',
 )
 # The suites those deliveries wrote. Like the documents, they are files the plan could not count.
-SUITES_ADDED_SINCE_MEASUREMENT = 8
+SUITES_ADDED_SINCE_MEASUREMENT = 9
 
 
 def read(path):
@@ -506,7 +507,8 @@ class DataGovernancePlanTests(SimpleTestCase):
                                                          'catalog/models.py:44',
                                                          'catalog/services.py:67',
                                                          'daroobank/demo_data.py:46',
-                                                         'pricing/approvals.py:289',
+                                                         'pricing/approvals.py:467',
+                                                         'pricing/approvals.py:518',
                                                          'pricing/models.py:174'],
                          'project code began writing the publication state: %s' % writers)
         self.assertIn('verified_at = models.DateTimeField(null=True, blank=True)', writers[2][1],
@@ -1255,7 +1257,7 @@ class DataGovernancePlanTests(SimpleTestCase):
                          'tracked files stopped matching the connection suite TREE_FILE_COUNT + 3')
         self.assertEqual(len(tracked_files()),
                          TRACKED_FILES_AFTER + SUITES_ADDED_SINCE_MEASUREMENT
-                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2 + 14 + 1 + 2 + 2 + 8 + 38 + 2 + 32,
+                         + len(DOCS_ADDED_SINCE_MEASUREMENT) + 9 + 9 + 1 + 32 + 7 + 9 + 2 + 14 + 1 + 2 + 2 + 8 + 38 + 2 + 32 + 1,
                          'the tree moved by more than later deliveries added, including the fixed-branch identity JSON')
         self.assertEqual(TRACKED_FILES_AFTER, TRACKED_FILES_AT_MEASUREMENT + 3,
                          'the two totals the plan states are not three files apart')

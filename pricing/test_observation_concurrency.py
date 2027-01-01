@@ -20,7 +20,7 @@ from catalog.models import ProductPresentation
 from ingestion.receipts import stage_price_with_receipt
 from pricing import approvals
 from pricing.approvals import (ObservationConflict, approve, create_draft,
-                               publish, reject, submit_for_review)
+                               publish, reject, re_review, submit_for_review)
 from pricing.models import PriceCandidate, PriceObservation, PriceObservationDecision
 from pricing.pipeline import promote_accepted_candidate
 from pricing.reviews import product_fingerprint, record_preliminary_review
@@ -100,6 +100,123 @@ class ObservationConcurrencyTests(TransactionTestCase):
         self.observation.refresh_from_db()
         self.assertEqual(self.observation.status, PriceObservation.STATUS_APPROVED)
         self.assertIsNotNone(self.observation.verified_at)
+
+    def test_two_reviewers_start_one_fresh_cycle(self):
+        submit_for_review(self.observation, actor=self.author)
+        approve(self.observation, reviewer=self.reviewers[0])
+        third = get_user_model().objects.create_user('obs-conc-fresh-third', is_staff=True)
+        third.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label='pricing',
+            codename__in=['view_pricecandidate', 'review_pricecandidate']))
+        results = self.race([
+            (lambda actor: re_review(self.observation, reviewer=actor,
+                                     reason='بازبینی تازه برای تغییر شواهد'),
+             self.reviewers[1]),
+            (lambda actor: re_review(self.observation, reviewer=actor,
+                                     reason='بازبینی تازه برای تغییر شواهد'), third),
+        ])
+        self.assertCountEqual(results, ['ok', 'conflict'])
+        self.observation.refresh_from_db()
+        self.assertEqual(self.observation.status, PriceObservation.STATUS_SUBMITTED)
+        self.assertEqual(self.observation.review_cycle, 2)
+        self.assertTrue(self.observation.re_review_required)
+        self.assertEqual(self.observation.decisions.filter(
+            action=PriceObservationDecision.SUBMIT).count(), 2)
+        self.assertEqual(self.observation.decisions.filter(
+            action=PriceObservationDecision.APPROVE).count(), 1)
+
+    def test_two_fresh_reviewers_approve_only_once(self):
+        submit_for_review(self.observation, actor=self.author)
+        approve(self.observation, reviewer=self.reviewers[0])
+        re_review(self.observation, reviewer=self.reviewers[1],
+                  reason='دوره تازه برای بررسی مستقل')
+        third = get_user_model().objects.create_user('obs-conc-fresh-approver', is_staff=True)
+        third.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label='pricing',
+            codename__in=['view_pricecandidate', 'review_pricecandidate']))
+        results = self.race([
+            (lambda actor: approve(self.observation, reviewer=actor), self.reviewers[1]),
+            (lambda actor: approve(self.observation, reviewer=actor), third),
+        ])
+        self.assertCountEqual(results, ['ok', 'conflict'])
+        self.observation.refresh_from_db()
+        self.assertEqual(self.observation.status, PriceObservation.STATUS_APPROVED)
+        self.assertEqual(self.observation.review_cycle, 2)
+        self.assertFalse(self.observation.re_review_required)
+        self.assertEqual(self.observation.decisions.filter(
+            action=PriceObservationDecision.APPROVE).count(), 2)
+
+    def test_re_review_rechecks_account_inside_transaction(self):
+        submit_for_review(self.observation, actor=self.author)
+        approve(self.observation, reviewer=self.reviewers[0])
+        permission = Permission.objects.get(content_type__app_label='pricing',
+                                            codename='review_pricecandidate')
+        before = list(self.observation.decisions.values_list('pk', flat=True))
+        for withdrawn in ('permission', 'active'):
+            with self.subTest(withdrawn=withdrawn):
+                account = get_user_model().objects.get(pk=self.reviewers[1].pk)
+                account.user_permissions.add(permission)
+                get_user_model().objects.filter(pk=account.pk).update(is_active=True)
+                account = get_user_model().objects.get(pk=account.pk)
+                self.assertTrue(account.has_perm('pricing.review_pricecandidate'))
+
+                def attempt():
+                    try:
+                        re_review(self.observation, reviewer=account,
+                                  reason='درخواست بازبینی تازه')
+                        return 'ok'
+                    except PermissionDenied:
+                        return 'denied'
+
+                def withdraw():
+                    if withdrawn == 'permission':
+                        get_user_model().objects.get(pk=account.pk).user_permissions.remove(permission)
+                    else:
+                        get_user_model().objects.filter(pk=account.pk).update(is_active=False)
+
+                self.assertEqual(self.change_while_waiting(
+                    PriceObservation.objects.filter(pk=self.observation.pk), attempt, withdraw),
+                    'denied')
+                self.observation.refresh_from_db()
+                self.assertEqual(self.observation.status, PriceObservation.STATUS_APPROVED)
+                self.assertEqual(list(self.observation.decisions.values_list('pk', flat=True)), before)
+
+    def test_fresh_approval_rechecks_account_inside_transaction(self):
+        submit_for_review(self.observation, actor=self.author)
+        approve(self.observation, reviewer=self.reviewers[0])
+        re_review(self.observation, reviewer=self.reviewers[1],
+                  reason='دوره تازه برای تأیید مستقل')
+        permission = Permission.objects.get(content_type__app_label='pricing',
+                                            codename='review_pricecandidate')
+        for withdrawn in ('permission', 'active'):
+            with self.subTest(withdrawn=withdrawn):
+                account = get_user_model().objects.get(pk=self.reviewers[1].pk)
+                account.user_permissions.add(permission)
+                get_user_model().objects.filter(pk=account.pk).update(is_active=True)
+                account = get_user_model().objects.get(pk=account.pk)
+                self.assertTrue(account.has_perm('pricing.review_pricecandidate'))
+
+                def attempt():
+                    try:
+                        approve(self.observation, reviewer=account)
+                        return 'ok'
+                    except PermissionDenied:
+                        return 'denied'
+
+                def withdraw():
+                    if withdrawn == 'permission':
+                        get_user_model().objects.get(pk=account.pk).user_permissions.remove(permission)
+                    else:
+                        get_user_model().objects.filter(pk=account.pk).update(is_active=False)
+
+                self.assertEqual(self.change_while_waiting(
+                    PriceObservation.objects.filter(pk=self.observation.pk), attempt, withdraw),
+                    'denied')
+                self.observation.refresh_from_db()
+                self.assertEqual(self.observation.status, PriceObservation.STATUS_SUBMITTED)
+                self.assertTrue(self.observation.re_review_required)
+                self.assertEqual(self.observation.decisions.filter(
+                    action=PriceObservationDecision.APPROVE).count(), 1)
 
     def test_two_authors_submit_once(self):
         results = self.race([

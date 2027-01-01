@@ -197,6 +197,23 @@ class PriceObservation(models.Model):
     # observation can only be published with a recorded reason.
     anomaly_reasons = FlagListField(default=list, blank=True)
 
+    @property
+    def _latest_decision(self):
+        return self.decisions.order_by('-pk').first()
+
+    @property
+    def review_cycle(self):
+        """Cycle derived from append-only history, not a second mutable state."""
+        latest = self._latest_decision
+        return latest.review_cycle if latest is not None else 1
+
+    @property
+    def re_review_required(self):
+        """Whether the latest submitted transition is a fresh-cycle request."""
+        latest = self._latest_decision
+        return bool(latest is not None and latest.re_review_request
+                    and self.status == self.STATUS_SUBMITTED)
+
     class Meta:
         constraints = [
             models.CheckConstraint(
@@ -303,7 +320,47 @@ class PriceObservationDecision(models.Model):
     )
     action = models.CharField(max_length=16, choices=ACTIONS)
     reason = models.TextField(max_length=1000, blank=True)
+    # Cycle, request marker, previous decision ID, and the exact candidate/package
+    # snapshots are kept together so old decisions remain self-describing without
+    # adding a parallel audit table or another foreign key.  Legacy rows have an
+    # empty snapshot and retain the existing current-row publication checks.
+    review_snapshot = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    def _snapshot_value(self, key, default):
+        value = self.review_snapshot.get(key, default) if isinstance(self.review_snapshot, dict) else default
+        return value
+
+    @property
+    def review_cycle(self):
+        value = self._snapshot_value('review_cycle', 1)
+        return value if type(value) is int and value >= 1 else 1
+
+    @property
+    def re_review_request(self):
+        return self._snapshot_value('re_review_request', False) is True
+
+    @property
+    def re_review_reasons(self):
+        value = self._snapshot_value('re_review_reasons', [])
+        if not isinstance(value, list):
+            return []
+        return [item for item in value if isinstance(item, str)]
+
+    @property
+    def previous_decision_id(self):
+        value = self._snapshot_value('previous_decision_id', None)
+        return value if type(value) is int and value > 0 else None
+
+    @property
+    def evidence_sha256(self):
+        value = self._snapshot_value('candidate_sha256', '')
+        return value if isinstance(value, str) else ''
+
+    @property
+    def package_sha256(self):
+        value = self._snapshot_value('package_sha256', '')
+        return value if isinstance(value, str) else ''
 
     class Meta:
         ordering = ['-pk']

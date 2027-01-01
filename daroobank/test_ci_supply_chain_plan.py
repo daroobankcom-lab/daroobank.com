@@ -518,7 +518,7 @@ class PinReadingTests(SimpleTestCase):
                           module + ' does not exclude the new record')
         joined = ' '.join(str(item) for item in governance.DOCS_ADDED_SINCE_MEASUREMENT)
         self.assertIn('CI_SUPPLY_CHAIN_PLAN.md', joined)
-        self.assertEqual(governance.SUITES_ADDED_SINCE_MEASUREMENT, 8,
+        self.assertEqual(governance.SUITES_ADDED_SINCE_MEASUREMENT, 9,
                          'the governance suite count moved with this delivery')
         # The record number queue: 0243 is the clinical record, 0244 is this delivery,
         # and 0245 is the price-update pipeline record that followed it.
@@ -526,4 +526,4 @@ class PinReadingTests(SimpleTestCase):
             r'(?m)^- \[(\d{4}):', read(ADR_INDEX))]
         self.assertEqual(numbers, list(range(1, len(numbers) + 1)),
                          'the record numbers are not contiguous')
-        self.assertEqual(numbers[-1], 246, 'the highest record is not the one this suite names')
+        self.assertEqual(numbers[-1], 247, 'the highest record is not the one this suite names')

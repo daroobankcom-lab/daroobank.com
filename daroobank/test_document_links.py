@@ -33,12 +33,12 @@ EXTERNAL = ('http://', 'https://', 'mailto:')
 SUITE_LINE = re.compile(r'^Suite:\s*(.*)$')
 MODULE = re.compile(r'`([^`]+\.py)`')
 # Measured, so that a scan which silently finds nothing cannot pass.
-DOCUMENT_COUNT = 298
-ADR_COUNT = 246
-LINK_COUNT = 1568
+DOCUMENT_COUNT = 299
+ADR_COUNT = 247
+LINK_COUNT = 1570
 EXTERNAL_COUNT = 33
 ANCHOR_COUNT = 34
-SUITE_LINE_COUNT = 36
+SUITE_LINE_COUNT = 37
 
 
 def documents():
@@ -98,8 +98,9 @@ class DocumentSetTests(SimpleTestCase):
         self.assertEqual(len(records), ADR_COUNT)
         numbers = [int(record.name[:4]) for record in records]
         self.assertEqual(len(set(numbers)), len(numbers), 'two decision records share a number')
-        # 0245 (price-update pipeline) and 0246 (source intelligence) both stand on main.
-        self.assertEqual(numbers, list(range(1, 247)),
+        # 0245 (price-update pipeline), 0246 (source intelligence), and 0247
+        # (fresh price review) are contiguous on this branch.
+        self.assertEqual(numbers, list(range(1, 248)),
                          'a decision record number is missing, so a record was deleted rather than superseded')
 
     def test_no_document_is_orphaned(self):

@@ -164,14 +164,14 @@ CLOUD_PROVIDERS = ('aws', 'amazon web services', 'ec2', 'ecs', 'eks', 's3', 'rds
                    'gcp', 'google cloud', 'azure', 'heroku', 'render.com', 'fly.io', 'railway',
                    'digitalocean', 'hetzner', 'ovh', 'linode', 'vultr', 'arvancloud', 'arvan',
                    'sotoon', 'parspack', 'vercel', 'netlify', 'kubernetes', 'openshift')
-DOCUMENTS_NAMING_OWNER = 67
-DOCUMENTS_SAYING_NO_OWNER = 33
-DOCUMENTS_NAMING_A_PLACE_QUESTION = 26
+DOCUMENTS_NAMING_OWNER = 72
+DOCUMENTS_SAYING_NO_OWNER = 34
+DOCUMENTS_NAMING_A_PLACE_QUESTION = 28
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
-DOCUMENTS_NAMING_IRAN = 17
-DOCUMENTS_NAMING_A_JURISDICTION = 2
-NON_DOCUMENT_TEXT_FILES = 573
-CODE_AND_CONFIG_FILES = 309
+DOCUMENTS_NAMING_IRAN = 21
+DOCUMENTS_NAMING_A_JURISDICTION = 4
+NON_DOCUMENT_TEXT_FILES = 605
+CODE_AND_CONFIG_FILES = 332
 PLACES_NAMED_IN_NON_TEST_CODE = 2
 QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
                       'daphne', 'whitenoise', 'boto', 'boto3', 'rabbitmq', 'kombu')
@@ -207,8 +207,8 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.20'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 870
-DOCUMENT_POPULATION = 284
+TRACKED_FILES_AFTER = 908
+DOCUMENT_POPULATION = 290
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
 RED_CHECK_COUNT = 54
@@ -1336,7 +1336,7 @@ class RelationTests(SimpleTestCase):
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
         self.assertEqual(TRACKED_FILES_AFTER,
-                         TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7 + 9 + 2 + 14 + 1 + 2 + 1 + 2 + 8,
+                         TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7 + 9 + 2 + 14 + 1 + 2 + 1 + 2 + 8 + 38,
                          'the tree moved: the last terms are the fourteen files the AI-01/AI-02 acceptance adds, the nine files the Stage-A-D delivery '
                          'adds plus the two files of the final manual catalogue UI delivery and the fixed-branch delivery identity JSON, '
                          'and finally the one test module the AI-05 pricing integrity audit adds')

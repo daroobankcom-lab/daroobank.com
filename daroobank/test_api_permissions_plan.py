@@ -8,7 +8,7 @@ tests pinning the plan to the live tree:
 
 * 84 named routes (69 `staff_*` under `STAFF_PORTAL_ENABLED = DEBUG`, 15 non-staff including
   5 `/api/v1/*` and 2 `health_*`), with **0** `@permission_required` or `@staff_member_required`
-  decorators (`41` inline, `2` `scan_response`-delegated, `3` downstream-service `inspect_lineage`/
+  decorators (`62` inline, `2` `scan_response`-delegated, `3` downstream-service `inspect_lineage`/
   `inspect_manifest` guards, `2` decorator-free auth CBVs, `2` decorator-free health probes);
 * 62 `all of`, 4 `any of` and 1 `is_staff`-only matrix route using 24 of 85 `auth_permission` rows,
   `StaffLoginView` accepting `PUT` (HTTP 200, unauthenticated) and overriding `LOGIN_REDIRECT_URL`;
@@ -377,10 +377,10 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         self.assertEqual(by_app, {'daroobank': 3, 'catalog': 32, 'pricing': 12, 'ingestion': 4, 'clinical': 17, 'sources': 16})
         self.assertEqual(perm_decorators, [])
         self.assertEqual(login_required_count, 67)
-        self.assertEqual((safe_count, dual_count, post_count), (46, 13, 11))
+        self.assertEqual((safe_count, dual_count, post_count), (50, 16, 14))
         self.assertEqual(cbv_names, {'staff_login', 'staff_logout'})
         self.assertEqual(health_names, {'health_live', 'health_ready'})
-        self.assertEqual(len(inline_routes), 52)
+        self.assertEqual(len(inline_routes), 62)
         self.assertEqual(helper_routes, HELPER_DELEGATED_ROUTES)
         self.assertEqual(service_routes, SERVICE_DELEGATED_ROUTES)
 
@@ -392,7 +392,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
         counts = {'all': 0, 'any': 0, 'staff': 0}
         for _name, _kwargs, _method, req in ROUTES:
             counts[req[0]] += 1
-        self.assertEqual(counts, {'all': 52, 'any': 4, 'staff': 1})
+        self.assertEqual(counts, {'all': 62, 'any': 4, 'staff': 1})
         self.assertEqual([row['name'] for row in authorization_review.public_rows()
                           if row['pattern'].startswith('api/v1/')],
                          ['search_api', 'openapi_document', 'presentation_api',

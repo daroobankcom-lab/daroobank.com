@@ -186,9 +186,9 @@ REPLAY = {'stale bytes': 136001, 'fresh bytes': 136541, 'stale dump seconds': 0.
 # guard functions/triggers), and on the merged tree the pricing 0004 anomaly-reasons
 # snapshot table and the catalog 0013 census view with the 0015 protect foreign key,
 # measured from a pg_dump TOC of the final tree.
-REPLAY_LIVE_SHAPE = {'toc entries': 408, 'header toc entries': 412, 'table data': 43, 'tables': 43,
-                     'sequences': 40, 'sequence sets': 40, 'indexes': 86, 'constraints': 68,
-                     'foreign key constraints': 70, 'acl entries': 0, 'public tables': 44,
+REPLAY_LIVE_SHAPE = {'toc entries': 492, 'header toc entries': 496, 'table data': 51, 'tables': 51,
+                     'sequences': 48, 'sequence sets': 48, 'indexes': 107, 'constraints': 80,
+                     'foreign key constraints': 89, 'acl entries': 0, 'public tables': 52,
                      'applied migrations': 47, 'accounts': 3, 'sessions': 0, 'stale packages': 1,
                      'stale reviews': 1, 'source packages': 2, 'source reviews': 2}
 REPLAY_STAMP = '; Archive created at 2026-11-26 23:37:44 UTC'

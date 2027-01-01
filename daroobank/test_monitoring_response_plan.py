@@ -284,7 +284,7 @@ MEASURED = [
 # Tokens whose absence is counted over documents, with the document count each was measured at.
 # The corpus excludes the nine documents this delivery writes or edits, so these are the documents
 # that reported the absence before it, not the ones repeating it after.
-CORPUS_COUNT = 277
+CORPUS_COUNT = 279
 DOC_TOKEN_COUNTS = {'alert': 19, 'alerting': 4, 'incident': 28, 'on-call': 2, 'dashboard': 7,
                     'severity': 1, 'telemetry': 1, 'incident response': 1, 'data steward': 1}
 ABSENT_TOKENS = ['oncall', 'severity level', 'priority level', 'duty roster', 'alarm',
@@ -314,7 +314,7 @@ PUBLIC_ROUTE_COUNT = 8
 URLS_LINES = 101
 HEALTH_LINES = 41
 HEALTH_DEFINITIONS = ['database_ready', '_probe', 'live', 'ready']
-PROJECT_MODULE_COUNT = 159
+PROJECT_MODULE_COUNT = 176
 MIDDLEWARE_COUNT = 13
 PROJECT_MIDDLEWARE_COUNT = 8
 PROJECT_MODEL_COUNT = 42

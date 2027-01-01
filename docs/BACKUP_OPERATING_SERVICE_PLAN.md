@@ -57,12 +57,12 @@ Every number in this section came from one of three places, and each is named so
 tell a repository fact from a machine fact.
 
 * **The tree.** Counts of files, lines, records, tests and words are over `git ls-files` on 2026-12-22:
-  831 tracked paths (778 tracked paths after ADRs 0242–0243), of which 301 end in `.md` and 607
+  831 tracked paths (778 tracked paths after ADRs 0242–0243), of which 303 end in `.md` and 639
   do not. Of those 539, 224 are
   non-test code, configuration or template files (`.py`, `.cjs`, `.js`, `.yaml`, `.yml`, `.toml`,
   `.cfg`, `.ini`, `.html`, `.sh`, excluding `test_*.py`, `tests.py` and every migration; 193 at ADR 0241 measurement), and 136 are
   non-test Python modules (140 at ADR 0241 measurement); adding only a test module leaves both populations unchanged.
-  Every count phrased as *"N documents"* runs over 285 documents — the 301 tracked ones minus the
+  Every count phrased as *"N documents"* runs over 287 documents — the 303 tracked ones minus the
   twelve this delivery writes or edits: this plan, its record, the record index, the release-evidence
   table, the changelog and the testing strategy, plus the six neighbours that gain one line each —
   [the backup and recovery plan](BACKUP_RECOVERY_PLAN.md),
@@ -133,7 +133,7 @@ The gate asks for *"scheduled isolated restore drills"*. Nothing in this reposit
   prefix `daroobank-synthetic-restore-`, assert its mode is `0o700`, create the archive with
   `os.open(..., os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)` and assert the resulting mode is
   `0o600`; the directory and everything in it are gone when the test ends. Nothing ages an archive
-  because nothing keeps one. Retention language is abundant — 86 of the 285 documents use a retention
+  because nothing keeps one. Retention language is abundant — 87 of the 287 documents use a retention
   word, and 10 of those pair one with an archive word inside a single line, 11 lines in all — and
   every one of those lines asks a human to decide something. Retention that is implemented in code exists for application data:
   `staff_security/management/commands/cleanup_staff_login_windows.py` is a cleanup command, and
@@ -143,7 +143,7 @@ The gate asks for *"scheduled isolated restore drills"*. Nothing in this reposit
 ### The archive states its own creation time, database and shape, and no code reads any of it
 
 `pg_restore --list` on the 2026-11-29 archive printed 15 comment lines before 287 table-of-contents
-entries (on the current 43-table schema it prints 15 comment lines before 408 selected entries and `TOC Entries: 412`). The first six, from that 2026-11-29 archive:
+entries (on the current 51-table schema it prints 15 comment lines before 492 selected entries and `TOC Entries: 496`). The first six, from that 2026-11-29 archive:
 
 ```
 ;
@@ -157,7 +157,7 @@ entries (on the current 43-table schema it prints 15 comment lines before 408 se
 with `Format: CUSTOM` and `Integer: 4 bytes` among the rest. In that 2026-11-29 run, the 287 entries divided into 33 `TABLE`,
 33 `TABLE DATA`, 60 `INDEX`, 51 `CONSTRAINT`, 50 `FK CONSTRAINT`, 30 `SEQUENCE` and 30
 `SEQUENCE SET`, and the header claimed `TOC Entries: 291`, matching ADR 0232's 33-table baseline at the time.
-Re-listing a custom-format archive on the current tree (after ADRs 0242–0243, the AI-02 IRC guard migrations 0011–0015, the pricing anomaly-reasons snapshot table and the catalog census view) reflects the added tables and produces `TOC Entries: 412` and 408 selected entries: 43 `TABLE`, 43 `TABLE DATA`, 86 `INDEX`, 68 `CONSTRAINT`, 70 `FK CONSTRAINT`, 40 `SEQUENCE` and 40 `SEQUENCE SET`.
+Re-listing a custom-format archive on the current tree (after ADRs 0242–0243, the AI-02 IRC guard migrations 0011–0015, the pricing anomaly-reasons snapshot table and the catalog census view) reflects the added tables and produces `TOC Entries: 496` and 492 selected entries: 51 `TABLE`, 51 `TABLE DATA`, 107 `INDEX`, 80 `CONSTRAINT`, 89 `FK CONSTRAINT`, 48 `SEQUENCE` and 48 `SEQUENCE SET`.
 
 What has never been measured is whether anything reads the header. It does not.
 
@@ -237,7 +237,7 @@ experiments on the synthetic cluster, each of which dropped everything it create
   `has_schema_privilege('daroobank', 'public', 'CREATE')` returns true because the role is a
   superuser, not because anything was granted. The 124 rows and 32 `django_migrations` rows came
   back, and 27 of the 30 sequences have a null `last_value` while 3 do not — the three belonging to
-  the three tables that hold rows (on the current 43-table schema: 44 relations, 40 sequences — 36 with null `last_value` and 3 non-null — and 152 empty-migration baseline rows). A restore of a database with no application data therefore cannot
+  the three tables that hold rows (on the current 51-table schema: 52 relations, 48 sequences — 36 with null `last_value` and 3 non-null — and 152 empty-migration baseline rows). A restore of a database with no application data therefore cannot
   demonstrate sequence state at all, which is why the drill needs the fixture ADR 0079 and ADR 0090
   built.
 * **A least-privilege restore cannot even start here, and when it is started it changes the owner.**

@@ -435,8 +435,9 @@ class DocumentTests(SimpleTestCase):
         headings = [index for index, line in enumerate(lines) if line.startswith('## ')]
         mine = CHANGELOG_HEADING
         self.assertIn(mine, [lines[index] for index in headings], 'the entry lost its heading')
-        # Two later deliveries (AI-07 and AI-02) sit above the clinical entry; this entry sits directly beneath.
-        self.assertEqual(headings[3], lines.index(mine),
+        # Three later deliveries (AI-07, AI-02 and the intelligence delivery) sit above the clinical
+        # entry; this entry sits directly beneath it.
+        self.assertEqual(headings[4], lines.index(mine),
                          'the entry must sit directly under the clinical entry')
         at = lines.index(mine)
         following = next((index for index in headings if index > at), len(lines))

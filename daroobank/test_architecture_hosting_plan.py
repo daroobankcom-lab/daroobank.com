@@ -165,14 +165,14 @@ CLOUD_PROVIDERS = ('aws', 'amazon web services', 'ec2', 'ecs', 'eks', 's3', 'rds
                    'gcp', 'google cloud', 'azure', 'heroku', 'render.com', 'fly.io', 'railway',
                    'digitalocean', 'hetzner', 'ovh', 'linode', 'vultr', 'arvancloud', 'arvan',
                    'sotoon', 'parspack', 'vercel', 'netlify', 'kubernetes', 'openshift')
-DOCUMENTS_NAMING_OWNER = 72
+DOCUMENTS_NAMING_OWNER = 73
 DOCUMENTS_SAYING_NO_OWNER = 34
 DOCUMENTS_NAMING_A_PLACE_QUESTION = 28
 DOCUMENTS_NAMING_DATA_RESIDENCY = 7
-DOCUMENTS_NAMING_IRAN = 21
+DOCUMENTS_NAMING_IRAN = 22
 DOCUMENTS_NAMING_A_JURISDICTION = 4
-NON_DOCUMENT_TEXT_FILES = 607
-CODE_AND_CONFIG_FILES = 333
+NON_DOCUMENT_TEXT_FILES = 637
+CODE_AND_CONFIG_FILES = 358
 PLACES_NAMED_IN_NON_TEST_CODE = 2
 QUEUE_DEPENDENCIES = ('redis', 'celery', 'gunicorn', 'uwsgi', 'uvicorn', 'hypercorn', 'waitress',
                       'daphne', 'whitenoise', 'boto', 'boto3', 'rabbitmq', 'kombu')
@@ -208,8 +208,8 @@ POSTGRESQL_VERSION = '16.2'
 DJANGO_VERSION = '5.2.20'
 MEASUREMENT_COMMIT = '1867af4'
 TRACKED_FILES_AT_MEASUREMENT = 756
-TRACKED_FILES_AFTER = 910
-DOCUMENT_POPULATION = 290
+TRACKED_FILES_AFTER = 942
+DOCUMENT_POPULATION = 291
 DOCUMENTS_THIS_DELIVERY_WRITES = 6
 TEST_COUNT = 54
 RED_CHECK_COUNT = 54
@@ -1338,10 +1338,10 @@ class RelationTests(SimpleTestCase):
         self.assertEqual(len(tracked_files()), TRACKED_FILES_AFTER,
                          'tracked files moved away from TRACKED_FILES_AFTER')
         self.assertEqual(TRACKED_FILES_AFTER,
-                         TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7 + 9 + 2 + 14 + 1 + 2 + 1 + 2 + 8 + 38 + 2,
+                         TRACKED_FILES_AT_MEASUREMENT + 6 + 4 + 9 + 3 + 11 + 1 + 34 + 7 + 9 + 2 + 14 + 1 + 2 + 1 + 2 + 8 + 38 + 2 + 32,
                          'the tree moved: the last terms are the fourteen files the AI-01/AI-02 acceptance adds, the nine files the Stage-A-D delivery '
                          'adds plus the two files of the final manual catalogue UI delivery and the fixed-branch delivery identity JSON, '
-                         'the one test module the AI-05 pricing integrity audit adds, the intelligence delivery, and finally the two files of the AI-01 advisory-lock delivery')
+                         'the one test module the AI-05 pricing integrity audit adds, the two files of the AI-01 advisory-lock delivery, and finally the 32 files of the intelligence delivery')
         self.assertEqual(PROJECT_MODEL_COUNT, 42, 'the model count moved')
         # The filename of that command is not spelled here, because the MFA suite counts the test
         # modules downstream of the login route and a command whose name contains it moves that pin.

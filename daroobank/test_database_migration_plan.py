@@ -253,8 +253,8 @@ COMMAND_COUNT = 14
 PROJECT_MODEL_COUNT = 42
 REQUIREMENTS_LINES = 94
 SETTINGS_MODULES = 4
-DOCS_MARKDOWN_COUNT = 295
-TEST_MODULE_COUNT = 275
+DOCS_MARKDOWN_COUNT = 297
+TEST_MODULE_COUNT = 280
 WORKFLOW_MIGRATE_STEPS = ['python manage.py migrate --noinput', 'python manage.py check',
                           'python manage.py makemigrations --check --dry-run',
                           'python manage.py inspect_postgresql_schema']

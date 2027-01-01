@@ -17,6 +17,7 @@ from daroobank.write_conflict_boundary import write_conflict_boundary
 from .irc_guard import is_duplicate_violation
 from .models import PRESENTATION_SEARCH_FIELDS, ProductPresentation
 from .normalization import normalize_search
+from .write_locks import lock_irc
 
 MAX_PK = 9_223_372_036_854_775_807
 MAX_TOKEN_LENGTH = 512
@@ -190,6 +191,15 @@ def apply_projection(*, presentation_id, token, synthetic_confirmed=False):
     # DB_ALIAS is deliberately the default database, matching the boundary's
     # transaction. Translate only selected PostgreSQL conflicts after rollback.
     with write_conflict_boundary(ProjectionRepairError):
+        # The projection this repair writes is a lookup identity: serialize
+        # with every other writer of the same identity, key before row lock
+        # (one global order). The bounded pre-read transfers only the raw
+        # ``irc`` column; the signed state digest below still rejects the
+        # repair if the row changed in between, so this pre-read cannot be
+        # stale in a way that writes a projection for a different identity.
+        current_irc = (ProductPresentation.objects.using(DB_ALIAS)
+                       .filter(pk=presentation_id).values_list('irc', flat=True).first())
+        lock_irc(normalize_search(current_irc or ''))
         row = _fetch_row(presentation_id, lock=True)
         if row is None:
             raise ProjectionRepairError('Invalid or stale repair request.')

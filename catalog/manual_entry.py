@@ -15,6 +15,7 @@ from django.db import IntegrityError, connection, transaction
 
 from daroobank.actor_recheck import recheck_actor
 from daroobank.validation import valid_private_source_url
+from daroobank.write_conflict_boundary import write_conflict_boundary
 
 from .duplicates import blocking_duplicates, find_duplicates
 from .irc_guard import (acknowledging_duplicates, clearing_acknowledgement,
@@ -23,6 +24,7 @@ from .irc_guard import (acknowledging_duplicates, clearing_acknowledgement,
 from .intake import require_staff
 from .models import PRESENTATION_EDITABLE_FIELDS, PresentationRevision, PresentationSynonym, ProductPresentation
 from .normalization import normalize_search
+from .write_locks import lock_keys, service_lock_keys
 
 VIEW = 'catalog.view_productpresentation'
 ADD = 'catalog.add_productpresentation'
@@ -185,6 +187,23 @@ def _save_guarded(presentation, *, actor, reason, duplicates, acknowledge, **kwa
     raise ManualEntryError('ثبت رکورد به دلیل تغییر هم‌زمان داده‌ها انجام نشد؛ دوباره تلاش کنید.')
 
 
+def _lock_identity(cleaned, current=None):
+    """Serialize this identity's pre-check + write against peer writers.
+
+    Locks the IRC key (unless blank) and the sellable-package tuple key — the
+    two blocking-duplicate identities — plus, for updates, the row's current
+    keys. Taken before any row lock (one global lock order). A lock timeout
+    or deadlock on acquisition surfaces as ManualEntryError, not a bare
+    OperationalError/500. Acknowledged duplicates are unaffected: they
+    re-check under the lock after the holder commits, then record and write.
+    """
+    keys = service_lock_keys(cleaned)
+    if current is not None:
+        keys += service_lock_keys(current)
+    with write_conflict_boundary(ManualEntryError):
+        lock_keys(*keys)
+
+
 def _display(value):
     return None if value is None else str(value)
 
@@ -232,6 +251,7 @@ def create_presentation(*, actor, data, synonyms=(), reason, acknowledge_duplica
         recheck_actor(actor, (VIEW, ADD, CHANGE), session_auth_hash=session_auth_hash)
     synonyms = validate_synonyms(synonyms)
     reason = _valid_reason(reason)
+    _lock_identity(cleaned)
     duplicates = blocking_duplicates(cleaned)
     if duplicates and not acknowledge_duplicates:
         raise DuplicateAcknowledgementRequired(duplicates)
@@ -260,6 +280,12 @@ def update_presentation(*, actor, presentation, data, synonyms=None, reason, ack
     cleaned = validate_entry_data(data)
     synonyms = validate_synonyms(synonyms)
     reason = _valid_reason(reason)
+    # Identity keys (old and new) before the row lock: one global lock order
+    # for every writer. The bounded pre-read transfers only identity columns.
+    current = (ProductPresentation.objects.values('irc', 'name_fa', 'manufacturer',
+                                                   'strength', 'dosage_form', 'package_description')
+               .filter(pk=presentation.pk).first() or {})
+    _lock_identity(cleaned, current=current)
     locked = ProductPresentation.objects.select_for_update().get(pk=presentation.pk)
     duplicates = blocking_duplicates(cleaned, exclude_pk=locked.pk)
     if duplicates and not acknowledge_duplicates:
@@ -358,6 +384,18 @@ def import_rows(*, actor, rows, source_name, source_url, reason, session_auth_ha
     require_staff(actor, VIEW, ADD)
     recheck_actor(actor, (VIEW, ADD), session_auth_hash=session_auth_hash)
     reason = _valid_reason(reason)
+    # Lock every identity of the batch up front, in sorted order, before the
+    # first check, so two overlapping batches cannot deadlock on each other
+    # and no peer create/edit can land a duplicate mid-batch. The per-row
+    # loop (and its skip reporting order) is unchanged; create_presentation
+    # re-takes the same keys in this transaction, which is a no-op.
+    rows = list(rows)
+    batch_keys = []
+    for row in rows:
+        if isinstance(row, dict):
+            batch_keys += service_lock_keys(row)
+    with write_conflict_boundary(ManualEntryError):
+        lock_keys(*batch_keys)
     created, skipped = [], []
     for index, row in enumerate(rows, 1):
         data = {field: '' for field in PRESENTATION_EDITABLE_FIELDS}

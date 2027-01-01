@@ -260,8 +260,8 @@ DOC_TOKEN_COUNTS = {'statement_timeout': 6, 'replica': 13, 'superuser': 23, 'VAC
                     'POSTGRES_CONN_MAX_AGE': 1, 'pooling': 3}
 ABSENT_DOC_TOKENS = ('max_connections', 'autovacuum', 'pooler', 'read replica')
 ABSENT_TREE_TOKENS = ('pgbouncer', 'pgpool', 'psycopg_pool', 'HAProxy', 'pg_stat_statements')
-TREE_FILE_COUNT = 905
-PROJECT_MODULE_COUNT = 158
+TREE_FILE_COUNT = 907
+PROJECT_MODULE_COUNT = 159
 SET_LOCAL_MODULES = {'daroobank/health.py': 1,
                      'staff_security/management/commands/cleanup_staff_login_windows.py': 2,
                      'staff_security/read_limit.py': 2,
@@ -270,7 +270,7 @@ SET_LOCAL_TOTAL = 7
 LOCK_TIMEOUT_COUNT = 3
 STATEMENT_TIMEOUT_COUNT = 4
 IDLE_TRANSACTION_COUNT = 0
-TEST_TIMEOUT_MENTIONS = {'lock_timeout': 133, 'statement_timeout': 78, 'SET LOCAL': 62,
+TEST_TIMEOUT_MENTIONS = {'lock_timeout': 139, 'statement_timeout': 78, 'SET LOCAL': 62,
                          'set_config': 18, 'connect_timeout': 6}
 REQUIREMENTS_LINES = {'requirements.in': 4, 'requirements.txt': 94, 'requirements-build.txt': 9}
 # 46 since the database service gained the line that asks for UTF-8 explicitly.

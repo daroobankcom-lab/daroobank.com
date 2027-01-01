@@ -513,7 +513,7 @@ class UrlSurfaceAndPermissionBoundaryTests(SimpleTestCase):
                     lock_val = any(kw.arg == 'lock' and isinstance(kw.value, ast.Constant) and kw.value.value is True
                                    for kw in node.keywords)
                     recheck_sites.append((rel, node.lineno, lock_val))
-        self.assertEqual(len(recheck_sites), 37)
+        self.assertEqual(len(recheck_sites), 38)
         self.assertEqual(sum(1 for _f, _l, lock in recheck_sites if lock), 7)
         self.assertEqual([(f, l) for f, l, lock in recheck_sites if lock],
                          [('sources/intelligence/checks.py', 483), ('sources/intelligence/checks.py', 118),
@@ -553,7 +553,7 @@ class NothingImplementedTests(SimpleTestCase):
         self.assertEqual(len(models), 42)
         self.assertEqual([m.__name__ for m in models
                           if re.search(r'(?i)(ApiToken|ApiKey|RoleAssignment|PermissionAudit)', m.__name__)], [])
-        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 32)
+        self.assertEqual(len(list(ROOT.glob('*/migrations/0*.py'))), 33)
         self.assertNotIn('AUTHENTICATION_BACKENDS', read(SETTINGS))
         self.assertEqual(settings.SECRET_KEY_FALLBACKS, [])
 

@@ -21,6 +21,21 @@ catalog writes are not labelled safe.
 | Windows 11 + Docker Desktop | **NOT TESTED** | Run the owner checklist on the target platform; Windows Server 2025 is not a substitute. |
 | Production image | **NOT READY** | Address the quoted Critical/High findings and pin the base image digest before any release. |
 
+## Fresh-review branch decisions — not a reopening of #39
+
+The current task requests and implements the following four decisions only on
+`arena/1c20c96b-daroobank-com`. They are recorded here as branch scope, not as
+owner approval for production or as a reversal of the pricing row above. The
+full context and existing-versus-new behavior are in
+[ADR 0247](docs/ARCHITECTURE_DECISIONS/0247-price-observation-fresh-review.md).
+
+| Decision | State | Required owner action |
+|---|---|---|
+| Fresh-review cycle and publication authority | **REQUESTED / IMPLEMENTED IN THIS BRANCH; PRODUCTION DECISION OPEN** | Review the normal PR; an old approval cannot publish after a fresh cycle starts, and only the latest approver may publish. |
+| Current medicine, IRC, package, and evidence validation | **REQUESTED / IMPLEMENTED IN THIS BRANCH; PRODUCTION DECISION OPEN** | Review the snapshot and legacy-row behavior; changed evidence requires explicit fresh validation, never silent reuse. |
+| Append-only cycle history, concurrency, and safe retries | **REQUESTED / IMPLEMENTED IN THIS BRANCH; PRODUCTION DECISION OPEN** | Review the migration and PostgreSQL regression evidence; preserve every historical decision and prevent duplicate transitions. |
+| Flagged-publication justification and anomaly threshold | **REQUESTED / IMPLEMENTED IN THIS BRANCH; THRESHOLD REMAINS OPEN** | Keep `PRICE_ANOMALY_THRESHOLD = None`; require a meaningful non-empty reason without inventing a minimum length. |
+
 ## Missing handoff artifacts
 
 The following referenced files were not reachable in any accessible ref or GitHub code search:

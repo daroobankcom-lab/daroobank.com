@@ -22,14 +22,15 @@ from sources.services import related_claims
 from ingestion.exceptions import StagingConflict
 from ingestion.receipts import related_receipts, stage_price_with_receipt
 from daroobank.forms import StaffAuthenticationForm
+from daroobank.review_content_bounds import bounded_review_fields, materialize_review_fields
 
-from .approvals import ObservationConflict, approve, publish, reject, submit_for_review, withdraw
+from .approvals import ObservationConflict, approve, publish, reject, re_review, submit_for_review, withdraw
 from .comparisons import price_revision_context, valid_candidate
-from .forms import (PriceObservationActionForm, PricePromoteForm, PriceReviewForm,
-                    PriceUploadForm)
+from .forms import (PriceObservationActionForm, PricePromoteForm, PriceReReviewForm,
+                    PriceReviewForm, PriceUploadForm)
 from .importer import ImportValidationError, match_fields_valid, stage_csv, suggest_product
 from .models import (CATEGORY_LABELS, UNIT_LABELS, PriceCandidate, PriceCandidateReview,
-                     PriceObservation)
+                     PriceObservation, PriceObservationDecision)
 from .pipeline import (accepted_awaiting_draft, anomaly_approved_updates,
                        pending_price_updates, promote_accepted_candidate,
                        rejected_matches, unmatched_candidates)
@@ -332,21 +333,51 @@ def _get_observation(pk):
         PriceObservation.objects.select_related('package', 'author'), pk=pk)
 
 
-def _observation_detail_response(request, observation, *, form=None, status=200):
-    decisions = list(observation.decisions.select_related('actor').order_by('-pk')[:50])
+def _bounded_observation_decisions(queryset):
+    """Read display history without transferring unbounded decision JSON."""
+    rows = list(bounded_review_fields(queryset.select_related('actor')).order_by('-pk')[:50])
+    for row in rows:
+        materialize_review_fields(row)
+        if row.content_oversized:
+            row.technical_status = 'oversized'
+        elif not isinstance(row.review_snapshot, dict):
+            row.technical_status = 'invalid_record'
+            row.review_snapshot = None
+            row.reason = None
+        else:
+            # An empty object is the legacy snapshot retained by the migration.
+            row.technical_status = 'consistent'
+    return rows
+
+
+def _observation_detail_response(request, observation, *, form=None, re_review_form=None, status=200):
+    decisions = _bounded_observation_decisions(observation.decisions)
     if form is None:
         form = PriceObservationActionForm(initial={
+            'expected_status': observation.status,
+            'expected_decision': decisions[0].pk if decisions else 0})
+    if re_review_form is None:
+        re_review_form = PriceReReviewForm(initial={
+            'intent': 're_review',
             'expected_status': observation.status,
             'expected_decision': decisions[0].pk if decisions else 0})
     if not request.user.has_perm('pricing.review_pricecandidate'):
         # Shown choices only; the route and the services decide what is allowed.
         form.fields['action'].choices = [
             choice for choice in form.fields['action'].choices if choice[0] not in REVIEW_ACTIONS]
+    latest_decision = decisions[0] if decisions else None
+    can_re_review = bool(
+        observation.status == PriceObservation.STATUS_APPROVED
+        and request.user.has_perm('pricing.review_pricecandidate')
+        and latest_decision is not None
+        and latest_decision.action == PriceObservationDecision.APPROVE
+        and latest_decision.technical_status == 'consistent')
     return render(request, 'staff/price_observation_detail.html', {
         'page_title': 'جزئیات مشاهده قیمت | داروبانک',
         'description': 'جزئیات مشاهده قیمت برای تصمیم داخلی.',
         'noindex': True, 'private_staff': True, 'observation': observation,
-        'decisions': decisions, 'form': form,
+        'decisions': decisions, 'form': form, 're_review_form': re_review_form,
+        'can_re_review': can_re_review,
         'status_label': OBSERVATION_STATUS_LABELS.get(observation.status, 'نامشخص'),
         'category_label': CATEGORY_LABELS.get(observation.price_category, 'نامشخص'),
         'unit_label': UNIT_LABELS.get(observation.unit, 'نامشخص'),
@@ -364,15 +395,37 @@ def price_observation_detail(request, pk):
 @login_required(login_url='staff_login')
 @require_POST
 def price_observation_action(request, pk):
-    """One route for five decisions; the author's submit is the only one without review rights.
+    """One route for the existing decisions and the separate re-review request.
 
-    Anything but one plain ``submit`` needs them, a missing, repeated or unknown
-    action included, and the check comes before the record is looked up, so an
-    account that may only view gets the same refusal whatever it sends.
+    Anything but one plain ``submit`` needs review rights, a missing, repeated
+    or unknown action included, and the check comes before the record is
+    looked up, so an account that may only view gets the same refusal whatever
+    it sends.
     """
-    submitting = request.POST.getlist('action') == ['submit']
+    re_review_request = (request.POST.get('intent') == 're_review'
+                         and not request.POST.getlist('action'))
+    submitting = not re_review_request and request.POST.getlist('action') == ['submit']
     _require_permission(request.user, None if submitting else 'pricing.review_pricecandidate')
     observation = _get_observation(pk)
+    if re_review_request:
+        form = PriceReReviewForm(request.POST)
+        if not form.is_valid():
+            return _observation_detail_response(request, observation, re_review_form=form, status=400)
+        if form.cleaned_data['expected_status'] != observation.status:
+            form.add_error(None, 'وضعیت این مشاهده تغییر کرده است؛ هیچ تصمیمی ثبت نشد.')
+            return _observation_detail_response(request, observation, re_review_form=form, status=409)
+        seen = {'session_auth_hash': request.session.get(HASH_SESSION_KEY),
+                'expected_decision': form.cleaned_data['expected_decision']}
+        try:
+            re_review(observation, reviewer=request.user,
+                      reason=form.cleaned_data['reason'], **seen)
+        except ObservationConflict as exc:
+            form.add_error(None, str(exc))
+            return _observation_detail_response(request, _get_observation(pk),
+                                                re_review_form=form, status=409)
+        except PriceObservation.DoesNotExist:
+            return bad_request(request)
+        return redirect('staff_price_observation_detail', pk=pk)
     form = PriceObservationActionForm(request.POST)
     if not form.is_valid():
         return _observation_detail_response(request, observation, form=form, status=400)

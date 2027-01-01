@@ -6,8 +6,8 @@ worker isolation"*, to *"Use expand/contract migrations and versioned API; snaps
 destructive change"* and to *"Define rollback including content/cache and migration compatibility
 before release"* — and then reports what
 [ADR 0225](ARCHITECTURE_DECISIONS/0225-populated-rollback-drill.md) measured: *"A measured rollback
-of this schema is not one command"*, the plan for `migrate catalog zero` *"is 24 migrations, is not
-ordered by app (`pricing 0006` runs first) and commits each migration alone, so a block on any
+of this schema is not one command"*, the plan for `migrate catalog zero` *"is 25 migrations, is not
+ordered by app (`pricing 0007` runs first) and commits each migration alone, so a block on any
 table it touches leaves the database half undone with rows already destroyed"*, and the instruction
 that follows is *"Set `lock_timeout`, stop the writers, copy the tables the cascade will drop before
 starting"*. `docs/OPERATIONS_RUNBOOK.md` tells an operator to *"rerun in staging, then explicitly
@@ -55,7 +55,7 @@ throwaway databases that each experiment created and dropped. Durations and byte
   `clinical` 3, `ingestion` 2, `pricing` 3, `sources` 1, `staff_security` 2 — the counts
   `daroobank/test_migration_reversibility.py` pins as `MIGRATION_COUNTS` — plus `auth` 12,
   `contenttypes` 2 and `sessions` 1, which is the 47 rows a freshly migrated `django_migrations`
-  holds. The schema they produce is 52 tables, 492 columns, 187 indexes, 252 constraints and 89
+  holds. The schema they produce is 52 tables, 493 columns, 187 indexes, 252 constraints and 89
   foreign keys.
 * **Every migration is atomic, so none of them can hold a concurrent index build.** The string
   `atomic = False` appears in **zero** of the 29 modules, and `CREATE INDEX CONCURRENTLY` inside a

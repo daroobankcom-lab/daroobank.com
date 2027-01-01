@@ -104,7 +104,7 @@ MFA_MENTIONS = ['daroobank/actor_recheck.py',
                 'daroobank/session_guard.py',
                 'daroobank/settings.py']
 PROJECT_MODULE_COUNT = 191
-TEST_MODULE_COUNT = 279
+TEST_MODULE_COUNT = 280
 LOGIN_ROUTE_TESTS = 49
 ROUTE_COUNT = 84
 STAFF_ROWS = 69
@@ -112,13 +112,13 @@ PUBLIC_ROWS = 15
 USER_COLUMNS = ['id', 'password', 'last_login', 'is_superuser', 'username', 'first_name',
                 'last_name', 'email', 'is_staff', 'is_active', 'date_joined']
 # The schema and migration counts the plan prices a factor table against, measured on this tree.
-CURRENT_SCHEMA = {'tables': 52, 'columns': 492, 'indexes': 187, 'constraints': 252,
-                  'foreign keys': 89, 'applied migrations': 47}
-MIGRATION_COUNTS = {'catalog': 17, 'clinical': 3, 'ingestion': 2, 'pricing': 6, 'sources': 2,
+CURRENT_SCHEMA = {'tables': 52, 'columns': 493, 'indexes': 187, 'constraints': 252,
+                  'foreign keys': 89, 'applied migrations': 48}
+MIGRATION_COUNTS = {'catalog': 17, 'clinical': 3, 'ingestion': 2, 'pricing': 7, 'sources': 2,
                     'staff_security': 2}
 DIRECT_REQUIREMENTS = ['Django==5.2.20', 'asgiref==3.13.0', 'sqlparse==0.6.1',
                        'psycopg[binary]==3.3.9']
-DIGEST_SURFACE = {'salted_hmac': 9, 'constant_time_compare': 7, r'^\s*import hashlib\b': 15,
+DIGEST_SURFACE = {'salted_hmac': 9, 'constant_time_compare': 7, r'^\s*import hashlib\b': 16,
                   r'^\s*import hmac\b': 1}
 LOGIN_MATCH = re.compile(r'staff_login|StaffLoginView|staff/login')
 
@@ -465,8 +465,8 @@ class MeasuredAuthenticationSurfaceTests(SimpleTestCase):
         counts = {app: len(list((ROOT / app / 'migrations').glob('0*.py')))
                   for app in MIGRATION_COUNTS}
         self.assertEqual(counts, MIGRATION_COUNTS, 'the migration inventory changed')
-        self.assertEqual(sum(counts.values()), 32, 'the project migration count moved')
-        self.assertIn("the project's 32 migrations", plan)
+        self.assertEqual(sum(counts.values()), 33, 'the project migration count moved')
+        self.assertIn("the project's 33 migrations", plan)
         self.assertIn(MEASURED_SCHEMA_SENTENCE, plan,
                       'the plan quotes a schema sentence that is not the measured one')
         self.assertIn('project migrations 26 → 27', plan,

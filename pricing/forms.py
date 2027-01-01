@@ -2,6 +2,7 @@ import re
 
 from django import forms
 from daroobank.forms import ExplicitBooleanField, RawControlsMixin, RawMultilineControlsMixin, SourceUploadRawControlsMixin
+from daroobank.validation import valid_meaningful_reason
 from .importer import MAX_FILE_BYTES
 from .models import PriceCandidateReview
 from .reviews import MAX_PK
@@ -95,3 +96,32 @@ class PriceObservationActionForm(RawControlsMixin, RawMultilineControlsMixin, fo
                                                      and 12 <= len(values['reason'].strip()) <= 1000):
             self.add_error('reason', 'دلیل رد باید بین ۱۲ تا ۱۰۰۰ نویسه باشد.')
         return values
+
+
+class PriceReReviewForm(RawControlsMixin, RawMultilineControlsMixin, forms.Form):
+    """A separate, explicit request for an independent fresh review cycle."""
+
+    raw_control_fields = ('intent', 'expected_status', 'expected_decision')
+    raw_multiline_control_fields = ('reason',)
+    intent = forms.CharField(widget=forms.HiddenInput)
+    expected_status = forms.ChoiceField(
+        label='وضعیت مورد انتظار', widget=forms.HiddenInput,
+        choices=[('approved', 'Approved')],
+    )
+    expected_decision = forms.IntegerField(min_value=0, max_value=MAX_PK, widget=forms.HiddenInput)
+    reason = forms.CharField(label='دلیل بازبینی تازه', max_length=1000,
+                             widget=forms.Textarea(attrs={'rows': 4}))
+
+    def __init__(self, *args, auto_id='id_rereview_%s', **kwargs):
+        super().__init__(*args, auto_id=auto_id, **kwargs)
+
+    def clean_intent(self):
+        if self.cleaned_data['intent'] != 're_review':
+            raise forms.ValidationError('درخواست بازبینی تازه تأیید نشده است.')
+        return self.cleaned_data['intent']
+
+    def clean_reason(self):
+        reason = self.cleaned_data['reason']
+        if not valid_meaningful_reason(reason):
+            raise forms.ValidationError('دلیل بازبینی تازه باید متن معنادار و غیرخالی باشد.')
+        return reason.strip()

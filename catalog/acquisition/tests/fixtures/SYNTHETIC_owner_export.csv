@@ -1,0 +1,8 @@
+source_record_id,name_fa,name_en,generic_name,manufacturer,strength,dosage_form,route,package_description,package_quantity,irc,atc_code,amount,currency,category,unit,effective_date,source_published_date
+SYN-0001,فرآورده آزمایشی الف,Synthetic A,SyntheticDrugA,ManufacturerOne,10 mg,tablet,oral,جعبه ۳۰ عددی,30,SYN1001,X00AA01,120.0,TOMAN,official_consumer,package,2026-01-01,2025-12-20
+SYN-0002,فرآورده آزمایشی ب,Synthetic B,SyntheticDrugA,ManufacturerOne,20 mg,tablet,oral,جعبه ۳۰ عددی,30,SYN1002,X00AA01,150.0,TOMAN,official_consumer,package,2026-01-01,2025-12-20
+SYN-0003,فرآورده آزمایشی الف,Synthetic A,SyntheticDrugA,ManufacturerOne,10 mg,capsule,oral,جعبه ۳۰ عددی,30,SYN1003,X00AA01,120.0,TOMAN,official_consumer,package,,2025-12-20
+SYN-0004,فرآورده آزمایشی الف,Synthetic A,SyntheticDrugA,ManufacturerOne,10 mg,tablet,oral,جعبه ۶۰ عددی,60,SYN1001,X00AA01,240.0,TOMAN,official_consumer,package,2026-01-01,2025-12-20
+SYN-0005,فرآورده آزمایشی الف,Synthetic A,SyntheticDrugA,ManufacturerTwo,10 mg,tablet,oral,جعبه ۳۰ عددی,30,,X00AA01,,,,,,
+SYN-0006,فرآورده آزمایشی ج,Synthetic C,SyntheticDrugC,ManufacturerThree,5 mg,tablet,oral,جعبه ۱۰ عددی,10,SYN1006,X00BB02,,,,,,
+SYN-0007,فرآورده آزمایشی د,Synthetic D,SyntheticDrugD,,50 mg,vial,intravenous,ویال ۱۰ میلی‌لیتری,1,SYN1007,X00CC03,,,,,,
